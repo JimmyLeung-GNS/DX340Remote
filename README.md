@@ -1,5 +1,17 @@
 # DX340 Bluetooth Remote
 
+## Connect from your phone
+
+* **Once per phone** — Turn on Bluetooth and open Companion on your player. Tap **Set up first phone** or **Set up a new phone**, then **Connect** on Remote’s Player screen. Check the system pairing prompts and approve the identified phone on the player. The phone finishes setup automatically.
+* **Everyday use** — Choose **Keep running in background** in Companion. You can turn off the display. Open Remote to reconnect to your approved player. No Wi-Fi, hotspot, PC or cloud service is required for playback control. The connected-device notification shows the Bluetooth state.
+* **If Android stopped Companion** — Reopen it once. A DX340 Recents swipe can forcibly stop the app and remove optional accessibility access. Use the background button instead. After an extended outage, reopen Remote or tap the saved player. **Disconnect** and **Cancel connection** pause automatic reconnection. **Stop phone control** on the player stays off until you enable it again.
+* **When changing phones** — An already approved phone can explicitly take control. Disconnect the current controller first to enroll a new phone. Music stays in the existing player app.
+* **What needs the screen** — Native playback controls and supported Mango album pages can work in the background. Optional assisted browsing needs the player awake and unlocked. Compatibility depends on the player and the installed source version.
+
+[Use an iPhone without the App Store](docs/iphone-without-app-store.md) · [Development status](docs/status.md) · [Resume development](docs/development-handoff.md)
+
+## Earlier checkpoints
+
 Current31 October checkpoint: read [status](docs/status.md) for authoritative installed packages, evidence and live jobs; older dated summaries below retain their original scope. Shared Setup uses one Connect with remembered approved players and automatic local-approval observation. [Connection guide](docs/connection-guide.md), [installation](docs/installation.md) and [phone acceptance](docs/phone-reliability-runbook.md) distinguish new enrollment from saved-grant reconnect. Original icons are implemented; physical iPhone, full source/audio/reliability and Watch acceptance remain open.
 
 Latest30 October: current native iOS and shared Flutter iOS simulator workflows both pass at source587ea78 (Swift9/Flutter46/builds/captures/restoration). Physical PC framing tests now reject four malformed/partial groups and recover without losing authorization; Windows45 software tests pass. App bytes remain6c... companion/111... phone, sources paused37. [Evidence and remaining scope](docs/test-results/2026-10-30-pc-framing-faults.md). Both real phone Bluetooth paths and full acceptance remain open.

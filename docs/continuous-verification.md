@@ -1,5 +1,13 @@
 # Development verification on GitHub
 
+## Shared iPhone builds from Windows
+
+The [shared verification workflow](../.github/workflows/phone-verification.yml) runs the simulator checks for relevant pushes. Its manual **recipient** input optionally selects a separate device Release build. See [the transfer instructions](iphone-without-app-store.md#build-a-new-copy). The public certificate never provides signing access. The local private key and decrypted IPA must remain outside Git.
+
+The device job verifies the ordinary Flutter target, iPhoneOS metadata, arm64 binaries and Bluetooth declarations before returning only an encrypted IPA and receipt. The simulator job runs separate Debug presentation fixtures and restores the ordinary app. Device and simulator jobs have separate concurrency groups. The full capture pass at `1d9547d` took 29 minutes 44 seconds, close to the former 30-minute limit. The shared simulator budget is now 45 minutes, and the staged Mac job combining both suites has 60 minutes. Device signing, installation and physical Bluetooth still require their own evidence.
+
+## Earlier verification
+
 Latest30 October: [Mac preparation run41026103457](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/41026103457) passes on source a89043ce.... Its separate apple-preparation.yml workflow executes all18 provenance/checkpoint guards without skips, inventories the hosted Mac and runs native/shared simulator builds through mac-iphone-tests.py in a detached source worktree. Native Swift5 tests, shared Flutter analysis46 tests, ordinary builds/launches, explicit synthetic captures and ordinary restoration pass on iPhone Air/iOS26.5. The first run41025491643 failed cold-SDK preflight; the corrected bootstrap and retained failed result are documented in [resumed evidence](test-results/2026-10-30-resumed-mac-provenance.md). Artifact12964776709 expires6 November; the tracked report retains its source/version/hash/scope. No signing, physical phone, BLE/audio or stability acceptance follows from these CI results. Older workflow counts/results below describe their historical checkpoints.
 
 The user authorized public publication at https://github.com/JimmyLeung-GNS/DX340Remote. This enables a development-only Apple build path without access to the user's Mac. Everyday music control remains direct BLE; no CI service participates in it.

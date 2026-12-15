@@ -1,0 +1,57 @@
+# Use DX340 Remote on your own iPhone
+
+The shared Remote uses Core Bluetooth to control Companion. Music plays through the apps on your player. You can install Remote for personal testing without submitting it to the App Store or using TestFlight.
+
+With a Mac, use Xcode and your Apple Account. With only Windows, use a local signing tool you trust and the unsigned iPhone build. **An unsigned IPA needs an Apple signature and provisioning profile before it can run.** Android APKs, the Android debug keystore and iOS Simulator builds cannot substitute for those.
+
+This build targets iOS 17 or later. A free Personal Team profile lasts **seven days**. Renew before expiry. Keep the same account, team and resulting bundle identifier across updates to retain app data when possible. Changing identity or deleting the app can require setup again. See [Apple’s account limits](https://developer.apple.com/help/account/basics/about-your-developer-account/) and [testing on development devices](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices).
+
+## From Windows
+
+1. Use the verified local `artifacts/iphone/<source commit>/DX340Remote-unsigned.ipa`. If missing, follow [Build a new copy](#build-a-new-copy). Compare its SHA-256 with the receipt from that exact run.
+2. Choose a signer. [Sideloadly](https://sideloadly.io/) supports Windows USB installation of a personal IPA. Check its current Windows requirements before changing any Apple drivers or tools. This third-party software needs access to your phone and Apple sign-in. If you prefer an Apple-only route, use Xcode. **Keep credentials and two-factor codes out of Git, workflows, logs and chat.**
+3. Connect and unlock the iPhone over USB. Trust your own PC when prompted. Choose the iPhone and local IPA in the signer. Use normal Apple ID signing with your own account. Leave code injection, tweaks, extra libraries and cloning off. If the signer needs a unique identifier, record the resulting identifier locally for updates.
+4. Complete any Apple sign-in, profile trust and Developer Mode prompts on your devices. Check **Settings → General → VPN & Device Management** for trust and **Settings → Privacy & Security → Developer Mode** if requested. Follow [Apple’s Developer Mode guidance](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device). Open DX340 Remote and allow Bluetooth.
+5. Renew using the same signer before expiry. [AltStore Classic for Windows](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows) with its [My Apps refresh controls](https://faq.altstore.io/altstore-classic/your-altstore) is another option. Pick one route and follow its current prerequisites. Signing or renewal may require a computer and internet access. Everyday playback control uses Bluetooth.
+
+## From a Mac with Xcode
+
+Follow [Mac/iPhone test commands](mac-iphone-quickstart.md#1-inventory-before-choosing-a-device). Use the shared `phone/ios/Runner.xcworkspace`, an Apple Account in Xcode and your signing team. Select the physical iPhone as the destination, use automatic signing, and register a unique bundle ID if required. For the staged commands, pass the same ID with `--bundle-id`. Build the ordinary Release app from `lib/main.dart`, then install the checked build. See [Flutter’s iOS setup](https://docs.flutter.dev/platform-integration/ios/setup).
+
+## Pair once, then connect from your phone
+
+1. Disconnect any active controller before enrolling a **new** phone. Existing controller approvals remain saved.
+2. On your player, turn on Bluetooth and start Companion. Choose **Set up first phone** or **Set up a new phone**. Allow Bluetooth and grant playback access if needed.
+3. On iPhone, open Remote and press **Connect**. Choose the intended player if more than one appears. Confirm matching system pairing codes if prompted. Review the identified phone in Companion and approve it. If the window expired, reopen setup. Remote checks approval automatically.
+4. On the player, choose **Keep running in background** and turn off the display. Opening Remote should reconnect to its saved player. If the player firmware stopped Companion, reopen it once. If **another approved phone** owns the link, explicitly choose **Take control on this phone**. This never starts music on its own.
+5. **Disconnect** or **Cancel connection** stops automatic reconnection on that phone until you choose Connect. **Stop phone control** on the player stays off until re-enabled. Native playback controls and supported Mango library pages can work with the display off. Optional screen-assisted browsing requires the player awake, unlocked and running a supported app version.
+
+For physical acceptance, record the iPhone model and OS, signed bundle ID, build hash and player version. Check the song and volume before playing. Verify a fresh read, deliberate play/pause, background/return, a Bluetooth interruption, intentional Disconnect and a second launch. Verify takeover separately with two approved phones. Signing and simulator launches leave physical Bluetooth untested. See [phone reliability tests](phone-reliability-runbook.md).
+
+## Build a new copy
+
+A hosted Mac handles the [Flutter iOS build](https://docs.flutter.dev/deployment/ios). The Windows PC can prepare the public transfer certificate, start the run and recover the unsigned package. No Apple account or signing credential goes to GitHub. The [shared phone workflow](../.github/workflows/phone-verification.yml) accepts a public certificate on a manual run. This job runs only on the public repository. No signed or plaintext IPA is uploaded.
+
+From the repository root on the receiving PC, use Python 3 and OpenSSL 3. Set the `OPENSSL` environment variable to the executable path if needed.
+
+```powershell
+python -m unittest discover -s scripts -p 'test_iphone_transfer.py'
+python scripts/iphone-transfer.py recipient
+```
+
+The second command creates a seven-day transfer certificate and prints **only its public Base64 value**. Keep `work/iphone-transfer/local.pem` private on this computer. The tool refuses to overwrite a key directory. To reuse the public certificate before it expires, run the following in PowerShell.
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path work/iphone-transfer/recipient.der)))
+```
+
+If expired, first finish opening pending downloads with the original key, then move the old directory into secure private storage before generating another. The transfer certificate and Apple provisioning profile serve different purposes.
+
+In [GitHub Actions](https://github.com/JimmyLeung-GNS/DX340Remote/actions/workflows/phone-verification.yml), select **Run workflow**, choose `codex/source-recovery-checkpoint` and enter just the public value in **recipient**. Leaving it empty runs simulator checks. Verify the selected run and its 40-character commit. Download `shared-phone-unsigned-encrypted` within one day and unzip its two files into a fresh directory under `work/`. Take the commit from the trusted run page independently of the downloaded receipt.
+
+```powershell
+python scripts/iphone-transfer.py open work/iphone-download YOUR_40_CHARACTER_RUN_COMMIT
+Get-FileHash -Algorithm SHA256 artifacts/iphone/YOUR_40_CHARACTER_RUN_COMMIT/DX340Remote-unsigned.ipa
+```
+
+The runner checks the ordinary target, device platform, app tree and arm64 binaries, encrypts the IPA, then returns the ciphertext and receipt. The receiver checks the requested commit, recipient, both digests, package paths, bundle identity, iPhoneOS platform, Bluetooth usage and background declaration. Verify the GitHub run provenance before trusting the files. Encryption protects the transfer. Apple signing and physical testing are separate steps.
