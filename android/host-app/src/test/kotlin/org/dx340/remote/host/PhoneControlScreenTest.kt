@@ -11,6 +11,22 @@ class PhoneControlScreenTest {
         PhoneControlScreen.resolve(permission, on, approved, running, restoring, failed, advertising,
             connected, pending, joining, seconds, retrying)
 
+    @Test fun leavingTheWindowWorksForSavedControlWithAndWithoutAPhonePresent() {
+        assertTrue(view().canLeaveRunning)
+        assertTrue(view(connected = true).canLeaveRunning)
+        assertTrue(view(on = false, advertising = false, failed = true).canLeaveRunning)
+        assertTrue(view(restoring = true, advertising = false, retrying = true).canLeaveRunning)
+    }
+
+    @Test fun leaveRunningCannotObscureFirstSetupApprovalOrRestart() {
+        for (case in listOf(view(permission = false), view(approved = false), view(running = false),
+            view(restoring = true), view(failed = true), view(advertising = false), view(joining = true),
+            view(seconds = 15), view(pending = true), view(connected = true, pending = true),
+            view(on = false, running = false), view(retrying = true, approved = false))) {
+            assertFalse(case.toString(), case.canLeaveRunning)
+        }
+    }
+
     @Test fun realRadioStateTakesPriorityAndNeverStartsUnexpectedPairing() {
         assertEquals("Allow Bluetooth", view(permission = false, on = false).action)
         assertEquals("RADIO", view(on = false, failed = true).request)

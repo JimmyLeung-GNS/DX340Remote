@@ -52,9 +52,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     fun readiness(): String? {
         if (!getSharedPreferences("apple-ui", MODE_PRIVATE).getBoolean("enabled", false)) return "UI_MODE_DISABLED"
         if (!getSystemService(PowerManager::class.java).isInteractive || getSystemService(KeyguardManager::class.java).isDeviceLocked) return "UI_SCREEN_UNLOCK_REQUIRED"
-        val pi = runCatching { packageManager.getPackageInfo(PACKAGE, 0) }.getOrNull() ?: return "MISSING_SOURCE"
-        if (pi.versionName != "6.5.3" || pi.longVersionCode != 1599L) return "UI_VERSION_UNVERIFIED"
-        return null
+        return AssistedSource.APPLE.installationIssue(this)
     }
     private fun tree(): Tree {
         readiness()?.let { error(it) }

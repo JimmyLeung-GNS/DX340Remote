@@ -6,30 +6,33 @@ import org.json.JSONObject
 
 class MangoUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
     override fun invalidateLibrary() { service?.invalidateLibrary() }
-    override val enabled get() = context.getSharedPreferences("mango-ui", Context.MODE_PRIVATE).getBoolean("enabled", false)
+    private val source = AssistedSource.MANGO
+    override val enabled get() = context.getSharedPreferences(source.preferences, Context.MODE_PRIVATE).getBoolean("enabled", false)
     private val service get() = MangoAccessibilityService.instance
-    override val ready get() = enabled && service != null && service?.readiness() == null
-    override val explanation get() = when {
-        !enabled -> "Optional Mango browsing is off."
-        service == null -> "Enable DX340 Mango browsing in Accessibility settings on DX340."
-        else -> when (service?.readiness()) {
-            null -> "Keep the player awake and unlocked."
-            "UI_SCREEN_UNLOCK_REQUIRED" -> "Wake and unlock the player to use this option."
-            "UI_VERSION_UNVERIFIED" -> "Mango has changed. Check compatibility before browsing folders or playlists."
-            "MISSING_SOURCE" -> "Mango Player is unavailable."
-            else -> "Check Mango browsing access in Companion."
-        }
+    private fun unboundIssue() = source.installationIssue(context) ?: "UI_PERMISSION_REQUIRED"
+    private fun issue(): String? {
+        if (!enabled) return "UI_MODE_DISABLED"
+        val bound = service ?: return unboundIssue()
+        return bound.readiness()
     }
+    override val ready get() = issue() == null
+    override val explanation get() = source.explanation(issue())
     override fun browse(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {
-        if (!enabled) done(null, "UI_MODE_DISABLED") else if (service == null) done(null, "UI_PERMISSION_REQUIRED") else service!!.browse(parent, page, revision, stillAuthorized, done)
+        if (!enabled) done(null, "UI_MODE_DISABLED")
+        else service?.browse(parent, page, revision, stillAuthorized, done) ?: done(null, unboundIssue())
     }
-    override fun validatePlayable(item: String, revision: String) = if (!enabled) "UI_MODE_DISABLED" else if (service == null) "UI_PERMISSION_REQUIRED" else service!!.validatePlayable(item, revision)
+    override fun validatePlayable(item: String, revision: String): String? {
+        if (!enabled) return "UI_MODE_DISABLED"
+        val bound = service ?: return unboundIssue()
+        return bound.validatePlayable(item, revision)
+    }
     override fun playAndRefresh(item: String, revision: String, stillAuthorized: () -> Boolean,
                                 refresh: (JSONObject) -> Unit, done: (String?) -> Unit) {
         if (!enabled) done("UI_MODE_DISABLED")
-        else service?.play(item, revision, stillAuthorized, done, refresh) ?: done("UI_PERMISSION_REQUIRED")
+        else service?.play(item, revision, stillAuthorized, done, refresh) ?: done(unboundIssue())
     }
     override fun play(item: String, revision: String, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
-        if (!enabled) done("UI_MODE_DISABLED") else if (service == null) done("UI_PERMISSION_REQUIRED") else service!!.play(item, revision, stillAuthorized, done)
+        if (!enabled) done("UI_MODE_DISABLED")
+        else service?.play(item, revision, stillAuthorized, done) ?: done(unboundIssue())
     }
 }

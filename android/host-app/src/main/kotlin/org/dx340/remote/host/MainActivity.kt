@@ -24,6 +24,8 @@ class MainActivity : Activity() {
     private lateinit var connection: TextView
     private lateinit var remoteAction: Button
     private lateinit var runInBackground: Button
+    private var canLeaveRunning = false
+    private var unregisterBack: (() -> Unit)? = null
     private lateinit var stopControl: Button
     private var primaryRequest: String? = null
     private var visible = false
@@ -48,6 +50,10 @@ class MainActivity : Activity() {
     private lateinit var technical: TextView
     private lateinit var appleMode: Button
     private lateinit var mangoMode: Button
+    private lateinit var appleDetails: TextView
+    private lateinit var mangoDetails: TextView
+    private lateinit var browsingAccess: Button
+    private var appIssues = emptyMap<AssistedSource, String?>()
     private lateinit var controllers: ControllerManagementPanel
     private var showSetup = false
     private var showBrowsing = false
@@ -73,18 +79,7 @@ class MainActivity : Activity() {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         connection = label("").apply { setPadding(0, 0, 0, dp(8)) }
-        // Close the activity itself. HostService has its own lifetime. On the
-        // DX340, asking the user to swipe this task away can force-stop the app.
-        runInBackground = button("Keep running in background") {
-            // Some player firmware force-stops the whole app on task removal.
-            // Exclude only our own launcher task, only on this explicit action.
-            // Keep the launcher icon and service notification available.
-            if (isTaskRoot) runCatching {
-                getSystemService(ActivityManager::class.java).appTasks
-                    .firstOrNull { it.taskInfo.taskId == taskId }?.setExcludeFromRecents(true)
-            }
-            finish()
-        }
+        runInBackground = button("Keep running in background") { if (canLeaveRunning) leaveRunning() }
         remoteAction = button("Enable phone control") { primaryRequest?.let(::start) }
         controllers = ControllerManagementPanel(this, ::refresh)
         content.addView(controllers, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
@@ -110,14 +105,14 @@ class MainActivity : Activity() {
         browsingActions = group()
         label("Native Mango albums and playback controls are separate from optional screen-assisted browsing.", parent = browsingActions)
         mangoMode = button("Enable optional Mango browsing", browsingActions) {
-            toggleBrowsing("mango-ui")
+            toggleBrowsing(AssistedSource.MANGO)
         }
-        label("Mango folders and existing playlists need DX340 awake/unlocked and Accessibility access. Mango updates require revalidation.", parent = browsingActions)
+        mangoDetails = label("", parent = browsingActions)
         appleMode = button("Enable optional Apple Music browsing", browsingActions) {
-            toggleBrowsing("apple-ui")
+            toggleBrowsing(AssistedSource.APPLE)
         }
-        label("Downloaded browsing uses Apple Music's screens and needs DX340 awake/unlocked. Downloads stay managed by Apple Music.", parent = browsingActions)
-        button("Open browsing access settings", browsingActions) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        appleDetails = label("", parent = browsingActions)
+        browsingAccess = button("Open browsing access settings", browsingActions) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         button("Open Apple Music", browsingActions) { packageManager.getLaunchIntentForPackage("com.apple.android.music")?.let { startActivity(it) } }
         button("Test Mango library on this DX340", browsingActions) { startActivity(Intent(this, BrowseTestActivity::class.java)) }
         button("Verify output volume on this DX340", browsingActions) { startActivity(Intent(this, VolumeCheckActivity::class.java)) }
@@ -159,6 +154,42 @@ class MainActivity : Activity() {
     private fun label(text: String, size: Float = 16f, heading: Boolean = false, parent: LinearLayout = content): TextView = TextView(this).apply {
         this.text = text; textSize = size; useCompanionPrimaryText(); if (heading) setAccessibilityHeading(true)
     }.also { parent.addView(it) }
+    // Some player firmware force-stops the app on a Recents swipe. Finish
+    // only this window and omit our own finished launcher task from Recents.
+    // The notification and launcher icon can both open Companion again.
+    private fun leaveRunning() {
+        if (isTaskRoot) runCatching {
+            getSystemService(ActivityManager::class.java).appTasks.firstOrNull {
+                val info = it.taskInfo
+                info.taskId == taskId && info.baseActivity?.packageName == packageName
+            }?.setExcludeFromRecents(true)
+        }
+        finish()
+    }
+
+    private fun handleBackWhenReady(ready: Boolean) {
+        canLeaveRunning = ready && visible && !isFinishing && isTaskRoot
+        if (!canLeaveRunning) {
+            unregisterBack?.invoke()
+            unregisterBack = null
+        } else if (android.os.Build.VERSION.SDK_INT >= 33 && unregisterBack == null) {
+            val dispatcher = onBackInvokedDispatcher
+            val callback = android.window.OnBackInvokedCallback { if (canLeaveRunning) leaveRunning() }
+            dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+            unregisterBack = { dispatcher.unregisterOnBackInvokedCallback(callback) }
+        }
+    }
+
+    // android.app.Activity has no OnBackInvokedDispatcher on API 31–32.
+    // API 33+ uses the registered dispatcher above, including for gestures.
+    @Deprecated("Platform fallback on Android 12 only")
+    @SuppressLint("GestureBackNavigation")
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (android.os.Build.VERSION.SDK_INT < 33 && canLeaveRunning) leaveRunning()
+        else super.onBackPressed()
+    }
+
     private fun section(text: String) = label(text, 22f, true).apply {
         layoutParams = (layoutParams as LinearLayout.LayoutParams).apply { topMargin = dp(24); bottomMargin = dp(8) }
     }
@@ -166,9 +197,16 @@ class MainActivity : Activity() {
     private fun button(label: String, parent: LinearLayout = content, action: (View) -> Unit): Button = Button(this).apply {
         text = label; isAllCaps = false; minHeight = dp(48); setOnClickListener(action)
     }.also { parent.addView(it) }
-    private fun toggleBrowsing(name: String) {
-        val prefs = getSharedPreferences(name, MODE_PRIVATE)
-        val enable = !prefs.getBoolean("enabled", false)
+    private fun checkApps() {
+        appIssues = AssistedSource.entries.associateWith { it.installationIssue(this) }
+    }
+
+    private fun toggleBrowsing(source: AssistedSource) {
+        val prefs = getSharedPreferences(source.preferences, MODE_PRIVATE)
+        val enabled = prefs.getBoolean("enabled", false)
+        checkApps()
+        if (!source.canToggle(enabled, appIssues[source])) { refresh(); return }
+        val enable = !enabled
         prefs.edit().putBoolean("enabled", enable).apply()
         HostService.instance?.sources?.externalStateChanged(); refresh()
         if (enable) startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -236,40 +274,54 @@ class MainActivity : Activity() {
         if (title.text != screen.title) title.text = screen.title
         connection.text = if (startError && service == null) "Android could not start phone control. Check permissions and try again." else screen.hint
         primaryRequest = screen.request
-        runInBackground.visibility = if (bluetoothOn && service?.advertising == true && !starting &&
-            service.pending == null && remaining == 0L && !service.joining) View.VISIBLE else View.GONE
+        val enabled = HostControlStore(this).enabled
+        handleBackWhenReady(screen.canLeaveRunning && enabled && !starting)
+        runInBackground.visibility = if (canLeaveRunning && bluetoothOn) View.VISIBLE else View.GONE
         remoteAction.visibility = if (screen.action != null) View.VISIBLE else View.GONE
         remoteAction.text = screen.action
-        stopControl.isEnabled = HostControlStore(this).enabled
+        stopControl.isEnabled = enabled
         setupSummary.text = listOfNotNull(if (!bluetoothAccess) "Allow nearby devices" else null,
             if (!playbackAccess) "Allow playback access" else null,
             if (!notifications) "Notifications off" else null).joinToString(" · ").ifEmpty { "Bluetooth, playback and notifications allowed" }
         setupActions.visibility = if (showSetup) View.VISIBLE else View.GONE
         setupToggle.text = if (showSetup) "Hide options" else "Manage permissions and startup"
-        val mangoEnabled = getSharedPreferences("mango-ui", MODE_PRIVATE).getBoolean("enabled", false)
-        val appleEnabled = getSharedPreferences("apple-ui", MODE_PRIVATE).getBoolean("enabled", false)
-        val accessServices = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
-            .split(':').mapNotNull(ComponentName::unflattenFromString).toSet()
-        fun browsingState(enabled: Boolean, component: Class<*>, bound: Boolean) = when {
-            !enabled -> "off"
-            ComponentName(this, component) !in accessServices -> "on · Accessibility access needed"
-            !bound -> "on · access not ready"
-            else -> "on"
-        }
-        browsingSummary.text = "Mango folders and playlists · ${browsingState(mangoEnabled, MangoAccessibilityService::class.java, MangoAccessibilityService.instance != null)}\nApple Music · ${browsingState(appleEnabled, AppleMusicAccessibilityService::class.java, AppleMusicAccessibilityService.instance != null)}"
-        browsingActions.visibility = if (showBrowsing) View.VISIBLE else View.GONE
-        browsingToggle.text = if (showBrowsing) "Hide browsing options" else "Manage browsing"
-        appleMode.text = if (appleEnabled) "Disable optional Apple Music browsing" else "Enable optional Apple Music browsing"
-        mangoMode.text = if (mangoEnabled) "Disable optional Mango browsing" else "Enable optional Mango browsing"
+        renderBrowsing()
         controllers.render(service)
         content.removeCallbacks(pairingExpiry)
         if (remaining > 0) content.postDelayed(pairingExpiry, minOf(1000L, remaining + 25))
         technical.visibility = if (showDiagnostics) View.VISIBLE else View.GONE
         if (showDiagnostics) technical.text = if (service == null) "Remote stopped." else service.status + "\n\n" + service.sources.diagnostic().toString(2)
     }
+    private fun renderBrowsing() {
+        val accessServices = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+            .split(':').mapNotNull(ComponentName::unflattenFromString).toSet()
+        var canReviewAccess = false
+        fun status(source: AssistedSource, component: Class<*>, bound: Boolean, button: Button,
+                   details: TextView, name: String, hint: String): String {
+            val enabled = getSharedPreferences(source.preferences, MODE_PRIVATE).getBoolean("enabled", false)
+            val granted = ComponentName(this, component) in accessServices
+            val issue = appIssues[source]
+            if (granted || (enabled && issue == null)) canReviewAccess = true
+            button.isEnabled = source.canToggle(enabled, issue)
+            button.text = if (enabled) "Disable optional $name browsing" else "Enable optional $name browsing"
+            details.text = if (issue == null) hint else source.explanation(issue)
+            return source.summary(enabled, issue, granted, bound)
+        }
+        val mango = status(AssistedSource.MANGO, MangoAccessibilityService::class.java,
+            MangoAccessibilityService.instance != null, mangoMode, mangoDetails, "Mango",
+            "Folders and playlists need Accessibility access and an awake, unlocked player.")
+        val apple = status(AssistedSource.APPLE, AppleMusicAccessibilityService::class.java,
+            AppleMusicAccessibilityService.instance != null, appleMode, appleDetails, "Apple Music",
+            "Downloaded songs need Accessibility access and an awake, unlocked player. Apple Music manages downloads.")
+        browsingSummary.text = "Mango folders and playlists · $mango\nApple Music · $apple"
+        browsingAccess.visibility = if (canReviewAccess) View.VISIBLE else View.GONE
+        browsingActions.visibility = if (showBrowsing) View.VISIBLE else View.GONE
+        browsingToggle.text = if (showBrowsing) "Hide browsing options" else "Manage browsing"
+    }
     override fun onResume() {
         super.onResume()
         matchCompanionStatusBar()
+        checkApps()
         visible = true
         startError = false
         val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
@@ -280,6 +332,7 @@ class MainActivity : Activity() {
     }
     override fun onPause() {
         visible = false
+        handleBackWhenReady(false)
         unregisterReceiver(radioChanges)
         HostService.instance?.observer = null
         content.removeCallbacks(pairingExpiry)

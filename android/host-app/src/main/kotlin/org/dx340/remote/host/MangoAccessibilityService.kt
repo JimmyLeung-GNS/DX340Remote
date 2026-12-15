@@ -64,9 +64,7 @@ class MangoAccessibilityService : AccessibilityService() {
     fun readiness(): String? {
         if (!getSharedPreferences("mango-ui", MODE_PRIVATE).getBoolean("enabled", false)) return "UI_MODE_DISABLED"
         if (!getSystemService(PowerManager::class.java).isInteractive || getSystemService(KeyguardManager::class.java).isDeviceLocked) return "UI_SCREEN_UNLOCK_REQUIRED"
-        val pi = runCatching { packageManager.getPackageInfo(PACKAGE, 0) }.getOrNull() ?: return "MISSING_SOURCE"
-        if (pi.versionName != "4.1.37" || pi.longVersionCode != 240L) return "UI_VERSION_UNVERIFIED"
-        return null
+        return AssistedSource.MANGO.installationIssue(this)
     }
     fun hasForegroundWindow() = rootInActiveWindow?.packageName?.toString() == PACKAGE
     private fun windowStates() = windows.map { UiWindow(it.id, it.type, it.layer, it.isActive, it.isFocused) }
