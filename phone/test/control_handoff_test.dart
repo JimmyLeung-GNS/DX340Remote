@@ -58,7 +58,121 @@ void main() {
     },
   );
 
+  test(
+    'pending disconnect disables playback and ignores a second tap',
+    () async {
+      final bridge = FakeBridge()..pending = Completer();
+      final remote = Remote(bridge)..accept(setupSnapshot('connected'));
+      final cancel = remote.cancelConnection();
+      final again = remote.cancelConnection();
+      expect(remote.action('canPlay'), isFalse);
+      final play = remote.command('SET_PLAYING', {'playing': true});
+      bridge.pending!.complete();
+      await Future.wait([cancel, again]);
+      expect(await play, isFalse);
+      expect(bridge.calls.map((e) => e.$1), ['disconnect']);
+      remote.dispose();
+    },
+  );
+
+  test('Cancel retires the on-screen proposal before native cleanup', () async {
+    final bridge = FakeBridge()..pending = Completer();
+    final remote = Remote(bridge)
+      ..accept(setupSnapshot('busy')..['controlRequestAvailable'] = true);
+    final cancel = remote.cancelConnection();
+    expect(remote.canRequestControl, isFalse);
+    final sent = remote.requestControl();
+    bridge.pending!.complete();
+    await sent;
+    await cancel;
+    expect(bridge.calls.map((e) => e.$1), ['disconnect']);
+    expect(remote.connectionPhase, 'idle');
+    remote.dispose();
+  });
+
+  test(
+    'a failed dispatch leaves an escape from switching without retry',
+    () async {
+      final bridge = FakeBridge()..pending = Completer();
+      final remote = Remote(bridge)
+        ..accept(setupSnapshot('busy')..['controlRequestAvailable'] = true);
+      final handoff = remote.requestControl();
+      bridge.pending!.completeError(StateError('disconnected'));
+      await handoff;
+      expect(remote.connectionPhase, 'failed');
+      expect(remote.error, contains('Connect'));
+      expect(remote.canRequestControl, isFalse);
+      expect(bridge.calls.map((e) => e.$1), ['requestControl']);
+      remote.dispose();
+    },
+  );
+
+  test(
+    'late bridge failure cannot override a confirmed native grant',
+    () async {
+      final bridge = FakeBridge()..pending = Completer();
+      final remote = Remote(bridge)
+        ..accept(setupSnapshot('busy')..['controlRequestAvailable'] = true);
+      final handoff = remote.requestControl();
+      remote.accept(setupSnapshot('connected'));
+      bridge.pending!.completeError(StateError('late'));
+      await handoff;
+      expect(remote.connectionPhase, 'connected');
+      expect(remote.error, isNull);
+      expect(bridge.calls.map((e) => e.$1), ['requestControl']);
+      remote.dispose();
+    },
+  );
+
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    for (final tab in ['Library', 'Queue']) {
+      testWidgets(
+        '$platform reconnecting in $tab can switch without leaving the tab',
+        (tester) async {
+          debugDefaultTargetPlatformOverride = platform;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          final bridge = FakeBridge();
+          final remote = Remote(bridge);
+          await tester.pumpWidget(DX340App(remote: remote));
+          await tester.pumpAndSettle();
+          remote.accept(setupSnapshot('connecting'));
+          await tester.tap(find.text(tab).last);
+          await tester.pump();
+          remote.accept(
+            setupSnapshot('busy')..['controlRequestAvailable'] = true,
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Open Setup'), findsNothing);
+          expect(
+            find.text('Take control on this phone').hitTestable(),
+            findsOneWidget,
+          );
+          expect(find.text('Cancel connection').hitTestable(), findsOneWidget);
+          expect(remote.action('canPlay'), isFalse);
+          await tester.tap(find.text('Take control on this phone'));
+          await tester.pump();
+          remote.accept(setupSnapshot('switching'));
+          await tester.pump();
+          expect(find.text('Take control on this phone'), findsNothing);
+          remote.accept(
+            setupSnapshot('failed')
+              ..['status'] =
+                  'The player didn’t confirm the switch. Tap Connect to check who has control.',
+          );
+          await tester.pumpAndSettle();
+          expect(find.textContaining('check who has control'), findsOneWidget);
+          expect(find.text('Connect to DX340').hitTestable(), findsOneWidget);
+          expect(
+            bridge.calls
+                .map((e) => e.$1)
+                .where((name) => !['snapshot', 'captureTab'].contains(name)),
+            ['requestControl'],
+          );
+          await tester.pumpWidget(const SizedBox.shrink());
+          debugDefaultTargetPlatformOverride = null;
+        },
+      );
+    }
     testWidgets(
       '$platform a consumed handoff stays cancellable until a reply',
       (tester) async {

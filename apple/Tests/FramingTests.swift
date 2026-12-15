@@ -213,6 +213,18 @@ final class FramingTests: XCTestCase {
             }
         }
     }
+    func testApprovalAndControlOfferEndWithDifferentActions() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let fixture = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("protocol/fixtures/connection-setup-deadline.json"))) as! [String: Any]
+        let messages = try XCTUnwrap(fixture["interrupted"] as? [String: String])
+        for phase in ["approval", "busy", "switching"] {
+            XCTAssertEqual(ConnectionSetupDeadline.interrupted(phase: phase), try XCTUnwrap(messages[phase]))
+        }
+        for phase in ["connected", "preparing", "connecting", "idle", "failed"] {
+            XCTAssertNil(ConnectionSetupDeadline.interrupted(phase: phase))
+        }
+    }
+
     func testConnectionSetupDeadlineAvoidsOverflowAndClearsAfterApproval() {
         var deadline = ConnectionSetupDeadline()
         let ticket = deadline.begin(at: Int64.max - ConnectionSetupDeadline.timeoutMs)

@@ -269,7 +269,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     @discardableResult private func expireSetupIfNeeded(ticket: UInt64? = nil) -> Bool {
         guard !authorized, setupDeadline.expired(at: setupNowMs, ticket: ticket) else { return false }
-        disconnect(); connectionPhase = "failed"; status = ConnectionSetupDeadline.message
+        let reason = ConnectionSetupDeadline.interrupted(phase: connectionPhase) ?? ConnectionSetupDeadline.message
+        disconnect(); connectionPhase = "failed"; status = reason
         return true
     }
     private func beginConnection(_ device: CBPeripheral, waiting: Bool = false) {
@@ -300,13 +301,14 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     private func recover(_ device: CBPeripheral, reason: String) {
         guard peripheral === device else { return }
+        let interrupted = ConnectionSetupDeadline.interrupted(phase: connectionPhase)
         let requested = wantsConnection && device.identifier == approvedID
         let step = recovery.afterLoss(samePlayer: requested)
         // Invalidate handles before asking CoreBluetooth to cancel the old connection.
         // A late disconnect must not clear a replacement scan, link or user cancellation.
         releaseLink()
         guard manager.state == .poweredOn, step != .stop else {
-            connectionPhase = "failed"; status = reason
+            connectionPhase = "failed"; status = interrupted ?? reason
             return
         }
         wantsConnection = true; connectionPhase = "retrying"

@@ -49,10 +49,10 @@ components:
   phone-setup-primary-android:
     padding: "16px 0"
   phone-artwork:
-    height: "220 logical px"
+    size: "112 logical px square or 92 in compact layouts"
   phone-browsing-status:
-    height: "3 scaled bodyMedium line heights + 24 logical px, capped at 35% of available height"
-    padding: "12px 20px"
+    height: "2 scaled bodyMedium line heights + 16 logical px, capped at 35% of available height"
+    padding: "8px 20px in the full-width layout"
   android-action:
     size: "48dp minimum height"
   android-destination:
@@ -110,9 +110,9 @@ The companion-setup- typography entries apply only to the revised native Main/co
 
 ## Layout
 
-All phone dimensions in the frontmatter's phone- entries are Flutter logical pixels. The body token is CSS-order top/horizontal/bottom, extracted from EdgeInsets.fromLTRB(20, 16, 20, 32). Each screen uses a ListView under its navigation title. Player keeps connection status and optional error/pending text in that list; guided Setup uses its own phase heading, guidance and errors in scrolling content. Library and Queue reserve a separate, independently scrollable status viewport above the destination list, divided by a one-logical-pixel divider, so status wrapping or pending messages do not move music rows. Its height is three scaled bodyMedium line heights plus 24 logical pixels, capped at 35% of the available browsing height; status padding is 20 horizontal and 12 vertical logical pixels. Longer messages scroll within that space. System safe areas and bottom navigation keep chrome separate from scrolling content.
+Phone dimensions use Flutter logical pixels. Each destination scrolls under its navigation title with body insets of 20 horizontally, 16 at the top and 32 at the bottom. While connected, Player, Library and Queue reserve a scrollable status area two scaled bodyMedium lines tall plus 16. Library and Queue cap it at 35% of the available height. Shorter status text, a waiting message or a locked player keeps the same height so rows and transport buttons stay under the user’s finger.
 
-Player actions normally occupy two equal-width columns with separate Play/Pause and Previous/Next rows. They stack when the available control area is below 340 logical pixels wide or the text scaler's scale(1) exceeds 1.4. This is a content-width rule, not a device-width breakpoint. The minimum action height, icon size/gap, row gap and artwork height are the authored phone tokens above. Artwork uses BoxFit.contain. Empty artist/album fields and an empty Source section are omitted.
+Player groups 56-square Previous and Next buttons around a central Play/Pause target at least 56 high. When 16-point text scales above 20, use one 64-square icon with an explicit accessible label, disabled state and tap action only when available. The artwork is 112 square beside the track, or 92 square above it below 310 available width or above 1.4 text scale. Keep the full track title and hide empty artist and album fields. Both a new track and a replacement library page invalidate a held tap intended for the old one.
 
 Shared labels use the before/after spacing tokens, with the section-before token for headings. Each action has the outer padding token; Android OutlinedButton additionally wraps its content in vertical padding of 12 logical pixels. Cupertino library rows use vertical padding of 16 logical pixels and a 16 logical-pixel icon gap. Material ListTile uses zero content padding and minVerticalPadding of 12 logical pixels; rows have a one-logical-pixel divider. These are component source values, not a new universal spacing scale.
 
@@ -160,7 +160,7 @@ Disconnected Library and Queue provide connection guidance and Open Setup. Suppo
 
 ### Persistent playback while browsing
 
-Library and Queue show a compact playback bar only while authorized and when the current title is nonempty. It reserves its own space between the scrolling content and the existing four destinations; it does not overlay the list. Player, Setup and disconnected states have no browsing bar. The bar inherits the Material surface/divider roles or resolved Cupertino system background/separator, with stock metadata and playback buttons. No new visual world, assets or tokens are introduced.
+With an authorized session and a current title, Library and Queue reserve space for track details and Play/Pause above the bottom tabs. In short views (below 320 high, or below 490 with text scale above 1.6), the status row also carries the playback button and a labeled Library browse icon. These targets stay separate from the song list. No playback bar appears on Setup, Player or while disconnected.
 
 The metadata button opens the full Player and exposes the complete title and nonempty artist in its semantic label. Visual title and artist each use one line with ellipsis; above a text scale of 1.4, the artist is omitted visually while remaining in semantics. A separate 48×48-logical-pixel action shows Pause while playing and Play while paused, sending an explicit desired playing state. Authorization, the corresponding canPause/canPlay capability and pending-mutation state govern availability. These source and widget-test properties do not establish physical touch or screen-reader acceptance.
 
@@ -172,21 +172,17 @@ Android development taps and the recovery route were observed through actual scr
 
 ### Setup, status and diagnostics
 
-Setup explains that music stays on the player and presents one phase-specific Connect flow for permissions, discovery or remembered-player reconnect and bounded local-approval observation. Each phase supplies its next action or Cancel; recognized multiple/other players and controller handoff remain deliberate choices. Confirmed authorization remembers the player. Approval guidance says connection finishes automatically; manual approval Retry is retained only as compatibility wording for older apps. Connection help, alternate-player choice and ordinary secondary actions stay subordinate. Optional assisted browsing explains its awake/unlocked requirement. Connection status/error text scrolls with Player/Setup content; Library/Queue keep their independent status viewport. Error roles remain platform adaptive, and technical Companion diagnostics remain in its setup flow.
+Player and Setup share the first connection and approval flow. Player changes directly to controls when granted. On a saved phone, show the current stage, one relevant next action and Cancel during connection. After deliberate Disconnect, offer Connect from all four destinations. Label any retained media as offline. Keep help, change-player controls and diagnostic export secondary.
 
-Setup primary actions use native Material FilledButton on Android and CupertinoButton.filled on iPhone, with centered labels and 8 logical pixels of outer vertical padding. Android adds 16 logical pixels of inner vertical padding; Cupertino retains its native filled-control padding. Secondary actions retain the existing outlined/native treatment. Setup list identity includes connection phase so a phase change does not inherit the previous phase's scroll offset; Library/Queue identity and geometry are unchanged. cde1aa8 iOS builds/captures passed software checks, but the cross-platform appearance review returned fix for iOS light action contrast. The Setup-only c8ff4b7 correction subsequently passed shared41138111275 and its one F1-only rendered verdict; broader acceptance remains separate.
+Show **Take control on this phone** only with a fresh proposal from a player the owner has already approved. Explain that this switches the controlling device and leaves music on the player. While switching, retain Cancel and suppress repeat submissions. A stale or rejected proposal returns to an explicit Connect action. A displaced phone shows **Control moved to another device** and stays disconnected until the owner chooses Connect.
 
-For an already approved phone with a current native busy proposal, Setup places **Take control on this phone** ahead of new-phone instructions, followed by the explanation that taking control disconnects the other approved controller while music stays on DX340. It uses the Setup filled primary action and wrapping labels without a modal or new assets. Authorization, pending work and consume-once native availability govern the action; sending the request hides it, while pending or control-lost status remains in the scrolling live region. A new native proposal is required before offering the action again. This describes presentation and guards, not verified physical transfer or playback continuity.
-
-The phone owns presentation; native code owns BLE lifecycle, request IDs, epochs and recovery. The UI must preserve capability differences and interruption explanations when transport state changes.
+Connection state and playback state are separate. A permission message, waiting screen, cached track or selected player cannot enable playback by itself. Native code owns Bluetooth lifecycle, access, request identity, deadlines and recovery. The shared UI reflects the source capabilities and carries the current action through large text, dark mode and device changes.
 
 ### Companion connection and approval setup
 
-At the 9578394c… companion stage, Main puts connection summary, explicit Start/Stop and pairing-window action first, then controller access. Pending approval precedes the collapsed saved-controller list. Permissions/access, music browsing/local checks and advanced diagnostics use separate disclosures. The panel distinguishes unpaired, closed-window, awaiting-approval, approved/retry and ended-request states without inventing an expiry cause. Existing bond/window/host-epoch/capacity checks still govern approval; native buttons retain 48dp minimum height. Configured Accessibility grants are read separately from bound-service readiness: missing grants say access is needed; configured-but-unbound says access is not ready. Refresh changes no settings.
+Show the active connection state and its next action first. Use **Set up first phone** for initial enrollment, **Enable phone control** for a stopped player with approvals and **Keep running in background** for ordinary use. Put the pending phone request before secondary settings. The player owner approves the identified phone locally. New phone setup, startup preferences, troubleshooting and explicit Stop remain deliberate actions. An approved phone connecting in the background needs no setup window.
 
-This documents the implemented Companion stage, with no shared-phone UI change. The owner's subsequent request to simplify connection mechanisms and UI on both ends remains further work; this reorder does not complete that request or UX-01/icons.
-
-The subsequent guided-connection stage uses **Set up first phone** when stopped without approvals, or **Enable phone control** when approvals exist. Running state says Ready/tap Connect; **Set up a new phone** separately opens enrollment, while Stop moves under Advanced. Confirmed authorization now notifies the local status observer so Ready changes to Controller connected; ordinary Disconnect restores Ready. Pending-approval wording describes automatic connection completion in the updated phone app, preserving older-app Retry guidance and existing identity/bond/window/epoch guards. The earlier reorder review remains historical; the guided Android scope is recorded separately below.
+The notification reflects whether Companion is starting, waiting for Bluetooth, ready, connected or needs attention. The background button closes the setup window without stopping the foreground service. The tested DX340 firmware can terminate that service after a Recents swipe. Distinguish that case from normal background use.
 
 ### Optional Mango companion test
 

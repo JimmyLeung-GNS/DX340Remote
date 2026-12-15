@@ -44,7 +44,10 @@ If **SD Card** is unavailable, check the card on your player and browse again af
 | Bluetooth is off | On Android, tap **Turn on Bluetooth** and allow the system prompt. On iPhone, turn on Bluetooth in Settings and return. If you disconnected intentionally, tap Connect. |
 | Allow Bluetooth access | Allow Nearby Devices/Bluetooth access. If Android no longer asks, use Open app settings → Permissions → Nearby devices → Allow, then return and Connect. |
 | Approve this phone on your player | Open Companion's new-phone setup and approve the identified requesting phone while the attempt is live. |
-| Another controller is connected | Leave it in control, or deliberately choose Take control on this phone if offered. This disconnects the other approved controller while music stays on the player. |
+| Another controller is connected | Choose **Take control on this phone** on the current tab to switch. Your music stays on the player. Cancel leaves the other controller in charge. |
+| Switching control | Wait for the player to confirm. If control changed in the meantime, tap **Connect** to check again. Remote never repeats the switch automatically. |
+| The offer to switch ended | Tap **Connect** on the phone to check who has control. If needed, choose **Take control on this phone** again. |
+| Control moved to another device | Tap **Connect** when you want to control the player again. Confirm a switch only if needed. |
 | Connection needs another try / timed out | Make sure Companion has phone control enabled and the player is nearby, then Connect again. For an already approved phone, another pairing window is normally unnecessary. |
 | Your saved player is unavailable | Use Setup → Choose another player only when you intend to change players. Remote does not silently substitute another player. |
 | A library page is stale | Browse again or refresh Queue before selecting. Repeatedly tapping an old song does not recover a stale page. |

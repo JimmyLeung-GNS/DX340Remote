@@ -78,7 +78,8 @@ class RemoteModel(private val context: Context) {
     private var setupTimeout: Runnable? = null
     val found get() = devices.values.toList()
     private var automaticSearch = false
-    private val ble: BleCentral = BleCentral(context, { status = it; update() }, ::discovered, { beginSetupDeadline(); send("HELLO", bootstrap = true) }, ::receive, phase = ::centralPhaseChanged) {
+    private val ble: BleCentral = BleCentral(context, { status = it; update() }, ::discovered, { beginSetupDeadline(); send("HELLO", bootstrap = true) }, ::receive,
+        phase = ::centralPhaseChanged, interruptedSetup = { ConnectionSetupDeadline.interrupted(connectionPhase) }) {
         cancelSetupDeadline(); cancelApprovalCheck()
         if (library.optBoolean("loading")) library = JSONObject()
         // BleCentral publishes the replacement phase synchronously after invalidation.
@@ -245,7 +246,8 @@ class RemoteModel(private val context: Context) {
     private fun expireSetupIfNeeded(ticket: Long? = null): Boolean {
         if (authorized || !setupDeadline.expired(android.os.SystemClock.elapsedRealtime(), ticket)) return false
         // Close unfinished setup without changing saved approvals or replaying a command.
-        disconnect(); connectionPhase = "failed"; status = ConnectionSetupDeadline.MESSAGE; update()
+        val reason = ConnectionSetupDeadline.interrupted(connectionPhase) ?: ConnectionSetupDeadline.MESSAGE
+        disconnect(); connectionPhase = "failed"; status = reason; update()
         return true
     }
     fun requestControl() {

@@ -41,6 +41,7 @@ class Remote extends ChangeNotifier {
   String? diagnosticsNotice;
   bool controlRequestAvailable = false;
   bool _dispatchingControl = false;
+  bool _cancelling = false;
   Json connectionSetup = {};
   bool _dispatchingConnection = false;
   int _connectionGeneration = 0;
@@ -106,8 +107,9 @@ class Remote extends ChangeNotifier {
   String get scope =>
       '${state['source']}:${state['sourceEpoch']}:${caps['browseMode']}';
   Json get caps => object(state['capabilities']);
-  bool get busy => mutationPending || _dispatchingMutation;
-  bool can(String capability) => authorized && caps[capability] == true;
+  bool get busy => mutationPending || _dispatchingMutation || _cancelling;
+  bool can(String capability) =>
+      authorized && !_cancelling && caps[capability] == true;
   bool action(String capability) => can(capability) && !busy;
   bool get canSeekBackward =>
       action('canSeek') &&
@@ -208,7 +210,9 @@ class Remote extends ChangeNotifier {
       state = object(data['state']);
       authorized = data['authorized'] == true;
       controlRequestAvailable =
-          !authorized && data['controlRequestAvailable'] == true;
+          !authorized &&
+          !_cancelling &&
+          data['controlRequestAvailable'] == true;
       connectionSetup = object(data['connectionSetup']);
       mutationPending = data['mutationPending'] == true;
       status = data['status'];
@@ -248,6 +252,7 @@ class Remote extends ChangeNotifier {
     controlRequestAvailable = false;
     _connectionGeneration++;
     _dispatchingConnection = false;
+    _dispatchingControl = false;
     connectionSetup = {...connectionSetup, 'phase': 'failed'};
     progress.invalidate();
     mutationPending = false;
@@ -303,17 +308,30 @@ class Remote extends ChangeNotifier {
   }
 
   Future<void> requestControl() async {
-    if (!canRequestControl) return;
-    // Consume presentation availability before awaiting the platform channel.
-    // Native code separately consumes the host-bound proposal exactly once.
+    if (_disposed || !canRequestControl) return;
+    // Consume the proposal before waiting for the bridge. Only a fresh
+    // native event can confirm control or present another offer.
+    final ticket = ++_connectionGeneration;
+    _dispatchingConnection = false;
+    final before = _nativeEvents;
     controlRequestAvailable = false;
     _dispatchingControl = true;
+    error = null;
     notifyListeners();
     try {
-      await invoke('requestControl');
+      await bridge.call('requestControl');
+    } catch (_) {
+      if (!_disposed &&
+          ticket == _connectionGeneration &&
+          before == _nativeEvents) {
+        connectionSetup = {...connectionSetup, 'phase': 'failed'};
+        error = 'Switch interrupted. Tap Connect to check who has control.';
+      }
     } finally {
-      _dispatchingControl = false;
-      if (!_disposed) notifyListeners();
+      if (!_disposed && ticket == _connectionGeneration) {
+        _dispatchingControl = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -344,6 +362,7 @@ class Remote extends ChangeNotifier {
 
   Future<void> connectPlayer({required bool apple, bool choose = false}) async {
     if (_disposed ||
+        _cancelling ||
         _dispatchingConnection ||
         connectionInProgress ||
         controlRequestAvailable ||
@@ -396,6 +415,7 @@ class Remote extends ChangeNotifier {
 
   Future<void> selectDiscovered(String id) async {
     if (_disposed ||
+        _cancelling ||
         _dispatchingConnection ||
         authorized ||
         controlRequestAvailable ||
@@ -418,10 +438,20 @@ class Remote extends ChangeNotifier {
   }
 
   Future<void> cancelConnection() async {
+    if (_disposed || _cancelling) return;
     _connectionGeneration++;
     _dispatchingConnection = false;
+    _dispatchingControl = false;
+    _cancelling = true;
+    controlRequestAvailable = false;
     connectionSetup = {...connectionSetup, 'phase': 'idle'};
-    await invoke('disconnect');
+    notifyListeners();
+    try {
+      await invoke('disconnect');
+    } finally {
+      _cancelling = false;
+      if (!_disposed) notifyListeners();
+    }
   }
 
   Future<bool> command(
@@ -429,7 +459,9 @@ class Remote extends ChangeNotifier {
     Json args = const {},
     String? capability,
   ]) async {
-    if (!authorized || (capability != null && !can(capability))) return false;
+    if (!authorized || _cancelling || (capability != null && !can(capability))) {
+      return false;
+    }
     final mutation = !{'GET_STATE', 'GET_QUEUE'}.contains(type);
     if (mutation && busy) return false;
     if (mutation) {

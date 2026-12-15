@@ -219,6 +219,12 @@ class _PhoneShellState extends State<PhoneShell>
 
   Widget recovery(String purpose) {
     final phase = remote.connectionPhase;
+    if (phase == 'busy' || phase == 'approval') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: setupView(),
+      );
+    }
     final direct = remote.hasSavedPlayer && {'idle', 'failed'}.contains(phase);
     final waiting = {
       'connecting',
@@ -238,8 +244,6 @@ class _PhoneShellState extends State<PhoneShell>
             'unsupported' => 'Bluetooth unavailable',
             'permission' =>
               apple ? 'Allow Bluetooth access' : 'Allow nearby devices',
-            'approval' => 'Approve this phone on your player',
-            'busy' => 'Another controller is connected',
             'switching' => 'Switching control…',
             'moved' => 'Control moved to another device',
             'choosing' || 'searching' => 'Choose your player in Setup',
@@ -280,9 +284,6 @@ class _PhoneShellState extends State<PhoneShell>
                   'Use a phone with Bluetooth Low Energy to control your player.',
                 'preparing' ||
                 'connecting' => 'Keep your player nearby with Bluetooth on.',
-                'approval' =>
-                  'Check the phone request in Companion. Connecting finishes automatically.',
-                'busy' => 'Use Setup to switch control to this phone.',
                 'switching' => 'Waiting for your player to confirm.',
                 'moved' => movedHelp,
                 'permission' =>
@@ -998,7 +999,9 @@ class _PhoneShellState extends State<PhoneShell>
         'searching' =>
           'Looking nearby for players running Companion. This takes about 10 seconds.',
         'connecting' =>
-          'Keep Bluetooth and phone control on. Check for a pairing request on both devices.',
+          remote.hasSavedPlayer && remote.resumeOnOpen
+              ? 'Checking your saved connection. You can leave the player screen off.'
+              : 'Keep Bluetooth and phone control on. Check for a pairing request on both devices.',
         'retrying' =>
           'Keep the player nearby. If phone control stopped, reopen Companion. Music commands won’t repeat.',
         'waiting' => remote.status,
@@ -1326,8 +1329,13 @@ class _PhoneShellState extends State<PhoneShell>
         3 => ('setup', remote.connectionPhase),
         _ => ('tab', _tab.value, remote.authorized),
       };
+      // Reset a deep scroll when an offer, permission prompt or retry replaces
+      // the current screen. A reconnect must never hide its action offscreen.
+      final position = remote.authorized || _tab.value == 3
+          ? scrollContext
+          : ('connection', _tab.value, remote.connectionPhase);
       final content = ListView(
-        key: PageStorageKey(scrollContext),
+        key: PageStorageKey(position),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
           ...switch (_tab.value) {

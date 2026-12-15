@@ -4,7 +4,15 @@ package org.dx340.remote.protocol
 class ConnectionSetupDeadline {
     companion object {
         const val TIMEOUT_MS = 60000L
-        const val MESSAGE = "Connection setup expired. In Setup, find and connect to DX340 again. Open pairing on DX340 if approval is needed."
+        const val MESSAGE = "Connection timed out. Tap Connect to try again."
+
+        /** Preserve the reason before clearing an unfinished approval or handoff. */
+        fun interrupted(phase: String): String? = when (phase) {
+            "busy" -> "The offer to switch control ended. Tap Connect to check who has control."
+            "switching" -> "The player didn’t confirm the switch. Tap Connect to check who has control."
+            "approval" -> "Phone approval didn’t finish. Open phone setup in Companion, then tap Connect."
+            else -> null
+        }
     }
     private var generation = 0L
     private var startedAt: Long? = null

@@ -69,7 +69,7 @@ class ControllerManagementPanel(context: Context, private val changed: () -> Uni
         if (pending == null) {
             requestNotice?.let { caption(it) }
             if (state.approved.any { it.connection == "Current controller" }) {
-                caption("Switch phones in Remote’s Setup. Disconnect first to add a new phone.")
+                caption("To switch, open Remote on another approved phone. Disconnect before adding a new phone.")
             }
         }
         else {

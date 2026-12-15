@@ -25,6 +25,13 @@ class ConnectionSetupDeadlineTest {
             }
         }
     }
+    @Test fun approvalAndControlOfferEndWithDifferentActions() {
+        val messages = JSONObject(javaClass.getResource("/connection-setup-deadline.json")!!.readText()).getJSONObject("interrupted")
+        for (phase in listOf("approval", "busy", "switching"))
+            assertEquals(messages.getString(phase), ConnectionSetupDeadline.interrupted(phase))
+        for (phase in listOf("connected", "preparing", "connecting", "idle", "failed"))
+            assertNull(ConnectionSetupDeadline.interrupted(phase))
+    }
     @Test fun nearClockLimitDoesNotOverflowOrResurrectCancelledSetup() {
         val deadline = ConnectionSetupDeadline()
         val token = deadline.begin(Long.MAX_VALUE - ConnectionSetupDeadline.TIMEOUT_MS)

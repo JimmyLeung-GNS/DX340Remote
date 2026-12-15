@@ -24,7 +24,8 @@ enum class CentralPhase { SEARCHING, CONNECTING, CHECKING, RETRYING, WAITING, FA
 @SuppressLint("MissingPermission")
 class BleCentral(private val context: Context, private val status: (String) -> Unit, private val discovered: (BluetoothDevice) -> Unit,
                  private val ready: () -> Unit, private val message: (ByteArray) -> Unit,
-                 private val phase: (CentralPhase) -> Unit = {}, private val lost: () -> Unit) {
+                 private val phase: (CentralPhase) -> Unit = {},
+                 private val interruptedSetup: () -> String? = { null }, private val lost: () -> Unit) {
     private val main = Handler(Looper.getMainLooper())
     private val retirement = LinkRetirement<BluetoothGatt> { delay, action ->
         val task = Runnable { action() }; main.postDelayed(task, delay)
@@ -53,6 +54,12 @@ class BleCentral(private val context: Context, private val status: (String) -> U
     private val cb = object : BluetoothGattCallback() {
         override fun onServiceChanged(g: BluetoothGatt) { main.post {
             if (g != gatt) return@post
+            // A busy/approval link has deliberately paused reconnection. Do not
+            // rediscover and issue a fresh AUTHORIZE after losing its proposal.
+            if (established && desired == null) {
+                fail("Player service changed. Connect again to refresh.")
+                return@post
+            }
             val wasEstablished = established
             established = false; rx = null; tx = null; writeGeneration++
             writes.clear(); assembler.clear()
@@ -248,13 +255,14 @@ class BleCentral(private val context: Context, private val status: (String) -> U
         if (result != 0) fail("Could not queue command; reconnect") else writes.submitted()?.invoke()
     }
     private fun fail(reason: String, alreadyDisconnected: Boolean = false) {
+        val interrupted = interruptedSetup()
         clearLink(alreadyDisconnected)
         val device = desired
         val step = recovery.afterLoss(device != null && stillBonded(device))
         if (device == null || step == Step.STOP) {
             desired = null
             phase(CentralPhase.FAILED)
-            status(if (device != null && recovery.saved) "Couldn’t reach the saved player. Check Bluetooth and phone control in Companion, then tap Connect." else reason)
+            status(if (device != null && recovery.saved) "Couldn’t reach the saved player. Check Bluetooth and phone control in Companion, then tap Connect." else interrupted ?: reason)
             return
         }
         phase(CentralPhase.RETRYING)

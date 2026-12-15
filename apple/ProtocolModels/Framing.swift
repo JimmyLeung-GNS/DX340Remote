@@ -142,7 +142,16 @@ public enum WireError: Error { case malformed, incompatible, outOfOrder, limit }
 /// Client recovery only. This never extends the host's pairing/authorization windows.
 public struct ConnectionSetupDeadline {
     public static let timeoutMs: Int64 = 60000
-    public static let message = "Connection setup expired. In Setup, find and connect to DX340 again. Open pairing on DX340 if approval is needed."
+    public static let message = "Connection timed out. Tap Connect to try again."
+    /// Capture this before releasing a link and clearing its offer.
+    public static func interrupted(phase: String) -> String? {
+        switch phase {
+        case "busy": return "The offer to switch control ended. Tap Connect to check who has control."
+        case "switching": return "The player didn’t confirm the switch. Tap Connect to check who has control."
+        case "approval": return "Phone approval didn’t finish. Open phone setup in Companion, then tap Connect."
+        default: return nil
+        }
+    }
     private var generation: UInt64 = 0
     private var startedAt: Int64?
     public init() {}
