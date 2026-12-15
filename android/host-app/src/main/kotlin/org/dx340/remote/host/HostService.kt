@@ -363,14 +363,17 @@ class HostService : Service() {
                 requestLease = grant; authenticated = device
                 controlGrants.getOrPut(device.address) { mutableMapOf() }[id] = grant
                 ble.setControlling(device, true)
-                if (previous != null && previous != device) {
-                    // Invalidate old async work before discarding unsent metadata.
-                    // An already submitted indication may still finish.
-                    ble.discardQueued(previous); ble.setControlling(previous, false)
-                    reply(previous, JSONObject(), "CONTROL_CHANGED", JSONObject().put("code", "CONTROL_MOVED"))
-                }
+                // The old lease is already invalid. Drop unsent metadata now,
+                // then submit the new owner's grant ahead of the old link's notice.
+                val displaced = previous?.takeUnless { it == device }
+                if (displaced != null) ble.setControlling(displaced, false)
                 val value = respond("RESULT", JSONObject().put("authorized", true).put("state", sources.state()).put("sources", sources.sources()))
                 ledger.finish(id, value)
+                if (displaced != null) ble.notifyDisplaced(displaced) {
+                    if (authorization.current(displaced.address) == null) {
+                        reply(displaced, JSONObject(), "CONTROL_CHANGED", JSONObject().put("code", "CONTROL_MOVED"))
+                    }
+                }
                 record("CONTROL_TRANSFERRED: approved controller accepted; playback unchanged")
                 return
             }

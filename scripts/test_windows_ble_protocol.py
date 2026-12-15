@@ -6,7 +6,8 @@ import struct
 import unittest
 
 from windows_ble_protocol import (Assembler, MAX_MESSAGE, ReadOnlySession, decode_object,
-                                  frames, require_authenticated_bond, run_read_only_checks, diagnostic_failure)
+                                  frames, require_authenticated_bond, run_read_only_checks,
+                                  run_controller_checks, observe_controller, diagnostic_failure)
 
 
 class DiagnosticFailureTests(unittest.TestCase):
@@ -186,6 +187,85 @@ class Peer:
 
 
 class SessionTests(unittest.IsolatedAsyncioTestCase):
+    async def test_busy_only_accepts_proposal_and_requires_read_denial(self):
+        for change in ['valid', 'leak', 'empty', 'malformed', 'long', 'extra', 'metadata', 'missing']:
+            with self.subTest(change=change):
+                peer = Peer()
+                def handler(request):
+                    reply = peer.normal(request)
+                    if request['type'] == 'AUTHORIZE':
+                        data = {'code': 'CONTROLLER_BUSY', 'ownershipRevision': 'only-the-host-knows-1'}
+                        if change == 'leak':
+                            data['title'] = 'forbidden'
+                        if change in {'empty', 'malformed', 'long'}:
+                            data['ownershipRevision'] = {'empty': '', 'malformed': True, 'long': 'q'*65}[change]
+                        if change == 'missing':
+                            del data['ownershipRevision']
+                        reply['data'] = data
+                    elif request['type'] == 'GET_STATE':
+                        if change == 'metadata':
+                            reply.update(type='RESULT', data={'state': {}})
+                        if change == 'extra':
+                            reply['data']['ownershipRevision'] = 'second-revision'
+                    return reply
+                peer.handler = handler
+                checks = []
+                if change == 'valid':
+                    await run_controller_checks(peer.session, 'busy-boundary', checks, 20)
+                    self.assertEqual(len(checks), 2)
+                    self.assertNotIn('only-the-host-knows', json.dumps(checks + peer.session.exchange_traces))
+                    self.assertEqual([i['type'] for i in peer.requests], ['HELLO', 'AUTHORIZE', 'GET_STATE'])
+                else:
+                    with self.assertRaises(ValueError):
+                        await run_controller_checks(peer.session, 'busy-boundary', checks, 20)
+                self.assertFalse(peer.session.authorized)
+
+    async def test_only_explicit_watch_accepts_exact_current_host_control_moved(self):
+        for change in ['normal', 'old', 'id', 'metadata', 'preauth', 'unwatched', 'disconnect']:
+            with self.subTest(change=change):
+                peer = Peer(approved=True)
+                def signal():
+                    if change == 'disconnect':
+                        peer.session.close()
+                        return
+                    if change == 'unwatched':
+                        peer.session.watch_handoff = False
+                    if change == 'preauth':
+                        peer.session.authorized = False
+                    data = {'code': 'CONTROL_MOVED'}
+                    if change == 'metadata':
+                        data['state'] = {}
+                    peer.emit({'v': 1, 'type': 'CONTROL_CHANGED', 'id': 'a' if change == 'id' else '',
+                               'hostEpoch': 'old' if change == 'old' else 'host-epoch', 'data': data})
+                checks = []
+                if change == 'normal':
+                    await run_controller_checks(peer.session, 'await-handoff', checks, 20, signal)
+                    self.assertTrue(peer.session.control_moved)
+                    self.assertEqual(len(checks), 5)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'CONTROL_MOVED_NOT_OBSERVED'):
+                        await run_controller_checks(peer.session, 'await-handoff', checks, 20, signal)
+                    self.assertFalse(peer.session.control_moved)
+                self.assertFalse(peer.session.authorized)
+                self.assertEqual([i['type'] for i in peer.requests], ['HELLO', 'AUTHORIZE', 'GET_STATE', 'GET_STATE'])
+
+    async def test_observe_never_approves_transfers_or_confuses_loss_for_release(self):
+        peer = Peer(approved=True)
+        for seconds in (0, 9, 181):
+            with self.assertRaises(ValueError):
+                await run_controller_checks(peer.session, 'hold-controller', [], seconds)
+        with self.assertRaises(ValueError):
+            await run_controller_checks(peer.session, 'busy-boundary', [], 10)
+        self.assertEqual(peer.requests, [])
+        checks = []
+        await run_read_only_checks(peer.session, 'authorized-state')
+        await observe_controller(peer.session, 'hold-controller', checks, 0.001)
+        self.assertTrue(checks[-1]['passed'])
+        peer.session.close()
+        with self.assertRaisesRegex(ValueError, 'PREMATURE_CONTROLLER_LOSS'):
+            await observe_controller(peer.session, 'hold-controller', checks, 1)
+        self.assertEqual(len(peer.requests), 4)
+
     async def test_unapproved_boundary_checks_both_authorize_and_state(self):
         peer = Peer()
         checks = await run_read_only_checks(peer.session, 'approval-boundary')
@@ -203,7 +283,7 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
     async def test_wrong_mode_and_playback_operations_never_write(self):
         peer = Peer()
         for operation in ('NEXT', 'PREVIOUS', 'SET_PLAYING', 'SEEK', 'PLAY_ITEM', 'PLAY_QUEUE_ITEM',
-                          'ADJUST_VOLUME', 'SELECT_SOURCE', 'SUBSCRIBE_STATE'):
+                          'ADJUST_VOLUME', 'SELECT_SOURCE', 'SUBSCRIBE_STATE', 'REQUEST_CONTROL'):
             with self.assertRaisesRegex(ValueError, 'READ_ONLY_OPERATION_REQUIRED'):
                 await peer.session.exchange(operation)
         with self.assertRaises(ValueError):

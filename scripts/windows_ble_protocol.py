@@ -135,6 +135,9 @@ class ReadOnlySession:
         self.allow_authorized_metadata = allow_authorized_metadata
         self.allow_queue_reads = allow_queue_reads
         self.allow_artwork_reads = allow_artwork_reads
+        self.watch_handoff = False
+        self.control_moved = False
+        self.check_busy = False
         self.authorized = False
         self.operation = None
         self.unsolicited_states = 0
@@ -170,6 +173,13 @@ class ReadOnlySession:
                 raise ValueError('MALFORMED_REPLY')
             if self.host_epoch is not None and epoch != self.host_epoch:
                 raise ValueError('STALE_HOST')
+            if reply['type'] == 'CONTROL_CHANGED':
+                if (not self.watch_handoff or not self.authorized or self.host_epoch is None or
+                        reply['id'] != '' or reply['data'] != {'code': 'CONTROL_MOVED'}):
+                    raise ValueError('UNEXPECTED_CONTROL_MESSAGE')
+                self.control_moved = True
+                self.close('CONTROL_MOVED')
+                return
             if reply.get('type') == 'STATE_CHANGED' and reply.get('id') == '' and self.host_epoch is not None:
                 if not self.authorized:
                     raise ValueError('UNEXPECTED_PREAUTH_METADATA')
@@ -184,7 +194,14 @@ class ReadOnlySession:
             if reply.get('type') not in {'HELLO', 'RESULT', 'ERROR'}:
                 raise ValueError('MALFORMED_REPLY')
             if reply['type'] == 'ERROR' and (set(reply['data']) != {'code'} or not isinstance(reply['data']['code'], str) or not re.fullmatch(r'[A-Z_]{3,64}', reply['data']['code'])):
-                raise ValueError('UNEXPECTED_ERROR_OR_METADATA')
+                # Only a second approved, inactive controller may see a proposal.
+                data_fields = reply['data']
+                if (not self.check_busy or self.operation != 'AUTHORIZE' or self.authorized or
+                        set(data_fields) != {'code', 'ownershipRevision'} or
+                        data_fields['code'] != 'CONTROLLER_BUSY' or
+                        not isinstance(data_fields['ownershipRevision'], str) or
+                        not re.fullmatch(r'[A-Za-z0-9-]{1,64}', data_fields['ownershipRevision'])):
+                    raise ValueError('UNEXPECTED_ERROR_OR_METADATA')
             if reply['type'] == 'HELLO' and self.operation != 'HELLO':
                 raise ValueError('UNEXPECTED_HELLO')
             if reply['type'] == 'RESULT' and not self.authorized:
@@ -322,6 +339,49 @@ async def run_read_only_checks(session, mode, checks=None, approval_wait=45, app
             raise ValueError('READ_DUPLICATE_RESULT_CHANGED')
         checks.append({'check': 'duplicate read ID returns identical cached result', 'passed': True})
     return checks
+
+
+async def run_controller_checks(session, mode, checks, seconds, ready=None):
+    """An approved PC may observe another controller. It never requests a switch."""
+    if mode not in {'busy-boundary', 'await-handoff', 'hold-controller'} or not 10 <= seconds <= 180:
+        raise ValueError('INVALID_CONTROLLER_MODE_OR_WAIT')
+    if mode == 'busy-boundary':
+        if session.allow_authorized_metadata:
+            raise ValueError('NO_METADATA_MODE_REQUIRED')
+        session.check_busy = True
+        await session.exchange('HELLO')
+        reply = await session.exchange('AUTHORIZE')
+        if (reply['type'] != 'ERROR' or reply['data'].get('code') != 'CONTROLLER_BUSY' or
+                'ownershipRevision' not in reply['data']):
+            raise ValueError('BUSY_PROPOSAL_REQUIRED')
+        checks.append({'check': 'busy response includes only code and an opaque revision', 'passed': True})
+        denied = await session.exchange('GET_STATE')
+        if denied['type'] != 'ERROR' or denied['data'] != {'code': 'AUTHORIZATION_DENIED'}:
+            raise ValueError('EXPECTED_UNAUTHORIZED_STATE_DENIAL_NO_METADATA')
+        checks.append({'check': 'busy controller receives no state', 'passed': True})
+        return
+    session.watch_handoff = True
+    await run_read_only_checks(session, 'authorized-state', checks)
+    if ready:
+        ready()
+    await observe_controller(session, mode, checks, seconds)
+
+
+async def observe_controller(session, mode, checks, seconds):
+    start = time.monotonic()
+    while not session.closed and time.monotonic() - start < seconds:
+        await asyncio.sleep(0.05)
+    elapsed = round((time.monotonic() - start) * 1000)
+    if mode == 'await-handoff':
+        if not session.control_moved:
+            raise ValueError('CONTROL_MOVED_NOT_OBSERVED')
+        checks.append({'check': 'current host sent CONTROL_MOVED', 'passed': True, 'waitMs': elapsed})
+    elif mode == 'hold-controller':
+        if session.closed or not session.authorized:
+            raise ValueError('PREMATURE_CONTROLLER_LOSS')
+        checks.append({'check': 'read-only controller held until release', 'passed': True, 'waitMs': elapsed})
+    else:
+        raise ValueError('INVALID_CONTROLLER_MODE_OR_WAIT')
 
 
 async def run_queue_checks(session, checks):

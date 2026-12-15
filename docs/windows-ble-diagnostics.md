@@ -1,5 +1,26 @@
 # Windows PC diagnostic central
 
+## Saved controllers and handoff, 16 December 2026
+
+Keep the existing Windows, Pixel and other saved approvals. The owner subsequently chose to retain PC control. Older revoke and pairing notes below describe past runs. Check the current PC’s protection, identity and local approval independently before testing. The [December report](test-results/2026-12-16-connection-recovery.md) separates the PC and Android results from two-phone and iPhone acceptance.
+
+Pause both sources. Use a unique label for each run. Each command below is a separate test in the existing diagnostic environment. The PC never asks to take control or sends a playback command.
+
+```powershell
+$python = './work/ble-diagnostic/Scripts/python.exe'
+& $python scripts/verify-windows-pairing-state.py --serial d --label bond-check-1
+& $python scripts/verify-windows-protocol.py busy-boundary --label busy-1
+& $python scripts/verify-windows-protocol.py await-handoff --controller-wait 65 --label switch-1
+& $python scripts/verify-windows-protocol.py hold-controller --controller-wait 80 --label held-1
+```
+
+* For `busy-boundary`, leave the phone connected. Expect only a busy code and opaque revision, followed by a denied state read. Check that the phone stays connected.
+* For `await-handoff`, disconnect the phone first. Wait for “PC controller ready.” Then connect the phone and tap **Take control on this phone** once. The PC checks the current host’s control-moved notice. Check the phone separately for refreshed state and the host for one transfer. The measured wait includes operator time.
+* For `hold-controller`, start with the phone disconnected. Once the PC is ready, connect the phone and leave the offer alone to test expiry, or explicitly cancel. Inspect the host and phone separately. In a separate stale-offer test use a shorter 17-second hold, wait for the host to record the PC link closing, then tap the offer. Check that control requires a new connection. Both wait modes accept 10–180 seconds and default to 45.
+* Inspect the redacted JSON, cleanup status and phone service state after each run. Keep the original grant and system bond. The PC can stay approved without holding a live session.
+
+## Earlier diagnostics
+
 Current additional mode: `authorized-framing --seconds 5 --label UNIQUE-LABEL` uses saved approval and a paused source, then sends nine fixed invalid/incomplete9-byte frames (payload pieces only `x`, never valid JSON). It requires ATT0x0D for invalid magic/out-of-order/duplicate/fifth-partial rejection and four unchanged same-session state reads, including after11s idle expiry. Normal requests remain HELLO/AUTHORIZE/GET_STATE; no playback/volume/source-selection/pairing/revocation. Raw writes are separately counted,5s bounded; whole mode180s. Windows45 software tests and the physical6c... subset pass. Do not treat this as actual oversized/60s slow-drip/phone/full T16 acceptance. [Current evidence](test-results/2026-10-30-pc-framing-faults.md). JIMMYAH stays approved/disconnected; keep its bond.
 
 Latest30 October: keep JIMMYAH approved and preserve its authenticated bond. Sourcead44610 adds explicit `authorized-artwork` for the selected paused source, strict public JPEG/base64/SHA256 bounds, identical duplicate, expired-key rejection and fresh recovery; no image is saved. Run `work/ble-diagnostic/Scripts/python.exe scripts/verify-windows-protocol.py authorized-artwork --seconds 5 --label UNIQUE-LABEL`. The41-test software suite and two separate physical artwork checks pass after two retained failures. Artwork-phase diagnostic budgets45s/exchange and180s/run do not pass phone/control latency. Per-message framing now expires at10s without valid progress or60s total. Read [current scopes/failures](test-results/2026-10-30-artwork-progress.md); old revoked/unpaired notes below are historical and do not authorize new revocation tests.

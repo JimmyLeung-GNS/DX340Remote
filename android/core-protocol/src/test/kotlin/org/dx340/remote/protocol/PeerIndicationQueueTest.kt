@@ -40,6 +40,51 @@ class PeerIndicationQueueTest {
         assertEquals(listOf("A" to 1, "A" to 9, "B" to 5), r.sent)
         assertTrue(r.failures.isEmpty())
     }
+    @Test fun closingOldLinkDuringGrantCannotBlockNewOwnerOnMissingNoticeCompletion() {
+        val r = Rig(); r.queue.open("A"); r.queue.open("B")
+        r.queue.discardQueued("A")
+        r.send("B", 5, 6)
+        r.queue.notifyDisplaced("A") { r.send("A", 9) }
+        val delayed = r.tasks.last().run
+        r.advance(423) // Observed old-peer disconnect after the DX340 transfer.
+        r.queue.close("A")
+        r.queue.complete("B"); r.queue.complete("B")
+        r.queue.open("A")
+        delayed(); r.advance(10_000)
+        assertTrue(r.send("B", 7)); r.queue.complete("B")
+        assertEquals(listOf("B" to 5, "B" to 6, "B" to 7), r.sent)
+        assertTrue(r.failures.isEmpty()); assertEquals(0, r.queue.pendingCount)
+    }
+    @Test fun activeOldControllerGetsOneNoticeBehindEveryGrantFragment() {
+        val r = Rig(); r.queue.open("A"); r.queue.open("B")
+        r.send("A", 1, 2, 3, bulk = true)
+        r.queue.discardQueued("A")
+        r.send("B", 5, 6)
+        r.queue.notifyDisplaced("A") { r.send("A", 9) }
+        val delayed = r.tasks.last().run
+        r.advance(999); assertEquals(3, r.queue.pendingCount)
+        r.advance(1); delayed()
+        assertEquals(4, r.queue.pendingCount)
+        r.queue.complete("A"); r.queue.complete("B"); r.queue.complete("B")
+        assertEquals(listOf("A" to 1, "B" to 5, "B" to 6, "A" to 9), r.sent)
+        r.queue.complete("A")
+        assertEquals(0, r.queue.pendingCount)
+    }
+    @Test fun regrantResetAndSupersedingNoticesInvalidateOldTimers() {
+        val r = Rig(); r.queue.open("A"); r.queue.open("B")
+        var calls = 0
+        r.queue.notifyDisplaced("C") { calls++ }
+        r.queue.notifyDisplaced("A") { calls++ }
+        val first = r.tasks.last().run
+        r.queue.notifyDisplaced("A") { calls++ }
+        first(); assertEquals(0, calls)
+        r.queue.cancelNotice("A"); r.advance(1_000)
+        assertEquals(0, calls)
+        r.queue.notifyDisplaced("B") { calls++ }
+        val beforeReset = r.tasks.last().run
+        r.queue.stop(); r.queue.open("B"); beforeReset(); r.advance(1_000)
+        assertEquals(0, calls)
+    }
     @Test fun disconnectedPeersMissingCallbackStopsAllSubmissionsUntilTransportReset() {
         val r = Rig(); r.queue.open("A"); r.queue.open("B")
         r.send("A", 1); r.queue.close("A"); r.send("B", 2)

@@ -15,6 +15,8 @@ class PeerIndicationQueue<P>(
     private val controls = ArrayDeque<Frame<P>>()
     private val background = ArrayDeque<Frame<P>>()
     private var flight: Flight<P>? = null
+    private class Notice(var cancel: (() -> Unit)? = null)
+    private val notices = mutableMapOf<P, Notice>()
     val pendingCount get() = controls.size + background.size + if (flight != null) 1 else 0
     val inFlightPeer get() = flight?.frame?.peer
 
@@ -30,8 +32,29 @@ class PeerIndicationQueue<P>(
         (if (lowPriority) background else controls).addAll(frames.map { Frame(peer, it) })
         pump(); return peer in peers
     }
+    /**
+     * Call after queuing the new owner's grant. The former controller may have
+     * already closed locally while the peripheral still sees its connection.
+     * Give its disconnect callback a chance to retire the link before submitting
+     * a best-effort notice. Never abandon an indication already handed to Android.
+     */
+    fun notifyDisplaced(peer: P, send: () -> Unit) {
+        if (peer !in peers) return
+        cancelNotice(peer)
+        val notice = Notice()
+        notices[peer] = notice
+        notice.cancel = schedule(1_000L) {
+            if (notices[peer] === notice) {
+                notices.remove(peer)
+                if (peer in peers) send()
+            }
+        }
+    }
+    fun cancelNotice(peer: P) { notices.remove(peer)?.cancel?.invoke() }
+
     /** An already submitted value cannot be recalled. Drop only unsent values. */
     fun discardQueued(peer: P) {
+        cancelNotice(peer)
         controls.removeAll { it.peer == peer }; background.removeAll { it.peer == peer }
     }
     fun close(peer: P) {
@@ -47,6 +70,7 @@ class PeerIndicationQueue<P>(
         if (error != null && peer in peers) fail(peer, error) else pump()
     }
     fun stop() {
+        notices.keys.toList().forEach(::cancelNotice)
         peers.clear(); controls.clear(); background.clear(); clearFlight()
     }
     private fun clearFlight() {

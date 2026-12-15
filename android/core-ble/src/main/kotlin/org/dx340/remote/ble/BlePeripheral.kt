@@ -210,6 +210,7 @@ class BlePeripheral(
     }
     fun setControlling(device: BluetoothDevice, controlling: Boolean) {
         val link = peers[device] ?: return
+        if (controlling) outgoing.cancelNotice(link) else outgoing.discardQueued(link)
         link.controlling = controlling
         link.expiry?.let(main::removeCallbacks); link.expiry = null
         if (!controlling) expireBootstrap(link, 10000)
@@ -218,7 +219,12 @@ class BlePeripheral(
         link.expiry?.let(main::removeCallbacks)
         link.expiry = Runnable { if (peers[link.device] === link && !link.controlling) closeLink(link, "BOOTSTRAP_TIMEOUT") }.also { main.postDelayed(it, delay) }
     }
-    fun discardQueued(device: BluetoothDevice) { peers[device]?.let(outgoing::discardQueued) }
+    fun notifyDisplaced(device: BluetoothDevice, send: () -> Unit) {
+        val link = peers[device] ?: return
+        outgoing.notifyDisplaced(link) {
+            if (peers[device] === link && link.subscribed && !link.controlling) send()
+        }
+    }
     /** Opaque link identity; never grants access or alters the indication queue. */
     fun idleControllerToken(device: BluetoothDevice): Any? = peers[device]?.takeIf {
         server != null && it.controlling && it.subscribed && !it.inputHeld && outgoing.pendingCount == 0

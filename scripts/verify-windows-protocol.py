@@ -6,6 +6,10 @@ Run approval-boundary before local approval; await-approval holds a fresh connec
 This client wait does not extend a host security deadline. authorized-state checks a saved approval.
 authorized-queue additionally reads all pages of the selected paused source's public
 queue, cached duplicates and stale revision rejection. It never selects a source.
+busy-boundary checks that an approved PC cannot read state while the phone is in control.
+await-handoff observes a deliberate transfer from this PC to a phone. hold-controller
+releases this PC after a fixed interval to exercise an expired proposal on the phone.
+Neither mode sends a takeover request or changes a saved grant.
 authorized-artwork checks the selected paused source's public JPEG integrity,
 cached duplicate, expired-key rejection and fresh recovery; it stores no image.
 authorized-framing additionally sends nine fixed invalid/incomplete frames to test
@@ -27,7 +31,8 @@ from bleak.exc import BleakGATTProtocolError
 from winrt.windows.devices.bluetooth import BluetoothAdapter, BluetoothLEDevice
 from winrt.windows.devices.enumeration import DeviceInformation
 from windows_ble_protocol import (SERVICE, INFO, RX, TX, MAX_MESSAGE, ReadOnlySession,
-                                  decode_object, require_authenticated_bond, run_read_only_checks, run_queue_checks, diagnostic_failure)
+                                  decode_object, require_authenticated_bond, run_read_only_checks, run_queue_checks,
+                                  run_controller_checks, diagnostic_failure)
 from windows_artwork_diagnostic import run_artwork_checks
 from windows_framing_diagnostic import run_framing_fault_checks, run_framing_bounds_checks
 
@@ -94,7 +99,7 @@ async def verify(args, report):
             await client.write_gatt_char(RX, frame, response=True)
             report['phase'] = 'reply-await'
 
-        session = ReadOnlySession(write, allow_authorized_metadata=args.mode != 'approval-boundary',
+        session = ReadOnlySession(write, allow_authorized_metadata=args.mode not in {'approval-boundary', 'busy-boundary'},
                                   allow_queue_reads=args.mode == 'authorized-queue',
                                   allow_artwork_reads=args.mode == 'authorized-artwork')
         report['phase'] = 'protected-indication-subscription'
@@ -103,8 +108,14 @@ async def verify(args, report):
         report['phase'] = 'read-only-protocol'
         def approval_requested():
             print(f'AUTHORIZE now requires local approval. Review the identified pending request on DX340; waiting up to {args.approval_wait} seconds. No approval is performed by this script.', flush=True)
-        await run_read_only_checks(session, 'authorized-state' if args.mode in {'await-disconnect', 'authorized-queue', 'authorized-artwork', 'authorized-framing', 'authorized-bounds'} else args.mode,
-                                   report['checks'], approval_wait=args.approval_wait, approval_requested=approval_requested)
+        if args.mode in {'busy-boundary', 'await-handoff', 'hold-controller'}:
+            def ready():
+                report['phase'] = args.mode
+                print('PC controller ready. No music, volume or takeover commands will be sent.', flush=True)
+            await run_controller_checks(session, args.mode, report['checks'], args.controller_wait, ready)
+        else:
+            await run_read_only_checks(session, 'authorized-state' if args.mode in {'await-disconnect', 'authorized-queue', 'authorized-artwork', 'authorized-framing', 'authorized-bounds'} else args.mode,
+                                       report['checks'], approval_wait=args.approval_wait, approval_requested=approval_requested)
         if args.mode == 'authorized-queue':
             report['queueSummary'] = await run_queue_checks(session, report['checks'])
         if args.mode == 'authorized-artwork':
@@ -149,6 +160,9 @@ async def verify(args, report):
             report['framesWritten'] = session.frames_written
             report['framesReceived'] = session.frames_received
             report['unsolicitedStatesIgnored'] = session.unsolicited_states
+            if args.mode in {'hold-controller', 'await-handoff', 'busy-boundary'}:
+                report['controlMoved'] = session.control_moved
+                report['takeoverRequestsSent'] = 0
             report['exchangeTraces'] = session.exchange_traces
             session.close('DIAGNOSTIC_FINISHED')
         try:
@@ -172,6 +186,8 @@ async def main(args):
               'scope': 'PC development diagnostic; not physical phone or audio acceptance'}
     try:
         hold = args.operator_wait if args.mode == 'await-disconnect' else args.approval_wait if args.mode == 'await-approval' else 0
+        if args.mode in {'await-handoff', 'hold-controller'}:
+            hold = report['controllerWaitSeconds'] = args.controller_wait
         budget = 240 if args.mode == 'authorized-bounds' else 180 if args.mode in {'authorized-queue', 'authorized-artwork', 'authorized-framing'} else 90
         await asyncio.wait_for(verify(args, report), budget + hold)
     except Exception as error:
@@ -186,12 +202,15 @@ async def main(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=['approval-boundary', 'await-approval', 'authorized-state', 'authorized-queue', 'authorized-artwork', 'authorized-framing', 'authorized-bounds', 'await-disconnect'])
+    parser.add_argument('mode', choices=['approval-boundary', 'await-approval', 'authorized-state', 'authorized-queue', 'authorized-artwork', 'authorized-framing', 'authorized-bounds', 'await-disconnect', 'busy-boundary', 'await-handoff', 'hold-controller'])
     parser.add_argument('--seconds', type=float, default=5)
     parser.add_argument('--label', default='protocol-check')
     parser.add_argument('--operator-wait', type=int, default=120, help='Bounded30..180second hold for await-disconnect only')
+    parser.add_argument('--controller-wait', type=int, default=45, help='10 to 180 seconds for hold-controller or await-handoff')
     parser.add_argument('--approval-wait', type=int, default=45, help='Bounded30..180second client hold for await-approval only; host deadlines unchanged')
     options = parser.parse_args()
+    if not 10 <= options.controller_wait <= 180:
+        parser.error('Use --controller-wait from 10 to 180 seconds')
     if not 1 <= options.seconds <= 15 or not 30 <= options.operator_wait <= 180 or not 30 <= options.approval_wait <= 180 or not re.fullmatch(r'[a-zA-Z0-9_-]{1,48}', options.label):
         parser.error('Bounded scan1..15seconds, operator/approval waits30..180seconds and an alphanumeric/hyphen/underscore label are required')
     raise SystemExit(asyncio.run(main(options)))
