@@ -1,0 +1,106 @@
+"""Private transfer tests use tiny synthetic payloads and disposable keys."""
+import json
+import os
+from pathlib import Path
+import plistlib
+import runpy
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+transfer = runpy.run_path(str(Path(__file__).with_name('iphone-transfer.py')))
+SHA = 'a' * 40
+
+
+class PrivateTransferTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        cls.root = Path(cls.tmp.name)
+        cls.local = cls.root / 'keys'
+        cls.public = transfer['recipient'](cls.local)
+        cls.app = cls.root / 'Runner.app'
+        cls.app.mkdir()
+        cls.info = dict(CFBundleExecutable='Runner', CFBundleIdentifier='org.dx340.remote.ios',
+                        DTPlatformName='iphoneos', CFBundleSupportedPlatforms=['iPhoneOS'],
+                        NSBluetoothAlwaysUsageDescription='Control player', UIBackgroundModes=['bluetooth-central'])
+        (cls.app / 'Info.plist').write_bytes(plistlib.dumps(cls.info))
+        for name in transfer['BINARIES']:
+            path = cls.app / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'example')
+            path.chmod(0o755)
+        cls.source = cls.root / 'encrypted'
+        # Windows chmod cannot represent POSIX executable bits. Model the Mac
+        # builder's metadata only on the three synthetic binaries.
+        original = zipfile.ZipInfo.from_file
+        def from_file(filename, arcname, **kwargs):
+            entry = original(filename, arcname, **kwargs)
+            if os.name == 'nt' and Path(filename).relative_to(cls.app).as_posix() in transfer['BINARIES']:
+                entry.create_system = 3
+                entry.external_attr |= 0o111 << 16
+            return entry
+        with patch.object(zipfile.ZipInfo, 'from_file', side_effect=from_file):
+            transfer['encrypt'](cls.app, cls.public, SHA, cls.source)
+
+    def test_local_roundtrip_no_plaintext_exported(self):
+        self.assertEqual({f.name for f in self.source.iterdir()}, {'receipt.json', 'DX340Remote.ipa.cms'})
+        result = transfer['decrypt'](self.source, self.local, SHA, self.root / 'received')
+        with zipfile.ZipFile(result) as package:
+            self.assertEqual(package.read('Payload/Runner.app/Runner'), b'example')
+        self.assertFalse(zipfile.is_zipfile(self.source / transfer['ARCHIVE']))
+
+    def test_wrong_commit_or_recipient_or_reused_key_path(self):
+        with self.assertRaises(FileExistsError):
+            transfer['recipient'](self.local)
+        with self.assertRaises(ValueError):
+            transfer['decrypt'](self.source, self.local, 'b' * 40, self.root / 'wrong')
+        wrong = self.root / 'wrong-key'
+        wrong.mkdir()
+        (wrong / 'recipient.der').write_bytes(b'other')
+        with self.assertRaises(ValueError):
+            transfer['decrypt'](self.source, wrong, SHA, self.root / 'wrong')
+        self.assertFalse((self.root / 'wrong').exists())
+
+    def test_even_rehashed_tampered_ciphertext_fails_before_export(self):
+        damaged = self.root / 'damaged'
+        damaged.mkdir()
+        data = bytearray((self.source / transfer['ARCHIVE']).read_bytes())
+        data[-1] ^= 1
+        (damaged / transfer['ARCHIVE']).write_bytes(data)
+        receipt = json.loads((self.source / 'receipt.json').read_text())
+        receipt['encryptedSha256'] = transfer['sha'](data)
+        (damaged / 'receipt.json').write_text(json.dumps(receipt))
+        output = self.root / 'bad-output'
+        with self.assertRaises(subprocess.CalledProcessError):
+            transfer['decrypt'](damaged, self.local, SHA, output)
+        self.assertFalse(list(output.iterdir()))
+
+    def test_reject_simulator_wrong_bundle_or_missing_bluetooth(self):
+        for index, fields in enumerate([dict(DTPlatformName='iphonesimulator'),
+                                        dict(CFBundleIdentifier='other.app'),
+                                        dict(UIBackgroundModes=[]),
+                                        dict(NSBluetoothAlwaysUsageDescription='')]):
+            path = self.root / f'bad-{index}.ipa'
+            with zipfile.ZipFile(path, 'w') as z:
+                entry = zipfile.ZipInfo('Payload/Runner.app/Info.plist')
+                entry.external_attr = 0o100644 << 16
+                z.writestr(entry, plistlib.dumps({**self.info, **fields}))
+            with self.assertRaisesRegex(ValueError, 'Bluetooth remote'):
+                transfer['validate_ipa'](path)
+
+    def test_reject_paths_and_embedded_provisioning(self):
+        for index, path in enumerate(['Payload/Runner.app/../bad', 'Payload/Runner.app/embedded.mobileprovision',
+                                      'Payload/Other.app/Runner', 'private.pem']):
+            archive = self.root / f'bad-path-{index}.ipa'
+            with zipfile.ZipFile(archive, 'w') as z:
+                z.writestr(path, b'test')
+            with self.assertRaises(ValueError):
+                transfer['validate_ipa'](archive)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -22,6 +22,9 @@ DerivedData/
 *.keystore
 *.p12
 *.mobileprovision
+*.pem
+*.ipa
+*.ipa.cms
 
 # Generated packages, local logs and scratch files
 artifacts/

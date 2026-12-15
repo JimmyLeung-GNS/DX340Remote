@@ -5,14 +5,19 @@ on:
   pull_request:
     paths: ['phone/**', 'apple/BLEClient/**', 'apple/ProtocolModels/**', 'scripts/build-phone-ios.sh', 'scripts/check-apple-capture.swift', '.github/workflows/phone-verification.yml']
   workflow_dispatch:
+    inputs:
+      recipient:
+        description: "Optional public certificate from iphone-transfer.py recipient. Never enter a private key. Leave blank for simulator checks."
+        type: string
+        required: false
 permissions:
   contents: read
 concurrency:
-  group: shared-phone-${{ github.ref }}
+  group: shared-phone-${{ github.ref }}-${{ inputs.recipient && 'device' || 'simulator' }}
   cancel-in-progress: true
 jobs:
   ios-simulator:
-    if: github.event.repository.private == false
+    if: github.event.repository.private == false && !inputs.recipient
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -52,3 +57,45 @@ jobs:
             artifacts/*.json
             artifacts/*.png
           retention-days: 3
+
+  ios-device:
+    if: github.event.repository.private == false && github.event_name == 'workflow_dispatch' && inputs.recipient != ''
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the private transfer locally on the runner
+        run: |
+          export OPENSSL="$(brew --prefix openssl@3)/bin/openssl"
+          "$OPENSSL" version
+          echo "OPENSSL=$OPENSSL" >> "$GITHUB_ENV"
+          python3 -m unittest discover -s scripts -p 'test_iphone_transfer.py'
+      - name: Install pinned official Flutter SDK
+        run: |
+          git clone --depth 1 --branch 3.41.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = ff37bef603469fb030f2b72995ab929ccfc227f0
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Build the unsigned shared remote for a physical iPhone
+        working-directory: phone
+        run: |
+          xcodebuild -version
+          flutter --version
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub
+          flutter test --no-pub --reporter expanded
+          flutter build ios --release --no-pub --no-codesign --target lib/main.dart
+      - name: Validate device payload and encrypt for local signing
+        env:
+          RECIPIENT: ${{ inputs.recipient }}
+        run: python3 scripts/iphone-transfer.py package
+      - name: Return encrypted payload and checksum receipt only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shared-phone-unsigned-encrypted
+          path: |
+            work/iphone-out/DX340Remote.ipa.cms
+            work/iphone-out/receipt.json
+          if-no-files-found: error
+          retention-days: 1
