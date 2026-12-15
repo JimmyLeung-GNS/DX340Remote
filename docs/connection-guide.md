@@ -8,6 +8,8 @@ On the player, choose **Keep running in background** to close the Companion wind
 | --- | --- |
 | You closed the screen or used Home | Open Remote. Leave the player in your bag. |
 | You turned off Bluetooth on the player | Turn it back on. Enabled Companion resumes advertising while its service is running. |
+| Companion says **Restoring phone control** | Leave Bluetooth on. Companion will try again automatically. You can close its window. |
+| Companion says **Bluetooth needs a restart** | Reopen Companion once after a temporary failure. If the message remains, tap **Restart phone control** and then Connect on the phone. |
 | The player stopped the app | Reopen Companion once. It restores enabled phone control, including when Bluetooth is still off. If the phone stopped waiting, reopen Remote or tap **Connect to DX340**. |
 | You chose **Disconnect** or **Cancel connection** on the phone | Tap the saved player’s **Connect** button to start again. Your approval is retained. |
 | You chose **Stop phone control** in the player notification or **Stop Bluetooth remote** in Advanced | Choose **Enable phone control** on the player. Stopping is remembered across launches. |

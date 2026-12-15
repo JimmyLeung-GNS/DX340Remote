@@ -7,9 +7,9 @@ class PhoneControlScreenTest {
     private fun view(permission: Boolean = true, on: Boolean = true, approved: Boolean = true,
                      running: Boolean = true, restoring: Boolean = false, failed: Boolean = false,
                      advertising: Boolean = true, connected: Boolean = false, pending: Boolean = false,
-                     joining: Boolean = false, seconds: Long = 0) =
+                     joining: Boolean = false, seconds: Long = 0, retrying: Boolean = false) =
         PhoneControlScreen.resolve(permission, on, approved, running, restoring, failed, advertising,
-            connected, pending, joining, seconds)
+            connected, pending, joining, seconds, retrying)
 
     @Test fun realRadioStateTakesPriorityAndNeverStartsUnexpectedPairing() {
         assertEquals("Allow Bluetooth", view(permission = false, on = false).action)
@@ -42,6 +42,16 @@ class PhoneControlScreenTest {
         assertEquals("PAIR", VisibleControl.request(false, true, true, false, false, false, "PAIR"))
         assertNull(VisibleControl.request(true, true, true, true, false, false, "RADIO"))
         assertNull(VisibleControl.request(false, true, true, false, false, false, "PLAY_ITEM"))
+    }
+
+    @Test fun automaticRecoveryNeedsNoTapAndYieldsToRadioAndPermissionLoss() {
+        val retry = view(restoring = true, advertising = false, retrying = true)
+        assertEquals("Restoring phone control", retry.title)
+        assertNull(retry.action)
+        assertNull(retry.request)
+        assertEquals("Turn on Bluetooth", view(on = false, retrying = true).action)
+        assertEquals("Allow Bluetooth", view(permission = false, retrying = true).action)
+        assertEquals("Restart phone control", view(failed = true).action)
     }
 
     @Test fun reviewRequestTakesPriorityAndExpiredApprovalNeedsLocalReopen() {

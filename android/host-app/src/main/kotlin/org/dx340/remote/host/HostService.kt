@@ -48,7 +48,8 @@ class HostService : Service() {
     private var started = false
     private var foregroundMessage: String? = null
     private val radio = HostRadioRecovery()
-    private val transportRecovery = HostTransportRecovery()
+    private val transportRecovery = HostTransportBackoff()
+    private var retryOnOpen = false
     private val transportFaults = HostTransportFaults(SystemClock::elapsedRealtime, schedule = { delay, action ->
         val task = Runnable { action() }; main.postDelayed(task, delay)
         val cancel: () -> Unit = { main.removeCallbacks(task) }; cancel
@@ -127,21 +128,39 @@ class HostService : Service() {
         getSystemService(BluetoothManager::class.java).adapter?.isEnabled == true
     }.getOrDefault(false)
 
-    private fun recoverClosedTransport(generation: Long) {
-        val enabled = started && instance === this && HostControlStore(this).enabled
-        if (!enabled) return
-        if (!transportRecovery.request(SystemClock.elapsedRealtime(), enabled, HostControlStore.permissionsGranted(this), radioOn())) {
-            record("BLE_START_FAILED: automatic transport recovery unavailable; use Restart phone control")
+    // A foreground return can try one more time after transient failures.
+    // Reopening the activity never clears the rolling limit or enables pairing.
+    fun retryIfDormant() {
+        if (retryOnOpen && transportNeedsRestart && radioOn()) recoverClosedTransport(peripheralGeneration, reopened = true)
+    }
+
+    private fun recoverClosedTransport(generation: Long, reopened: Boolean = false) {
+        if (!started || instance !== this || generation != peripheralGeneration || recovering || ble.isRunning) return
+        val enabled = HostControlStore(this).enabled
+        val permissions = HostControlStore.permissionsGranted(this)
+        val radioReady = radioOn()
+        if (!enabled || !permissions || !radioReady) return
+        val delay = transportRecovery.delayMs(SystemClock.elapsedRealtime(), enabled, permissions, radioReady, reopened)
+        if (delay == null) {
+            if (!retryOnOpen) record("BLE_START_FAILED: automatic transport recovery unavailable; use Restart phone control")
+            retryOnOpen = true
             return
         }
-        transportRecoveryTask?.let(main::removeCallbacks)
+        retryOnOpen = false
         transportRecoveryTask = Runnable {
             transportRecoveryTask = null
-            if (instance !== this || !started || !HostControlStore(this).enabled || !radioOn() ||
-                generation != peripheralGeneration || ble.isRunning) return@Runnable
+            if (instance !== this || !started || generation != peripheralGeneration || ble.isRunning) return@Runnable
+            val stillEnabled = HostControlStore(this).enabled
+            if (!transportRecovery.request(SystemClock.elapsedRealtime(), stillEnabled, HostControlStore.permissionsGranted(this), radioOn())) {
+                if (stillEnabled && radioOn()) {
+                    retryOnOpen = true
+                    record("BLE_START_FAILED: automatic transport recovery unavailable; use Restart phone control")
+                }
+                return@Runnable
+            }
             updateRadio(BluetoothAdapter.STATE_ON)
-        }.also { main.postDelayed(it, 500) }
-        record("BLUETOOTH_RECOVERING: restoring saved phone control; pending commands are not replayed")
+        }.also { main.postDelayed(it, delay) }
+        record("BLUETOOTH_RECOVERING: retry in ${delay}ms; pending commands are not replayed")
     }
 
     private fun clearTransportAuthorization() {
@@ -173,6 +192,7 @@ class HostService : Service() {
                 record("BLUETOOTH_PAUSED: transport closed; turn Bluetooth on to restore saved phone control")
             }
             HostRadioRecovery.Action.START -> {
+                retryOnOpen = false
                 clearTransportAuthorization(); ble.stop()
                 // A new callback/queue instance isolates late events from the closed server.
                 ble = newPeripheral()

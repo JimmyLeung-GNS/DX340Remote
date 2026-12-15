@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var connection: TextView
     private lateinit var remoteAction: Button
     private lateinit var runInBackground: Button
+    private lateinit var stopControl: Button
     private var primaryRequest: String? = null
     private var visible = false
     private var starting = false
@@ -126,10 +127,12 @@ class MainActivity : Activity() {
         lateinit var advanced: LinearLayout
         val advancedToggle = button("Show advanced controls") { showAdvanced = !showAdvanced; advanced.visibility = if (showAdvanced) View.VISIBLE else View.GONE; (it as Button).text = if (showAdvanced) "Hide advanced controls" else "Show advanced controls" }
         advanced = group()
-        button("Stop Bluetooth remote", advanced) {
+        stopControl = button("Stop Bluetooth remote", advanced) {
             HostControlStore(this).setEnabled(false)
             stopService(Intent(this, HostService::class.java))
+            stopControl.isEnabled = false
             content.postDelayed(checkService, 500)
+            (content.parent as? ScrollView)?.smoothScrollTo(0, 0)
         }
         button("Probe source capabilities", advanced) { start("PROBE") }
         button("Show / hide technical diagnostics", advanced) { showDiagnostics = !showDiagnostics; refresh() }
@@ -226,7 +229,8 @@ class MainActivity : Activity() {
             approved = ControllerApprovalStore(this).identities().isNotEmpty(), running = service != null,
             restoring = starting || service?.recovering == true, failed = service?.transportNeedsRestart == true,
             advertising = service?.advertising == true, connected = service?.activeControllerAddress != null,
-            pending = service?.pending != null, joining = service?.joining == true, seconds = (remaining + 999) / 1000)
+            pending = service?.pending != null, joining = service?.joining == true, seconds = (remaining + 999) / 1000,
+            retrying = service?.recovering == true)
         // A countdown should not cause a live-region announcement every second.
         title.accessibilityLiveRegion = if (remaining > 0 && service?.pending == null) View.ACCESSIBILITY_LIVE_REGION_NONE else View.ACCESSIBILITY_LIVE_REGION_POLITE
         if (title.text != screen.title) title.text = screen.title
@@ -236,6 +240,7 @@ class MainActivity : Activity() {
             service.pending == null && remaining == 0L && !service.joining) View.VISIBLE else View.GONE
         remoteAction.visibility = if (screen.action != null) View.VISIBLE else View.GONE
         remoteAction.text = screen.action
+        stopControl.isEnabled = HostControlStore(this).enabled
         setupSummary.text = listOfNotNull(if (!bluetoothAccess) "Allow nearby devices" else null,
             if (!playbackAccess) "Allow playback access" else null,
             if (!notifications) "Notifications off" else null).joinToString(" · ").ifEmpty { "Bluetooth, playback and notifications allowed" }
@@ -270,6 +275,7 @@ class MainActivity : Activity() {
         val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(radioChanges, filter, Context.RECEIVER_EXPORTED)
         else registerReceiver(radioChanges, filter)
+        HostService.instance?.retryIfDormant()
         syncControl()
     }
     override fun onPause() {

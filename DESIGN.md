@@ -182,7 +182,7 @@ Connection state and playback state are separate. A permission message, waiting 
 
 Show the active connection state and its next action first. Use **Set up first phone** for initial enrollment, **Enable phone control** for a stopped player with approvals and **Keep running in background** for ordinary use. Put the pending phone request before secondary settings. The player owner approves the identified phone locally. New phone setup, startup preferences, troubleshooting and explicit Stop remain deliberate actions. An approved phone connecting in the background needs no setup window.
 
-The notification reflects whether Companion is starting, waiting for Bluetooth, ready, connected or needs attention. The background button closes the setup window without stopping the foreground service. The tested DX340 firmware can terminate that service after a Recents swipe. Distinguish that case from normal background use.
+The notification reflects whether Companion is starting, waiting for Bluetooth, ready, connected or needs attention. During bounded automatic recovery, explain that Companion will retry without requiring a tap. Offer Restart only after automatic recovery ends. When the owner stops phone control from Advanced, return to the status at the top. The background button closes the setup window without stopping the foreground service. The tested DX340 firmware can terminate that service after a Recents swipe. Distinguish that case from normal background use.
 
 ### Optional Mango companion test
 

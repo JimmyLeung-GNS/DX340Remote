@@ -6,13 +6,14 @@ internal data class PhoneControlScreen(val title: String, val hint: String, val 
     companion object {
         fun resolve(permission: Boolean, bluetooth: Boolean, approved: Boolean, running: Boolean,
                     restoring: Boolean, failed: Boolean, advertising: Boolean, connected: Boolean,
-                    pending: Boolean, joining: Boolean, seconds: Long): PhoneControlScreen {
+                    pending: Boolean, joining: Boolean, seconds: Long, retrying: Boolean = false): PhoneControlScreen {
             val start = if (approved) "START" else "PAIR"
             return when {
                 !permission -> PhoneControlScreen("Allow nearby devices", "Companion uses Bluetooth to connect to your phone.", "Allow Bluetooth", start)
                 !bluetooth -> PhoneControlScreen("Bluetooth is off",
                     if (running) "Phone control will resume when Bluetooth is on." else "Use Bluetooth to control music from your phone.",
                     "Turn on Bluetooth", if (running) "RADIO" else start)
+                retrying -> PhoneControlScreen("Restoring phone control", "Keep Bluetooth on. Companion will try again automatically. You can turn off the display.")
                 restoring -> PhoneControlScreen("Starting phone control…", "Keep your phone nearby.")
                 !running -> PhoneControlScreen("Phone control is off", "Music plays on this player. Your phone is the remote.",
                     if (approved) "Enable phone control" else "Set up first phone", start)
