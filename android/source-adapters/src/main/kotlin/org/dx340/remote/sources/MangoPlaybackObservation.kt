@@ -13,7 +13,7 @@ internal class MangoPlaybackObservation(
 ) {
     data class Sample(
         val title: String?, val artist: String?, val updatedAt: Long,
-        val playing: Boolean, val stoppedOrError: Boolean
+        val playing: Boolean, val stoppedOrError: Boolean, val activeItem: Long
     )
 
     companion object {
@@ -50,7 +50,10 @@ internal class MangoPlaybackObservation(
                     if (time !in start..until) { finish(UNCONFIRMED); return }
                     // Old metadata, even with the same title, is not a response.
                     val fresh = current.updatedAt > previous && current.updatedAt in start..time
+                    // The same song may be indexed twice. Mango advances to the
+                    // next row by itself on a broken path, even with identical tags.
                     if (fresh && current.playing && !current.stoppedOrError &&
+                        current.activeItem == target.ordinal &&
                         current.title?.trim() == target.title &&
                         (target.artist.isEmpty() || current.artist?.trim() == target.artist)) {
                         if (matchingSince == null) matchingSince = time

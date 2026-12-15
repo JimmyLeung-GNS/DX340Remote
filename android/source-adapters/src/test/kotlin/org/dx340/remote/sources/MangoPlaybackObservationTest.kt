@@ -13,7 +13,7 @@ class MangoPlaybackObservationTest {
     private val target = MangoNativePlaybackId.target("4.1.37", 240, "__ARTIST_GENRE_ALBUM__0_0_3",
         "__MUSIC__0_0_3_1", "Starting 1", "AAA")
     private fun playing(title: String = "Starting", artist: String? = "AAA") =
-        MangoPlaybackObservation.Sample(title, artist, 10_101, true, false)
+        MangoPlaybackObservation.Sample(title, artist, 10_101, true, false, 1)
     private fun start(deadline: Long = clock + 10_000, after: () -> MangoPlaybackObservation.Sample) {
         MangoPlaybackObservation(target, { clock }, { delay, job -> queue.add(clock + delay to job) }, { read() })
             .dispatch(deadline, { allowed }, { sends.add(it); read = after }, { outcomes.add(it) })
@@ -59,6 +59,18 @@ class MangoPlaybackObservationTest {
         drain()
         assertEquals(MangoPlaybackObservation.UNCONFIRMED, outcomes.single())
         assertEquals(13_500, clock)
+    }
+
+    @Test fun sameTitleAndArtistInAnAutomaticallySkippedRowCannotConfirm() {
+        start { if (clock < 10_500) playing() else playing().copy(activeItem = 2) }
+        drain()
+        assertEquals(MangoPlaybackObservation.UNCONFIRMED, outcomes.single())
+    }
+
+    @Test fun missingActiveItemIdentityCannotBorrowTheRequestedRow() {
+        start { playing().copy(activeItem = -1) }
+        drain()
+        assertEquals(MangoPlaybackObservation.UNCONFIRMED, outcomes.single())
     }
 
     @Test fun wrongTrackWrongArtistAndFutureSamplesCannotConfirm() {
@@ -122,7 +134,7 @@ class MangoPlaybackObservationTest {
 
     @Test fun onlyTheValidatedOrdinalIsRemoved() {
         val row = MangoNativePlaybackId.target("4.1.37", 240, "__NOW_PLAY_MUSIC__", "__NOW_PLAY_MUSIC__6", "Bridge 1 6", " Artist  ")
-        assertEquals(MangoNativePlaybackId.Target("__NOW_PLAY_MUSIC__5", "Bridge 1", "Artist"), row)
+        assertEquals(MangoNativePlaybackId.Target("__NOW_PLAY_MUSIC__5", "Bridge 1", "Artist", 6), row)
         assertThrows(IllegalArgumentException::class.java) {
             MangoNativePlaybackId.target("4.1.37", 240, "__NOW_PLAY_MUSIC__", "__NOW_PLAY_MUSIC__6", " 6", null)
         }

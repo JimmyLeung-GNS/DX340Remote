@@ -496,7 +496,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                 metadata?.getString("android.media.metadata.TITLE"),
                 metadata?.getString("android.media.metadata.ARTIST"), p?.lastPositionUpdateTime ?: 0,
                 p?.state == PlaybackState.STATE_PLAYING && p.playbackSpeed.isFinite() && p.playbackSpeed > 0,
-                p?.state == PlaybackState.STATE_ERROR || p?.state == PlaybackState.STATE_STOPPED
+                p?.state == PlaybackState.STATE_ERROR || p?.state == PlaybackState.STATE_STOPPED,
+                p?.activeQueueItemId ?: -1
             )
         }
         observation.dispatch(deadline, ::guard, { c.transportControls.playFromMediaId(it, null) }, done)

@@ -80,6 +80,71 @@ class MangoPageRenewalTest {
         assertNull(published.single())
     }
 
+    @Test fun oneRedrawDuringConfirmationRequiresTwoNewObservations() {
+        check.start()
+        step()
+        afterRead = { error("UI_TREE_CHANGED") }
+        step()
+        afterRead = {}
+        step()
+        assertTrue(published.isEmpty())
+        step()
+        assertEquals(4, reads)
+        assertEquals(1330, tick)
+        assertSame(page, published.single())
+    }
+
+    @Test fun repeatedUnstableSnapshotsCannotExtendTheAttempt() {
+        check.start()
+        afterRead = { error("UI_TREE_CHANGED") }
+        step()
+        step()
+        assertEquals(2, reads)
+        assertNull(published.single())
+        assertTrue(callbacks.isEmpty())
+    }
+
+    @Test fun revocationWhileWaitingForRedrawStopsBeforeAnotherRead() {
+        check.start()
+        afterRead = { error("UI_TREE_CHANGED") }
+        step()
+        active = false
+        step()
+        assertEquals(1, reads)
+        assertNull(published.single())
+    }
+
+    @Test fun aDeferredRedrawCannotExtendTheTotalDeadline() {
+        check.start()
+        tick = 2200
+        afterRead = { error("UI_TREE_CHANGED") }
+        step()
+        assertNull(published.single())
+        assertTrue(callbacks.isEmpty())
+    }
+
+    @Test fun earlyTimerWaitsForTheMinimumGapWithoutAnExtraRead() {
+        check.start()
+        step()
+        tick--
+        step()
+        assertEquals(1, reads)
+        assertTrue(published.isEmpty())
+        step()
+        assertEquals(701, tick)
+        assertSame(page, published.single())
+    }
+
+    @Test fun repeatedEarlyCallbacksCannotLoop() {
+        check.start()
+        tick = 249
+        callbacks.removeFirst().second()
+        callbacks.removeFirst().second()
+        assertEquals(0, reads)
+        assertTrue(callbacks.isEmpty())
+        assertNull(published.single())
+    }
+
     @Test fun stalledCallbackExpiresThePage() {
         check.start()
         tick = 5_000

@@ -38,6 +38,10 @@ class MangoAccessibilityService : AccessibilityService() {
     private var busy = false
     private var cancelBrowse: ((String) -> Unit)? = null
     private var last: Frame? = null
+    // Local DUMP-gated diagnostics only. No song, file, token or controller data.
+    private var renewalState = "idle"
+    private var renewalReads = 0
+    private var renewalIssue = "none"
     private var eventPending = false
     private var lastReadiness = "not-bound"
     private var navigationTrace = JSONObject()
@@ -49,6 +53,7 @@ class MangoAccessibilityService : AccessibilityService() {
     override fun onInterrupt() { last = null; cancelBrowse?.invoke("UI_ACTION_INTERRUPTED"); notifyHost(true) }
     fun invalidateLibrary() { last = null; cancelBrowse?.invoke("STALE_LIBRARY") }
     fun libraryDiagnostic() = JSONObject().put("hasFrame", last != null).put("busy", busy)
+        .put("renewal", renewalState).put("reads", renewalReads).put("interruption", renewalIssue)
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (!eventPending) { eventPending = true; main.postDelayed({ eventPending = false; notifyHost() }, 500) }
     }
@@ -74,7 +79,7 @@ class MangoAccessibilityService : AccessibilityService() {
             windowStates().forEach { put(JSONObject().put("id", it.id).put("type", it.type).put("layer", it.layer).put("active", it.active).put("focused", it.focused)) }
         })
     }
-    private fun tree(): Tree {
+    private fun tree(expectedWindow: Int? = null): Tree {
         readiness()?.let { error(it) }
         // Complete the public API's bounded prefetch batch before walking it, so
         // child requests do not interrupt that batch. Live action validation stays separate.
@@ -82,6 +87,7 @@ class MangoAccessibilityService : AccessibilityService() {
             PREFETCH
         ) else rootInActiveWindow) ?: error("UI_FOREGROUND_REQUIRED")
         require(root.packageName?.toString() == PACKAGE) { "UI_FOREGROUND_REQUIRED" }
+        require(expectedWindow == null || root.windowId == expectedWindow) { "STALE_LIBRARY" }
         requireUnobscured(root.windowId)
         val nodes = mutableListOf<UiNode>()
         val pending = ArrayDeque<Pair<AccessibilityNodeInfo, String>>(); pending.add(root to "0")
@@ -100,6 +106,11 @@ class MangoAccessibilityService : AccessibilityService() {
                 val child = try { if (Build.VERSION.SDK_INT >= 33) node.getChild(i, PREFETCH) else node.getChild(i) } catch (_: IndexOutOfBoundsException) { error("UI_TREE_CHANGED") }
                 child?.let { pending.add(it to "$path.$i") }
             }
+        }
+        if (expectedWindow != null) {
+            val current = rootInActiveWindow ?: error("UI_FOREGROUND_REQUIRED")
+            require(current.packageName?.toString() == PACKAGE && current.windowId == expectedWindow) { "STALE_LIBRARY" }
+            requireUnobscured(expectedWindow)
         }
         return Tree(root.windowId, nodes)
     }
@@ -249,6 +260,9 @@ class MangoAccessibilityService : AccessibilityService() {
     }
     fun play(item: String, revision: String, stillAuthorized: () -> Boolean, done: (String?) -> Unit,
              refresh: ((JSONObject) -> Unit)? = null) {
+        renewalReads = 0
+        renewalIssue = "none"
+        renewalState = if (refresh == null) "not-requested" else "preparing"
         val frame = last
         prepareFreshPlay(item, revision, stillAuthorized) { current, action, issue ->
             if (issue != null) { done(issue); return@prepareFreshPlay }
@@ -268,11 +282,35 @@ class MangoAccessibilityService : AccessibilityService() {
             // Even if the UI goes away after the click, the result remains
             // dispatched. Never convert a failed refresh into a second click.
             busy = true
+            renewalState = "observing"
             val renewal = MangoPageRenewal(frame.window, original,
                 { android.os.SystemClock.elapsedRealtime() }, { delay, job -> main.postDelayed(job, delay) },
                 { stillAuthorized() && readiness() == null && (original.storage != "sd" || canAttemptSd()) },
-                ::tree, { tree, window, expected ->
-                    tree.window == window && parse(tree.nodes, expected.storage) == expected
+                {
+                    renewalReads++
+                    try { tree(frame.window) } catch (e: Exception) {
+                        renewalIssue = if (e.message == "UI_TREE_CHANGED") "tree-redraw" else "unavailable"
+                        throw e
+                    }
+                }, { tree, window, expected ->
+                    val seen = try { parse(tree.nodes, expected.storage) } catch (e: Exception) {
+                        // This is the original unobscured window. Mango can
+                        // briefly redraw its list when the playing row changes.
+                        if (e.message == "UI_UNEXPECTED_SCREEN" || e.message == "UI_ACTIVE_PAGE_UNVERIFIED") {
+                            renewalIssue = "incomplete-list"
+                            error("UI_TREE_CHANGED")
+                        }
+                        renewalIssue = "unverified-list"
+                        throw e
+                    }
+                    renewalState = when {
+                        tree.window != window -> "window-changed"
+                        seen.title != expected.title || seen.storage != expected.storage -> "folder-changed"
+                        seen.rows != expected.rows -> "rows-changed"
+                        seen != expected -> "navigation-changed"
+                        else -> "matched"
+                    }
+                    tree.window == window && seen == expected
                 }) { visible ->
                 busy = false
                 cancelBrowse = null
@@ -290,8 +328,15 @@ class MangoAccessibilityService : AccessibilityService() {
                                 for (n in 0 until items.length()) put(items.getJSONObject(n).getString("id"))
                             })
                     }.getOrNull()
-                    if (fresh != null) refresh(fresh)
-                    else last = null
+                    if (fresh != null) {
+                        refresh(fresh)
+                        renewalState = "published"
+                    } else {
+                        last = null
+                        renewalState = "invalid-frame"
+                    }
+                } else if (renewalState == "observing" || renewalState == "matched") {
+                    renewalState = "observation-ended"
                 }
                 done(null)
             }

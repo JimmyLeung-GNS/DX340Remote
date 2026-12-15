@@ -6,7 +6,7 @@ package org.dx340.remote.sources
  */
 object MangoNativePlaybackId {
     const val SCHEME = "mango-4.1.37-240-zero-based-v1"
-    data class Target(val mediaId: String, val title: String, val artist: String)
+    data class Target(val mediaId: String, val title: String, val artist: String, val ordinal: Long)
 
     fun resolve(versionName: String?, versionCode: Long, parent: String, id: String, title: String): String =
         target(versionName, versionCode, parent, id, title, null).mediaId
@@ -33,6 +33,6 @@ object MangoNativePlaybackId {
         require(title.endsWith(" $ordinal")) { "EXPIRED_ITEM" }
         val track = title.removeSuffix(" $ordinal").trim()
         require(track.isNotEmpty()) { "EXPIRED_ITEM" }
-        return Target(prefix + (ordinal - 1), track, artist.orEmpty().trim())
+        return Target(prefix + (ordinal - 1), track, artist.orEmpty().trim(), ordinal.toLong())
     }
 }
