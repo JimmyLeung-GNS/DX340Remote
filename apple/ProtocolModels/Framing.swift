@@ -193,6 +193,22 @@ public struct ControlProposal {
         let valid = (1...64).contains(bytes.count) && bytes.allSatisfy { (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45 }
         revision = !expectedHost.isEmpty && replyHost == expectedHost && valid ? value : nil
     }
+    public enum Reply { case pending, approval, offer, granted, failed }
+
+    /// Only for a matched access reply on the current host. Never infer a grant from metadata.
+    public mutating func reply(operation: String, type: String, granted: Bool, code: String,
+                               replyHost: String, expectedHost: String, value: String) -> Reply {
+        clear()
+        guard ["AUTHORIZE", "REQUEST_CONTROL"].contains(operation), !expectedHost.isEmpty,
+              replyHost == expectedHost else { return .failed }
+        if type == "ACCEPTED" { return .pending }
+        if type == "RESULT", granted { return .granted }
+        guard type == "ERROR", operation == "AUTHORIZE" else { return .failed }
+        if code == "LOCAL_APPROVAL_REQUIRED" { return .approval }
+        if code == "CONTROLLER_BUSY" { observeBusy(replyHost: replyHost, expectedHost: expectedHost, value: value) }
+        return available ? .offer : .failed
+    }
+
     public mutating func consume() -> String? { let value = revision; revision = nil; return value }
     public mutating func clear() { revision = nil }
 }
@@ -348,6 +364,6 @@ public final class RequestJournal {
         }
     }
     private static let errors: Set<String> = ["AUTHORIZATION_DENIED", "LOCAL_APPROVAL_REQUIRED", "CONTROLLER_BUSY", "STALE_HOST", "STALE_CONTROL", "CONTROL_REQUEST_USED", "STALE_SOURCE", "SOURCE_UNAVAILABLE", "SOURCE_NOT_READY", "SOURCE_BUSY", "UNSUPPORTED", "STALE_LIBRARY", "EXPIRED_ITEM", "STALE_QUEUE", "STALE_ARTWORK", "INVALID_REQUEST", "BAD_REQUEST", "MALFORMED_REQUEST", "PROTOCOL_MISMATCH", "STALE_VOLUME", "VOLUME_AT_BOUNDARY", "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY", "UI_PERMISSION_REQUIRED", "UI_SCREEN_UNLOCK_REQUIRED", "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_UNEXPECTED_SCREEN", "UI_STORAGE_CONTEXT_REQUIRED", "UI_VERSION_UNVERIFIED", "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED", "UI_MODE_DISABLED", "UI_BUSY", "RESPONSE_TOO_LARGE"]
-    private static let phases: Set<String> = ["idle", "preparing", "searching", "choosing", "connecting", "retrying", "waiting", "approval", "busy", "connected", "permission", "bluetoothOff", "unsupported", "failed"]
+    private static let phases: Set<String> = ["idle", "preparing", "searching", "choosing", "connecting", "retrying", "waiting", "approval", "busy", "switching", "moved", "connected", "permission", "bluetoothOff", "unsupported", "failed"]
     private static let endings: Set<String> = ["timeout", "send_failed", "connection_lost", "session_reset"]
 }

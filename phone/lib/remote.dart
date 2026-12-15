@@ -45,15 +45,19 @@ class Remote extends ChangeNotifier {
   bool _dispatchingConnection = false;
   int _connectionGeneration = 0;
   int _nativeEvents = 0;
-  String get connectionPhase => authorized
-      ? 'connected'
-      : controlRequestAvailable
-      ? 'busy'
-      : _dispatchingConnection
-      ? 'preparing'
-      : textValue(connectionSetup['phase']).isEmpty
-      ? 'idle'
-      : textValue(connectionSetup['phase']);
+  String get connectionPhase {
+    if (authorized) return 'connected';
+    if (controlRequestAvailable) return 'busy';
+    if (_dispatchingConnection) return 'preparing';
+    final phase = textValue(connectionSetup['phase']);
+    // Older bridges stay busy while waiting for the reply. A consumed
+    // proposal must never turn into a second Take control action.
+    if (phase == 'busy' || _dispatchingControl && phase.isEmpty) {
+      return 'switching';
+    }
+    return phase.isEmpty ? 'idle' : phase;
+  }
+
   bool get connectionInProgress => {
     'preparing',
     'searching',
@@ -61,6 +65,7 @@ class Remote extends ChangeNotifier {
     'retrying',
     'waiting',
     'approval',
+    'switching',
   }.contains(connectionPhase);
   bool get hasSavedPlayer => connectionSetup['hasSavedPlayer'] == true;
   bool get resumeOnOpen => connectionSetup['resumeOnOpen'] == true;
@@ -202,7 +207,8 @@ class Remote extends ChangeNotifier {
       final wasAuthorized = authorized;
       state = object(data['state']);
       authorized = data['authorized'] == true;
-      controlRequestAvailable = data['controlRequestAvailable'] == true;
+      controlRequestAvailable =
+          !authorized && data['controlRequestAvailable'] == true;
       connectionSetup = object(data['connectionSetup']);
       mutationPending = data['mutationPending'] == true;
       status = data['status'];

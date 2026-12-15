@@ -249,6 +249,29 @@ final class FramingTests: XCTestCase {
             }
         }
     }
+    func testHandoffRejectsStaleOrIncompleteGrant() {
+        var proposal = ControlProposal()
+        func check(_ op: String, _ type: String, granted: Bool = false, error: String = "", rev: String = "") -> ControlProposal.Reply {
+            proposal.reply(operation: op, type: type, granted: granted, code: error,
+                           replyHost: "host", expectedHost: "host", value: rev)
+        }
+        XCTAssertEqual(check("AUTHORIZE", "ERROR", error: "CONTROLLER_BUSY", rev: "rev"), .offer)
+        XCTAssertEqual(proposal.consume(), "rev")
+        XCTAssertEqual(check("REQUEST_CONTROL", "ACCEPTED", granted: true), .pending)
+        for code in ["STALE_CONTROL", "CONTROL_REQUEST_USED", "LOCAL_APPROVAL_REQUIRED", "CONTROLLER_BUSY"] {
+            XCTAssertEqual(check("REQUEST_CONTROL", "ERROR", granted: true, error: code, rev: "rev"), .failed)
+            XCTAssertNil(proposal.consume())
+        }
+        XCTAssertEqual(check("AUTHORIZE", "ERROR", error: "LOCAL_APPROVAL_REQUIRED"), .approval)
+        XCTAssertEqual(check("AUTHORIZE", "ERROR", error: "CONTROLLER_BUSY"), .failed)
+        for op in ["REQUEST_CONTROL", "AUTHORIZE"] {
+            XCTAssertEqual(check(op, "RESULT"), .failed)
+            XCTAssertEqual(proposal.reply(operation: op, type: "RESULT", granted: true, code: "",
+                                          replyHost: "old", expectedHost: "host", value: ""), .failed)
+            XCTAssertEqual(check(op, "RESULT", granted: true), .granted)
+        }
+        XCTAssertNil(proposal.consume())
+    }
     func testControlProposalNeedsCurrentHostAndExplicitSingleConsumption() {
         var proposal = ControlProposal()
         proposal.observeBusy(replyHost: "other-host", expectedHost: "host-A", value: "revision-1")

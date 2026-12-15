@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dx340_phone/main.dart';
 import 'package:dx340_phone/remote.dart';
 import 'remote_test.dart' show FakeBridge, snapshot;
+import 'connection_setup_test.dart' show setupSnapshot;
 
 Json proposal({bool available = true, bool authorized = false}) =>
     snapshot(authorized: authorized)
@@ -58,6 +59,85 @@ void main() {
   );
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets(
+      '$platform a consumed handoff stays cancellable until a reply',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final bridge = FakeBridge();
+        final remote = Remote(bridge);
+        await tester.pumpWidget(DX340App(remote: remote));
+        await tester.pumpAndSettle();
+        remote.accept(
+          setupSnapshot('busy')..['controlRequestAvailable'] = true,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Take control on this phone'));
+        await tester.pump();
+        for (final phase in ['busy', 'switching']) {
+          remote.accept(setupSnapshot(phase));
+          await tester.pump();
+          expect(find.text('Switching control…'), findsOneWidget);
+          expect(find.text('Take control on this phone'), findsNothing);
+          expect(find.text('Connect to DX340'), findsNothing);
+          expect(find.text('Cancel connection'), findsOneWidget);
+          expect(remote.action('canPlay'), isFalse);
+        }
+        await tester.tap(find.text('Cancel connection'));
+        remote.accept(setupSnapshot('idle'));
+        await tester.pumpAndSettle();
+        expect(find.text('Connect to DX340'), findsOneWidget);
+        expect(
+          bridge.calls
+              .map((e) => e.$1)
+              .where((name) => !['snapshot', 'captureTab'].contains(name)),
+          ['requestControl', 'disconnect'],
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform a stale handoff and a moved link explain the next action',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final bridge = FakeBridge();
+        final remote = Remote(bridge);
+        await tester.pumpWidget(DX340App(remote: remote));
+        await tester.pumpAndSettle();
+        remote.accept(setupSnapshot('switching'));
+        await tester.pump();
+        const explanation =
+            'Control changed. Connect again to check who has control.';
+        remote.accept(setupSnapshot('failed')..['status'] = explanation);
+        await tester.pumpAndSettle();
+        expect(find.text(explanation), findsOneWidget);
+        expect(find.text('Connect to DX340'), findsOneWidget);
+        remote.accept(setupSnapshot('connected'));
+        await tester.pumpAndSettle();
+        remote.accept(setupSnapshot('moved'));
+        await tester.pumpAndSettle();
+        for (final tab in ['Player', 'Library', 'Queue', 'Setup']) {
+          await tester.tap(find.text(tab).last);
+          await tester.pumpAndSettle();
+          expect(find.text('Control moved to another device'), findsOneWidget);
+          expect(find.text('Connect to DX340'), findsOneWidget);
+          expect(find.text('Take control on this phone'), findsNothing);
+          expect(remote.action('canPlay'), isFalse);
+        }
+        expect(
+          bridge.calls
+              .map((e) => e.$1)
+              .where((name) => !['snapshot', 'captureTab'].contains(name)),
+          isEmpty,
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
     testWidgets('$platform handoff wraps at large text and stays deliberate', (
       tester,
     ) async {

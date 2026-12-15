@@ -38,6 +38,26 @@ class ControlHandoffTest {
         }
         proposal.observeBusy("", "", "revision-1"); assertFalse(proposal.available)
     }
+    @Test fun staleHandoffOrIncompleteGrantRequiresFreshConnection() {
+        val proposal = ControlProposal()
+        fun check(op: String, type: String, granted: Boolean = false, error: String = "", rev: String = "") =
+            proposal.reply(op, type, granted, error, "host", "host", rev)
+        assertEquals(ControlProposal.Reply.OFFER, check("AUTHORIZE", "ERROR", error = "CONTROLLER_BUSY", rev = "rev"))
+        assertEquals("rev", proposal.consume())
+        assertEquals(ControlProposal.Reply.PENDING, check("REQUEST_CONTROL", "ACCEPTED", true))
+        for (code in listOf("STALE_CONTROL", "CONTROL_REQUEST_USED", "LOCAL_APPROVAL_REQUIRED", "CONTROLLER_BUSY")) {
+            assertEquals(ControlProposal.Reply.FAILED, check("REQUEST_CONTROL", "ERROR", true, code, "rev"))
+            assertNull(proposal.consume())
+        }
+        assertEquals(ControlProposal.Reply.APPROVAL, check("AUTHORIZE", "ERROR", error = "LOCAL_APPROVAL_REQUIRED"))
+        assertEquals(ControlProposal.Reply.FAILED, check("AUTHORIZE", "ERROR", error = "CONTROLLER_BUSY"))
+        for (op in listOf("REQUEST_CONTROL", "AUTHORIZE")) {
+            assertEquals(ControlProposal.Reply.FAILED, check(op, "RESULT"))
+            assertEquals(ControlProposal.Reply.FAILED, proposal.reply(op, "RESULT", true, "", "old", "host", ""))
+            assertEquals(ControlProposal.Reply.GRANTED, check(op, "RESULT", true))
+        }
+        assertNull(proposal.consume())
+    }
     @Test fun secondTransportRequiresExistingApprovalAndBondEvenWhilePairingIsOpen() {
         assertTrue(PeerAdmission.allowed(0, false, false, true))
         assertFalse(PeerAdmission.allowed(0, false, true, false))

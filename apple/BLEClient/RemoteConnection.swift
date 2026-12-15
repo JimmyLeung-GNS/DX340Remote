@@ -1,4 +1,5 @@
 import Foundation
+import CoreFoundation
 import CoreBluetooth
 import Observation
 import CryptoKit
@@ -147,7 +148,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     func scan() { searchPlayers() }
     func searchPlayers() { disconnect(); discoverPlayers(automatic: false) }
     func connectPlayer() {
-        guard !authorized, !canRequestControl, !["searching", "connecting", "retrying", "waiting", "approval", "busy"].contains(connectionPhase) else { return }
+        guard !authorized, !canRequestControl, !["searching", "connecting", "retrying", "waiting", "approval", "busy", "switching"].contains(connectionPhase) else { return }
         guard manager.state == .poweredOn else {
             pendingQuickConnect = manager.state == .unknown || manager.state == .resetting
             connectionPhase = pendingQuickConnect ? "preparing" : (manager.state == .unauthorized ? "permission" : (manager.state == .unsupported ? "unsupported" : "bluetoothOff"))
@@ -466,7 +467,15 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 if id == activeBrowseId { library = [:] }
                 status = "Reply timed out; outcome unknown. Refresh before retrying."
             }
-        } catch { journal.finish(id: id, reason: "send_failed"); status = "Cannot encode Bluetooth message." }
+        } catch {
+            pending[id] = nil
+            journal.finish(id: id, reason: "send_failed")
+            if bootstrap { recover(p, reason: "Connection interrupted. Connect again."); return }
+            retireAssistedPage(id); browseLocations[id] = nil; queueLocations[id] = nil
+            if id == activeBrowseId { library = [:]; activeBrowseId = nil }
+            if id == activeQueueId { activeQueueId = nil }
+            status = "Cannot encode Bluetooth message."
+        }
     }
     private func pump() {
         guard let p = peripheral, let rx, let frame = writes.next() else { return }
@@ -490,14 +499,22 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         do { if let value = try assembler.accept(bytes) { try receive(value) } }
         catch { disconnect(); status = "Invalid Bluetooth reply. Reconnect." }
     }
-    func authorize() { send("AUTHORIZE", bootstrap: true) }
+    func authorize() {
+        guard !authorized, !hostEpoch.isEmpty, pending.isEmpty, !expireSetupIfNeeded() else { return }
+        controlProposal.clear()
+        send("AUTHORIZE", bootstrap: true)
+    }
     func readQueue(offset: Int = 0) {
         send("GET_QUEUE", args: ["offset": offset, "revision": offset == 0 ? NSNull() : queueRevision as Any])
     }
     func requestControl() {
-        guard canRequestControl, let revision = controlProposal.consume() else { return }
+        guard canRequestControl, pending.isEmpty, !expireSetupIfNeeded(), let revision = controlProposal.consume() else { return }
+        connectionPhase = "switching"
         status = "Requesting control on this phone…"
         send("REQUEST_CONTROL", args: ["ownershipRevision": revision], bootstrap: true)
+        if connectionPhase == "switching", !pending.values.contains("REQUEST_CONTROL") {
+            finishRecovery("The player couldn’t confirm control. Connect again.")
+        }
     }
     func browse(parent: String? = nil, page: Int = 0) {
         send("BROWSE", args: ["parent": parent.map { $0 as Any } ?? NSNull(), "page": page, "revision": parent == nil ? NSNull() : (library["revision"] ?? state["sourceEpoch"] ?? "")])
@@ -530,8 +547,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
               let type = reply["type"] as? String, let data = reply["data"] as? [String: Any] else { throw WireError.malformed }
         let id = reply["id"] as? String ?? "", operation = pending[id], location = browseLocations[id]
         if type == "CONTROL_CHANGED" {
-            if reply["hostEpoch"] as? String == hostEpoch, data["code"] as? String == "CONTROL_MOVED" {
-                disconnect(); status = "Control moved to another approved controller. Music continues on DX340."
+            if authorized, reply["hostEpoch"] as? String == hostEpoch, data["code"] as? String == "CONTROL_MOVED" {
+                disconnect(); connectionPhase = "moved"
+                status = "Control moved to another device. Music stays on your player."
             }
             return
         }
@@ -553,21 +571,38 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             resumeOnOpen = false
             finishRecovery(errorMessage(data["code"] as? String ?? "Source error")); return
         }
-        if type == "ERROR", reply["hostEpoch"] as? String == hostEpoch, operation == "AUTHORIZE", !authorized {
-            resumeOnOpen = false
-            if data["code"] as? String == "CONTROLLER_BUSY" {
-                wantsConnection = false; cancelApprovalCheck(); connectionPhase = "busy"
-                controlProposal.observeBusy(replyHost: reply["hostEpoch"] as? String ?? "", expectedHost: hostEpoch, value: data["ownershipRevision"] as? String ?? "")
-            } else {
-                controlProposal.clear()
-                if data["code"] as? String == "LOCAL_APPROVAL_REQUIRED" { wantsConnection = false; connectionPhase = "approval"; awaitLocalApproval() }
-                else { journal.markTerminalApplied(id: id); finishRecovery(errorMessage(data["code"] as? String ?? "Source error")); return }
+        if let operation, operation == "AUTHORIZE" || operation == "REQUEST_CONTROL" {
+            let code = data["code"] as? String ?? ""
+            let grant = data["authorized"] as? NSNumber
+            let granted = grant.map { CFGetTypeID($0) == CFBooleanGetTypeID() && $0.boolValue } ?? false
+            let decision = controlProposal.reply(operation: operation, type: type, granted: granted, code: code,
+                                                 replyHost: reply["hostEpoch"] as? String ?? "", expectedHost: hostEpoch,
+                                                 value: data["ownershipRevision"] as? String ?? "")
+            switch decision {
+            case .pending: return
+            case .failed:
+                journal.markTerminalApplied(id: id)
+                resumeOnOpen = false
+                let message = ["STALE_CONTROL", "CONTROL_REQUEST_USED"].contains(code)
+                    ? errorMessage(code) : "The player couldn’t confirm control. Connect again."
+                finishRecovery(message); return
+            case .offer, .approval:
+                resumeOnOpen = false; wantsConnection = false
+                if decision == .offer {
+                    cancelApprovalCheck(); connectionPhase = "busy"
+                } else {
+                    connectionPhase = "approval"; awaitLocalApproval()
+                }
+                status = errorMessage(code); journal.markTerminalApplied(id: id); return
+            case .granted:
+                authorized = true; cancelSetupDeadline(); cancelApprovalCheck()
+                rememberApprovedPlayer(); connectionPhase = "connected"
+                wantsConnection = true; status = "Connected to player"
             }
         }
         if type == "ERROR" { if reply["hostEpoch"] as? String == hostEpoch, let fresh = data["state"] as? [String: Any] { applyState(fresh, notifyLibraryChange: false) }; browseLocations[id] = nil; if id == activeBrowseId { library = [:] }; if id == activeQueueId { queue = []; queueRevision = ""; queuePage = [:] }; status = errorMessage(data["code"] as? String ?? "Source error"); journal.markTerminalApplied(id: id); return }
         if type == "ACCEPTED" { status = "Waiting for source…"; return }
         guard reply["hostEpoch"] as? String == hostEpoch else { disconnect(); return }
-        if ["AUTHORIZE", "REQUEST_CONTROL"].contains(operation ?? ""), data["authorized"] as? Bool == true { controlProposal.clear(); authorized = true; cancelSetupDeadline(); cancelApprovalCheck(); rememberApprovedPlayer(); connectionPhase = "connected"; wantsConnection = true; status = "Connected to player" }
         if let new = data["state"] as? [String: Any] { applyState(new, notifyLibraryChange: !["AUTHORIZE", "REQUEST_CONTROL"].contains(operation ?? "")) }
         if type == "STATE_CHANGED" { applyState(data) }
         if type == "RESULT", operation == "GET_STATE", data["state"] is [String: Any], status == Self.dispatchedStatus {
@@ -636,7 +671,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private func errorMessage(_ code: String) -> String {
         switch code {
         case "CONTROLLER_BUSY": return "Another approved controller has control. Open Setup to take control on this phone."
-        case "STALE_CONTROL", "CONTROL_REQUEST_USED": return "Control changed. Retry authorization to check who has control."
+        case "STALE_CONTROL", "CONTROL_REQUEST_USED": return "Control changed. Connect again to check who has control."
         case "STALE_VOLUME": return "Volume changed on DX340. Refresh before choosing another step."
         case "VOLUME_AT_BOUNDARY": return "This is the edge of the locally confirmed range. Recheck volume on DX340 to use another range."
         case "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY": return "Play the selected source and verify its output volume in the DX340 companion."

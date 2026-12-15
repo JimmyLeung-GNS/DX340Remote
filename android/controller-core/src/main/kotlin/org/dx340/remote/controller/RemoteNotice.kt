@@ -9,6 +9,7 @@ internal object RemoteNotice {
         "retrying" -> "Reconnecting to your player"
         "approval" -> "Approve this phone on your player"
         "busy" -> "Open Remote to switch control"
+        "switching" -> "Switching control to this phone"
         else -> "Connecting to your player"
     }
 }

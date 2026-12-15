@@ -225,6 +225,7 @@ class _PhoneShellState extends State<PhoneShell>
       'retrying',
       'waiting',
       'preparing',
+      'switching',
     }.contains(phase);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -239,6 +240,8 @@ class _PhoneShellState extends State<PhoneShell>
               apple ? 'Allow Bluetooth access' : 'Allow nearby devices',
             'approval' => 'Approve this phone on your player',
             'busy' => 'Another controller is connected',
+            'switching' => 'Switching control…',
+            'moved' => 'Control moved to another device',
             'choosing' || 'searching' => 'Choose your player in Setup',
             'retrying' => 'Reconnecting to ${remote.savedPlayerName}…',
             'waiting' => 'Waiting for ${remote.savedPlayerName}',
@@ -252,7 +255,7 @@ class _PhoneShellState extends State<PhoneShell>
         if (waiting) ...[
           const LinearProgressIndicator(),
           action('Cancel connection', perform(true, remote.cancelConnection)),
-        ] else if (direct)
+        ] else if (direct || phase == 'moved')
           primaryAction(
             connectLabel,
             perform(true, () => remote.connectPlayer(apple: apple)),
@@ -280,6 +283,8 @@ class _PhoneShellState extends State<PhoneShell>
                 'approval' =>
                   'Check the phone request in Companion. Connecting finishes automatically.',
                 'busy' => 'Use Setup to switch control to this phone.',
+                'switching' => 'Waiting for your player to confirm.',
+                'moved' => movedHelp,
                 'permission' =>
                   apple
                       ? 'Allow Bluetooth for Remote, then return here.'
@@ -325,6 +330,7 @@ class _PhoneShellState extends State<PhoneShell>
       () => remote.command('SET_PLAYING', {'playing': !playing}, capability),
     );
     final icon = playing ? Icons.pause : Icons.play_arrow;
+    final largeText = MediaQuery.textScalerOf(context).scale(16) > 20;
     Widget step(bool forward) {
       final cap = forward ? 'canNext' : 'canPrevious';
       final title = forward ? 'Next' : 'Previous';
@@ -365,7 +371,29 @@ class _PhoneShellState extends State<PhoneShell>
           Flexible(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 160, minHeight: 56),
-              child: !remote.can(capability)
+              child: largeText
+                  ? Semantics(
+                      button: true,
+                      enabled: change != null,
+                      label: name,
+                      onTap: change,
+                      excludeSemantics: true,
+                      child: SizedBox.square(
+                        dimension: 64,
+                        child: apple
+                            ? CupertinoButton.filled(
+                                padding: EdgeInsets.zero,
+                                onPressed: change,
+                                child: Icon(icon, size: 32),
+                              )
+                            : IconButton.filled(
+                                tooltip: name,
+                                onPressed: change,
+                                icon: Icon(icon, size: 32),
+                              ),
+                      ),
+                    )
+                  : !remote.can(capability)
                   ? action(name, null, icon: icon)
                   : apple
                   ? CupertinoButton.filled(
@@ -936,6 +964,8 @@ class _PhoneShellState extends State<PhoneShell>
       : remote.resumeOnOpen
       ? 'Remote will reconnect when Bluetooth is on.'
       : 'Your phone needs Bluetooth to find nearby players.';
+  static const movedHelp =
+      'Music stays on your player. Connect again to switch control back.';
 
   List<Widget> setupView() {
     final phase = remote.connectionPhase;
@@ -953,6 +983,8 @@ class _PhoneShellState extends State<PhoneShell>
       'unsupported' => 'Bluetooth unavailable',
       'permission' => apple ? 'Allow Bluetooth access' : 'Allow nearby devices',
       'busy' => 'Another controller is connected',
+      'switching' => 'Switching control…',
+      'moved' => 'Control moved to another device',
       'failed' => 'Connection needs another try',
       _ => 'Connect your player',
     };
@@ -986,6 +1018,8 @@ class _PhoneShellState extends State<PhoneShell>
               : 'Start phone setup in Companion on your player. Tap Connect here and allow Nearby Devices access.',
         'busy' =>
           'Switching disconnects the other controller. Music keeps playing on your player.',
+        'switching' => 'Waiting for your player to confirm.',
+        'moved' => movedHelp,
         'failed' => remote.status,
         _ =>
           remote.hasSavedPlayer
@@ -1055,7 +1089,8 @@ class _PhoneShellState extends State<PhoneShell>
         label('Disconnect stops automatic reconnection. Music keeps playing.'),
       ],
       if (!waiting && phase != 'busy') ...[
-        if (remote.hasSavedPlayer && {'failed', 'idle'}.contains(phase))
+        if (remote.hasSavedPlayer &&
+            {'failed', 'idle', 'moved'}.contains(phase))
           action(
             'Choose another player',
             perform(

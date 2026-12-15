@@ -36,6 +36,15 @@ class HandoffCaptureBridge implements RemoteBridge {
           : 'Synthetic UI: another approved controller has control. Open Setup to take control on this phone.',
       'authorized': false,
       'controlRequestAvailable': !lost && !pending,
+      'connectionSetup': {
+        'phase': lost
+            ? 'moved'
+            : pending
+            ? 'switching'
+            : 'busy',
+        'hasSavedPlayer': true,
+        'savedName': 'Fixture player',
+      },
       'state': {},
     };
   }

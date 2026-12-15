@@ -1,3 +1,4 @@
+import 'dart:ui' show SemanticsAction;
 import 'package:dx340_phone/main.dart';
 import 'package:dx340_phone/remote.dart';
 import 'package:flutter/foundation.dart';
@@ -75,6 +76,52 @@ void main() {
       await tester.pumpAndSettle();
       return (remote, bridge);
     }
+
+    testWidgets('$platform large text keeps one distinct Play or Pause target', (
+      tester,
+    ) async {
+      final (remote, bridge) = await launch(tester, const Size(320, 640), 3.2);
+      for (final allowed in [false, true]) {
+        for (final playing in [true, false]) {
+          final state = music(playing: playing);
+          state['state']['capabilities'][playing ? 'canPause' : 'canPlay'] =
+              allowed;
+          remote.accept(state);
+          await tester.pumpAndSettle();
+          final label = playing ? 'Pause' : 'Play';
+          final glyph = find.byIcon(playing ? Icons.pause : Icons.play_arrow);
+          await tester.scrollUntilVisible(
+            glyph,
+            120,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.text(label),
+            findsNothing,
+            reason:
+                'Use an accessible icon instead of wrapping a word between skip buttons.',
+          );
+          final control = find.bySemanticsLabel(label);
+          expect(control, findsOneWidget);
+          expect(
+            tester.getSize(control).shortestSide,
+            greaterThanOrEqualTo(48),
+          );
+          expect(
+            tester
+                .getSemantics(control)
+                .getSemanticsData()
+                .hasAction(SemanticsAction.tap),
+            allowed,
+          );
+          expect(tester.takeException(), isNull);
+        }
+      }
+      expect(bridge.calls.where((call) => call.$1 == 'send'), isEmpty);
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    });
 
     for (final (size, scale) in [
       (const Size(640, 320), 1.0),

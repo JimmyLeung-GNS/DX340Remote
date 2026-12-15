@@ -102,7 +102,7 @@ class RemoteModel(private val context: Context) {
     private val supportsBle = context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)
     /** Keep foreground ownership for a live link or bounded connection work only. */
     internal val needsConnectionService get() = bluetoothReady && (authorized ||
-        connectionPhase in setOf("searching", "connecting", "retrying", "waiting", "approval", "busy"))
+        connectionPhase in setOf("searching", "connecting", "retrying", "waiting", "approval", "busy", "switching"))
     val connectionSetup: JSONObject get() = JSONObject()
         .put("phase", when { !supportsBle -> "unsupported"; !bluetoothAccess() -> "permission"; !bluetoothOn() -> "bluetoothOff"; authorized -> "connected"; canRequestControl -> "busy"; else -> connectionPhase })
         .put("savedName", connectionPreferences.getString("name", "Player"))
@@ -145,7 +145,7 @@ class RemoteModel(private val context: Context) {
     fun scan() = discoverPlayers(automatic = false)
     fun searchPlayers() { disconnect(); discoverPlayers(automatic = false) }
     fun connectPlayer() {
-        if (authorized || canRequestControl || connectionPhase in setOf("searching", "connecting", "retrying", "waiting", "approval", "busy")) return
+        if (authorized || canRequestControl || connectionPhase in setOf("searching", "connecting", "retrying", "waiting", "approval", "busy", "switching")) return
         if (!bluetoothOn()) { status = "Enable Bluetooth and allow Nearby Devices access to connect."; update(); return }
         val remembered = savedDevice()
         if (remembered != null) open(remembered)
@@ -229,7 +229,11 @@ class RemoteModel(private val context: Context) {
         if (authorized && pending.values.none { it == "GET_STATE" }) send("GET_STATE") else update()
     }
     fun close() { ble.stopScan(); ble.disconnect(); main.removeCallbacksAndMessages(null) }
-    fun authorize() = send("AUTHORIZE", bootstrap = true)
+    fun authorize() {
+        if (authorized || epoch.isBlank() || pending.isNotEmpty() || expireSetupIfNeeded()) return
+        controlProposal.clear()
+        send("AUTHORIZE", bootstrap = true)
+    }
     private fun cancelSetupDeadline() {
         setupTimeout?.let(main::removeCallbacks); setupTimeout = null; setupDeadline.clear()
     }
@@ -245,8 +249,9 @@ class RemoteModel(private val context: Context) {
         return true
     }
     fun requestControl() {
-        if (!canRequestControl) return
+        if (!canRequestControl || pending.isNotEmpty() || expireSetupIfNeeded()) return
         val revision = controlProposal.consume() ?: return
+        connectionPhase = "switching"
         status = "Requesting control on this phone…"
         send("REQUEST_CONTROL", JSONObject().put("ownershipRevision", revision), bootstrap = true)
     }
@@ -323,8 +328,9 @@ class RemoteModel(private val context: Context) {
             val reply = JSONObject(String(bytes, Charsets.UTF_8)); require(reply.getInt("v") == 1)
             val id = reply.optString("id"); val type = reply.getString("type"); val data = reply.getJSONObject("data")
             if (type == "CONTROL_CHANGED") {
-                if (reply.optString("hostEpoch") == epoch && data.optString("code") == "CONTROL_MOVED") {
-                    disconnect(); status = "Control moved to another approved controller. Music continues on DX340."; update()
+                if (authorized && reply.optString("hostEpoch") == epoch && data.optString("code") == "CONTROL_MOVED") {
+                    disconnect(); connectionPhase = "moved"
+                    status = "Control moved to another device. Music stays on your player."; update()
                 }
                 return
             }
@@ -342,25 +348,42 @@ class RemoteModel(private val context: Context) {
             if (type != "ACCEPTED" && id.isNotEmpty()) pending.remove(id)
             if (type != "ACCEPTED" && reply.optString("hostEpoch") == epoch) retireAssistedPage(id)
             if (route == HostReplyDecision.HELLO) { journal.markTerminalApplied(id); journal.abandon("session_reset"); controlProposal.clear(); session.hello(reply.getString("hostEpoch")); authorize(); return }
-            if (type == "ERROR" && (operation == "HELLO" || operation == "AUTHORIZE" && data.optString("code") !in setOf("CONTROLLER_BUSY", "LOCAL_APPROVAL_REQUIRED"))) {
+            if (type == "ERROR" && operation == "HELLO") {
                 journal.markTerminalApplied(id)
                 disconnect(); connectionPhase = "failed"; status = errorMessage(data.optString("code")); update(); return
             }
-            if (type == "ERROR" && reply.optString("hostEpoch") == epoch && operation == "AUTHORIZE" && !authorized) {
-                resumeOnOpen = false
-                if (data.optString("code") == "CONTROLLER_BUSY") {
-                    ble.pauseReconnection(); cancelApprovalCheck(); connectionPhase = "busy"
-                    controlProposal.observeBusy(reply.optString("hostEpoch"), epoch, data.optString("ownershipRevision"))
-                } else {
-                    controlProposal.clear()
-                    if (data.optString("code") == "LOCAL_APPROVAL_REQUIRED") {
-                        ble.pauseReconnection(); connectionPhase = "approval"; awaitLocalApproval()
-                    } else { cancelApprovalCheck(); connectionPhase = "failed" }
+            if (operation == "AUTHORIZE" || operation == "REQUEST_CONTROL") {
+                val code = data.optString("code")
+                val decision = controlProposal.reply(operation, type, data.opt("authorized") == true, code,
+                    reply.optString("hostEpoch"), epoch, data.opt("ownershipRevision") as? String ?: "")
+                when (decision) {
+                    ControlProposal.Reply.PENDING -> return
+                    ControlProposal.Reply.FAILED -> {
+                        journal.markTerminalApplied(id)
+                        disconnect(); connectionPhase = "failed"
+                        status = if (code in setOf("STALE_CONTROL", "CONTROL_REQUEST_USED")) errorMessage(code)
+                            else "The player couldn’t confirm control. Connect again."
+                        update(); return
+                    }
+                    ControlProposal.Reply.OFFER, ControlProposal.Reply.APPROVAL -> {
+                        resumeOnOpen = false
+                        ble.pauseReconnection()
+                        if (decision == ControlProposal.Reply.OFFER) {
+                            cancelApprovalCheck(); connectionPhase = "busy"
+                        } else {
+                            connectionPhase = "approval"; awaitLocalApproval()
+                        }
+                        status = errorMessage(code); journal.markTerminalApplied(id); update(); return
+                    }
+                    ControlProposal.Reply.GRANTED -> {
+                        session.approve(epoch); cancelSetupDeadline(); cancelApprovalCheck()
+                        rememberApprovedPlayer(); connectionPhase = "connected"
+                        ble.resumeReconnection(); status = "Connected to player"
+                    }
                 }
             }
             if (type == "ERROR") { data.optJSONObject("state")?.takeIf { reply.optString("hostEpoch") == epoch }?.let { applyState(it, false) }; browseLocations.remove(id); if (id == activeBrowseId) library = JSONObject(); if (id == activeQueueId) { queue = JSONArray(); queueRevision = ""; queuePage = JSONObject() }; status = errorMessage(data.optString("code", "Unknown source error")); journal.markTerminalApplied(id); update(); return }
             if (type == "ACCEPTED") { status = "Waiting for source…"; update(); return }
-            if (operation in listOf("AUTHORIZE", "REQUEST_CONTROL") && data.optBoolean("authorized")) { controlProposal.clear(); session.approve(reply.getString("hostEpoch")); cancelSetupDeadline(); cancelApprovalCheck(); rememberApprovedPlayer(); connectionPhase = "connected"; ble.resumeReconnection(); status = "Connected to player" }
             if (reply.optString("hostEpoch") != epoch) { disconnect(); return }
             data.optJSONObject("state")?.let { applyState(it, operation !in listOf("AUTHORIZE", "REQUEST_CONTROL")) }
             if (type == "STATE_CHANGED") applyState(data)
@@ -450,7 +473,7 @@ class RemoteModel(private val context: Context) {
     }
     private fun errorMessage(code: String) = when (code) {
         "CONTROLLER_BUSY" -> "Another approved controller has control. Open Setup to take control on this phone."
-        "STALE_CONTROL", "CONTROL_REQUEST_USED" -> "Control changed. Retry authorization to check who has control."
+        "STALE_CONTROL", "CONTROL_REQUEST_USED" -> "Control changed. Connect again to check who has control."
         "STALE_VOLUME" -> "Volume changed on DX340. Refresh before choosing another step."
         "VOLUME_AT_BOUNDARY" -> "This is the edge of the locally confirmed range. Recheck volume on DX340 to use another range."
         "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY" -> "Play the selected source and verify its output volume in the DX340 companion."
