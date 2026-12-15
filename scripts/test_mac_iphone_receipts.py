@@ -51,6 +51,7 @@ class BuildReceiptTests(unittest.TestCase):
                     return 0, json.dumps({'frameworkVersion': mac.FLUTTER_VERSION,
                                          'frameworkRevision': mac.FLUTTER_REVISION})
                 if label == 'simulators':
+                    self.assertEqual(kwargs.get('timeout'), 180)
                     return 0, '{"devices": {}}'
                 if label == 'source-commit':
                     return 0, 'a' * 40

@@ -195,7 +195,9 @@ class Session:
         self.call('xcode-version', ['xcodebuild', '-version'])
         self.call('sdk-inventory', ['xcodebuild', '-showsdks'])
         self.call('swift-version', ['swift', '--version'])
-        _, sims = self.call('simulators', ['xcrun', 'simctl', 'list', 'devices', 'available', '--json'])
+        # Cold CoreSimulator startup on hosted Macs exceeded the ordinary
+        # one-minute command budget. Keep the process supervised and bounded.
+        _, sims = self.call('simulators', ['xcrun', 'simctl', 'list', 'devices', 'available', '--json'], timeout=180)
         self.report['simulators'] = [{'runtime': runtime, 'name': item['name'], 'udid': item['udid'], 'state': item['state']}
                                      for runtime, items in json.loads(sims)['devices'].items() if '.iOS-' in runtime
                                      for item in items if item.get('isAvailable') and item['name'].startswith('iPhone')]
