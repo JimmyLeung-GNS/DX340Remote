@@ -71,12 +71,14 @@ class MainActivity : Activity() {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         connection = label("").apply { setPadding(0, 0, 0, dp(8)) }
-        runInBackground = button("Keep running in background") { moveTaskToBack(true) }
+        // Close the activity itself. HostService has its own lifetime. On the
+        // DX340, asking the user to swipe this task away can force-stop the app.
+        runInBackground = button("Keep running in background") { finish() }
         remoteAction = button("Enable phone control") { primaryRequest?.let(::start) }
         controllers = ControllerManagementPanel(this, ::refresh)
         content.addView(controllers, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
 
-        section("Permissions")
+        section("Access and startup")
         setupSummary = label("")
         setupToggle = button("Review permissions and access") { showSetup = !showSetup; refresh() }
         setupActions = group()
@@ -85,7 +87,7 @@ class MainActivity : Activity() {
         button("Open playback access settings", setupActions) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         label("Playback access lets the companion read and control the existing music apps. Notifications keep the remote service visible.", parent = setupActions)
         setupActions.addView(CheckBox(this).apply {
-            text = "Resume enabled phone control after a player restart"
+            text = "Resume phone control after restarting the player"
             minHeight = dp(48)
             isChecked = HostControlStore(this@MainActivity).resumeAtBoot
             setOnCheckedChangeListener { _, checked -> HostControlStore(this@MainActivity).resumeAtBoot = checked }
@@ -125,9 +127,15 @@ class MainActivity : Activity() {
             startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, "dx340-diagnostic.json").addCategory(Intent.CATEGORY_OPENABLE), 341)
         }
         button("Revoke all controller approvals", advanced) {
-            val service = HostService.instance
-            if (service != null) service.revokeAll() else ControllerApprovalStore(this).revokeAll()
-            refresh()
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Remove access for every controller?")
+                .setMessage("Each phone and computer will need approval again. Music keeps playing.")
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("Remove all") { _, _ ->
+                    val service = HostService.instance
+                    if (service != null) service.revokeAll() else ControllerApprovalStore(this).revokeAll()
+                    refresh()
+                }.show()
         }
         technical = label("", 16f, parent = advanced).apply { setTextIsSelectable(true) }
         advanced.visibility = if (showAdvanced) View.VISIBLE else View.GONE
@@ -188,15 +196,11 @@ class MainActivity : Activity() {
     }
     private fun syncControl() {
         attach()
-        val requested = enableAction
-        if (bluetoothOn() && !starting) {
-            enableAction = null
-            if (requested != null && requested != "RADIO") { launchService(requested); return }
-            if (HostService.instance == null && HostControlStore(this).enabled && !startError) {
-                launchService("RESUME")
-                return
-            }
-        }
+        val on = bluetoothOn()
+        val request = VisibleControl.request(HostControlStore(this).enabled, HostControlStore.permissionsGranted(this),
+            on, HostService.instance != null, starting, startError, enableAction)
+        if (on && !starting) enableAction = null
+        if (request != null) { launchService(request); return }
         refresh()
     }
     private fun attach() { HostService.instance?.observer = { runOnUiThread { refresh() } } }
@@ -226,7 +230,7 @@ class MainActivity : Activity() {
             if (!playbackAccess) "Allow playback access" else null,
             if (!notifications) "Notifications off" else null).joinToString(" · ").ifEmpty { "Bluetooth, playback and notifications allowed" }
         setupActions.visibility = if (showSetup) View.VISIBLE else View.GONE
-        setupToggle.text = if (showSetup) "Hide permissions" else "Manage permissions and startup"
+        setupToggle.text = if (showSetup) "Hide options" else "Manage permissions and startup"
         val mangoEnabled = getSharedPreferences("mango-ui", MODE_PRIVATE).getBoolean("enabled", false)
         val appleEnabled = getSharedPreferences("apple-ui", MODE_PRIVATE).getBoolean("enabled", false)
         val accessServices = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
@@ -237,7 +241,7 @@ class MainActivity : Activity() {
             !bound -> "on · access not ready"
             else -> "on"
         }
-        browsingSummary.text = "Mango folders/playlists: ${browsingState(mangoEnabled, MangoAccessibilityService::class.java, MangoAccessibilityService.instance != null)}\nApple Music downloads: ${browsingState(appleEnabled, AppleMusicAccessibilityService::class.java, AppleMusicAccessibilityService.instance != null)}"
+        browsingSummary.text = "Mango folders and playlists · ${browsingState(mangoEnabled, MangoAccessibilityService::class.java, MangoAccessibilityService.instance != null)}\nApple Music · ${browsingState(appleEnabled, AppleMusicAccessibilityService::class.java, AppleMusicAccessibilityService.instance != null)}"
         browsingActions.visibility = if (showBrowsing) View.VISIBLE else View.GONE
         browsingToggle.text = if (showBrowsing) "Hide browsing options" else "Manage browsing"
         appleMode.text = if (appleEnabled) "Disable optional Apple Music browsing" else "Enable optional Apple Music browsing"
@@ -252,6 +256,7 @@ class MainActivity : Activity() {
         super.onResume()
         matchCompanionStatusBar()
         visible = true
+        startError = false
         val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(radioChanges, filter, Context.RECEIVER_EXPORTED)
         else registerReceiver(radioChanges, filter)

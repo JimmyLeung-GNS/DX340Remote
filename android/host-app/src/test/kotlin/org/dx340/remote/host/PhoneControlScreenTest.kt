@@ -29,6 +29,21 @@ class PhoneControlScreenTest {
         assertEquals("Set up first phone", view(approved = false).action)
     }
 
+    @Test fun reopeningAnEnabledPlayerCanListenBeforeBluetoothComesOn() {
+        for (on in listOf(false, true)) {
+            assertEquals("RESUME", VisibleControl.request(true, true, on, false, false, false, null))
+            assertNull(VisibleControl.request(false, true, on, false, false, false, null))
+            assertNull(VisibleControl.request(true, false, on, false, false, false, null))
+            assertNull(VisibleControl.request(true, true, on, true, false, false, null))
+            assertNull(VisibleControl.request(true, true, on, false, true, false, null))
+            assertNull(VisibleControl.request(true, true, on, false, false, true, null))
+        }
+        assertNull(VisibleControl.request(false, true, false, false, false, false, "PAIR"))
+        assertEquals("PAIR", VisibleControl.request(false, true, true, false, false, false, "PAIR"))
+        assertNull(VisibleControl.request(true, true, true, true, false, false, "RADIO"))
+        assertNull(VisibleControl.request(false, true, true, false, false, false, "PLAY_ITEM"))
+    }
+
     @Test fun reviewRequestTakesPriorityAndExpiredApprovalNeedsLocalReopen() {
         assertEquals("Approve your phone", view(pending = true, seconds = 12).title)
         assertNull(view(pending = true, seconds = 1).action)

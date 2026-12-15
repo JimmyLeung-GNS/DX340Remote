@@ -69,7 +69,7 @@ class ControllerManagementPanel(context: Context, private val changed: () -> Uni
         if (pending == null) {
             requestNotice?.let { caption(it) }
             if (state.approved.any { it.connection == "Current controller" }) {
-                caption("To switch phones, open Setup on the other approved phone.")
+                caption("Switch phones in Remote’s Setup. Disconnect first to add a new phone.")
             }
         }
         else {
@@ -89,8 +89,15 @@ class ControllerManagementPanel(context: Context, private val changed: () -> Uni
             state.approved.forEach { controller ->
                 caption("${controller.label}\n${controller.connection}")
                 action("Revoke access for ${controller.label}") {
-                    val running = runningService()
-                    if (running != null) running.revokeController(controller.address) else store.revoke(controller.address)
+                    android.app.AlertDialog.Builder(context)
+                        .setTitle("Remove this controller?")
+                        .setMessage("${controller.label} will need approval again. Music keeps playing.")
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton("Remove access") { _, _ ->
+                            val running = runningService()
+                            if (running != null) running.revokeController(controller.address) else store.revoke(controller.address)
+                            changed()
+                        }.show()
                 }
             }
         }
