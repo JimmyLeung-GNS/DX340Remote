@@ -388,7 +388,7 @@ void main() {
         await tester.tap(find.text('Player').last);
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
-          find.text('Open Setup'),
+          find.text('Connect'),
           200,
           scrollable: find.byType(Scrollable).first,
         );
@@ -411,10 +411,10 @@ void main() {
                 'Reading content must still respect the user’s larger text setting.',
           );
         }
-        // Offline controls are absent. Setup is the only runnable action.
+        // Player can start setup directly. Offline music controls stay absent.
         expect(find.text('Play'), findsNothing);
         expect(find.text('Pause'), findsNothing);
-        expect(find.text('Open Setup').hitTestable(), findsOneWidget);
+        expect(find.text('Connect').hitTestable(), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
         debugDefaultTargetPlatformOverride = null;
       },

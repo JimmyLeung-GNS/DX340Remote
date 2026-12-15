@@ -53,7 +53,7 @@ void main() {
           await tester.pumpWidget(DX340App(remote: Remote(ConnectionBridge())));
           await tester.pumpAndSettle();
           final original = CupertinoTheme.of(
-            tester.element(find.text('Open Setup')),
+            tester.element(find.text('Connect')),
           ).primaryColor;
           await tester.tap(find.text('Setup').last);
           await tester.pumpAndSettle();
@@ -79,7 +79,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(
             CupertinoTheme.of(
-              tester.element(find.text('Open Setup')),
+              tester.element(find.text('Connect')),
             ).primaryColor,
             original,
           );
@@ -154,6 +154,56 @@ void main() {
   );
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets(
+      '$platform first connection can finish on Player with no extra setup tap',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final bridge = ConnectionBridge();
+        final remote = Remote(bridge);
+        await tester.pumpWidget(DX340App(remote: remote));
+        await tester.pumpAndSettle();
+        bridge.calls.clear();
+        if (platform == TargetPlatform.android) {
+          remote.accept(
+            snapshot(authorized: false)
+              ..['connectionSetup'] = {'phase': 'permission'},
+          );
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.text('Connect'));
+        await tester.pump();
+        expect(bridge.calls, ['permissions', 'connectPlayer']);
+        remote.accept(
+          snapshot(authorized: false)
+            ..['connectionSetup'] = {'phase': 'choosing'}
+            ..['devices'] = [
+              {'id': 'abc123', 'name': 'Test'},
+            ],
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Connect to Test · abc123'));
+        await tester.pump();
+        expect(bridge.calls, ['permissions', 'connectPlayer', 'connect']);
+        remote.accept(
+          snapshot(authorized: false)
+            ..['connectionSetup'] = {'phase': 'approval'},
+        );
+        await tester.pump();
+        expect(find.text('Approve this phone on your player'), findsOneWidget);
+        expect(find.text('Cancel connection'), findsOneWidget);
+        remote.accept(
+          setupSnapshot('connected')..['state']['title'] = 'First album track',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('First album track'), findsOneWidget);
+        expect(find.text('Open Player'), findsNothing);
+        expect(bridge.calls, ['permissions', 'connectPlayer', 'connect']);
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
     testWidgets('$platform Setup shows only the relevant connection step', (
       tester,
     ) async {
