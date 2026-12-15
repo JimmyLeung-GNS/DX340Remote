@@ -242,6 +242,7 @@ class _PhoneShellState extends State<PhoneShell>
           header: true,
           child: Text(switch (phase) {
             'bluetoothOff' => 'Bluetooth is off',
+            'unsupported' => 'Bluetooth unavailable',
             'permission' =>
               apple ? 'Allow Bluetooth access' : 'Allow nearby devices',
             'approval' => 'Approve this phone on your player',
@@ -269,20 +270,32 @@ class _PhoneShellState extends State<PhoneShell>
             'Turn on Bluetooth',
             perform(true, () => remote.invoke('enableBluetooth')),
           )
-        else
+        else if (phase == 'permission' && apple)
+          primaryAction(
+            'Open app settings',
+            perform(true, () => remote.invoke('appSettings')),
+          )
+        else if (phase != 'unsupported' && !(phase == 'bluetoothOff' && apple))
           action('Open Setup', setup, icon: Icons.bluetooth),
         label(
           remote.error ??
               switch (phase) {
                 'failed' || 'retrying' || 'waiting' => remote.status,
+                'unsupported' =>
+                  'Use a phone with Bluetooth Low Energy to control your player.',
                 'preparing' ||
                 'connecting' => 'Keep your player nearby with Bluetooth on.',
                 'approval' =>
                   'Check the phone request in Companion. Connecting finishes automatically.',
                 'busy' => 'Use Setup to switch control to this phone.',
-                'permission' => 'Bluetooth access is needed to connect.',
+                'permission' =>
+                  apple
+                      ? 'Allow Bluetooth for Remote, then return here.'
+                      : 'Bluetooth access is needed to connect.',
                 'bluetoothOff' =>
-                  remote.resumeOnOpen
+                  apple
+                      ? 'Turn on Bluetooth in iPhone Settings, then return to Remote.'
+                      : remote.resumeOnOpen
                       ? 'Turn Bluetooth on to reconnect automatically.'
                       : 'Turn Bluetooth on to connect to your player.',
                 'choosing' ||
@@ -514,7 +527,8 @@ class _PhoneShellState extends State<PhoneShell>
         ),
       ),
       if (verified) ...[
-        label('Level $level · ${textValue(remote.volume['outputLabel'])}'),
+        if (textValue(remote.volume['outputLabel']).isNotEmpty)
+          label(textValue(remote.volume['outputLabel'])),
         pairedActions(
           action(
             'Volume down',
@@ -522,7 +536,7 @@ class _PhoneShellState extends State<PhoneShell>
               remote.volumeStepAvailable(-1),
               () => remote.adjustVolume(-1),
             ),
-            icon: Icons.volume_down,
+            icon: apple ? null : Icons.volume_down,
           ),
           action(
             'Volume up',
@@ -530,7 +544,7 @@ class _PhoneShellState extends State<PhoneShell>
               remote.volumeStepAvailable(1),
               () => remote.adjustVolume(1),
             ),
-            icon: Icons.volume_up,
+            icon: apple ? null : Icons.volume_up,
           ),
         ),
         label(
@@ -576,7 +590,7 @@ class _PhoneShellState extends State<PhoneShell>
   }
 
   Widget libraryBrowseAction() {
-    final browse = action(
+    return action(
       'Browse source library',
       perform(
         remote.can('canBrowse') && !remote.libraryLoading && !remote.busy,
@@ -584,14 +598,6 @@ class _PhoneShellState extends State<PhoneShell>
       ),
       icon: Icons.library_music,
     );
-    return apple
-        ? CupertinoTheme(
-            data: CupertinoTheme.of(
-              context,
-            ).copyWith(primaryColor: _readableActionBlue),
-            child: browse,
-          )
-        : browse;
   }
 
   List<Widget> library() => [
@@ -894,6 +900,7 @@ class _PhoneShellState extends State<PhoneShell>
       'approval' => 'Approve this phone on your player',
       'choosing' => 'Choose your player',
       'bluetoothOff' => 'Turn on Bluetooth',
+      'unsupported' => 'Bluetooth unavailable',
       'permission' => 'Allow Bluetooth access',
       'busy' => 'Another controller is connected',
       'failed' => 'Connection needs another try',
@@ -904,7 +911,7 @@ class _PhoneShellState extends State<PhoneShell>
       label(switch (phase) {
         'connected' =>
           remote.resumeOnOpen
-              ? 'This phone reconnects when you open Remote. Disconnect to stop automatic reconnection.'
+              ? 'Open Remote to reconnect automatically, even with the player screen off.'
               : 'Ready to control music. Audio stays on your player.',
         'searching' =>
           'Looking nearby for players running Companion. This takes about 10 seconds.',
@@ -913,9 +920,11 @@ class _PhoneShellState extends State<PhoneShell>
         'retrying' =>
           'Keep the player nearby. If phone control stopped, reopen Companion. Music commands won’t repeat.',
         'waiting' => remote.status,
+        'unsupported' =>
+          'Use a phone with Bluetooth Low Energy to control your player.',
         'preparing' => 'Allow the system permission request if it appears.',
         'approval' =>
-          'In Companion, tap Set up a new phone. Match the Bluetooth codes, then tap Approve under Phone request. Connecting finishes automatically.',
+          'Approve this phone in Companion under Phone request. If setup expired, reopen it there. Remote will finish connecting.',
         'choosing' =>
           'Select your player. The last characters identify devices with the same name.',
         'bluetoothOff' =>
@@ -974,7 +983,14 @@ class _PhoneShellState extends State<PhoneShell>
         action('Cancel connection', perform(true, remote.cancelConnection)),
       ],
       if (!waiting &&
-          !{'connected', 'choosing', 'busy', 'bluetoothOff'}.contains(phase))
+          !(phase == 'permission' && apple) &&
+          !{
+            'connected',
+            'choosing',
+            'busy',
+            'bluetoothOff',
+            'unsupported',
+          }.contains(phase))
         primaryAction(
           connectLabel,
           perform(true, () => remote.connectPlayer(apple: apple)),
@@ -992,7 +1008,7 @@ class _PhoneShellState extends State<PhoneShell>
       if (phase == 'connected') ...[
         primaryAction('Open Player', () => setState(() => _tab.value = 0)),
         action('Disconnect', perform(true, remote.cancelConnection)),
-        label('Disconnect keeps music playing on your player.'),
+        label('Disconnect stops automatic reconnection. Music keeps playing.'),
       ],
       if (!waiting && phase != 'busy') ...[
         if (remote.hasSavedPlayer && {'failed', 'idle'}.contains(phase))
@@ -1223,16 +1239,12 @@ class _PhoneShellState extends State<PhoneShell>
         return CupertinoTheme(
           data: CupertinoThemeData(
             brightness: Theme.of(context).brightness,
-            // Setup's normal-size action labels need a contrast-safe system
-            // blue. Retain semantic variants and native controls; other tabs
-            // keep their incumbent appearance.
-            primaryColor: _tab.value == 3 ? _readableActionBlue : null,
-            primaryContrastingColor: _tab.value == 3
-                ? const CupertinoDynamicColor.withBrightness(
-                    color: CupertinoColors.white,
-                    darkColor: CupertinoColors.black,
-                  )
-                : null,
+            // Keep the same readable native action colors on every tab.
+            primaryColor: _readableActionBlue,
+            primaryContrastingColor: const CupertinoDynamicColor.withBrightness(
+              color: CupertinoColors.white,
+              darkColor: CupertinoColors.black,
+            ),
           ),
           child: CupertinoPageScaffold(
             navigationBar: CupertinoNavigationBar(

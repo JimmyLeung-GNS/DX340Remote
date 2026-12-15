@@ -1,0 +1,176 @@
+import 'dart:async';
+import 'package:dx340_phone/main.dart';
+import 'package:dx340_phone/remote.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'connection_setup_test.dart' show ConnectionBridge, setupSnapshot;
+import 'remote_test.dart' show FakeBridge, snapshot;
+
+class SlowInitialState extends FakeBridge {
+  final first = Completer<Json>();
+  @override
+  Future<dynamic> call(String method, [Json args = const {}]) =>
+      method == 'snapshot' ? first.future : super.call(method, args);
+}
+
+void main() {
+  test('a late initial snapshot cannot replace live authorization', () async {
+    final bridge = SlowInitialState();
+    final remote = Remote(bridge);
+    final start = remote.start();
+    bridge.stream.add(setupSnapshot('connected'));
+    bridge.first.complete(setupSnapshot('idle'));
+    await start;
+    expect(remote.connectionPhase, 'connected');
+    expect(bridge.calls, isEmpty);
+    remote.dispose();
+  });
+
+  test(
+    'authorization during a permission request suppresses the second connect',
+    () async {
+      final bridge = ConnectionBridge()..permission = Completer<bool>();
+      final remote = Remote(bridge)..accept(setupSnapshot('idle'));
+      final connect = remote.connectPlayer(apple: false);
+      remote.accept(setupSnapshot('connected'));
+      bridge.permission!.complete(true);
+      await connect;
+      expect(bridge.calls, ['permissions']);
+      expect(remote.authorized, isTrue);
+      remote.dispose();
+    },
+  );
+
+  test(
+    'choosing a discovered device requires a current identity and is single use while dispatching',
+    () async {
+      final bridge = FakeBridge()..pending = Completer();
+      final remote = Remote(bridge)
+        ..accept(
+          setupSnapshot('searching')
+            ..['devices'] = [
+              {'name': 'Player', 'id': 'correct'},
+            ],
+        );
+      await remote.selectDiscovered('expired');
+      final selection = remote.selectDiscovered('correct');
+      await remote.selectDiscovered('correct');
+      remote.accept(setupSnapshot('connecting'));
+      bridge.pending!.complete();
+      await selection;
+      await remote.selectDiscovered('correct');
+      expect(bridge.calls.single.$1, 'connect');
+      expect(bridge.calls.single.$2['id'], 'correct');
+      remote.dispose();
+    },
+  );
+
+  test('only a deliberate visit to an empty native page may load it', () async {
+    final bridge = FakeBridge()..pending = Completer();
+    final remote = Remote(bridge);
+    for (final mode in ['ui-assisted', 'direct']) {
+      remote.accept(
+        snapshot(
+          caps: {'canBrowse': true, 'browseMode': mode, 'canReadQueue': true},
+        ),
+      );
+      expect(bridge.calls, isEmpty);
+      if (mode == 'ui-assisted') await remote.enterTab(1);
+    }
+    final root = remote.enterTab(1);
+    await remote.enterTab(1);
+    final queue = remote.enterTab(2);
+    await remote.enterTab(2);
+    bridge.pending!.complete();
+    await Future.wait([root, queue]);
+    expect(bridge.calls.map((call) => call.$1), ['browse', 'send']);
+    expect(bridge.calls.last.$2['type'], 'GET_QUEUE');
+    remote.accept(setupSnapshot('waiting'));
+    remote.accept(setupSnapshot('connected'));
+    expect(bridge.calls, hasLength(2));
+    remote.dispose();
+  });
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    Future<void> launch(WidgetTester tester, Remote remote) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(DX340App(remote: remote));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      '$platform waiting hides stale controls and Cancel stops the connection once',
+      (tester) async {
+        final bridge = ConnectionBridge();
+        final remote = Remote(bridge);
+        await launch(tester, remote);
+        remote.accept(
+          setupSnapshot('waiting')..['status'] = 'Listening for your player.',
+        );
+        await tester.pump();
+        expect(find.text('Waiting for DX340'), findsOneWidget);
+        expect(find.text('Play'), findsNothing);
+        expect(find.text('Connect to DX340'), findsNothing);
+        await tester.tap(find.text('Cancel connection'));
+        await tester.pumpAndSettle();
+        expect(
+          bridge.calls.where((name) => name == 'disconnect'),
+          hasLength(1),
+        );
+        expect(bridge.calls, isNot(contains('send')));
+        expect(find.text('Connect to DX340'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform saved player reconnects from any destination without visiting Setup',
+      (tester) async {
+        final bridge = ConnectionBridge();
+        final remote = Remote(bridge);
+        await launch(tester, remote);
+        remote.accept(setupSnapshot('idle'));
+        await tester.pump();
+        for (final tab in ['Player', 'Library', 'Queue']) {
+          await tester.tap(find.text(tab).last);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Connect to DX340'));
+          await tester.pumpAndSettle();
+        }
+        expect(
+          bridge.calls.where((name) => name == 'connectPlayer'),
+          hasLength(3),
+        );
+        expect(bridge.calls, isNot(contains('send')));
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform unavailable hardware offers no broken Connect or Scan actions',
+      (tester) async {
+        final remote = Remote(ConnectionBridge());
+        await launch(tester, remote);
+        remote.accept(setupSnapshot('unsupported'));
+        for (final tab in ['Player', 'Library', 'Queue', 'Setup']) {
+          await tester.tap(find.text(tab).last);
+          await tester.pumpAndSettle();
+          expect(find.text('Bluetooth unavailable'), findsOneWidget);
+          expect(find.text('Connect to DX340'), findsNothing);
+          expect(find.text('Choose another player'), findsNothing);
+          expect(find.text('Turn on Bluetooth'), findsNothing);
+        }
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+  }
+}

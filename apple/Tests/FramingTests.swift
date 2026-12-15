@@ -30,10 +30,23 @@ final class FramingTests: XCTestCase {
         XCTAssertEqual(recovery.afterLoss(samePlayer: true), .findSaved)
         XCTAssertEqual(recovery.afterLoss(samePlayer: true), .finalAttempt)
         XCTAssertEqual(recovery.afterLoss(samePlayer: true), .wait)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .lastDirect)
         XCTAssertEqual(recovery.afterLoss(samePlayer: true), .stop)
         recovery.authorized()
         XCTAssertEqual(recovery.afterLoss(samePlayer: false), .stop)
         XCTAssertEqual(recovery.afterLoss(samePlayer: true), .stop)
+    }
+
+    func testResumedPlayerWaitsOnlyOnceAndCancellationWins() {
+        let steps: [PlayerLinkRecovery.Step] = [.findSaved, .finalAttempt, .wait, .lastDirect, .stop]
+        var recovery = PlayerLinkRecovery()
+        for count in 0...steps.count {
+            recovery.begin(saved: true, resume: true)
+            for step in steps.prefix(count) { XCTAssertEqual(recovery.afterLoss(samePlayer: true), step) }
+            recovery.begin(saved: false, resume: true)
+            XCTAssertEqual(recovery.afterLoss(samePlayer: true), .stop)
+        }
+        XCTAssertEqual(PlayerLinkRecovery.waitSeconds, 60)
     }
 
     func testSharedAcknowledgedWriteQueueFixtures() throws {

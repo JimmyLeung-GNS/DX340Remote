@@ -20,16 +20,17 @@ public enum HostReplyGate {
 /// Saved intent is distinct from a remembered identifier. Explicit Disconnect,
 /// a handoff or a pending local approval must never silently start a new link.
 public struct PlayerLinkRecovery {
-    public enum Step: Equatable { case direct, findSaved, finalAttempt, wait, stop }
+    public enum Step: Equatable { case direct, findSaved, finalAttempt, wait, lastDirect, stop }
+    public static let waitSeconds = 60
     private var canWait = false
     private var next: Step = .stop
     public private(set) var saved = false
     public var timeoutSeconds: Int { saved ? 8 : 30 }
 
     public init() {}
-    public mutating func begin(saved: Bool) {
+    public mutating func begin(saved: Bool, resume: Bool = false) {
         self.saved = saved
-        canWait = false
+        canWait = saved && resume
         next = saved ? .findSaved : .stop
     }
     public mutating func authorized() {
@@ -44,7 +45,8 @@ public struct PlayerLinkRecovery {
         case .direct: next = .findSaved
         case .findSaved: next = .finalAttempt
         case .finalAttempt: next = canWait ? .wait : .stop
-        case .wait, .stop: next = .stop
+        case .wait: next = .lastDirect
+        case .lastDirect, .stop: next = .stop
         }
         return step
     }
@@ -346,6 +348,6 @@ public final class RequestJournal {
         }
     }
     private static let errors: Set<String> = ["AUTHORIZATION_DENIED", "LOCAL_APPROVAL_REQUIRED", "CONTROLLER_BUSY", "STALE_HOST", "STALE_CONTROL", "CONTROL_REQUEST_USED", "STALE_SOURCE", "SOURCE_UNAVAILABLE", "SOURCE_NOT_READY", "SOURCE_BUSY", "UNSUPPORTED", "STALE_LIBRARY", "EXPIRED_ITEM", "STALE_QUEUE", "STALE_ARTWORK", "INVALID_REQUEST", "BAD_REQUEST", "MALFORMED_REQUEST", "PROTOCOL_MISMATCH", "STALE_VOLUME", "VOLUME_AT_BOUNDARY", "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY", "UI_PERMISSION_REQUIRED", "UI_SCREEN_UNLOCK_REQUIRED", "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_UNEXPECTED_SCREEN", "UI_STORAGE_CONTEXT_REQUIRED", "UI_VERSION_UNVERIFIED", "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED", "UI_MODE_DISABLED", "UI_BUSY", "RESPONSE_TOO_LARGE"]
-    private static let phases: Set<String> = ["idle", "preparing", "searching", "choosing", "connecting", "retrying", "waiting", "approval", "busy", "connected", "permission", "bluetoothOff", "failed"]
+    private static let phases: Set<String> = ["idle", "preparing", "searching", "choosing", "connecting", "retrying", "waiting", "approval", "busy", "connected", "permission", "bluetoothOff", "unsupported", "failed"]
     private static let endings: Set<String> = ["timeout", "send_failed", "connection_lost", "session_reset"]
 }

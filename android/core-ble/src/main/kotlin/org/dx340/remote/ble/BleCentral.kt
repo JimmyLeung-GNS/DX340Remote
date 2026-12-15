@@ -70,7 +70,13 @@ class BleCentral(private val context: Context, private val status: (String) -> U
             }
             if (g != gatt) { runCatching { g.close() }; return@post }
             if (code == 0 && newState == BluetoothProfile.STATE_CONNECTED) {
-                if (!linkConnected) { linkConnected = true; discover(g) }
+                if (!linkConnected) {
+                    linkConnected = true
+                    // Give a returning player its own setup budget, even if the
+                    // controller found it at the end of the passive wait.
+                    armSetupDeadline(g)
+                    discover(g)
+                }
             } else { fail("Disconnected ($code). Commands cleared; reconnect to refresh.", newState == BluetoothProfile.STATE_DISCONNECTED) }
         } }
         override fun onServicesDiscovered(g: BluetoothGatt, code: Int) { main.post {
@@ -144,7 +150,7 @@ class BleCentral(private val context: Context, private val status: (String) -> U
         }.getOrDefault(-1)
         if (result != 0) fail("Cannot start secure subscription ($result)")
     }
-    fun scan(target: BluetoothDevice? = null, waiting: Boolean = false, completed: ((Boolean) -> Unit)? = null) {
+    fun scan(target: BluetoothDevice? = null, completed: ((Boolean) -> Unit)? = null) {
         stopScan(); check(adapter?.isEnabled == true) { "Enable Bluetooth first" }
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) { main.post {
@@ -168,52 +174,54 @@ class BleCentral(private val context: Context, private val status: (String) -> U
         try {
             val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(UUID.fromString(Wire.SERVICE)))
             if (target != null) filter.setDeviceAddress(target.address)
-            val mode = if (waiting) ScanSettings.SCAN_MODE_LOW_POWER else ScanSettings.SCAN_MODE_LOW_LATENCY
-            adapter.bluetoothLeScanner.startScan(listOf(filter.build()), ScanSettings.Builder().setScanMode(mode).build(), callback)
+            val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+            adapter.bluetoothLeScanner.startScan(listOf(filter.build()), settings, callback)
         } catch (error: Exception) { stopScan(); throw error }
         if (target == null) { phase(CentralPhase.SEARCHING); status("Searching for compatible players…") }
-        else if (waiting) {
-            phase(CentralPhase.WAITING)
-            status("Reopen Companion if it stopped. Listening for your player for up to a minute.")
-        } else status("Looking for your saved player nearby…")
+        else status("Looking for your saved player nearby…")
         scanExpiry = Runnable {
             if (activeScan === callback) { stopScan(); completed?.invoke(true) }
-        }.also { main.postDelayed(it, if (waiting) 60_000L else 10_000L) }
+        }.also { main.postDelayed(it, 10_000L) }
     }
     fun stopScan() {
         scanExpiry?.let(main::removeCallbacks); scanExpiry = null
         val callback = activeScan; activeScan = null
         if (callback != null) runCatching { adapter?.bluetoothLeScanner?.stopScan(callback) }
     }
-    fun connect(device: BluetoothDevice, approvedBond: Boolean) {
+    fun connect(device: BluetoothDevice, approvedBond: Boolean, resume: Boolean = false) {
         stopScan(); pauseReconnection(); clearLink()
         desired = device
-        recovery.begin(approvedBond)
+        recovery.begin(approvedBond, resume)
         connectAttempt(device)
     }
     private fun stillBonded(device: BluetoothDevice) = runCatching {
         adapter?.isEnabled == true && device.bondState == BluetoothDevice.BOND_BONDED
     }.getOrDefault(false)
-    private fun connectAttempt(device: BluetoothDevice) {
+    private fun connectAttempt(device: BluetoothDevice, waiting: Boolean = false) {
         if (desired != device || gatt != null) return
-        phase(CentralPhase.CONNECTING); status("Connecting…")
+        if (waiting) {
+            phase(CentralPhase.WAITING)
+            status("Reopen Companion if it stopped. Listening for your player for up to a minute.")
+        } else { phase(CentralPhase.CONNECTING); status("Connecting…") }
         retirement.whenIdle {
             if (desired == device && gatt == null) {
                 if (recovery.saved && !stillBonded(device)) {
                     desired = null
                     fail("Check Bluetooth and pairing on both devices, then tap Connect.")
-                } else openLink(device)
+                } else openLink(device, waiting)
             }
         }
     }
-    private fun openLink(device: BluetoothDevice) {
-        gatt = runCatching { device.connectGatt(context, false, cb, BluetoothDevice.TRANSPORT_LE) }.getOrNull()
+    private fun openLink(device: BluetoothDevice, waiting: Boolean) {
+        // Only a known, bonded player gets an OS-managed availability wait.
+        // Keep one client until its deadline instead of repeatedly scanning.
+        gatt = runCatching { device.connectGatt(context, waiting, cb, BluetoothDevice.TRANSPORT_LE) }.getOrNull()
         val current = gatt ?: return fail("Bluetooth connection could not start")
-        armSetupDeadline(current)
+        armSetupDeadline(current, if (waiting) PlayerLinkRecovery.WAIT_MS else recovery.setupTimeoutMs)
     }
-    private fun armSetupDeadline(current: BluetoothGatt) {
+    private fun armSetupDeadline(current: BluetoothGatt, timeoutMs: Long = recovery.setupTimeoutMs) {
         val ticket = ++setupGeneration
-        main.postDelayed({ if (gatt == current && ticket == setupGeneration && !established) fail("Connection timed out. Check phone control is enabled in Companion on your player, then tap Connect again.") }, recovery.setupTimeoutMs)
+        main.postDelayed({ if (gatt == current && ticket == setupGeneration && !established) fail("Connection timed out. Check phone control is enabled in Companion on your player, then tap Connect again.") }, timeoutMs)
     }
     private fun discover(g: BluetoothGatt) {
         if (g != gatt) return
@@ -256,12 +264,12 @@ class BleCentral(private val context: Context, private val status: (String) -> U
         reconnect = Runnable {
             reconnect = null
             if (desired != device || gatt != null) return@Runnable
-            if ((step == Step.FIND_SAVED || step == Step.WAIT) && stillBonded(device)) {
+            if (step == Step.FIND_SAVED && stillBonded(device)) {
                 // No advertisement (or a scan throttle) still permits one final exact-ID attempt.
-                try { scan(device, waiting = step == Step.WAIT) { if (desired == device) fail("Saved player not found") } }
+                try { scan(device) { if (desired == device) fail("Saved player not found") } }
                 catch (_: RuntimeException) { fail("Search unavailable") }
-            } else connectAttempt(device)
-        }.also { main.postDelayed(it, if (step == Step.FINAL) 1_000L else 300L) }
+            } else connectAttempt(device, waiting = step == Step.WAIT)
+        }.also { main.postDelayed(it, if (step == Step.FINAL || step == Step.LAST_DIRECT) 1_000L else 300L) }
     }
     fun handshakeFailed() { if (established) fail("Approval check interrupted. Tap Connect to try again.") }
     fun pauseReconnection() {

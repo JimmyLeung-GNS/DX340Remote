@@ -81,7 +81,9 @@ class RemoteModel(private val context: Context) {
     private val ble: BleCentral = BleCentral(context, { status = it; update() }, ::discovered, { beginSetupDeadline(); send("HELLO", bootstrap = true) }, ::receive, phase = ::centralPhaseChanged) {
         cancelSetupDeadline(); cancelApprovalCheck()
         if (library.optBoolean("loading")) library = JSONObject()
-        abandonAssistedPage(); journal.abandon(); session.lost(); controlProposal.clear(); browseLocations.clear(); queueLocations.clear(); activeBrowseId = null; activeQueueId = null; status = "Disconnected. Cached lists may be stale; reconnect to control."; update()
+        // BleCentral publishes the replacement phase synchronously after invalidation.
+        // Never expose a "connected" snapshot with an already-cleared authorization.
+        abandonAssistedPage(); journal.abandon(); session.lost(); controlProposal.clear(); browseLocations.clear(); queueLocations.clear(); activeBrowseId = null; activeQueueId = null; status = "Disconnected. Cached lists may be stale; reconnect to control."
     }
     init {
         journal.phase("idle")
@@ -97,11 +99,12 @@ class RemoteModel(private val context: Context) {
     private fun bluetoothAccess() = listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT).all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
     private fun bluetoothOn() = bluetoothAccess() && runCatching { context.getSystemService(BluetoothManager::class.java).adapter?.isEnabled == true }.getOrDefault(false)
     val bluetoothReady get() = bluetoothOn()
+    private val supportsBle = context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)
     /** Keep foreground ownership for a live link or bounded connection work only. */
     internal val needsConnectionService get() = bluetoothReady && (authorized ||
         connectionPhase in setOf("searching", "connecting", "retrying", "waiting", "approval", "busy"))
     val connectionSetup: JSONObject get() = JSONObject()
-        .put("phase", when { !bluetoothAccess() -> "permission"; !bluetoothOn() -> "bluetoothOff"; authorized -> "connected"; canRequestControl -> "busy"; else -> connectionPhase })
+        .put("phase", when { !supportsBle -> "unsupported"; !bluetoothAccess() -> "permission"; !bluetoothOn() -> "bluetoothOff"; authorized -> "connected"; canRequestControl -> "busy"; else -> connectionPhase })
         .put("savedName", connectionPreferences.getString("name", "Player"))
         .put("hasSavedPlayer", !connectionPreferences.getString("id", null).isNullOrEmpty())
         .put("resumeOnOpen", resumeOnOpen)
@@ -121,7 +124,7 @@ class RemoteModel(private val context: Context) {
         if (!PlayerLinkRecovery.canResume(resumeOnOpen, connectionPhase, connectionPreferences.getString("id", null), target.address)) return
         try {
             startForeground()
-            open(target)
+            open(target, resume = true)
         } catch (_: RuntimeException) {
             connectionPhase = "failed"
             status = "Couldn’t resume phone control. Tap Connect to try again."
@@ -142,7 +145,7 @@ class RemoteModel(private val context: Context) {
     fun scan() = discoverPlayers(automatic = false)
     fun searchPlayers() { disconnect(); discoverPlayers(automatic = false) }
     fun connectPlayer() {
-        if (authorized || canRequestControl || connectionPhase in setOf("searching", "connecting", "retrying", "approval", "busy")) return
+        if (authorized || canRequestControl || connectionPhase in setOf("searching", "connecting", "retrying", "waiting", "approval", "busy")) return
         if (!bluetoothOn()) { status = "Enable Bluetooth and allow Nearby Devices access to connect."; update(); return }
         val remembered = savedDevice()
         if (remembered != null) open(remembered)
@@ -178,13 +181,13 @@ class RemoteModel(private val context: Context) {
         if (connectionPhase !in setOf("searching", "choosing") || devices[device.address] != device || !bluetoothReady) return
         open(device)
     }
-    private fun open(device: BluetoothDevice) {
+    private fun open(device: BluetoothDevice, resume: Boolean = false) {
         discoveryGeneration++
         devices.clear()
         cancelApprovalCheck()
         val saved = device.address == connectionPreferences.getString("id", null) && device == savedDevice()
         if (!saved) resumeOnOpen = false
-        ble.connect(device, saved)
+        ble.connect(device, saved, resume)
     }
     private fun rememberApprovedPlayer() {
         val device = ble.connectedDevice ?: return

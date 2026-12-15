@@ -15,13 +15,26 @@ class PlayerLinkRecoveryTest {
         assertEquals(Step.DIRECT, recovery.afterLoss(true))
     }
 
-    @Test fun lostAuthorizedLinkTriesDirectThenOneScanAndOneFinalAttempt() {
+    @Test fun lostAuthorizedLinkUsesOneBoundedWaitAndCanRetireAStalledWaiter() {
         val recovery = PlayerLinkRecovery()
         recovery.authorized()
-        assertEquals(listOf(Step.DIRECT, Step.FIND_SAVED, Step.FINAL, Step.WAIT, Step.STOP, Step.STOP),
-            List(6) { recovery.afterLoss(true) })
+        assertEquals(listOf(Step.DIRECT, Step.FIND_SAVED, Step.FINAL, Step.WAIT, Step.LAST_DIRECT, Step.STOP, Step.STOP),
+            List(7) { recovery.afterLoss(true) })
         recovery.authorized()
         assertEquals(Step.DIRECT, recovery.afterLoss(true))
+    }
+
+    @Test fun aResumedBondCanWaitForCompanionButCanBeCancelledAtAnyStep() {
+        val steps = listOf(Step.FIND_SAVED, Step.FINAL, Step.WAIT, Step.LAST_DIRECT, Step.STOP)
+        for (count in 0..steps.size) {
+            val recovery = PlayerLinkRecovery()
+            recovery.begin(true, resume = true)
+            assertEquals(steps.take(count), List(count) { recovery.afterLoss(true) })
+            recovery.begin(false, resume = true)
+            assertEquals(Step.STOP, recovery.afterLoss(true))
+            assertEquals(Step.STOP, recovery.afterLoss(false))
+        }
+        assertEquals(60_000L, PlayerLinkRecovery.WAIT_MS)
     }
 
     @Test fun unavailableSavedPlayerCannotLoopOrRetryAfterBondRemoval() {

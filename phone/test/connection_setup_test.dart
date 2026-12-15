@@ -33,7 +33,7 @@ void main() {
   for (final brightness in Brightness.values) {
     for (final highContrast in [false, true]) {
       testWidgets(
-        'iPhone Setup action contrast $brightness highContrast=$highContrast stays scoped',
+        'iPhone actions have readable contrast on Player and Setup $brightness highContrast=$highContrast',
         (tester) async {
           debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
           addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -69,6 +69,10 @@ void main() {
           );
           expect(
             contrast(theme.primaryColor, theme.scaffoldBackgroundColor),
+            greaterThanOrEqualTo(4.5),
+          );
+          expect(
+            contrast(original, theme.scaffoldBackgroundColor),
             greaterThanOrEqualTo(4.5),
           );
           await tester.tap(find.text('Player').last);
