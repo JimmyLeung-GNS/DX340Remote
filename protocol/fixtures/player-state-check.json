@@ -1,0 +1,10 @@
+[
+  {"name":"silent","approved":true,"ack":true,"pending":false,"updates":[],"outcome":"recover"},
+  {"name":"newer state","approved":true,"ack":true,"pending":false,"updates":[true],"outcome":"fresh_state"},
+  {"name":"newer state then artwork","approved":true,"ack":true,"pending":false,"updates":[true,false],"outcome":"fresh_state"},
+  {"name":"no write callback","approved":true,"ack":false,"pending":false,"updates":[],"outcome":"inconclusive"},
+  {"name":"another pending operation","approved":true,"ack":true,"pending":true,"updates":[],"outcome":"inconclusive"},
+  {"name":"other reply","approved":true,"ack":true,"pending":false,"updates":[false],"outcome":"inconclusive"},
+  {"name":"lost approval","approved":false,"ack":true,"pending":false,"updates":[],"outcome":"no_change"},
+  {"name":"cancelled after state","approved":false,"ack":true,"pending":false,"updates":[true],"outcome":"no_change"}
+]

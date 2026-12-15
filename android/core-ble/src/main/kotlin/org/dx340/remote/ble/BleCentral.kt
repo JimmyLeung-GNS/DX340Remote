@@ -306,6 +306,13 @@ class BleCentral(private val context: Context, private val status: (String) -> U
             } else connectAttempt(device, waiting = step == Step.WAIT)
         }.also { main.postDelayed(it, if (step == Step.FINAL || step == Step.LAST_DIRECT) 1_000L else 300L) }
     }
+    /** A completed request write with no subsequent player response.
+     * Invalidate this link, then use the normal bounded saved-player flow. */
+    fun stateReadFailed() {
+        if (!established || !approvedLink) return
+        android.util.Log.i("DX340RemoteClient", "STATE_READ_TIMEOUT: refreshing silent link")
+        fail("The player stopped responding. Connect again to refresh.")
+    }
     fun handshakeFailed() { if (established) fail("Approval check interrupted. Tap Connect to try again.") }
     fun pauseReconnection() {
         approvedLink = false; serviceReturn.clear()

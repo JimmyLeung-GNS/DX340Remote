@@ -2,6 +2,47 @@ import XCTest
 @testable import DXProtocol
 
 final class FramingTests: XCTestCase {
+    func testStateRefreshOnlyRecoversSilentApprovedIdleLinks() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("protocol/fixtures/player-state-check.json"))) as! [[String: Any]]
+        var check = PlayerStateCheck()
+        for row in cases {
+            check.begin("read")
+            if row["ack"] as! Bool { check.acknowledge("read") }
+            for update in row["updates"] as! [Bool] { check.heardFromPlayer(stateUpdated: update) }
+            let result = check.expired("read", approvedLink: row["approved"] as! Bool, otherPending: row["pending"] as! Bool)
+            XCTAssertEqual(result.rawValue, row["outcome"] as! String, row["name"] as! String)
+            XCTAssertFalse(check.waiting)
+            XCTAssertEqual(check.expired("read", approvedLink: true, otherPending: false), .noChange)
+        }
+    }
+
+    func testOldAckOrTimeoutCannotRetireANewerRefresh() {
+        var check = PlayerStateCheck()
+        check.begin("old")
+        check.acknowledge("old")
+        check.clear()
+        check.begin("new")
+        check.clear("old")
+        check.acknowledge("old")
+        XCTAssertEqual(check.expired("old", approvedLink: true, otherPending: false), .noChange)
+        XCTAssertTrue(check.waiting)
+        XCTAssertEqual(check.expired("new", approvedLink: true, otherPending: false), .inconclusive)
+    }
+
+    func testRefreshCleanupPreservesAnActiveCheckOnlyUntilItsOwnResult() {
+        var check = PlayerStateCheck()
+        check.begin("read")
+        check.acknowledge("read")
+        check.begin("duplicate")
+        XCTAssertEqual(check.expired("read", approvedLink: true, otherPending: false), .recover)
+        check.begin("matched")
+        check.acknowledge("matched")
+        check.clear("matched")
+        XCTAssertFalse(check.waiting)
+        XCTAssertEqual(check.expired("matched", approvedLink: true, otherPending: false), .noChange)
+    }
+
     func testOnlyRequestedSavedPlayerCanRestore() {
         let saved = UUID(), other = UUID()
         for phase in ["idle", "failed"] {

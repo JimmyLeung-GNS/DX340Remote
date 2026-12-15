@@ -57,6 +57,45 @@ public struct PlayerLinkRecovery {
     }
 }
 
+/// A foreground/Refresh request also checks the approved link. No polling,
+/// retained payloads or automatic playback retries.
+public struct PlayerStateCheck {
+    public enum Outcome: String {
+        case noChange = "no_change", freshState = "fresh_state", inconclusive, recover
+    }
+    private var id: String?
+    private var acknowledged = false
+    private var heard = false
+    private var fresh = false
+    public init() {}
+    public var waiting: Bool { id != nil }
+
+    public mutating func begin(_ request: String) {
+        guard !request.isEmpty, !waiting else { return }
+        id = request
+    }
+    public mutating func acknowledge(_ request: String) {
+        if request == id { acknowledged = true }
+    }
+    public mutating func heardFromPlayer(stateUpdated: Bool) {
+        guard waiting else { return }
+        heard = true
+        fresh = fresh || stateUpdated
+    }
+    public mutating func clear(_ request: String? = nil) {
+        if let request, request != id { return }
+        self = Self()
+    }
+    public mutating func expired(_ request: String, approvedLink: Bool, otherPending: Bool) -> Outcome {
+        guard request == id else { return .noChange }
+        defer { clear() }
+        guard approvedLink else { return .noChange }
+        if fresh { return .freshState }
+        if !acknowledged || heard || otherPending { return .inconclusive }
+        return .recover
+    }
+}
+
 public struct PlayerChoice: Equatable {
     public let target: String?
     public let choose: Bool

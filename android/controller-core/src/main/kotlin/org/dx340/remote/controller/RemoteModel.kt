@@ -20,6 +20,7 @@ import org.dx340.remote.protocol.RequestJournal
 import org.dx340.remote.protocol.ControllerSession
 import org.dx340.remote.protocol.ControlProposal
 import org.dx340.remote.protocol.ReplyBudget
+import org.dx340.remote.protocol.PlayerStateCheck
 import org.dx340.remote.protocol.BrowseContext
 import org.dx340.remote.protocol.BrowseContextTransition
 import org.dx340.remote.protocol.BrowseReset
@@ -29,6 +30,7 @@ import org.dx340.remote.protocol.HostReplyGate
 import org.dx340.remote.protocol.HostReplyDecision
 
 private const val DISPATCHED_STATUS = "Playback request sent."
+private const val REFRESH_TIMEOUT_STATUS = "Player update timed out. Refresh again."
 private const val MANGO_STOPPED_STATUS = "Mango stopped. Try Local folders or refresh Mango’s music index."
 
 @SuppressLint("MissingPermission")
@@ -42,6 +44,7 @@ class RemoteModel(private val context: Context) {
     var mangoStopped = false; private set
     private val session = ControllerSession()
     private val journal = RequestJournal { android.os.SystemClock.elapsedRealtime() }
+    private val stateCheck = PlayerStateCheck()
     private val diagnosticSessionId = UUID.randomUUID().toString()
     private val controlProposal = ControlProposal()
     val canRequestControl get() = !authorized && controlProposal.available && pending.values.none { it == "REQUEST_CONTROL" }
@@ -82,7 +85,7 @@ class RemoteModel(private val context: Context) {
     private var automaticSearch = false
     private val ble: BleCentral = BleCentral(context, { status = it; update() }, ::discovered, { beginSetupDeadline(); send("HELLO", bootstrap = true) }, ::receive,
         phase = ::centralPhaseChanged, interruptedSetup = { ConnectionSetupDeadline.interrupted(connectionPhase) }) {
-        cancelSetupDeadline(); cancelApprovalCheck()
+        cancelSetupDeadline(); cancelApprovalCheck(); stateCheck.clear()
         if (library.optBoolean("loading")) library = JSONObject()
         // BleCentral publishes the replacement phase synchronously after invalidation.
         // Never expose a "connected" snapshot with an already-cleared authorization.
@@ -268,6 +271,7 @@ class RemoteModel(private val context: Context) {
             status = "This page expired. Browse the library again."; update(); return
         }
         if (type in mutations && mutationPending) { status = "Wait for the current playback action to finish."; update(); return }
+        if (type == "GET_STATE" && stateCheck.waiting) return
         if (pending.size >= 8) { status = "Wait for pending commands."; update(); return }
         val id = UUID.randomUUID().toString()
         val renew = type == "PLAY_ITEM" && state.optString("source") == "com.ibasso.music" && assistedReady &&
@@ -277,6 +281,7 @@ class RemoteModel(private val context: Context) {
             .put("source", state.optString("source")).put("sourceEpoch", state.optString("sourceEpoch")).put("args", payload)
         if (type == "BROWSE" || type in mutations) mangoStopped = false
         session.register(id, type)
+        if (type == "GET_STATE") stateCheck.begin(id)
         journal.begin(id, type, state.optString("source"))
         if (type == "PLAY_ITEM") assistedPageUse.begin(id, state.optString("source"), state.optString("sourceEpoch"),
             library.optString("revision"), AssistedPageUse.tracks(state.optString("source"), args.optString("item"),
@@ -295,12 +300,12 @@ class RemoteModel(private val context: Context) {
                 journal.writeSubmitted(id)
                 // Operation and random request ID only; no arguments or identities.
                 android.util.Log.i("DX340RemoteClient", "WRITE_SUBMITTED:$type:$id")
-            }, acknowledged = { journal.writeAcknowledged(id) })
+            }, acknowledged = { journal.writeAcknowledged(id); stateCheck.acknowledged(id) })
             // Types only: no metadata, identities, arguments or credentials.
             android.util.Log.i("DX340RemoteClient", "QUEUED:$type")
         }
         catch (e: Exception) {
-            journal.finish(id, "send_failed"); pending.remove(id); retireAssistedPage(id); browseLocations.remove(id); queueLocations.remove(id)
+            journal.finish(id, "send_failed"); pending.remove(id); stateCheck.clear(id); retireAssistedPage(id); browseLocations.remove(id); queueLocations.remove(id)
             if (bootstrap) { ble.handshakeFailed(); return }
             if (id == activeBrowseId) library = JSONObject()
             status = e.message ?: "Send failed"; update(); return
@@ -309,6 +314,15 @@ class RemoteModel(private val context: Context) {
             if (pending.remove(id) == null) return@postDelayed
             journal.finish(id, "timeout")
             if (bootstrap) { ble.handshakeFailed(); return@postDelayed }
+            if (type == "GET_STATE") {
+                when (stateCheck.expired(id, authorized && resumeOnOpen, pending.isNotEmpty())) {
+                    PlayerStateCheck.Outcome.RECOVER -> { ble.stateReadFailed(); return@postDelayed }
+                    PlayerStateCheck.Outcome.INCONCLUSIVE -> status = REFRESH_TIMEOUT_STATUS
+                    else -> Unit
+                }
+                update()
+                return@postDelayed
+            }
             retireAssistedPage(id); browseLocations.remove(id); queueLocations.remove(id)
             if (id == activeBrowseId) library = JSONObject()
             status = "Reply timed out; outcome unknown. Refresh state before retrying."
@@ -353,6 +367,8 @@ class RemoteModel(private val context: Context) {
             if (route == HostReplyDecision.RECONNECT) {
                 disconnect(); connectionPhase = "failed"; status = HostReplyGate.CHANGED_MESSAGE; update(); return
             }
+            if (type != "ACCEPTED") stateCheck.clear(id)
+            stateCheck.heardFromPlayer(type == "STATE_CHANGED" || data.optJSONObject("state") != null)
             // Observe only matched, current-host replies; no payload/identity fields enter the journal.
             journal.reply(id, type, data.optString("outcome"), data.optString("code"))
             val location = browseLocations[id]
@@ -413,7 +429,8 @@ class RemoteModel(private val context: Context) {
             if (reply.optString("hostEpoch") != epoch) { disconnect(); return }
             data.optJSONObject("state")?.let { applyState(it, operation !in listOf("AUTHORIZE", "REQUEST_CONTROL")) }
             if (type == "STATE_CHANGED") applyState(data)
-            if (type == "RESULT" && operation == "GET_STATE" && data.optJSONObject("state") != null && status == DISPATCHED_STATUS) {
+            if (type == "RESULT" && operation == "GET_STATE" && data.optJSONObject("state") != null &&
+                (status == DISPATCHED_STATUS || status == REFRESH_TIMEOUT_STATUS)) {
                 // This confirms a state refresh, not that the earlier command took effect.
                 status = "Player state refreshed."
             }
@@ -450,7 +467,13 @@ class RemoteModel(private val context: Context) {
                 if (cached.isFile) artworkBytes = cached.readBytes()
                 else { artworkBytes = null; main.postDelayed({ if (authorized && pending.isEmpty() && artKey == state.optString("artworkKey")) send("GET_ARTWORK", JSONObject().put("key", artKey)) }, 300) }
             } else if (artKey == null) artworkBytes = null
-            if (data.optString("outcome") == "dispatched") { status = DISPATCHED_STATUS; send("GET_STATE") }
+            if (data.optString("outcome") == "dispatched") {
+                // A pre-action refresh may still be outstanding. Always ask
+                // for a post-action sample, without repeating the action.
+                stateCheck.clear()
+                status = DISPATCHED_STATUS
+                send("GET_STATE")
+            }
             if (data.optString("outcome") == "observed") status = "Playback state confirmed by source."
             val snapshot = JSONObject().put("state", state).put("sources", sources)
                 .put("library", if (library.optBoolean("loading")) JSONObject() else library).toString()
