@@ -20,6 +20,10 @@ Future<void> main() async {
   runApp(
     DX340App(remote: Remote(VolumeCaptureBridge(low: mode == 'volume-low'))),
   );
+  await showVolumeControls();
+}
+
+Future<void> showVolumeControls() async {
   // Scroll only this fixture to the controls so captures show the new states.
   await WidgetsBinding.instance.endOfFrame;
   await Future<void>.delayed(const Duration(seconds: 2));
@@ -66,7 +70,8 @@ class VolumeCaptureBridge implements RemoteBridge {
   Stream<dynamic> get events => const Stream.empty();
   @override
   Future<dynamic> call(String method, [Json args = const {}]) async {
-    if (method == 'captureTab' || method == 'resume') return null;
+    if (method == 'captureTab') return 'player';
+    if (method == 'resume') return null;
     if (method != 'snapshot') {
       throw StateError('Synthetic capture: Bluetooth actions are disabled.');
     }

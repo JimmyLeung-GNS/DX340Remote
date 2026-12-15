@@ -90,7 +90,7 @@ restore_ordinary_phone() {
 }
 trap restore_ordinary_phone EXIT
 cd "$repo/phone"
-flutter build ios --simulator --debug --no-codesign --target test_support/volume_capture.dart > ../artifacts/flutter-ios-volume-fixture-build.txt 2>&1
+flutter build ios --simulator --debug --no-codesign --target test_support/presentation_capture.dart > ../artifacts/flutter-ios-presentation-fixture-build.txt 2>&1
 cd "$repo"
 xcrun simctl terminate "$simulator" org.dx340.remote.ios 2>/dev/null || true
 xcrun simctl install "$simulator" phone/build/ios/iphonesimulator/Runner.app
@@ -105,13 +105,9 @@ xcrun simctl ui "$simulator" content_size accessibility-extra-extra-extra-large
 xcrun simctl launch "$simulator" org.dx340.remote.ios --capture-tab=volume-high >> artifacts/flutter-volume-fixture-launch.txt 2>&1
 capture 'Volume up' artifacts/flutter-synthetic-volume-large-dark.png
 
-# Persistent browsing controls use a distinct synthetic target, also covered by
-# the ordinary-app EXIT restoration above. No fixture ever sends BLE commands.
-cd "$repo/phone"
-flutter build ios --simulator --debug --no-codesign --target test_support/browsing_capture.dart > ../artifacts/flutter-ios-browsing-fixture-build.txt 2>&1
-cd "$repo"
-xcrun simctl terminate "$simulator" org.dx340.remote.ios 2>/dev/null || true
-xcrun simctl install "$simulator" phone/build/ios/iphonesimulator/Runner.app
+# Relaunch the same debug fixture binary. Each process accepts a single
+# allowlisted presentation mode and has no BLE command path.
+xcrun simctl terminate "$simulator" org.dx340.remote.ios
 xcrun simctl ui "$simulator" content_size large
 xcrun simctl ui "$simulator" appearance light
 for destination in library queue; do
@@ -138,11 +134,7 @@ capture Library artifacts/flutter-synthetic-browsing-expired-light.png
 
 # Explicit ownership action, pending and control-loss presentation. The native
 # proposal/lease is tested separately; these labeled fixtures have no BLE path.
-cd "$repo/phone"
-flutter build ios --simulator --debug --no-codesign --target test_support/handoff_capture.dart > ../artifacts/flutter-ios-handoff-fixture-build.txt 2>&1
-cd "$repo"
-xcrun simctl terminate "$simulator" org.dx340.remote.ios 2>/dev/null || true
-xcrun simctl install "$simulator" phone/build/ios/iphonesimulator/Runner.app
+xcrun simctl terminate "$simulator" org.dx340.remote.ios
 xcrun simctl ui "$simulator" content_size large
 xcrun simctl ui "$simulator" appearance light
 for mode in ready pending lost; do
@@ -161,11 +153,7 @@ capture Setup artifacts/flutter-synthetic-handoff-large-dark.png
 
 # Guided setup states are synthetic UI only. The EXIT trap restores the ordinary
 # native bridge target even if this capture stage fails.
-cd "$repo/phone"
-flutter build ios --simulator --debug --no-codesign --target test_support/setup_capture.dart > ../artifacts/flutter-ios-setup-fixture-build.txt 2>&1
-cd "$repo"
-xcrun simctl terminate "$simulator" org.dx340.remote.ios 2>/dev/null || true
-xcrun simctl install "$simulator" phone/build/ios/iphonesimulator/Runner.app
+xcrun simctl terminate "$simulator" org.dx340.remote.ios
 xcrun simctl ui "$simulator" content_size large
 xcrun simctl ui "$simulator" appearance light
 for mode in idle approval choosing connected; do
