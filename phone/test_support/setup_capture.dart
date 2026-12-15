@@ -34,6 +34,7 @@ class SetupCaptureBridge implements RemoteBridge {
       'connectionSetup': {
         'phase': phase,
         'hasSavedPlayer': phase == 'connected',
+        'resumeOnOpen': phase == 'connected',
         'savedName': 'Fixture player',
       },
       'devices': phase == 'choosing'

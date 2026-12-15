@@ -181,6 +181,79 @@ void main() {
     }
 
     testWidgets(
+      '$platform the last track stays fixed while playback metadata arrives',
+      (tester) async {
+        final (remote, bridge) = await launch(tester, const Size(393, 812), 1);
+        await tester.tap(find.text('Library').last);
+        await tester.pumpAndSettle();
+        bridge.calls.clear();
+        final list = tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        list.position.jumpTo(list.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        final last = find.text('Track 8');
+        final origin = tester.getTopLeft(last);
+        expect(last.hitTestable(), findsOneWidget);
+        for (final values in [
+          {'title': 'New title', 'artist': ''},
+          {'title': '', 'artist': ''},
+          {'title': 'Other title', 'artist': 'Other artist'},
+        ]) {
+          final next = music();
+          (next['state'] as Json).addAll(values);
+          remote.accept(next);
+          await tester.pumpAndSettle();
+          expect(tester.getTopLeft(last), origin);
+          if (values['title']!.isEmpty) {
+            expect(find.byIcon(Icons.pause), findsNothing);
+            expect(find.bySemanticsLabel('Open Player'), findsOneWidget);
+          }
+        }
+        expect(bridge.calls, isEmpty);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform short labels leave room to browse and retain full accessibility names',
+      (tester) async {
+        final (remote, bridge) = await launch(
+          tester,
+          const Size(393, 852),
+          3.2,
+        );
+        await tester.tap(find.text('Library').last);
+        await tester.pumpAndSettle();
+        final action = find.bySemanticsLabel('Browse source library');
+        expect(find.text('Browse').hitTestable(), findsOneWidget);
+        expect(action, findsOneWidget);
+        expect(tester.getSize(action).shortestSide, greaterThanOrEqualTo(48));
+        final list = find.byType(ListView);
+        final before = tester.getRect(list);
+        expect(before.height, greaterThanOrEqualTo(300));
+        final next = music();
+        next['library']['invalidated'] = true;
+        remote.accept(next);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(list), before);
+        expect(find.text('Expired. Browse again.'), findsOneWidget);
+        bridge.calls.clear();
+        await tester.tap(find.text('Browse'));
+        await tester.pump();
+        expect(bridge.calls.single.$1, 'browse');
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
       '$platform pending status and device lock cannot shift a row under a tap',
       (tester) async {
         final (remote, bridge) = await launch(tester, const Size(374, 852), 1);

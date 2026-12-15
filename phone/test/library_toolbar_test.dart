@@ -35,7 +35,9 @@ void main() {
           await tester.tap(find.text('Library').last);
           await tester.pumpAndSettle();
           bridge.calls.clear();
-          final browse = find.text('Browse source library');
+          final browse = find.text(
+            scale > 1.75 ? 'Browse' : 'Browse source library',
+          );
           final toolbarPosition = tester.getTopLeft(browse);
           final list = tester.state<ScrollableState>(
             find.descendant(

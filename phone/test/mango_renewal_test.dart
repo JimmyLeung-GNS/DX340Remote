@@ -169,7 +169,11 @@ void main() {
           expect(tester.getTopLeft(row), origin);
           expect(find.textContaining('Mango stopped'), findsOneWidget);
           expect(bridge.calls, isEmpty);
-          await tester.tap(find.text('Open local folders').hitTestable());
+          await tester.tap(
+            find
+                .text(scale > 1.75 ? 'Folders' : 'Open local folders')
+                .hitTestable(),
+          );
           await tester.pumpAndSettle();
           expect(bridge.calls.single.$1, 'browse');
           expect(bridge.calls.single.$2, {'parent': 'mango-ui:root'});

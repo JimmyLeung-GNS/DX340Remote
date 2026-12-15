@@ -154,6 +154,50 @@ void main() {
       },
     );
 
+    for (final tab in ['Library', 'Queue']) {
+      testWidgets(
+        '$platform $tab handles player choice and approval in place',
+        (tester) async {
+          final bridge = ConnectionBridge();
+          final remote = Remote(bridge);
+          await launch(tester, remote);
+          remote.accept(setupSnapshot('idle'));
+          await tester.tap(find.text(tab).last);
+          await tester.pumpAndSettle();
+          bridge.calls.clear();
+          await tester.tap(find.text('Connect to DX340'));
+          await tester.pump();
+          final choices = setupSnapshot('choosing')
+            ..['devices'] = [
+              {'id': 'player-abc123', 'name': 'Player'},
+              {'id': 'player-def456', 'name': 'Player'},
+            ];
+          remote.accept(choices);
+          await tester.pumpAndSettle();
+          expect(find.text('Open Setup'), findsNothing);
+          expect(
+            find.text('Connect to Player · def456').hitTestable(),
+            findsOneWidget,
+          );
+          await tester.tap(find.text('Connect to Player · abc123'));
+          await tester.pump();
+          remote.accept(setupSnapshot('approval'));
+          await tester.pump();
+          expect(
+            find.text('Approve this phone on your player'),
+            findsOneWidget,
+          );
+          remote.accept(setupSnapshot('connected'));
+          await tester.pumpAndSettle();
+          expect(find.text(tab), findsNWidgets(2));
+          expect(bridge.calls, ['permissions', 'connectPlayer', 'connect']);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
+          debugDefaultTargetPlatformOverride = null;
+        },
+      );
+    }
+
     testWidgets(
       '$platform unavailable hardware offers no broken Connect or Scan actions',
       (tester) async {
