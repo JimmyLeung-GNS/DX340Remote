@@ -249,11 +249,20 @@ def run(args):
         if args.mode == 'preflight':
             return 0
         if args.mode == 'simulator':
-            if args.simulator.upper() not in {item['udid'].upper() for item in session.report['simulators']}:
+            selected = next((item for item in session.report['simulators']
+                             if item['udid'].upper() == args.simulator.upper()), None)
+            if selected is None:
                 raise ValueError('Select an actual available iPhone simulator UDID from preflight; none is chosen automatically.')
             session.snapshot()
             # Both targets share a bundle identifier. Run the reference first and restore shared ordinary app last.
             session.call('native-simulator', ['sh', 'scripts/build-apple.sh', args.simulator], timeout=1800, cwd=session.tree)
+            # The two apps use the same bundle ID, but different executables and engines.
+            # End the reference process before replacement. A simulator we booted
+            # can rest during the Flutter build, like the standalone shared job.
+            # Never shut down a previously running simulator or erase its data.
+            session.call('end-reference-app', ['xcrun', 'simctl', 'terminate', args.simulator, BUNDLE])
+            if selected['state'] == 'Shutdown':
+                session.call('rest-selected-simulator', ['xcrun', 'simctl', 'shutdown', args.simulator], timeout=120)
             session.call('shared-simulator', ['sh', 'scripts/build-phone-ios.sh', args.simulator], timeout=2400, cwd=session.tree)
             session.report['status'] = 'SIMULATOR_BUILD_LAUNCH_MATCHERS_PASSED'
             session.report['visualReview'] = 'PENDING; inspect the captured PNGs'

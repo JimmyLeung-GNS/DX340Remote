@@ -41,6 +41,13 @@ capture() {
         fi
         attempt=$((attempt + 1)); sleep 1
     done
+    # Keep the last failed image. Limit diagnostics to the target app and
+    # the capture itself. Do not publish unrelated simulator process details.
+    {
+        printf 'No two ready frames for %s (%s)\n' "$path" "$heading"
+        xcrun simctl spawn "$simulator" launchctl list |
+            grep -F 'org.dx340.remote.ios' || printf '%s\n' 'Target process not listed'
+    } >> artifacts/flutter-capture-readiness.txt
     return 1
 }
 xcrun simctl ui "$simulator" appearance light

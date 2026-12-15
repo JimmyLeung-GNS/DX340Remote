@@ -15,6 +15,27 @@ spec.loader.exec_module(mac)
 
 
 class BuildReceiptTests(unittest.TestCase):
+    def test_staged_runner_only_reboots_the_simulator_it_started(self):
+        for state in ['Booted', 'Shutdown']:
+            with self.subTest(state=state), tempfile.TemporaryDirectory() as temp:
+                session = mac.Session('simulator', Path(temp))
+                session.inventory = lambda: session.report.update(simulators=[
+                    {'udid': 'other', 'state': 'Shutdown'}, {'udid': 'chosen', 'state': state}]) or True
+                session.snapshot = lambda: None
+                calls = []
+                session.call = lambda label, args, **kwargs: calls.append(args)
+                with patch.object(mac, 'Session', return_value=session):
+                    self.assertEqual(0, mac.run(argparse.Namespace(mode='simulator', simulator='chosen')))
+                expected = [
+                    ['sh', 'scripts/build-apple.sh', 'chosen'],
+                    ['xcrun', 'simctl', 'terminate', 'chosen', mac.BUNDLE],
+                ]
+                if state == 'Shutdown':
+                    expected.append(['xcrun', 'simctl', 'shutdown', 'chosen'])
+                expected.append(['sh', 'scripts/build-phone-ios.sh', 'chosen'])
+                self.assertEqual(expected, calls)
+                self.assertEqual(session.report['physicalBle'], 'NOT TESTED')
+
     def test_cold_flutter_bootstrap_finishes_before_strict_machine_json(self):
         with tempfile.TemporaryDirectory() as temp:
             session = mac.Session('test', Path(temp))
