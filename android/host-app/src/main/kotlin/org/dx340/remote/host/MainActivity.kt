@@ -180,13 +180,14 @@ class MainActivity : Activity() {
         }
     }
 
-    // android.app.Activity has no OnBackInvokedDispatcher on API 31–32.
-    // API 33+ uses the registered dispatcher above, including for gestures.
-    @Deprecated("Platform fallback on Android 12 only")
+    // API 31–32 and player firmware that dispatches a legacy Back event.
+    // Modern gestures use OnBackInvokedDispatcher above. Some Android 13
+    // players only honor the opt-in on <application>, not on <activity>.
+    @Deprecated("Platform fallback when the modern Back callback is not dispatched")
     @SuppressLint("GestureBackNavigation")
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (android.os.Build.VERSION.SDK_INT < 33 && canLeaveRunning) leaveRunning()
+        if (canLeaveRunning) leaveRunning()
         else super.onBackPressed()
     }
 
