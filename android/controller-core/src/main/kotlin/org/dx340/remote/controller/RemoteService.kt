@@ -18,6 +18,7 @@ class RemoteService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private var reconciliationPending = false
     private var destroyed = false
+    private var foregroundMessage: String? = null
     var onRadioReady: (() -> Unit)? = null
     private var radioReady = false
     private val radioState = object : BroadcastReceiver() {
@@ -51,9 +52,16 @@ class RemoteService : Service() {
         // Judge the final state after that main-thread operation, not its reset.
         main.post {
             reconciliationPending = false
-            if (!destroyed && !model.needsConnectionService) {
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
+            if (destroyed || foregroundMessage == null) return@post
+            if (!model.needsConnectionService) {
+                releaseForeground()
+            } else {
+                val message = RemoteNotice.message(model.connectionSetup.getString("phase"))
+                if (message != foregroundMessage) {
+                    val manager = getSystemService(NotificationManager::class.java)
+                    if (manager.areNotificationsEnabled()) manager.notify(341, notification(message))
+                    foregroundMessage = message
+                }
             }
         }
     }
@@ -61,6 +69,10 @@ class RemoteService : Service() {
     /** Explicit owner disconnect also removes foreground state while UI remains bound. */
     fun stopConnection() {
         model.disconnect()
+        releaseForeground()
+    }
+    private fun releaseForeground() {
+        foregroundMessage = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -68,15 +80,22 @@ class RemoteService : Service() {
         if (!model.bluetoothReady) { model.bluetoothAvailabilityChanged(); stopSelf(startId); return START_NOT_STICKY }
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("remote", "DX340 connection", NotificationManager.IMPORTANCE_LOW))
-        val launch = packageManager.getLaunchIntentForPackage(packageName) ?: Intent()
-        val open = PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE)
-        startForeground(341, Notification.Builder(this, "remote").setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-            .setContentTitle("DX340 Remote").setContentText("Bluetooth connection enabled").setContentIntent(open).setOngoing(true).build(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        val message = RemoteNotice.message(model.connectionSetup.getString("phase"))
+        startForeground(341, notification(message), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        foregroundMessage = message
         reconcileForeground()
         return START_NOT_STICKY
     }
+    private fun notification(message: String): Notification {
+        val launch = packageManager.getLaunchIntentForPackage(packageName) ?: Intent()
+        val open = PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Builder(this, "remote").setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentTitle("DX340 Remote").setContentText(message).setContentIntent(open)
+            .setOnlyAlertOnce(true).setShowWhen(false).setOngoing(true).build()
+    }
     override fun onDestroy() {
         destroyed = true
+        foregroundMessage = null
         onRadioReady = null
         main.removeCallbacksAndMessages(null)
         unregisterReceiver(radioState)

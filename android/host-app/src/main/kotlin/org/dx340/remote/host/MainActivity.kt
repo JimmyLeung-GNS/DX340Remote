@@ -3,6 +3,7 @@ package org.dx340.remote.host
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.NotificationManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
@@ -73,7 +74,16 @@ class MainActivity : Activity() {
         connection = label("").apply { setPadding(0, 0, 0, dp(8)) }
         // Close the activity itself. HostService has its own lifetime. On the
         // DX340, asking the user to swipe this task away can force-stop the app.
-        runInBackground = button("Keep running in background") { finish() }
+        runInBackground = button("Keep running in background") {
+            // Some player firmware force-stops the whole app on task removal.
+            // Exclude only our own launcher task, only on this explicit action.
+            // Keep the launcher icon and service notification available.
+            if (isTaskRoot) runCatching {
+                getSystemService(ActivityManager::class.java).appTasks
+                    .firstOrNull { it.taskInfo.taskId == taskId }?.setExcludeFromRecents(true)
+            }
+            finish()
+        }
         remoteAction = button("Enable phone control") { primaryRequest?.let(::start) }
         controllers = ControllerManagementPanel(this, ::refresh)
         content.addView(controllers, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })

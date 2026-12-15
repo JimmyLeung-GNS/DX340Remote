@@ -46,6 +46,7 @@ class HostService : Service() {
     var status = "Starting"; private set
     var observer: (() -> Unit)? = null
     private var started = false
+    private var foregroundMessage: String? = null
     private val radio = HostRadioRecovery()
     private val transportRecovery = HostTransportRecovery()
     private val transportFaults = HostTransportFaults(SystemClock::elapsedRealtime, schedule = { delay, action ->
@@ -97,6 +98,7 @@ class HostService : Service() {
             if (authenticated == device) authenticated = null
             if (pending == device) pending = null
             requestWindows.remove(device.address)
+            refreshNotice()
             observer?.invoke()
         }, ::receive, transportFaults::ignoreCompletion, transportFaults::withholdWriteResponse) { retryable ->
             if (generation == peripheralGeneration && instance === this) {
@@ -178,6 +180,29 @@ class HostService : Service() {
             }
             HostRadioRecovery.Action.NONE -> Unit
         }
+        refreshNotice()
+    }
+
+    private fun notification(message: String): Notification {
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(this, 1, Intent(this, HostService::class.java).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Builder(this, "ble").setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentTitle("DX340 Companion").setContentText(message).setContentIntent(open)
+            .addAction(Notification.Action.Builder(null, "Stop phone control", stop).build())
+            .setOnlyAlertOnce(true).setShowWhen(false).setOngoing(true).build()
+    }
+    private val updateNotice = Runnable {
+        if (!started || instance !== this) return@Runnable
+        val message = HostNotice.message(radioOn(), recovering, transportNeedsRestart,
+            advertising, activeControllerAddress != null, pending != null)
+        if (message == foregroundMessage) return@Runnable
+        val manager = getSystemService(NotificationManager::class.java)
+        if (manager.areNotificationsEnabled()) manager.notify(340, notification(message))
+        foregroundMessage = message
+    }
+    private fun refreshNotice() {
+        // Coalesce transient GATT teardown and start callbacks. No timer or polling.
+        if (started && !main.hasCallbacks(updateNotice)) main.post(updateNotice)
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val control = HostControlStore(this)
@@ -196,11 +221,9 @@ class HostService : Service() {
             approved.retainBonded(bonded)
             val nm = getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(NotificationChannel("ble", "Bluetooth remote", NotificationManager.IMPORTANCE_LOW))
-            val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            val stop = PendingIntent.getService(this, 1, Intent(this, HostService::class.java).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE)
-            startForeground(340, Notification.Builder(this, "ble").setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-                .setContentTitle("DX340 remote enabled").setContentText("Music continues in your player").setContentIntent(open)
-                .addAction(Notification.Action.Builder(null, "Stop remote", stop).build()).setOngoing(true).build(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            val message = if (radioOn()) HostNotice.STARTING else HostNotice.OFF
+            startForeground(340, notification(message), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            foregroundMessage = message
             started = true
             sources.start()
         }
@@ -254,6 +277,7 @@ class HostService : Service() {
     private fun record(text: String) {
         status = text; if (logs.size >= 200) logs.removeFirst()
         logs.addLast("${System.currentTimeMillis()} $text"); android.util.Log.i("DX340Remote", text)
+        refreshNotice()
         export(); observer?.invoke()
     }
     private fun export() {
@@ -433,6 +457,7 @@ class HostService : Service() {
     }
     override fun onDestroy() {
         started = false
+        foregroundMessage = null
         clearTransportAuthorization()
         main.removeCallbacksAndMessages(null)
         unregisterReceiver(bonds)
