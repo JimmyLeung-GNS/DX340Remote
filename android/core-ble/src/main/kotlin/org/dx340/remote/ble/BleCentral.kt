@@ -14,6 +14,7 @@ import org.dx340.remote.protocol.LinkRetirement
 import org.dx340.remote.protocol.PlayerLinkRecovery
 import org.dx340.remote.protocol.PlayerLinkRecovery.Step
 import org.dx340.remote.protocol.GattProcedureGate
+import org.dx340.remote.protocol.GattServiceReturn
 import org.dx340.remote.protocol.GattProcedureGate.Operation
 import org.dx340.remote.protocol.GattProcedureGate.Completion
 import org.dx340.remote.protocol.Wire
@@ -43,6 +44,10 @@ class BleCentral(private val context: Context, private val status: (String) -> U
     private var mtuKnown = false
     private var setupGeneration = 0L
     private val procedures = GattProcedureGate()
+    private var approvedLink = false
+    private val serviceReturn = GattServiceReturn(android.os.SystemClock::elapsedRealtime) { delay, task ->
+        main.postDelayed(task, delay)
+    }
     private var desired: BluetoothDevice? = null
     private val recovery = PlayerLinkRecovery()
     private var reconnect: Runnable? = null
@@ -60,6 +65,8 @@ class BleCentral(private val context: Context, private val status: (String) -> U
                 fail("Player service changed. Connect again to refresh.")
                 return@post
             }
+            serviceReturn.changed(approvedLink && desired == g.device && stillBonded(g.device))
+            approvedLink = false
             val wasEstablished = established
             established = false; rx = null; tx = null; writeGeneration++
             writes.clear(); assembler.clear()
@@ -95,7 +102,27 @@ class BleCentral(private val context: Context, private val status: (String) -> U
             }
             val s = g.getService(UUID.fromString(Wire.SERVICE))
             rx = s?.getCharacteristic(UUID.fromString(Wire.RX)); tx = s?.getCharacteristic(UUID.fromString(Wire.TX))
-            if (code != 0 || rx == null || tx == null) { fail("DX340 service unavailable"); return@post }
+            if (code == BluetoothGatt.GATT_SUCCESS && s == null) {
+                // On DX340 the first successful rediscovery can see the gap
+                // between unregistering and adding the replacement service.
+                // Preserve the serialized link for a new Service Changed or a
+                // short probe. Neither path renews the connection deadline.
+                val waiting = serviceReturn.missing(
+                    { gatt === g && desired == g.device && linkConnected && !procedures.busy && stillBonded(g.device) },
+                    { discover(g) },
+                    { if (gatt === g) fail("Player service unavailable") }
+                )
+                if (waiting) {
+                    android.util.Log.i("DX340RemoteClient", "GATT_SERVICE_PENDING: waiting for Companion")
+                    return@post
+                }
+            }
+            if (code != BluetoothGatt.GATT_SUCCESS || rx == null || tx == null) {
+                android.util.Log.i("DX340RemoteClient", "GATT_DISCOVERY_INCOMPLETE: code=$code service=${s != null}")
+                fail("Player service unavailable")
+                return@post
+            }
+            serviceReturn.clear()
             // Serialize MTU negotiation before the CCC write; never assume 512 bytes.
             if (mtuKnown) subscribe(g)
             else {
@@ -281,14 +308,16 @@ class BleCentral(private val context: Context, private val status: (String) -> U
     }
     fun handshakeFailed() { if (established) fail("Approval check interrupted. Tap Connect to try again.") }
     fun pauseReconnection() {
+        approvedLink = false; serviceReturn.clear()
         desired = null; recovery.begin(false); stopScan()
         reconnect?.let(main::removeCallbacks); reconnect = null; retirement.cancelWaiting()
     }
-    fun resumeReconnection() { if (established) { desired = gatt?.device; recovery.authorized() } }
+    fun resumeReconnection() { if (established) { desired = gatt?.device; approvedLink = true; recovery.authorized() } }
     fun disconnect() {
         pauseReconnection(); clearLink(); phase(CentralPhase.IDLE)
     }
     private fun clearLink(alreadyDisconnected: Boolean = false) {
+        approvedLink = false; serviceReturn.clear()
         val old = gatt; gatt = null; rx = null; tx = null; established = false; linkConnected = false
         capacity = 20; mtuKnown = false; setupGeneration++; writeGeneration++
         writes.clear(); assembler.clear(); procedures.clear()
