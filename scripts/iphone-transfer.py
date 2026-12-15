@@ -26,8 +26,8 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def openssl(*args, data=None):
-    return subprocess.run([os.environ.get('OPENSSL', 'openssl'), *args], input=data,
+def openssl(*args):
+    return subprocess.run([os.environ.get('OPENSSL', 'openssl'), *args], stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True).stdout
 
 
@@ -38,8 +38,10 @@ def recipient(local):
     with tempfile.TemporaryDirectory(dir=local) as work:
         config = Path(work) / 'request.cnf'
         config.write_text('[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=DX340 Local Transfer\n')
-        der = openssl('req', '-x509', '-newkey', 'rsa:3072', '-noenc', '-keyout', key,
-                      '-config', config, '-days', '7', '-sha256', '-outform', 'DER')
+        der_path = Path(work) / 'public.der'
+        openssl('req', '-x509', '-newkey', 'rsa:3072', '-noenc', '-keyout', key,
+                '-config', config, '-days', '7', '-sha256', '-outform', 'DER', '-out', der_path)
+        der = der_path.read_bytes()
     key.chmod(0o600)
     (local / 'recipient.der').write_bytes(der)
     return base64.b64encode(der).decode('ascii')
@@ -49,10 +51,17 @@ def certificate(encoded, path):
     if not 1 <= len(encoded) <= 8192:
         raise ValueError('Provide one Base64 public certificate from the recipient command.')
     der = base64.b64decode(encoded, validate=True)
-    if openssl('x509', '-inform', 'DER', '-outform', 'DER', data=der) != der:
-        raise ValueError('Unexpected certificate contents.')
-    openssl('x509', '-inform', 'DER', '-checkend', '0', '-noout', data=der)
-    openssl('x509', '-inform', 'DER', '-out', path, data=der)
+    # Some Windows OpenSSL builds handle stdin as text even with -inform DER.
+    # Binary files preserve every byte, including Ctrl-Z and CRLF.
+    with tempfile.TemporaryDirectory(dir=path.parent) as temp:
+        raw = Path(temp) / 'public.der'
+        canonical = Path(temp) / 'checked.der'
+        raw.write_bytes(der)
+        openssl('x509', '-inform', 'DER', '-in', raw, '-outform', 'DER', '-out', canonical)
+        if canonical.read_bytes() != der:
+            raise ValueError('Unexpected certificate contents.')
+        openssl('x509', '-inform', 'DER', '-in', raw, '-checkend', '0', '-noout')
+        openssl('x509', '-inform', 'DER', '-in', raw, '-out', path)
     return sha(der)
 
 

@@ -1,4 +1,5 @@
 """Private transfer tests use tiny synthetic payloads and disposable keys."""
+import base64
 import json
 import os
 from pathlib import Path
@@ -45,6 +46,19 @@ class PrivateTransferTests(unittest.TestCase):
             return entry
         with patch.object(zipfile.ZipInfo, 'from_file', side_effect=from_file):
             transfer['encrypt'](cls.app, cls.public, SHA, cls.source)
+
+    def test_recipient_must_contain_exactly_one_der_certificate(self):
+        path = self.root / 'validated.pem'
+        original = (self.local / 'recipient.der').read_bytes()
+        self.assertEqual(transfer['certificate'](self.public, path), transfer['sha'](original))
+        path.unlink()
+        # OpenSSL accepts valid DER followed by unrelated bytes. Do not use
+        # such input or leave a validated certificate behind.
+        for extra in [b'\r\n\x1a', original]:
+            appended = base64.b64encode(original + extra).decode('ascii')
+            with self.assertRaisesRegex(ValueError, 'certificate contents'):
+                transfer['certificate'](appended, path)
+            self.assertFalse(path.exists())
 
     def test_local_roundtrip_no_plaintext_exported(self):
         self.assertEqual({f.name for f in self.source.iterdir()}, {'receipt.json', 'DX340Remote.ipa.cms'})

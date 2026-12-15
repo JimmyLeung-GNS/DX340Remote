@@ -112,7 +112,10 @@ class BuildReceiptTests(unittest.TestCase):
             root = Path(temp)
             app = self.app(root)
             (root / 'outside').write_bytes(b'external')
-            self.link('../outside', app / 'link')
+            # Windows stores symlink targets literally. Use the platform
+            # separator so the target is a valid, external file on both hosts.
+            self.link(Path('..') / 'outside', app / 'link')
+            self.assertTrue((app / 'link').samefile(root / 'outside'))
             with self.assertRaisesRegex(ValueError, 'escapes'):
                 mac.app_contents_receipt(app)
             (app / 'link').unlink()
