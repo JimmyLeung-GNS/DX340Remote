@@ -44,6 +44,7 @@ class Remote extends ChangeNotifier {
   Json connectionSetup = {};
   bool _dispatchingConnection = false;
   int _connectionGeneration = 0;
+  int _nativeEvents = 0;
   String get connectionPhase => authorized
       ? 'connected'
       : controlRequestAvailable
@@ -57,9 +58,26 @@ class Remote extends ChangeNotifier {
     'preparing',
     'searching',
     'connecting',
+    'retrying',
+    'waiting',
     'approval',
   }.contains(connectionPhase);
   bool get hasSavedPlayer => connectionSetup['hasSavedPlayer'] == true;
+  bool get resumeOnOpen => connectionSetup['resumeOnOpen'] == true;
+  String get sourceName {
+    final id = state['source'];
+    for (final entry in sources) {
+      if (entry['id'] == id && textValue(entry['name']).isNotEmpty) {
+        return textValue(entry['name']);
+      }
+    }
+    return switch (id) {
+      'com.ibasso.music' => 'Mango Player',
+      'com.apple.android.music' => 'Apple Music',
+      _ => '',
+    };
+  }
+
   String get savedPlayerName => textValue(connectionSetup['savedName']).isEmpty
       ? 'player'
       : textValue(connectionSetup['savedName']);
@@ -141,7 +159,8 @@ class Remote extends ChangeNotifier {
   );
   String get browseExplanation =>
       textValue(caps['uiBrowseReason'] ?? caps['reason']);
-  bool get libraryLoading => library['loading'] == true;
+  bool _dispatchingBrowse = false;
+  bool get libraryLoading => _dispatchingBrowse || library['loading'] == true;
   bool get libraryInvalidated => library['invalidated'] == true;
   String get libraryRecovery => libraryInvalidated
       ? 'Page expired after selection. Tap Browse source library.'
@@ -156,19 +175,22 @@ class Remote extends ChangeNotifier {
       library['nextPage'] is num ? (library['nextPage'] as num).toInt() : null;
 
   Future<void> start() async {
+    final before = _nativeEvents;
     _subscription = bridge.events.listen(
       accept,
       onError: (Object issue) => _bridgeFailed(issue),
     );
     try {
-      accept(await bridge.call('snapshot'));
+      final initial = await bridge.call('snapshot');
+      if (_nativeEvents == before) accept(initial);
     } catch (issue) {
-      _bridgeFailed(issue);
+      if (_nativeEvents == before) _bridgeFailed(issue);
     }
   }
 
   void accept(dynamic raw) {
     if (_disposed) return;
+    _nativeEvents++;
     try {
       final data = object(raw is String ? jsonDecode(raw) : raw);
       if (data['bridgeVersion'] != 1 ||
@@ -215,6 +237,7 @@ class Remote extends ChangeNotifier {
 
   void _bridgeFailed(Object issue) {
     if (_disposed) return;
+    _nativeEvents++;
     authorized = false;
     controlRequestAvailable = false;
     _connectionGeneration++;
@@ -317,16 +340,31 @@ class Remote extends ChangeNotifier {
     if (_disposed ||
         _dispatchingConnection ||
         connectionInProgress ||
+        controlRequestAvailable ||
+        busy ||
         (authorized && !choose)) {
       return;
     }
     final ticket = ++_connectionGeneration;
+    final wasAuthorized = authorized;
+    final initialPhase = connectionSetup['phase'];
     _dispatchingConnection = true;
     error = null;
     notifyListeners();
     try {
       final granted = await bridge.call('permissions');
       if (_disposed || ticket != _connectionGeneration) return;
+      if (authorized != wasAuthorized ||
+          controlRequestAvailable ||
+          busy ||
+          (connectionSetup['phase'] != initialPhase &&
+              !{
+                'permission',
+                'idle',
+                'failed',
+              }.contains(connectionSetup['phase']))) {
+        return;
+      }
       if (granted != true) {
         connectionSetup = {...connectionSetup, 'phase': 'permission'};
         error = apple
@@ -342,6 +380,29 @@ class Remote extends ChangeNotifier {
             ? issue.message
             : 'Connection interrupted. Tap Connect to try again.';
       }
+    } finally {
+      if (!_disposed && ticket == _connectionGeneration) {
+        _dispatchingConnection = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> selectDiscovered(String id) async {
+    if (_disposed ||
+        _dispatchingConnection ||
+        authorized ||
+        controlRequestAvailable ||
+        !{'searching', 'choosing'}.contains(connectionPhase) ||
+        id.isEmpty ||
+        !devices.any((device) => device['id'] == id)) {
+      return;
+    }
+    final ticket = ++_connectionGeneration;
+    _dispatchingConnection = true;
+    notifyListeners();
+    try {
+      await invoke('connect', {'id': id});
     } finally {
       if (!_disposed && ticket == _connectionGeneration) {
         _dispatchingConnection = false;
@@ -379,13 +440,39 @@ class Remote extends ChangeNotifier {
     }
   }
 
+  /// One deliberate tab tap may read an empty native view. Never launch an
+  /// assisted source, replay a browse on reconnect, or replace an open page.
+  Future<void> enterTab(int index) async {
+    if (!authorized || busy) return;
+    if (index == 1 && library.isEmpty && caps['browseMode'] == 'direct') {
+      await root();
+    } else if (index == 2 &&
+        queue.isEmpty &&
+        queuePage.isEmpty &&
+        queueRevision.isEmpty) {
+      await readQueue();
+    }
+  }
+
+  Future<bool> _browse([Json args = const {}]) async {
+    if (_dispatchingBrowse) return false;
+    _dispatchingBrowse = true;
+    notifyListeners();
+    try {
+      return await invoke('browse', args);
+    } finally {
+      _dispatchingBrowse = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
   Future<void> root() async {
     if (!can('canBrowse') || libraryLoading || busy) return;
     _parents.clear();
-    await invoke('browse');
+    await _browse();
   }
 
-  Future<void> open(Json item) async {
+  Future<void> open(Json item, {String? revision, String? sourceScope}) async {
     if (!can('canBrowse') ||
         libraryLoading ||
         libraryInvalidated ||
@@ -395,11 +482,22 @@ class Remote extends ChangeNotifier {
     }
     final id = textValue(item['id']);
     if (id.isEmpty) return;
+    if (revision != null &&
+        (sourceScope != scope ||
+            revision != textValue(library['revision']) ||
+            !objects(library['items']).any(
+              (current) =>
+                  current['id'] == id &&
+                  current['title'] == item['title'] &&
+                  current['browsable'] == true,
+            ))) {
+      return;
+    }
     if ((assisted || item['uiAssisted'] == true) && !assistedReady) return;
     if (!assisted && item['uiAssisted'] != true) {
       _parents.add(currentParent ?? '');
     }
-    await invoke('browse', {'parent': id});
+    await _browse({'parent': id});
   }
 
   Future<void> back() async {
@@ -414,7 +512,7 @@ class Remote extends ChangeNotifier {
     final parent = assisted
         ? textValue(library['backId'])
         : _parents.removeLast();
-    await invoke('browse', {'parent': parent.isEmpty ? null : parent});
+    await _browse({'parent': parent.isEmpty ? null : parent});
   }
 
   Future<void> more(int page) async {
@@ -426,7 +524,7 @@ class Remote extends ChangeNotifier {
         (assisted && !assistedReady)) {
       return;
     }
-    await invoke('browse', {
+    await _browse({
       'parent': assisted ? library['parent'] : currentParent,
       'page': page,
     });

@@ -54,8 +54,10 @@ class HostService : Service() {
     })
     private var peripheralGeneration = 0L
     private var transportRecoveryTask: Runnable? = null
-    val transportNeedsRestart get() = started && (!ble.isRunning || status.startsWith("BLE_START_FAILED") ||
-        status.startsWith("ADVERTISING_FAILED") || status.startsWith("GATT_SERVICE_FAILED") || status.startsWith("BLE_REPLY_TIMEOUT"))
+    val recovering get() = transportRecoveryTask != null
+    val transportNeedsRestart get() = started && !ble.isRunning && !recovering
+    val advertising get() = ble.isAdvertising
+    val joining get() = ble.hasPeers && activeControllerAddress == null
     private val bonds = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
@@ -88,8 +90,6 @@ class HostService : Service() {
         return BlePeripheral(this, { text ->
             if (generation == peripheralGeneration && instance === this) {
                 record(text)
-                if (text.startsWith("BLE_REPLY_TIMEOUT") || text.startsWith("BLE_INPUT_RESPONSE_FAILED"))
-                    recoverClosedTransport(generation)
             }
         }, { approved.contains(it.address) }, { device ->
             transportFaults.clear()
@@ -98,7 +98,13 @@ class HostService : Service() {
             if (pending == device) pending = null
             requestWindows.remove(device.address)
             observer?.invoke()
-        }, ::receive, transportFaults::ignoreCompletion, transportFaults::withholdWriteResponse)
+        }, ::receive, transportFaults::ignoreCompletion, transportFaults::withholdWriteResponse) { retryable ->
+            if (generation == peripheralGeneration && instance === this) {
+                clearTransportAuthorization()
+                radio.startFailed()
+                if (retryable) recoverClosedTransport(generation)
+            }
+        }
     }
 
     internal fun armMissedIndicationCallback(expectedEpoch: String): Boolean = armTransportDiagnostic(expectedEpoch, false)
@@ -120,7 +126,6 @@ class HostService : Service() {
     }.getOrDefault(false)
 
     private fun recoverClosedTransport(generation: Long) {
-        radio.startFailed()
         val enabled = started && instance === this && HostControlStore(this).enabled
         if (!enabled) return
         if (!transportRecovery.request(SystemClock.elapsedRealtime(), enabled, HostControlStore.permissionsGranted(this), radioOn())) {
@@ -128,13 +133,13 @@ class HostService : Service() {
             return
         }
         transportRecoveryTask?.let(main::removeCallbacks)
-        record("BLUETOOTH_RECOVERING: restoring saved phone control; pending commands are not replayed")
         transportRecoveryTask = Runnable {
             transportRecoveryTask = null
             if (instance !== this || !started || !HostControlStore(this).enabled || !radioOn() ||
                 generation != peripheralGeneration || ble.isRunning) return@Runnable
             updateRadio(BluetoothAdapter.STATE_ON)
-        }.also { main.postDelayed(it, 250) }
+        }.also { main.postDelayed(it, 500) }
+        record("BLUETOOTH_RECOVERING: restoring saved phone control; pending commands are not replayed")
     }
 
     private fun clearTransportAuthorization() {
@@ -156,6 +161,10 @@ class HostService : Service() {
                 HostRadioRecovery.State.ON else HostRadioRecovery.State.UNKNOWN
             else -> HostRadioRecovery.State.UNKNOWN
         }
+        if (state == HostRadioRecovery.State.OFF || state == HostRadioRecovery.State.TURNING_OFF) {
+            transportRecoveryTask?.let(main::removeCallbacks); transportRecoveryTask = null
+        }
+        if (state == HostRadioRecovery.State.ON && recovering) return
         when (radio.update(state, started && HostControlStore(this).enabled)) {
             HostRadioRecovery.Action.STOP -> {
                 clearTransportAuthorization(); ble.pairingUntil = 0; ble.stop()
@@ -165,15 +174,15 @@ class HostService : Service() {
                 clearTransportAuthorization(); ble.stop()
                 // A new callback/queue instance isolates late events from the closed server.
                 ble = newPeripheral()
-                runCatching { ble.start() }.onFailure {
-                    radio.startFailed(); ble.stop(); record("BLE_START_FAILED:${it.message}")
-                }
+                ble.start()
             }
             HostRadioRecovery.Action.NONE -> Unit
         }
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val start = HostControlStore(this).choice().resolve(intent?.action, HostControlStore.permissionsGranted(this))
+        val control = HostControlStore(this)
+        val start = if (intent?.action == "BOOT" && !control.resumeAtBoot) HostControlChoice.Start.STOP
+            else control.choice().resolve(intent?.action, HostControlStore.permissionsGranted(this))
         if (start == HostControlChoice.Start.STOP) { stopSelf(); return START_NOT_STICKY }
         if (intent?.action in listOf("START", "PAIR", "PROBE")) {
             transportRecoveryTask?.let(main::removeCallbacks); transportRecoveryTask = null
@@ -202,12 +211,17 @@ class HostService : Service() {
             else -> Unit
         }
         if (intent?.action == "RESTORE") record("PACKAGE_UPDATE_RECOVERED: saved phone control enabled; fresh authorization required")
+        if (intent?.action == "RESUME") record("VISIBLE_RECOVERY: restored saved phone control")
+        if (intent?.action == "BOOT") record("BOOT_RECOVERY: restored saved phone control")
         if (intent == null) record("SERVICE_RECOVERED: saved phone control enabled; Bluetooth state rechecked; fresh authorization required")
         // Recover an enabled remote after process loss without redelivering PAIR,
         // PROBE or a playback action. Explicit Stop and permission loss exit above.
         return START_STICKY
     }
     fun openPairing() {
+        if (!ble.isRunning || activeControllerAddress != null || (ble.hasPeers && pending == null)) {
+            record("PAIRING_UNAVAILABLE: wait for the current connection to finish"); return
+        }
         if (!HostControlStore.permissionsGranted(this) || getSystemService(BluetoothManager::class.java).adapter?.isEnabled != true) {
             record("BLUETOOTH_OFF: turn Bluetooth on before setting up a new phone"); return
         }
@@ -300,6 +314,7 @@ class HostService : Service() {
                 }
                 requestLease = authorization.authorize(device.address)
                 authenticated = device
+                ble.pairingUntil = 0
                 ble.setControlling(device, true)
                 record("CONTROLLER_CONNECTED: approved controller; playback unchanged")
                 respond("RESULT", JSONObject().put("authorized", true).put("state", sources.state()).put("sources", sources.sources())); return
@@ -416,5 +431,16 @@ class HostService : Service() {
             record("REQUEST_ERROR:$code")
         }
     }
-    override fun onDestroy() { transportFaults.clear(); authorization.clear(); authenticated = null; pending = null; main.removeCallbacksAndMessages(null); unregisterReceiver(bonds); ble.stop(); sources.close(); observer = null; instance = null; super.onDestroy() }
+    override fun onDestroy() {
+        started = false
+        clearTransportAuthorization()
+        main.removeCallbacksAndMessages(null)
+        unregisterReceiver(bonds)
+        ble.stop()
+        sources.close()
+        instance = null
+        observer?.invoke()
+        observer = null
+        super.onDestroy()
+    }
 }

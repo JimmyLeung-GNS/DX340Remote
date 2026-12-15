@@ -14,7 +14,7 @@ internal class HostControlChoice(private val read: () -> Boolean, private val wr
             "START", "PAIR", "PROBE" -> {
                 if (!write(true)) Start.STOP else Start.valueOf(action)
             }
-            null, "RESTORE" -> if (read()) Start.START else Start.STOP
+            null, "RESTORE", "RESUME", "BOOT" -> if (read()) Start.START else Start.STOP
             else -> Start.STOP
         }
     }

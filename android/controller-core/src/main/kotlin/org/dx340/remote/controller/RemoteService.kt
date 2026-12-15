@@ -18,11 +18,17 @@ class RemoteService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private var reconciliationPending = false
     private var destroyed = false
+    var onRadioReady: (() -> Unit)? = null
+    private var radioReady = false
     private val radioState = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
                 // Re-check the real adapter/permission state, not intent extras.
+                val ready = model.bluetoothReady
+                val restored = ready && !radioReady
+                radioReady = ready
                 model.bluetoothAvailabilityChanged()
+                if (restored) onRadioReady?.invoke()
             }
         }
     }
@@ -30,6 +36,7 @@ class RemoteService : Service() {
     override fun onCreate() {
         super.onCreate()
         model = RemoteModel(applicationContext)
+        radioReady = model.bluetoothReady
         model.connectionObserver = ::reconcileForeground
         val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
         // Bluetooth system broadcasts can originate from a privileged app UID.
@@ -58,6 +65,7 @@ class RemoteService : Service() {
         stopSelf()
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!model.bluetoothReady) { model.bluetoothAvailabilityChanged(); stopSelf(startId); return START_NOT_STICKY }
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("remote", "DX340 connection", NotificationManager.IMPORTANCE_LOW))
         val launch = packageManager.getLaunchIntentForPackage(packageName) ?: Intent()
@@ -69,6 +77,7 @@ class RemoteService : Service() {
     }
     override fun onDestroy() {
         destroyed = true
+        onRadioReady = null
         main.removeCallbacksAndMessages(null)
         unregisterReceiver(radioState)
         model.connectionObserver = null

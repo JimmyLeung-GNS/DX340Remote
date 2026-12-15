@@ -2,6 +2,40 @@ import XCTest
 @testable import DXProtocol
 
 final class FramingTests: XCTestCase {
+    func testOnlyRequestedSavedPlayerCanRestore() {
+        let saved = UUID(), other = UUID()
+        for phase in ["idle", "failed"] {
+            XCTAssertEqual(PlayerLinkRecovery.resumeTarget(wanted: true, phase: phase, saved: saved.uuidString, candidates: [other, saved]), saved)
+            XCTAssertNil(PlayerLinkRecovery.resumeTarget(wanted: false, phase: phase, saved: saved.uuidString, candidates: [saved]))
+            XCTAssertNil(PlayerLinkRecovery.resumeTarget(wanted: true, phase: phase, saved: saved.uuidString, candidates: [other]))
+            XCTAssertNil(PlayerLinkRecovery.resumeTarget(wanted: true, phase: phase, saved: "DX340", candidates: [saved]))
+        }
+        for phase in ["busy", "connected", "approval", "choosing", "connecting", "retrying", "searching"] {
+            XCTAssertNil(PlayerLinkRecovery.resumeTarget(wanted: true, phase: phase, saved: saved.uuidString, candidates: [saved]))
+        }
+    }
+
+    func testOnlyAuthorizationRenewsBoundedRecovery() {
+        var recovery = PlayerLinkRecovery()
+        recovery.begin(saved: false)
+        XCTAssertEqual(recovery.timeoutSeconds, 30)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .stop)
+        recovery.begin(saved: true)
+        XCTAssertEqual(recovery.timeoutSeconds, 8)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .findSaved)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .finalAttempt)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .stop)
+        recovery.authorized()
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .direct)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .findSaved)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .finalAttempt)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .wait)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .stop)
+        recovery.authorized()
+        XCTAssertEqual(recovery.afterLoss(samePlayer: false), .stop)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .stop)
+    }
+
     func testSharedAcknowledgedWriteQueueFixtures() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("protocol/fixtures/acknowledged-writes.json"))) as! [[String: Any]]

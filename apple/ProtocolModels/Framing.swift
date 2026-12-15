@@ -17,6 +17,44 @@ public enum HostReplyGate {
     }
 }
 
+/// Saved intent is distinct from a remembered identifier. Explicit Disconnect,
+/// a handoff or a pending local approval must never silently start a new link.
+public struct PlayerLinkRecovery {
+    public enum Step: Equatable { case direct, findSaved, finalAttempt, wait, stop }
+    private var canWait = false
+    private var next: Step = .stop
+    public private(set) var saved = false
+    public var timeoutSeconds: Int { saved ? 8 : 30 }
+
+    public init() {}
+    public mutating func begin(saved: Bool) {
+        self.saved = saved
+        canWait = false
+        next = saved ? .findSaved : .stop
+    }
+    public mutating func authorized() {
+        saved = true
+        canWait = true
+        next = .direct
+    }
+    public mutating func afterLoss(samePlayer: Bool) -> Step {
+        if !saved || !samePlayer { next = .stop }
+        let step = next
+        switch step {
+        case .direct: next = .findSaved
+        case .findSaved: next = .finalAttempt
+        case .finalAttempt: next = canWait ? .wait : .stop
+        case .wait, .stop: next = .stop
+        }
+        return step
+    }
+    public static func resumeTarget(wanted: Bool, phase: String, saved: String?, candidates: [UUID]) -> UUID? {
+        guard wanted, ["idle", "failed"].contains(phase), let saved,
+              let id = UUID(uuidString: saved), candidates.contains(id) else { return nil }
+        return id
+    }
+}
+
 public struct PlayerChoice: Equatable {
     public let target: String?
     public let choose: Bool
@@ -308,6 +346,6 @@ public final class RequestJournal {
         }
     }
     private static let errors: Set<String> = ["AUTHORIZATION_DENIED", "LOCAL_APPROVAL_REQUIRED", "CONTROLLER_BUSY", "STALE_HOST", "STALE_CONTROL", "CONTROL_REQUEST_USED", "STALE_SOURCE", "SOURCE_UNAVAILABLE", "SOURCE_NOT_READY", "SOURCE_BUSY", "UNSUPPORTED", "STALE_LIBRARY", "EXPIRED_ITEM", "STALE_QUEUE", "STALE_ARTWORK", "INVALID_REQUEST", "BAD_REQUEST", "MALFORMED_REQUEST", "PROTOCOL_MISMATCH", "STALE_VOLUME", "VOLUME_AT_BOUNDARY", "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY", "UI_PERMISSION_REQUIRED", "UI_SCREEN_UNLOCK_REQUIRED", "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_UNEXPECTED_SCREEN", "UI_STORAGE_CONTEXT_REQUIRED", "UI_VERSION_UNVERIFIED", "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED", "UI_MODE_DISABLED", "UI_BUSY", "RESPONSE_TOO_LARGE"]
-    private static let phases: Set<String> = ["idle", "preparing", "searching", "choosing", "connecting", "approval", "busy", "connected", "permission", "bluetoothOff", "failed"]
+    private static let phases: Set<String> = ["idle", "preparing", "searching", "choosing", "connecting", "retrying", "waiting", "approval", "busy", "connected", "permission", "bluetoothOff", "failed"]
     private static let endings: Set<String> = ["timeout", "send_failed", "connection_lost", "session_reset"]
 }

@@ -30,7 +30,7 @@ import CoreBluetooth
             "stateSampleId": remote.stateSampleId, "stateAgeMs": remote.stateAgeMs as Any? ?? NSNull(),
             "sources": remote.sources, "library": remote.library, "queue": remote.queue,
             "queueRevision": remote.queueRevision, "queuePage": remote.queuePage, "queueLoading": remote.queueLoading,
-            "devices": remote.devices.map { ["id": $0.identifier.uuidString, "name": $0.name ?? "DX340"] },
+            "devices": remote.devices.map { ["id": $0.identifier.uuidString, "name": $0.name ?? "Player"] },
             "artworkBase64": remote.artwork?.base64EncodedString() as Any? ?? NSNull()
         ]
         guard let data = try? JSONSerialization.data(withJSONObject: value), let json = String(data: data, encoding: .utf8) else {

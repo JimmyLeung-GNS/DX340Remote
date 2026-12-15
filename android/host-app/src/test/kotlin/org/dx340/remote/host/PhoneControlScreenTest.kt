@@ -1,0 +1,38 @@
+package org.dx340.remote.host
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class PhoneControlScreenTest {
+    private fun view(permission: Boolean = true, on: Boolean = true, approved: Boolean = true,
+                     running: Boolean = true, restoring: Boolean = false, failed: Boolean = false,
+                     advertising: Boolean = true, connected: Boolean = false, pending: Boolean = false,
+                     joining: Boolean = false, seconds: Long = 0) =
+        PhoneControlScreen.resolve(permission, on, approved, running, restoring, failed, advertising,
+            connected, pending, joining, seconds)
+
+    @Test fun realRadioStateTakesPriorityAndNeverStartsUnexpectedPairing() {
+        assertEquals("Allow Bluetooth", view(permission = false, on = false).action)
+        assertEquals("RADIO", view(on = false, failed = true).request)
+        assertEquals("START", view(on = false, running = false).request)
+        assertEquals("PAIR", view(on = false, running = false, approved = false).request)
+        assertEquals("Enable phone control", view(running = false).action)
+        assertNull(view(running = false, restoring = true).request)
+    }
+
+    @Test fun connectedOrStartingCannotOfferImpossibleNewEnrollment() {
+        assertNull(view(connected = true, seconds = 42).action)
+        assertNull(view(joining = true).action)
+        assertNull(view(advertising = false).action)
+        assertEquals("START", view(failed = true).request)
+        assertEquals("PAIR", view().request)
+        assertEquals("Set up first phone", view(approved = false).action)
+    }
+
+    @Test fun reviewRequestTakesPriorityAndExpiredApprovalNeedsLocalReopen() {
+        assertEquals("Approve your phone", view(pending = true, seconds = 12).title)
+        assertNull(view(pending = true, seconds = 1).action)
+        assertEquals("Reopen phone setup", view(pending = true).action)
+        assertEquals("PAIR", view(pending = true).request)
+    }
+}

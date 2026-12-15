@@ -5,14 +5,18 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <queries><package android:name="com.ibasso.music"/><package android:name="com.apple.android.music"/><intent><action android:name="android.media.browse.MediaBrowserService"/></intent></queries>
     <application android:label="DX340 Companion" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:dataExtractionRules="@xml/no_backups" android:allowBackup="false" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
         <activity android:name=".BrowseTestActivity" android:exported="false" />
         <activity android:name=".VolumeCheckActivity" android:exported="false" />
         <service android:name=".HostService" android:exported="false" android:foregroundServiceType="connectedDevice" />
-        <receiver android:name=".HostPackageReplacedReceiver" android:exported="false">
-            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+        <receiver android:name=".HostRestoreReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
         </receiver>
         <service android:name=".AppleMusicAccessibilityService" android:exported="true" android:label="DX340 Apple Music browsing" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>

@@ -15,6 +15,7 @@ import org.dx340.remote.protocol.PeerAdmission
 import org.dx340.remote.protocol.PeerIndicationQueue
 import org.dx340.remote.protocol.PeerWriteCapacity
 import org.dx340.remote.protocol.InputWriteReply
+import org.dx340.remote.protocol.PeripheralStartup
 import java.util.UUID
 
 @SuppressLint("MissingPermission")
@@ -27,7 +28,8 @@ class BlePeripheral(
     // Production callers leave this false. The host debug variant can exercise
     // the real deadline after a deliberately ignored successful callback.
     private val ignoreCompletion: (Any, Boolean) -> Boolean = { _, _ -> false },
-    private val withholdWriteResponse: (Any, () -> Unit) -> Boolean = { _, _ -> false }
+    private val withholdWriteResponse: (Any, () -> Unit) -> Boolean = { _, _ -> false },
+    private val transportClosed: (Boolean) -> Unit = {}
 ) {
     private class Link(val device: BluetoothDevice) {
         var subscribed = false
@@ -42,6 +44,19 @@ class BlePeripheral(
     private val manager = context.getSystemService(BluetoothManager::class.java)
     private var server: BluetoothGattServer? = null
     val isRunning get() = server != null
+    val isAdvertising get() = startup.ready
+    val hasPeers get() = peers.isNotEmpty()
+    private val startup = PeripheralStartup({ delay, action ->
+        val task = Runnable { action() }
+        main.postDelayed(task, delay)
+        val cancel: () -> Unit = { main.removeCallbacks(task) }
+        cancel
+    }, ::closeTransport)
+    private fun closeTransport(reason: String, retryable: Boolean) {
+        stop()
+        status(reason)
+        transportClosed(retryable)
+    }
     private var advertiser: BluetoothLeAdvertiser? = null
     private val peers = linkedMapOf<BluetoothDevice, Link>()
     private val outgoing = PeerIndicationQueue<Link>(
@@ -52,7 +67,7 @@ class BlePeripheral(
         submit = ::sendFrame,
         failed = { link, reason ->
             if (reason == "INDICATION_TIMEOUT") {
-                stop(); status("BLE_REPLY_TIMEOUT: stop and start remote control on DX340; playback unchanged")
+                closeTransport("BLE_REPLY_TIMEOUT: playback unchanged", true)
             } else closeLink(link, reason)
         }
     )
@@ -61,17 +76,26 @@ class BlePeripheral(
         addDescriptor(BluetoothGattDescriptor(UUID.fromString(Wire.CCC), BluetoothGattDescriptor.PERMISSION_READ_ENCRYPTED_MITM or BluetoothGattDescriptor.PERMISSION_WRITE_ENCRYPTED_MITM))
     }
     private val advertiseCallback = object : AdvertiseCallback() {
-        override fun onStartSuccess(settingsInEffect: AdvertiseSettings) { main.post { if (server != null) status("ADVERTISING: GATT service active") } }
-        override fun onStartFailure(errorCode: Int) { main.post { if (server != null) status("ADVERTISING_FAILED:$errorCode") } }
+        override fun onStartSuccess(settingsInEffect: AdvertiseSettings) { main.post {
+            if (startup.advertised()) status("ADVERTISING: GATT service active")
+        } }
+        override fun onStartFailure(errorCode: Int) { main.post {
+            startup.fail("ADVERTISING_FAILED:$errorCode", errorCode != ADVERTISE_FAILED_FEATURE_UNSUPPORTED &&
+                errorCode != ADVERTISE_FAILED_DATA_TOO_LARGE)
+        } }
     }
     private val callback = object : BluetoothGattServerCallback() {
         override fun onServiceAdded(code: Int, service: BluetoothGattService) { main.post {
-            if (server == null) return@post
-            if (code != BluetoothGatt.GATT_SUCCESS) { status("GATT_SERVICE_FAILED:$code"); return@post }
-            val nameBytes = manager.adapter?.name?.toByteArray(Charsets.UTF_8)?.size ?: 0
-            val scanResponse = if (nameBytes in 1..29) AdvertiseData.Builder().setIncludeDeviceName(true).build() else null
-            advertiser?.startAdvertising(AdvertiseSettings.Builder().setConnectable(true).setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY).build(),
-                AdvertiseData.Builder().addServiceUuid(ParcelUuid(UUID.fromString(Wire.SERVICE))).build(), scanResponse, advertiseCallback)
+            if (service.uuid != UUID.fromString(Wire.SERVICE) || !startup.registered()) return@post
+            if (code != BluetoothGatt.GATT_SUCCESS) { startup.fail("GATT_SERVICE_FAILED:$code"); return@post }
+            try {
+                val nameBytes = manager.adapter?.name?.toByteArray(Charsets.UTF_8)?.size ?: 0
+                val scanResponse = if (nameBytes in 1..29) AdvertiseData.Builder().setIncludeDeviceName(true).build() else null
+                checkNotNull(advertiser).startAdvertising(AdvertiseSettings.Builder().setConnectable(true).setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY).build(),
+                    AdvertiseData.Builder().addServiceUuid(ParcelUuid(UUID.fromString(Wire.SERVICE))).build(), scanResponse, advertiseCallback)
+            } catch (e: RuntimeException) {
+                startup.fail("ADVERTISING_FAILED:${e.javaClass.simpleName}", e !is SecurityException)
+            }
         } }
         override fun onConnectionStateChange(device: BluetoothDevice, code: Int, newState: Int) { main.post {
             if (server == null) return@post
@@ -150,8 +174,7 @@ class BlePeripheral(
                 respond = { responseServer.sendResponse(device, requestId, code, offset, null) },
                 failed = {
                     if (server === responseServer) {
-                        stop()
-                        status("BLE_INPUT_RESPONSE_FAILED: response submission failed; input discarded, playback unchanged")
+                        closeTransport("BLE_INPUT_RESPONSE_FAILED: response submission failed; input discarded, playback unchanged", true)
                     }
                 }, dispatch = { message(device, it) })
         } }
@@ -166,6 +189,14 @@ class BlePeripheral(
     }
     fun start() {
         check(server == null) { "Already running" }
+        startup.start()
+        try {
+            registerService()
+        } catch (e: RuntimeException) {
+            startup.fail("BLE_START_FAILED:${e.message}", e !is SecurityException && e.message != "BLE_UNAVAILABLE")
+        }
+    }
+    private fun registerService() {
         val adapter = manager.adapter ?: error("BLE_UNAVAILABLE")
         check(adapter.isEnabled) { "BLUETOOTH_OFF" }
         advertiser = adapter.bluetoothLeAdvertiser ?: error("ADVERTISER_UNAVAILABLE")
@@ -215,6 +246,7 @@ class BlePeripheral(
     fun disconnectController(address: String) { peers.keys.firstOrNull { it.address == address }?.let(::disconnect) }
     fun disconnectCurrent() { peers.keys.toList().forEach(::disconnect) }
     fun stop() {
+        startup.close(); pairingUntil = 0
         val previousServer = server; server = null
         val devices = peers.keys.toList(); peers.values.toList().forEach(::forget); outgoing.stop()
         runCatching { advertiser?.stopAdvertising(advertiseCallback) }; advertiser = null

@@ -137,10 +137,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(remote.libraryLoading, false);
         expect(find.byType(CircularProgressIndicator), findsNothing);
-        expect(
-          find.text('Reconnect in Setup to browse music on DX340.'),
-          findsOneWidget,
-        );
+        expect(find.text('Connect to player'), findsOneWidget);
         expect(bridge.calls.where((call) => call.$1 == 'browse'), isEmpty);
         remote.accept(snapshot());
         await tester.pumpAndSettle();

@@ -6,6 +6,7 @@ import android.bluetooth.BluetoothManager
 import android.content.pm.PackageManager
 import org.dx340.remote.ble.CentralPhase
 import org.dx340.remote.protocol.PlayerDiscovery
+import org.dx340.remote.protocol.PlayerLinkRecovery
 import org.dx340.remote.protocol.ApprovalRetry
 import android.bluetooth.BluetoothDevice
 import android.content.Context
@@ -76,8 +77,10 @@ class RemoteModel(private val context: Context) {
     private val assistedPageUse = AssistedPageUse()
     private var setupTimeout: Runnable? = null
     val found get() = devices.values.toList()
-    private val ble: BleCentral = BleCentral(context, { status = it; update() }, { devices[it.address] = it; update() }, { beginSetupDeadline(); send("HELLO", bootstrap = true) }, ::receive, phase = ::centralPhaseChanged) {
+    private var automaticSearch = false
+    private val ble: BleCentral = BleCentral(context, { status = it; update() }, ::discovered, { beginSetupDeadline(); send("HELLO", bootstrap = true) }, ::receive, phase = ::centralPhaseChanged) {
         cancelSetupDeadline(); cancelApprovalCheck()
+        if (library.optBoolean("loading")) library = JSONObject()
         abandonAssistedPage(); journal.abandon(); session.lost(); controlProposal.clear(); browseLocations.clear(); queueLocations.clear(); activeBrowseId = null; activeQueueId = null; status = "Disconnected. Cached lists may be stale; reconnect to control."; update()
     }
     init {
@@ -96,15 +99,41 @@ class RemoteModel(private val context: Context) {
     val bluetoothReady get() = bluetoothOn()
     /** Keep foreground ownership for a live link or bounded connection work only. */
     internal val needsConnectionService get() = bluetoothReady && (authorized ||
-        connectionPhase in setOf("searching", "connecting", "approval", "busy"))
+        connectionPhase in setOf("searching", "connecting", "retrying", "waiting", "approval", "busy"))
     val connectionSetup: JSONObject get() = JSONObject()
         .put("phase", when { !bluetoothAccess() -> "permission"; !bluetoothOn() -> "bluetoothOff"; authorized -> "connected"; canRequestControl -> "busy"; else -> connectionPhase })
         .put("savedName", connectionPreferences.getString("name", "Player"))
         .put("hasSavedPlayer", !connectionPreferences.getString("id", null).isNullOrEmpty())
+        .put("resumeOnOpen", resumeOnOpen)
+    private var resumeOnOpen: Boolean
+        get() = connectionPreferences.getBoolean("resume", false)
+        set(value) { connectionPreferences.edit().putBoolean("resume", value).apply() }
+    private fun savedDevice(): BluetoothDevice? = runCatching {
+        val id = connectionPreferences.getString("id", null) ?: return null
+        context.getSystemService(BluetoothManager::class.java).adapter?.getRemoteDevice(id)
+            ?.takeIf { it.bondState == BluetoothDevice.BOND_BONDED }
+    }.getOrNull()
+
+    /** Called only by a resumed activity. No permission prompt, fresh pairing or fallback device. */
+    fun resumeSavedPlayer(startForeground: () -> Unit) {
+        if (!resumeOnOpen || !bluetoothReady || authorized || canRequestControl) return
+        val target = savedDevice() ?: return
+        if (!PlayerLinkRecovery.canResume(resumeOnOpen, connectionPhase, connectionPreferences.getString("id", null), target.address)) return
+        try {
+            startForeground()
+            open(target)
+        } catch (_: RuntimeException) {
+            connectionPhase = "failed"
+            status = "Couldn’t resume phone control. Tap Connect to try again."
+            update()
+        }
+    }
     private fun centralPhaseChanged(value: CentralPhase) {
         connectionPhase = when (value) {
             CentralPhase.SEARCHING -> "searching"
-            CentralPhase.CONNECTING, CentralPhase.CHECKING, CentralPhase.RETRYING -> "connecting"
+            CentralPhase.CONNECTING, CentralPhase.CHECKING -> "connecting"
+            CentralPhase.RETRYING -> "retrying"
+            CentralPhase.WAITING -> "waiting"
             CentralPhase.FAILED -> "failed"
             CentralPhase.IDLE -> "idle"
         }
@@ -113,17 +142,20 @@ class RemoteModel(private val context: Context) {
     fun scan() = discoverPlayers(automatic = false)
     fun searchPlayers() { disconnect(); discoverPlayers(automatic = false) }
     fun connectPlayer() {
-        if (authorized || connectionPhase in setOf("searching", "connecting", "approval")) return
-        disconnect()
+        if (authorized || canRequestControl || connectionPhase in setOf("searching", "connecting", "retrying", "approval", "busy")) return
         if (!bluetoothOn()) { status = "Enable Bluetooth and allow Nearby Devices access to connect."; update(); return }
-        val id = connectionPreferences.getString("id", null)
-        val remembered = id?.let { runCatching { context.getSystemService(BluetoothManager::class.java).adapter?.getRemoteDevice(it) }.getOrNull() }
-        if (remembered?.bondState == BluetoothDevice.BOND_BONDED) {
-            devices[remembered.address] = remembered; connect(remembered)
-        } else discoverPlayers(automatic = true)
+        val remembered = savedDevice()
+        if (remembered != null) open(remembered)
+        else { disconnect(); discoverPlayers(automatic = true) }
+    }
+    private fun discovered(device: BluetoothDevice) {
+        if (devices.put(device.address, device) != null) return
+        if (automaticSearch && device.address == connectionPreferences.getString("id", null)) open(device)
+        else update()
     }
     private fun discoverPlayers(automatic: Boolean) {
         cancelApprovalCheck(); val generation = ++discoveryGeneration
+        automaticSearch = automatic
         devices.clear()
         runCatching {
             ble.scan { success ->
@@ -131,7 +163,7 @@ class RemoteModel(private val context: Context) {
                 if (!success) { connectionPhase = "failed"; update(); return@scan }
                 val choice = PlayerDiscovery.finish(devices.keys, connectionPreferences.getString("id", null))
                 val target = choice.target
-                if (automatic && target != null) connect(devices.getValue(target))
+                if (automatic && target != null) open(devices.getValue(target))
                 else {
                     connectionPhase = if (devices.isEmpty()) "failed" else "choosing"
                     status = if (devices.isEmpty()) "No compatible player found. Start Companion on your player, keep it nearby, then try again."
@@ -143,12 +175,21 @@ class RemoteModel(private val context: Context) {
         update()
     }
     fun connect(device: BluetoothDevice) {
-        discoveryGeneration++; ble.stopScan(); cancelApprovalCheck(); ble.connect(device)
+        if (connectionPhase !in setOf("searching", "choosing") || devices[device.address] != device || !bluetoothReady) return
+        open(device)
+    }
+    private fun open(device: BluetoothDevice) {
+        discoveryGeneration++
+        devices.clear()
+        cancelApprovalCheck()
+        val saved = device.address == connectionPreferences.getString("id", null) && device == savedDevice()
+        if (!saved) resumeOnOpen = false
+        ble.connect(device, saved)
     }
     private fun rememberApprovedPlayer() {
         val device = ble.connectedDevice ?: return
         val name = runCatching { device.name }.getOrNull()?.replace(Regex("[\\p{Cntrl}\u202A-\u202E\u2066-\u2069]"), "")?.trim()?.take(60)?.takeIf { it.isNotEmpty() } ?: "Player"
-        connectionPreferences.edit().putString("id", device.address).putString("name", name).apply()
+        connectionPreferences.edit().putString("id", device.address).putString("name", name).putBoolean("resume", true).apply()
     }
     private fun cancelApprovalCheck() {
         approvalCheck?.let(main::removeCallbacks); approvalCheck = null; approvalRetry.clear()
@@ -166,14 +207,24 @@ class RemoteModel(private val context: Context) {
         }
         schedule()
     }
-    fun disconnect() { discoveryGeneration++; ble.stopScan(); cancelApprovalCheck(); abandonAssistedPage(); journal.abandon(); session.lost(); controlProposal.clear(); browseLocations.clear(); queueLocations.clear(); activeBrowseId = null; activeQueueId = null; ble.disconnect(); status = "Disconnected. Cached lists may be stale; reconnect to control."; update() }
+    fun disconnect() { resumeOnOpen = false; releaseLink() }
+    private fun releaseLink() {
+        discoveryGeneration++
+        devices.clear()
+        // BleCentral clears the old link and invokes the same session cleanup used for a dropout.
+        ble.disconnect()
+    }
     internal fun bluetoothAvailabilityChanged() {
         // Adapter shutdown need not deliver a GATT connection-loss callback.
-        // Clear the old session/retries now; enabling the radio only refreshes
-        // readiness and never replays a command or grants authorization.
-        if (!bluetoothReady) disconnect() else update()
+        if (!bluetoothAccess()) disconnect()
+        else if (!bluetoothReady) releaseLink()
+        else update()
     }
-    fun refreshOnForeground() { if (!bluetoothAccess() || !bluetoothOn()) { disconnect(); status = "Enable Bluetooth and allow access to connect."; update(); return }; if (expireSetupIfNeeded()) return; if (authorized) send("GET_STATE") else update() }
+    fun refreshOnForeground() {
+        if (!bluetoothReady) { bluetoothAvailabilityChanged(); status = "Enable Bluetooth and allow access to connect."; update(); return }
+        if (expireSetupIfNeeded()) return
+        if (authorized && pending.values.none { it == "GET_STATE" }) send("GET_STATE") else update()
+    }
     fun close() { ble.stopScan(); ble.disconnect(); main.removeCallbacksAndMessages(null) }
     fun authorize() = send("AUTHORIZE", bootstrap = true)
     private fun cancelSetupDeadline() {
@@ -187,7 +238,7 @@ class RemoteModel(private val context: Context) {
     private fun expireSetupIfNeeded(ticket: Long? = null): Boolean {
         if (authorized || !setupDeadline.expired(android.os.SystemClock.elapsedRealtime(), ticket)) return false
         // Close unfinished setup without changing saved approvals or replaying a command.
-        ble.disconnect(); connectionPhase = "failed"; status = ConnectionSetupDeadline.MESSAGE; update()
+        disconnect(); connectionPhase = "failed"; status = ConnectionSetupDeadline.MESSAGE; update()
         return true
     }
     fun requestControl() {
@@ -230,8 +281,21 @@ class RemoteModel(private val context: Context) {
             // Types only: no metadata, identities, arguments or credentials.
             android.util.Log.i("DX340RemoteClient", "QUEUED:$type")
         }
-        catch (e: Exception) { journal.finish(id, "send_failed"); pending.remove(id); retireAssistedPage(id); browseLocations.remove(id); queueLocations.remove(id); status = e.message ?: "Send failed"; update(); return }
-        main.postDelayed({ if (pending.remove(id) != null) { journal.finish(id, "timeout"); if (type == "AUTHORIZE") { cancelApprovalCheck(); connectionPhase = "failed" }; retireAssistedPage(id); browseLocations.remove(id); queueLocations.remove(id); if (id == activeBrowseId) library = JSONObject(); status = "Reply timed out; outcome unknown. Refresh state before retrying."; update() } }, ReplyBudget.milliseconds(type, args.optString("item")))
+        catch (e: Exception) {
+            journal.finish(id, "send_failed"); pending.remove(id); retireAssistedPage(id); browseLocations.remove(id); queueLocations.remove(id)
+            if (bootstrap) { ble.handshakeFailed(); return }
+            if (id == activeBrowseId) library = JSONObject()
+            status = e.message ?: "Send failed"; update(); return
+        }
+        main.postDelayed({
+            if (pending.remove(id) == null) return@postDelayed
+            journal.finish(id, "timeout")
+            if (bootstrap) { ble.handshakeFailed(); return@postDelayed }
+            retireAssistedPage(id); browseLocations.remove(id); queueLocations.remove(id)
+            if (id == activeBrowseId) library = JSONObject()
+            status = "Reply timed out; outcome unknown. Refresh state before retrying."
+            update()
+        }, ReplyBudget.milliseconds(type, args.optString("item")))
     }
     fun browse(parent: String? = null, page: Int = 0) = send("BROWSE", JSONObject().put("parent", parent ?: JSONObject.NULL).put("page", page)
         .put("revision", if (parent == null) JSONObject.NULL else library.optString("revision", state.optString("sourceEpoch"))))
@@ -275,7 +339,12 @@ class RemoteModel(private val context: Context) {
             if (type != "ACCEPTED" && id.isNotEmpty()) pending.remove(id)
             if (type != "ACCEPTED" && reply.optString("hostEpoch") == epoch) retireAssistedPage(id)
             if (route == HostReplyDecision.HELLO) { journal.markTerminalApplied(id); journal.abandon("session_reset"); controlProposal.clear(); session.hello(reply.getString("hostEpoch")); authorize(); return }
+            if (type == "ERROR" && (operation == "HELLO" || operation == "AUTHORIZE" && data.optString("code") !in setOf("CONTROLLER_BUSY", "LOCAL_APPROVAL_REQUIRED"))) {
+                journal.markTerminalApplied(id)
+                disconnect(); connectionPhase = "failed"; status = errorMessage(data.optString("code")); update(); return
+            }
             if (type == "ERROR" && reply.optString("hostEpoch") == epoch && operation == "AUTHORIZE" && !authorized) {
+                resumeOnOpen = false
                 if (data.optString("code") == "CONTROLLER_BUSY") {
                     ble.pauseReconnection(); cancelApprovalCheck(); connectionPhase = "busy"
                     controlProposal.observeBusy(reply.optString("hostEpoch"), epoch, data.optString("ownershipRevision"))

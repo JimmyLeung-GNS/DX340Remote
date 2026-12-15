@@ -75,8 +75,8 @@ void main() {
           (lost['library'] as Json)['invalidated'] = true;
           remote.accept(lost);
           await tester.pumpAndSettle();
-          await tester.tap(browse);
-          await tester.pumpAndSettle();
+          expect(browse, findsNothing);
+          expect(find.text('Open Setup').hitTestable(), findsOneWidget);
           expect(bridge.calls.length, 1);
           expect(find.text(remote.libraryRecovery), findsNothing);
           expect(tester.takeException(), isNull);

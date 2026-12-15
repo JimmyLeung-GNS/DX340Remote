@@ -28,7 +28,7 @@ class ControllerManagementPanel(context: Context, private val changed: () -> Uni
         addView(TextView(context).apply { this.text = text; textSize = if (heading) 22f else 16f; useCompanionPrimaryText(); if (heading) setAccessibilityHeading(true) })
     }
     private fun action(text: String, enabled: Boolean = true, run: () -> Unit) {
-        addView(Button(context).apply { this.text = text; isEnabled = enabled; minHeight = (48 * resources.displayMetrics.density).toInt(); setOnClickListener { run(); changed() } })
+        addView(Button(context).apply { this.text = text; isAllCaps = false; isEnabled = enabled; minHeight = (48 * resources.displayMetrics.density).toInt(); setOnClickListener { run(); changed() } })
     }
     private fun label(address: String, device: BluetoothDevice?): String {
         val name = runCatching { device?.name }.getOrNull()?.replace(Regex("[\\p{Cntrl}\u202A-\u202E\u2066-\u2069]"), "")?.trim()?.take(60)?.takeIf { it.isNotEmpty() } ?: "Controller"
@@ -57,22 +57,25 @@ class ControllerManagementPanel(context: Context, private val changed: () -> Uni
     internal fun renderSnapshot(state: ControllerAccessState) {
         val oldPending = previous?.pending
         if (oldPending != null && state.pending == null) requestNotice =
-            if (state.approved.any { it.address == oldPending.address }) "Phone approved. The updated phone app finishes connecting automatically. Older apps may need Retry authorization."
-            else "The previous request is no longer waiting. Find and connect to DX340 again from the phone."
+            if (state.approved.any { it.address == oldPending.address }) "Approved. Waiting for the phone to finish connecting."
+            else "Request ended. Tap Connect again on the phone."
         if (state.pending != null || state.approved.any { it.connection == "Current controller" }) requestNotice = null
         previous = state
         val key = "$state:$showApproved:$requestNotice"
         if (key == rendered) return
         rendered = key; removeAllViews()
-        caption("Controller access", true)
+        caption(if (state.pending != null) "Phone request" else "Controller access", true)
         val pending = state.pending
-        if (pending == null) caption(requestNotice ?: if (state.windowOpen)
-            "New phone setup is open. Tap Connect on your phone and confirm matching system codes. A request appears here afterward."
-            else "No new phone waiting. Approved phones can tap Connect without opening new phone setup.")
+        if (pending == null) {
+            requestNotice?.let { caption(it) }
+            if (state.approved.any { it.connection == "Current controller" }) {
+                caption("To switch phones, open Setup on the other approved phone.")
+            }
+        }
         else {
             caption("Requesting access: ${pending.label}")
             if (!pending.bonded) caption("Complete Bluetooth pairing on both devices first.")
-            else if (!state.windowOpen) caption("Open pairing again before approving this phone.")
+            else if (!state.windowOpen) caption("Reopen phone setup above before approving.")
             else if (state.approved.size >= 8 && state.approved.none { it.address == pending.address }) caption("Revoke an unused controller before adding another.")
             else caption("Check that this is your phone, then approve it here.")
             action("Approve ${pending.label}", pending.bonded && state.windowOpen && (state.approved.size < 8 || state.approved.any { it.address == pending.address })) {

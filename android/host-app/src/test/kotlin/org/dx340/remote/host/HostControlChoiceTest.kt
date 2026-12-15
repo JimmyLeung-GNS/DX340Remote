@@ -43,6 +43,18 @@ class HostControlChoiceTest {
         assertEquals(HostControlChoice.Start.STOP, choice.resolve("PLAY_ITEM", true))
         assertTrue(writes.isEmpty())
     }
+    @Test fun visibleAndBootRestoreOnlyOrdinaryControlWhenStillEnabled() {
+        for (action in listOf("RESUME", "BOOT")) {
+            assertEquals(HostControlChoice.Start.STOP, choice.resolve(action, true))
+            choice.resolve("PAIR", true)
+            writes.clear()
+            assertEquals(HostControlChoice.Start.START, choice.resolve(action, true))
+            assertEquals(HostControlChoice.Start.STOP, choice.resolve(action, false))
+            assertTrue(writes.isEmpty())
+            choice.resolve("STOP", true)
+            assertEquals(HostControlChoice.Start.STOP, choice.resolve(action, true))
+        }
+    }
     @Test fun enableWriteFailureDoesNotStartAnUnrecordedService() {
         val failed = HostControlChoice({ false }, { false })
         assertEquals(HostControlChoice.Start.STOP, failed.resolve("PAIR", true))

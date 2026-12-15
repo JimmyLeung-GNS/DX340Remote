@@ -39,7 +39,19 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private let writes = AcknowledgedWriteQueue<String>()
     private var writing: Bool { writes.busy }
     private var wantsConnection = false
-    private var reconnectAttempts = 0
+    private var recovery = PlayerLinkRecovery()
+    private var retryTask: Task<Void, Never>?
+    private var savedScan: UUID?
+    private var quickSearch = false
+    private var restoredTarget: CBPeripheral?
+    private var discardedRestorations: [CBPeripheral] = []
+    private var resumeOnOpen: Bool {
+        get { UserDefaults.standard.bool(forKey: "resumeApprovedPlayer") }
+        set { UserDefaults.standard.set(newValue, forKey: "resumeApprovedPlayer") }
+    }
+    private var approvedID: UUID? {
+        UserDefaults.standard.string(forKey: "approvedPlayerId").flatMap { UUID(uuidString: $0) }
+    }
     private var connectionTimeout: Task<Void, Never>?
     private var connectionGeneration = 0
     private var connectionPhase = "idle" { didSet { journal.phase(connectionPhase) } }
@@ -53,7 +65,6 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private var assistedPageUse = AssistedPageUse()
     private var setupTimeout: Task<Void, Never>?
     private let setupClockOrigin = ContinuousClock.now
-    private var setupExpiryNotice: String?
     private var setupNowMs: Int64 {
         let elapsed = setupClockOrigin.duration(to: ContinuousClock.now).components
         return elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000
@@ -97,44 +108,73 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         else if canRequestControl { phase = "busy" }
         else { phase = connectionPhase }
         return ["phase": phase, "savedName": UserDefaults.standard.string(forKey: "approvedPlayerName") ?? "Player",
-                "hasSavedPlayer": UserDefaults.standard.string(forKey: "approvedPlayerId") != nil]
+                "hasSavedPlayer": approvedID != nil, "resumeOnOpen": resumeOnOpen]
     }
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         if central.state == .poweredOn {
+            if connectionPhase != "searching" && savedScan == nil && central.isScanning { central.stopScan() }
+            for device in discardedRestorations { central.cancelPeripheralConnection(device) }
+            discardedRestorations = []
             if !authorized && ["bluetoothOff", "permission", "preparing"].contains(connectionPhase) { connectionPhase = "idle" }
-            if pendingQuickConnect { pendingQuickConnect = false; connectPlayer(); return }
-            status = "Bluetooth ready. Connect to your player."
-            if wantsConnection, let peripheral, peripheral.state == .disconnected { beginConnection(peripheral) }
+            if pendingQuickConnect {
+                pendingQuickConnect = false
+                if let old = restoredTarget { central.cancelPeripheralConnection(old); restoredTarget = nil }
+                connectPlayer(); return
+            }
+            if let restored = restoredTarget {
+                restoredTarget = nil
+                if resumeOnOpen && approvedID == restored.identifier && !wantsConnection && !authorized {
+                    startLink(restored)
+                    return
+                }
+                central.cancelPeripheralConnection(restored)
+            }
+            if resumeSavedPlayer() { return }
+            if connectionPhase == "idle" { status = "Bluetooth ready. Connect to your player." }
         } else {
-            clearConnection()
-            if central.state == .unauthorized { pendingQuickConnect = false; connectionPhase = "permission"; status = "Allow Bluetooth access in iPhone Settings." }
+            releaseLink()
+            if central.state == .unauthorized { resumeOnOpen = false; pendingQuickConnect = false; connectionPhase = "permission"; status = "Allow Bluetooth access in iPhone Settings." }
             else if central.state == .poweredOff { pendingQuickConnect = false; connectionPhase = "bluetoothOff"; status = "Turn on Bluetooth to connect." }
             else if central.state == .unsupported { pendingQuickConnect = false; wantsConnection = false; connectionPhase = "failed"; status = "Bluetooth is unavailable on this device." }
             else { connectionPhase = "preparing"; status = "Preparing Bluetooth…" }
         }
     }
     private func stopDiscovery() {
-        discoveryGeneration += 1; discoveryTimeout?.cancel(); discoveryTimeout = nil; manager?.stopScan()
+        discoveryGeneration += 1; discoveryTimeout?.cancel(); discoveryTimeout = nil
+        savedScan = nil; quickSearch = false
+        if manager?.state == .poweredOn { manager.stopScan() }
     }
-    func scan() { discoverPlayers(automatic: false) }
+    func scan() { searchPlayers() }
     func searchPlayers() { disconnect(); discoverPlayers(automatic: false) }
     func connectPlayer() {
-        guard !authorized, !["searching", "connecting", "approval"].contains(connectionPhase) else { return }
+        guard !authorized, !canRequestControl, !["searching", "connecting", "retrying", "approval", "busy"].contains(connectionPhase) else { return }
         guard manager.state == .poweredOn else {
             pendingQuickConnect = manager.state == .unknown || manager.state == .resetting
             connectionPhase = pendingQuickConnect ? "preparing" : (manager.state == .unauthorized ? "permission" : (manager.state == .unsupported ? "failed" : "bluetoothOff"))
             status = manager.state == .unsupported ? "Bluetooth is unavailable on this device." : "Allow Bluetooth access and turn on Bluetooth to connect."; return
         }
-        disconnect()
-        if let text = UserDefaults.standard.string(forKey: "approvedPlayerId"), let id = UUID(uuidString: text),
-           let device = manager.retrievePeripherals(withIdentifiers: [id]).first {
-            devices = [device]; connect(device)
-        } else { discoverPlayers(automatic: true) }
+        if let id = approvedID,
+           let device = manager.retrievePeripherals(withIdentifiers: [id]).first(where: { $0.identifier == id }) {
+            startLink(device)
+        } else { disconnect(); discoverPlayers(automatic: true) }
+    }
+    @discardableResult private func resumeSavedPlayer() -> Bool {
+        guard resumeOnOpen, !authorized, !canRequestControl, manager.state == .poweredOn,
+              ["idle", "failed", "waiting"].contains(connectionPhase), let id = approvedID else { return false }
+        if let device = manager.retrievePeripherals(withIdentifiers: [id]).first(where: { $0.identifier == id }) {
+            startLink(device)
+        } else {
+            recovery.begin(saved: true)
+            wantsConnection = true
+            findSaved(id)
+        }
+        return true
     }
     private func discoverPlayers(automatic: Bool) {
         stopDiscovery(); cancelApprovalCheck()
         guard manager.state == .poweredOn else { status = "Enable Bluetooth and allow access to connect."; return }
         let generation = discoveryGeneration
+        quickSearch = automatic
         devices = []; connectionPhase = "searching"; status = "Searching for compatible players…"
         manager.scanForPeripherals(withServices: [CBUUID(string: Wire.service)], options: nil)
         discoveryTimeout = Task {
@@ -155,6 +195,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         UserDefaults.standard.set(peripheral.identifier.uuidString, forKey: "approvedPlayerId")
         let label = String(String.UnicodeScalarView(name)).trimmingCharacters(in: .whitespacesAndNewlines)
         UserDefaults.standard.set(label.isEmpty ? "Player" : String(label.prefix(60)), forKey: "approvedPlayerName")
+        resumeOnOpen = true
+        recovery.authorized()
     }
     private func cancelApprovalCheck() {
         approvalRetry.clear(); approvalCheck?.cancel(); approvalCheck = nil
@@ -171,17 +213,49 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         }
     }
     func connect(_ device: CBPeripheral) {
-        stopDiscovery(); cancelApprovalCheck(); pendingQuickConnect = false
-        if let previous = peripheral, previous.identifier != device.identifier { manager.cancelPeripheralConnection(previous) }
-        clearConnection(); peripheral = device; device.delegate = self; wantsConnection = true; reconnectAttempts = 0; status = "Connecting…"
+        guard manager.state == .poweredOn, ["searching", "choosing"].contains(connectionPhase),
+              devices.contains(where: { $0 === device }) else { return }
+        startLink(device)
+    }
+    private func startLink(_ device: CBPeripheral) {
+        pendingQuickConnect = false
+        let saved = approvedID == device.identifier
+        if !saved { resumeOnOpen = false }
+        releaseLink()
+        recovery.begin(saved: saved)
+        peripheral = device; device.delegate = self; wantsConnection = true
         beginConnection(device)
     }
     func disconnect() {
-        pendingQuickConnect = false; stopDiscovery(); cancelApprovalCheck(); wantsConnection = false
-        if let p = peripheral { manager.cancelPeripheralConnection(p) }
-        clearConnection(); status = "Disconnected. Cached lists may be stale."
+        pendingQuickConnect = false
+        resumeOnOpen = false
+        if let restoredTarget, manager.state == .poweredOn { manager.cancelPeripheralConnection(restoredTarget) }
+        restoredTarget = nil
+        releaseLink()
+        status = "Disconnected. Cached lists may be stale."
     }
-    private func clearConnection() { journal.abandon(); stopDiscovery(); cancelApprovalCheck(); servicesInvalidated = false; connectionPhase = "idle"; abandonAssistedPage(); cancelSetupDeadline(); setupExpiryNotice = nil; connectionGeneration += 1; connectionTimeout?.cancel(); connectionTimeout = nil; writeTimeout?.cancel(); writeTimeout = nil; authorized = false; controlProposal.clear(); assistedPageUse.clear(); rx = nil; tx = nil; writes.clear(); pending = [:]; browseLocations = [:]; queueLocations = [:]; activeBrowseId = nil; activeQueueId = nil; hostEpoch = ""; assembler.clear() }
+    private func releaseLink() {
+        let old = peripheral
+        peripheral = nil; wantsConnection = false
+        old?.delegate = nil
+        clearConnection()
+        devices = []
+        if let old, manager?.state == .poweredOn, old.state != .disconnected {
+            manager.cancelPeripheralConnection(old)
+        }
+    }
+    private func clearConnection() {
+        journal.abandon(); stopDiscovery(); cancelApprovalCheck(); cancelSetupDeadline()
+        servicesInvalidated = false; connectionPhase = "idle"; abandonAssistedPage()
+        connectionGeneration += 1
+        retryTask?.cancel(); retryTask = nil
+        connectionTimeout?.cancel(); connectionTimeout = nil
+        writeTimeout?.cancel(); writeTimeout = nil
+        authorized = false; controlProposal.clear(); assistedPageUse.clear()
+        if library["loading"] as? Bool == true { library = [:] }
+        rx = nil; tx = nil; writes.clear(); pending = [:]; browseLocations = [:]; queueLocations = [:]
+        activeBrowseId = nil; activeQueueId = nil; hostEpoch = ""; assembler.clear()
+    }
     private func cancelSetupDeadline() { setupTimeout?.cancel(); setupTimeout = nil; setupDeadline.clear() }
     private func beginSetupDeadline() {
         guard !setupDeadline.active else { return }
@@ -194,91 +268,151 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     @discardableResult private func expireSetupIfNeeded(ticket: UInt64? = nil) -> Bool {
         guard !authorized, setupDeadline.expired(at: setupNowMs, ticket: ticket) else { return false }
-        disconnect(); connectionPhase = "failed"; setupExpiryNotice = ConnectionSetupDeadline.message; status = ConnectionSetupDeadline.message
+        disconnect(); connectionPhase = "failed"; status = ConnectionSetupDeadline.message
         return true
     }
     private func beginConnection(_ device: CBPeripheral) {
         guard wantsConnection, manager.state == .poweredOn else { return }
         connectionPhase = "connecting"; status = "Connecting…"; armConnectionTimeout(device)
         if device.state == .connected { device.discoverServices([CBUUID(string: Wire.service)]) }
-        else if device.state != .disconnecting { manager.connect(device) }
+        else if device.state == .disconnected { manager.connect(device) }
     }
     private func armConnectionTimeout(_ device: CBPeripheral) {
         connectionTimeout?.cancel(); connectionGeneration += 1
         let generation = connectionGeneration
         connectionTimeout = Task {
-            try? await Task.sleep(for: .seconds(30))
-            guard !Task.isCancelled, connectionGeneration == generation, self.peripheral == device, tx?.isNotifying != true else { return }
-            clearConnection(); connectionPhase = "failed"; status = "Connection setup timed out. Try connecting again."
-            manager.cancelPeripheralConnection(device)
+            try? await Task.sleep(for: .seconds(recovery.timeoutSeconds), clock: .continuous)
+            guard !Task.isCancelled, connectionGeneration == generation, self.peripheral === device else { return }
+            recover(device, reason: "Connection timed out. Check phone control in Companion, then tap Connect.")
+        }
+    }
+    private func finishRecovery(_ message: String) {
+        releaseLink()
+        connectionPhase = "failed"
+        status = message
+    }
+    private func recover(_ device: CBPeripheral, reason: String) {
+        guard peripheral === device else { return }
+        let requested = wantsConnection && device.identifier == approvedID
+        let step = recovery.afterLoss(samePlayer: requested)
+        // Invalidate handles before asking CoreBluetooth to cancel the old connection.
+        // A late disconnect must not clear a replacement scan, link or user cancellation.
+        releaseLink()
+        guard manager.state == .poweredOn, step != .stop else {
+            connectionPhase = "failed"; status = reason
+            return
+        }
+        wantsConnection = true; connectionPhase = "retrying"
+        status = "Reconnecting to your player…"
+        if step == .findSaved || step == .wait {
+            findSaved(device.identifier, waiting: step == .wait)
+            return
+        }
+        let generation = connectionGeneration
+        retryTask = Task {
+            try? await Task.sleep(for: .milliseconds(step == .finalAttempt ? 1000 : 300), clock: .continuous)
+            guard !Task.isCancelled, connectionGeneration == generation, wantsConnection,
+                  manager.state == .poweredOn, device.identifier == approvedID else { return }
+            retryTask = nil
+            peripheral = device; device.delegate = self
+            beginConnection(device)
+        }
+    }
+    private func findSaved(_ id: UUID, waiting: Bool = false) {
+        stopDiscovery()
+        guard wantsConnection, id == approvedID, manager.state == .poweredOn else { return }
+        let generation = discoveryGeneration
+        savedScan = id; connectionPhase = waiting ? "waiting" : "retrying"
+        status = waiting ? "Reopen Companion if it stopped. Listening for your player for up to a minute." : "Looking for your saved player nearby…"
+        manager.scanForPeripherals(withServices: [CBUUID(string: Wire.service)], options: nil)
+        discoveryTimeout = Task {
+            try? await Task.sleep(for: .seconds(waiting ? 60 : 10), clock: .continuous)
+            guard !Task.isCancelled, generation == discoveryGeneration, savedScan == id,
+                  manager.state == .poweredOn, wantsConnection else { return }
+            stopDiscovery()
+            if waiting { finishRecovery("Player unavailable. Reopen Companion and tap Connect."); return }
+            if let device = manager.retrievePeripherals(withIdentifiers: [id]).first(where: { $0.identifier == id }) {
+                peripheral = device
+                // Missing scan results still allow the final known-ID attempt.
+                recover(device, reason: "Player unavailable. Reopen Companion and tap Connect.")
+            } else { finishRecovery("Player unavailable. Reopen Companion and tap Connect.") }
         }
     }
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
-        guard manager.isScanning, connectionPhase == "searching" else { return }
+        guard central.isScanning else { return }
+        if let id = savedScan {
+            guard wantsConnection, id == peripheral.identifier, id == approvedID else { return }
+            stopDiscovery()
+            self.peripheral = peripheral; peripheral.delegate = self
+            beginConnection(peripheral)
+            return
+        }
+        guard connectionPhase == "searching" else { return }
         if !devices.contains(where: { $0.identifier == peripheral.identifier }) { devices.append(peripheral) }
+        if quickSearch && peripheral.identifier == approvedID { startLink(peripheral) }
     }
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        guard peripheral == self.peripheral, !servicesInvalidated else { return }
-        status = "Discovering DX340 service…"; peripheral.delegate = self; peripheral.discoverServices([CBUUID(string: Wire.service)])
-        // Remember only after the host confirms authorization, not merely a radio connection.
+        guard peripheral === self.peripheral, wantsConnection, connectionPhase == "connecting",
+              !servicesInvalidated, peripheral.state == .connected, central.state == .poweredOn else { return }
+        status = "Discovering the player…"; peripheral.delegate = self
+        peripheral.discoverServices([CBUUID(string: Wire.service)])
     }
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-        guard peripheral == self.peripheral else { return }
-        clearConnection(); connectionPhase = "failed"; status = "Connection failed. Try connecting again."
+        guard peripheral === self.peripheral, peripheral.state == .disconnected, connectionPhase == "connecting" else { return }
+        recover(peripheral, reason: "Connection failed. Check phone control in Companion and tap Connect.")
     }
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
-        guard peripheral == self.peripheral else { return }
-        let expiryNotice = setupExpiryNotice
-        clearConnection(); status = expiryNotice ?? (wantsConnection ? "Disconnected; pending commands discarded. Reconnecting…" : "Disconnected. Cached lists may be stale.")
-        if expiryNotice != nil { connectionPhase = "failed" }
-        if wantsConnection && central.state == .poweredOn && reconnectAttempts < 5 {
-            connectionPhase = "connecting"
-            let delay = min(15, 1 << reconnectAttempts); reconnectAttempts += 1
-            let generation = connectionGeneration
-            Task { try? await Task.sleep(for: .seconds(delay)); if connectionGeneration == generation && wantsConnection && self.peripheral == peripheral && peripheral.state == .disconnected { beginConnection(peripheral) } }
-        }
+        guard peripheral === self.peripheral, peripheral.state == .disconnected else { return }
+        recover(peripheral, reason: "Disconnected. Reopen Companion and tap Connect.")
     }
     func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
-        guard let restored = (dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral])?.first else { return }
-        peripheral = restored; restored.delegate = self; wantsConnection = true
-        clearConnection()
-        if restored.state == .connected { connectionPhase = "connecting"; armConnectionTimeout(restored); restored.discoverServices([CBUUID(string: Wire.service)]) }
+        let candidates = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
+        let id = PlayerLinkRecovery.resumeTarget(wanted: resumeOnOpen, phase: connectionPhase,
+            saved: UserDefaults.standard.string(forKey: "approvedPlayerId"), candidates: candidates.map { $0.identifier })
+        restoredTarget = candidates.first(where: { $0.identifier == id })
+        // CoreBluetooth calls this before updating power state. Do not discover,
+        // reconnect or continue a system-restored scan until poweredOn.
+        discardedRestorations = candidates.filter { $0 !== restoredTarget }
     }
     func refreshOnForeground() {
-        if expireSetupIfNeeded() { return }
-        guard let p = peripheral, p.state == .connected, rx != nil else { return }
-        if authorized { send("GET_STATE") }
-        else if connectionPhase != "approval" && connectionPhase != "busy" && !pending.values.contains(where: { $0 == "HELLO" || $0 == "AUTHORIZE" }) { send("HELLO", bootstrap: true) }
+        if expireSetupIfNeeded() || resumeSavedPlayer() { return }
+        guard let p = peripheral, p.state == .connected, rx != nil, tx?.isNotifying == true else { return }
+        if authorized && !pending.values.contains("GET_STATE") { send("GET_STATE") }
     }
     func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
-        guard peripheral == self.peripheral, peripheral.state == .connected, !servicesInvalidated,
+        guard peripheral === self.peripheral, peripheral.state == .connected, !servicesInvalidated,
               invalidatedServices.contains(where: { $0.uuid == CBUUID(string: Wire.service) }) else { return }
         // Invalidate handles, authorization and queued mutations immediately.
-        // Cancellation uses the existing bounded reconnect/discovery path.
-        clearConnection(); servicesInvalidated = true
-        connectionPhase = wantsConnection ? "connecting" : "idle"
-        status = "Player service changed. Refreshing the Bluetooth connection."
-        if wantsConnection { armConnectionTimeout(peripheral) }
-        manager.cancelPeripheralConnection(peripheral)
+        servicesInvalidated = true
+        recover(peripheral, reason: "Player service changed. Connect again to refresh.")
     }
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
-        guard peripheral == self.peripheral, peripheral.state == .connected, !servicesInvalidated else { return }
-        guard error == nil, let service = peripheral.services?.first(where: { $0.uuid == CBUUID(string: Wire.service) }) else { status = "DX340 service unavailable."; return }
+        guard peripheral === self.peripheral, peripheral.state == .connected, !servicesInvalidated,
+              connectionPhase == "connecting", wantsConnection, rx == nil else { return }
+        guard error == nil, let service = peripheral.services?.first(where: { $0.uuid == CBUUID(string: Wire.service) }) else {
+            recover(peripheral, reason: "Player service unavailable. Open Companion on your player."); return
+        }
         peripheral.discoverCharacteristics([CBUUID(string: Wire.rx), CBUUID(string: Wire.tx)], for: service)
     }
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
-        guard peripheral == self.peripheral, peripheral.state == .connected, !servicesInvalidated else { return }
-        guard error == nil else { status = "Service discovery failed."; return }
+        guard peripheral === self.peripheral, peripheral.state == .connected, !servicesInvalidated,
+              connectionPhase == "connecting", wantsConnection, rx == nil,
+              service.uuid == CBUUID(string: Wire.service), peripheral.services?.contains(where: { $0 === service }) == true else { return }
+        guard error == nil else { recover(peripheral, reason: "Service discovery failed."); return }
         rx = service.characteristics?.first(where: { $0.uuid == CBUUID(string: Wire.rx) })
         tx = service.characteristics?.first(where: { $0.uuid == CBUUID(string: Wire.tx) })
-        guard rx != nil, let tx else { status = "Missing DX340 message characteristics."; return }
+        guard rx != nil, let tx else { finishRecovery("This player is missing the required Bluetooth services."); return }
         // The encrypted CCC write invokes system BLE pairing, including MITM authentication on the host.
         peripheral.setNotifyValue(true, for: tx)
     }
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
-        guard peripheral == self.peripheral, characteristic == tx else { return }
-        guard error == nil, characteristic.isNotifying else { status = "Pairing failed. Open pairing on DX340, accept the system prompt, then retry."; return }
-        connectionTimeout?.cancel(); connectionTimeout = nil; reconnectAttempts = 0
+        guard peripheral === self.peripheral, characteristic === tx else { return }
+        guard error == nil, characteristic.isNotifying else {
+            resumeOnOpen = false
+            finishRecovery("Pairing failed. Open phone setup in Companion and try again."); return
+        }
+        guard connectionTimeout != nil, connectionPhase == "connecting" else { return }
+        connectionTimeout?.cancel(); connectionTimeout = nil
         beginSetupDeadline()
         send("HELLO", bootstrap: true)
     }
@@ -311,7 +445,15 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             }
             try writes.enqueue(frames, completion: id, submission: id); pump()
             let replyBudget = ReplyBudget.milliseconds(type, item: args["item"] as? String)
-            Task { try? await Task.sleep(for: .milliseconds(replyBudget)); if pending.removeValue(forKey: id) != nil { journal.finish(id: id, reason: "timeout"); if type == "AUTHORIZE" { cancelApprovalCheck(); connectionPhase = "failed" }; retireAssistedPage(id); browseLocations[id] = nil; queueLocations[id] = nil; if id == activeBrowseId { library = [:] }; status = "Reply timed out; outcome unknown. Refresh before retrying." } }
+            Task {
+                try? await Task.sleep(for: .milliseconds(replyBudget), clock: .continuous)
+                guard !Task.isCancelled, pending.removeValue(forKey: id) != nil else { return }
+                journal.finish(id: id, reason: "timeout")
+                if bootstrap { recover(p, reason: "Approval check interrupted. Tap Connect to try again."); return }
+                retireAssistedPage(id); browseLocations[id] = nil; queueLocations[id] = nil
+                if id == activeBrowseId { library = [:] }
+                status = "Reply timed out; outcome unknown. Refresh before retrying."
+            }
         } catch { journal.finish(id: id, reason: "send_failed"); status = "Cannot encode Bluetooth message." }
     }
     private func pump() {
@@ -319,17 +461,20 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         p.writeValue(frame, for: rx, type: .withResponse)
         if let id = writes.submitted() { journal.writeSubmitted(id: id) }
         writeTimeout?.cancel()
-        writeTimeout = Task { try? await Task.sleep(for: .seconds(10)); guard !Task.isCancelled else { return }; if writing { manager.cancelPeripheralConnection(p); clearConnection(); status = "Bluetooth write timed out; outcome unknown. Pending controls cleared." } }
+        writeTimeout = Task {
+            try? await Task.sleep(for: .seconds(10), clock: .continuous)
+            if !Task.isCancelled && writing { recover(p, reason: "Bluetooth write timed out. Refresh before retrying.") }
+        }
     }
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard peripheral == self.peripheral, characteristic == rx, writing else { return }
+        guard peripheral === self.peripheral, characteristic === rx, writing else { return }
         writeTimeout?.cancel(); writeTimeout = nil
-        if error != nil { clearConnection(); status = "Write failed; outcome unknown. Reconnect before retrying." }
+        if error != nil { recover(peripheral, reason: "Write failed. Reconnect before retrying.") }
         else { if let id = writes.acknowledge() { journal.writeAcknowledged(id: id) }; pump() }
     }
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard peripheral == self.peripheral, characteristic == tx else { return }
-        guard error == nil, let bytes = characteristic.value else { status = "Bluetooth read failed."; return }
+        guard peripheral === self.peripheral, characteristic === tx else { return }
+        guard error == nil, let bytes = characteristic.value else { recover(peripheral, reason: "Bluetooth read failed."); return }
         do { if let value = try assembler.accept(bytes) { try receive(value) } }
         catch { disconnect(); status = "Invalid Bluetooth reply. Reconnect." }
     }
@@ -382,7 +527,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             replyHost: reply["hostEpoch"] as? String ?? "", authorized: authorized)
         if route == .ignore { return }
         if route == .reconnect {
-            disconnect(); connectionPhase = "failed"; setupExpiryNotice = HostReplyGate.changedMessage
+            disconnect(); connectionPhase = "failed"
             status = HostReplyGate.changedMessage; return
         }
         journal.reply(id: id, type: type, outcome: data["outcome"] as? String ?? "", error: data["code"] as? String ?? "")
@@ -391,14 +536,20 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if type != "ACCEPTED" { pending[id] = nil }
         if type != "ACCEPTED", reply["hostEpoch"] as? String == hostEpoch { retireAssistedPage(id) }
         if route == .hello { journal.markTerminalApplied(id: id); controlProposal.clear(); hostEpoch = reply["hostEpoch"] as? String ?? ""; authorize(); return }
+        if type == "ERROR", operation == "HELLO" {
+            journal.markTerminalApplied(id: id)
+            resumeOnOpen = false
+            finishRecovery(errorMessage(data["code"] as? String ?? "Source error")); return
+        }
         if type == "ERROR", reply["hostEpoch"] as? String == hostEpoch, operation == "AUTHORIZE", !authorized {
+            resumeOnOpen = false
             if data["code"] as? String == "CONTROLLER_BUSY" {
                 wantsConnection = false; cancelApprovalCheck(); connectionPhase = "busy"
                 controlProposal.observeBusy(replyHost: reply["hostEpoch"] as? String ?? "", expectedHost: hostEpoch, value: data["ownershipRevision"] as? String ?? "")
             } else {
                 controlProposal.clear()
                 if data["code"] as? String == "LOCAL_APPROVAL_REQUIRED" { wantsConnection = false; connectionPhase = "approval"; awaitLocalApproval() }
-                else { cancelApprovalCheck(); connectionPhase = "failed" }
+                else { journal.markTerminalApplied(id: id); finishRecovery(errorMessage(data["code"] as? String ?? "Source error")); return }
             }
         }
         if type == "ERROR" { if reply["hostEpoch"] as? String == hostEpoch, let fresh = data["state"] as? [String: Any] { applyState(fresh, notifyLibraryChange: false) }; browseLocations[id] = nil; if id == activeBrowseId { library = [:] }; if id == activeQueueId { queue = []; queueRevision = ""; queuePage = [:] }; status = errorMessage(data["code"] as? String ?? "Source error"); journal.markTerminalApplied(id: id); return }

@@ -388,7 +388,7 @@ void main() {
         await tester.tap(find.text('Player').last);
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
-          find.text('Play'),
+          find.text('Open Setup'),
           200,
           scrollable: find.byType(Scrollable).first,
         );
@@ -404,32 +404,17 @@ void main() {
           );
           expect(
             MediaQuery.textScalerOf(
-              tester.element(find.text('No track connected')),
+              tester.element(find.text('Connect your player')),
             ).scale(10),
             greaterThan(10),
             reason:
                 'Reading content must still respect the user’s larger text setting.',
           );
         }
-        if (platform == TargetPlatform.android) {
-          expect(
-            tester
-                .widget<OutlinedButton>(
-                  find.widgetWithText(OutlinedButton, 'Play'),
-                )
-                .onPressed,
-            isNull,
-          );
-        } else {
-          expect(
-            tester
-                .widget<CupertinoButton>(
-                  find.widgetWithText(CupertinoButton, 'Play'),
-                )
-                .onPressed,
-            isNull,
-          );
-        }
+        // Offline controls are absent. Setup is the only runnable action.
+        expect(find.text('Play'), findsNothing);
+        expect(find.text('Pause'), findsNothing);
+        expect(find.text('Open Setup').hitTestable(), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
         debugDefaultTargetPlatformOverride = null;
       },
