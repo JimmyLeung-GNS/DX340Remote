@@ -110,17 +110,20 @@ class HostService : Service() {
         }
     }
 
-    internal fun armMissedIndicationCallback(expectedEpoch: String): Boolean = armTransportDiagnostic(expectedEpoch, false)
-    internal fun armWithheldWriteResponse(expectedEpoch: String): Boolean = armTransportDiagnostic(expectedEpoch, true)
-    private fun armTransportDiagnostic(expectedEpoch: String, write: Boolean): Boolean {
+    internal fun armMissedIndicationCallback(expectedEpoch: String) = armTransportDiagnostic(expectedEpoch,
+        transportFaults::arm, "DIAGNOSTIC_CALLBACK_ARMED: one successful callback")
+    internal fun armWithheldWriteResponse(expectedEpoch: String) = armTransportDiagnostic(expectedEpoch,
+        transportFaults::armWrite, "DIAGNOSTIC_WRITE_RESPONSE_ARMED: one valid input frame")
+    internal fun armMissedStateReply(expectedEpoch: String) = armTransportDiagnostic(expectedEpoch,
+        transportFaults::armStateReply, "DIAGNOSTIC_STATE_ARMED: one successful GET_STATE reply")
+    private fun armTransportDiagnostic(expectedEpoch: String, arm: (Any) -> Boolean, message: String): Boolean {
         require(expectedEpoch == epoch) { "STALE_HOST" }
         val device = authenticated ?: return false
         if (instance !== this || !started || !HostControlStore(this).enabled || !radioOn() ||
             authorization.current(device.address) == null || !approved.contains(device.address)) return false
         val token = ble.idleControllerToken(device) ?: return false
-        if (!(if (write) transportFaults.armWrite(token) else transportFaults.arm(token))) return false
-        record(if (write) "DIAGNOSTIC_WRITE_RESPONSE_ARMED: one valid input frame on current idle controller; expires in 20 seconds"
-            else "DIAGNOSTIC_CALLBACK_ARMED: one successful callback on current idle controller; expires in 20 seconds")
+        if (!arm(token)) return false
+        record("$message on current idle controller; expires in 20 seconds")
         return true
     }
 
@@ -306,9 +309,12 @@ class HostService : Service() {
         File(filesDir, "diagnostic.json").writeText(report.toString(2))
     }
     fun diagnostic(): String { export(); return File(filesDir, "diagnostic.json").readText() }
-    private fun reply(device: BluetoothDevice, request: JSONObject, type: String, data: JSONObject = JSONObject(), requiredLease: AuthorizationSession.Lease? = null): String {
+    private fun encodeReply(request: JSONObject, type: String, data: JSONObject): String {
         val result = JSONObject().put("v", 1).put("id", request.optString("id")).put("hostEpoch", epoch).put("type", type).put("data", data).toString()
-        val safeResult = if (result.toByteArray(Charsets.UTF_8).size <= 65536) result else JSONObject().put("v", 1).put("id", request.optString("id")).put("hostEpoch", epoch).put("type", "ERROR").put("data", JSONObject().put("code", "RESPONSE_TOO_LARGE")).toString()
+        return if (result.toByteArray(Charsets.UTF_8).size <= 65536) result else JSONObject().put("v", 1).put("id", request.optString("id")).put("hostEpoch", epoch).put("type", "ERROR").put("data", JSONObject().put("code", "RESPONSE_TOO_LARGE")).toString()
+    }
+    private fun reply(device: BluetoothDevice, request: JSONObject, type: String, data: JSONObject = JSONObject(), requiredLease: AuthorizationSession.Lease? = null): String {
+        val safeResult = encodeReply(request, type, data)
         val bonded = checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED &&
             runCatching { device.bondState == BluetoothDevice.BOND_BONDED }.getOrDefault(false)
         if ((requiredLease == null || authorization.isCurrent(requiredLease)) && ReplyAccess.maySend(type, bonded,
@@ -414,6 +420,14 @@ class HostService : Service() {
             when (op) {
                 "LIST_SOURCES", "GET_CAPABILITIES" -> result(JSONObject().put("sources", sources.sources()))
                 "GET_STATE", "SUBSCRIBE_STATE" -> {
+                    // Debug-only silence following a genuine acknowledged write.
+                    // Consume just this idle read, including its normal refresh
+                    // push. A duplicate still finds its result in the ledger.
+                    if (op == "GET_STATE" && transportFaults.ignoreStateReply(ble.idleControllerToken(device))) {
+                        ledger.finish(id, encodeReply(request, "RESULT", JSONObject().put("state", sources.state())))
+                        record("DIAGNOSTIC_STATE_IGNORED: one GET_STATE on the armed controller")
+                        return
+                    }
                     // Explicit refresh can recover permission/observer state without restarting
                     // the companion or replaying any playback operation.
                     sources.refresh()

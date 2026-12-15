@@ -9,6 +9,29 @@ class HostTransportFaultsTest {
     private val faults = HostTransportFaults({ now })
     private val link = Any()
 
+    @Test fun missingStateResultIsOneShotAndLimitedToTheArmedIdleController() {
+        assertFalse(faults.ignoreStateReply(link))
+        assertTrue(faults.armStateReply(link))
+        assertFalse(faults.arm(link))
+        assertFalse(faults.ignoreCompletion(link, true))
+        assertFalse(faults.ignoreStateReply(null))
+        assertFalse(faults.ignoreStateReply(Any()))
+        assertTrue(faults.ignoreStateReply(link))
+        assertFalse(faults.ignoreStateReply(link))
+        assertTrue(faults.arm(link))
+        assertFalse(faults.ignoreStateReply(link))
+        assertTrue(faults.ignoreCompletion(link, true))
+    }
+
+    @Test fun missedStateArmExpiresAndCannotSurviveCleanup() {
+        assertTrue(faults.armStateReply(link))
+        now += 20_000
+        assertFalse(faults.ignoreStateReply(link))
+        assertTrue(faults.armStateReply(link))
+        faults.clear()
+        assertFalse(faults.ignoreStateReply(link))
+    }
+
     @Test fun unarmedAndConsumedCallbacksAreNeverIgnored() {
         assertFalse(faults.ignoreCompletion(link, true))
         assertTrue(faults.arm(link))

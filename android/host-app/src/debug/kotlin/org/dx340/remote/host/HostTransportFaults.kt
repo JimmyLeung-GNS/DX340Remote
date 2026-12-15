@@ -3,7 +3,7 @@ package org.dx340.remote.host
 /** Main-thread volatile diagnostics. No persisted arm or staged-message dispatch. */
 internal class HostTransportFaults(private val clock: () -> Long,
     private val schedule: ((Long, () -> Unit) -> (() -> Unit))? = null) {
-    private enum class Mode { CALLBACK, WRITE }
+    private enum class Mode { CALLBACK, WRITE, STATE_REPLY }
     private var token: Any? = null
     private var mode = Mode.CALLBACK
     private var armedAt = 0L
@@ -19,6 +19,11 @@ internal class HostTransportFaults(private val clock: () -> Long,
         return token != null
     }
     fun arm(link: Any): Boolean = arm(link, Mode.CALLBACK)
+    fun armStateReply(link: Any) = arm(link, Mode.STATE_REPLY)
+    fun ignoreStateReply(link: Any?): Boolean {
+        if (mode != Mode.STATE_REPLY || !active(clock()) || token !== link) return false
+        clear(); return true
+    }
     fun armWrite(link: Any): Boolean = schedule != null && arm(link, Mode.WRITE)
     private fun arm(link: Any, selected: Mode): Boolean {
         if (held != null) return false

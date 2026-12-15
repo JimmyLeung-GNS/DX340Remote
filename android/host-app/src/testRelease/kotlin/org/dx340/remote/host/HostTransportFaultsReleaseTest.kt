@@ -10,6 +10,8 @@ class HostTransportFaultsReleaseTest {
         val link = Any()
         repeat(3) {
             assertFalse(faults.arm(link))
+            assertFalse(faults.armStateReply(link))
+            assertFalse(faults.ignoreStateReply(link))
             assertFalse(faults.armWrite(link))
             assertFalse(faults.withholdWriteResponse(link) { error("Release must not close a link") })
             assertFalse(faults.ignoreCompletion(link, true))
