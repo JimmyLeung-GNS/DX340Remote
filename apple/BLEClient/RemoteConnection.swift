@@ -9,6 +9,8 @@ import CryptoKit
 // Check that legacy protocol assumption at runtime rather than ignoring actor isolation.
 final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate, @preconcurrency CBPeripheralDelegate {
     private static let dispatchedStatus = "Playback request sent."
+    private static let mangoStoppedStatus = "Mango stopped. Try Local folders or refresh Mango’s music index."
+    private(set) var mangoStopped = false
     var status = "Find your DX340 to connect directly over Bluetooth."
     var devices: [CBPeripheral] = []
     var authorized = false
@@ -94,6 +96,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if let bytes = try? Data(contentsOf: snapshotURL()), bytes.count <= 262144, let saved = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any] {
             state = saved["state"] as? [String: Any] ?? [:]; sources = saved["sources"] as? [[String: Any]] ?? []; library = saved["library"] as? [String: Any] ?? [:]
             if library["loading"] as? Bool == true { library = [:] }
+            if library["uiAssisted"] as? Bool == true { library["invalidated"] = true }
             status = "Cached metadata is stale. Connect to DX340 before controlling playback."
         }
         manager = CBCentralManager(delegate: self, queue: .main, options: [CBCentralManagerOptionRestoreIdentifierKey: "org.dx340.remote.central"])
@@ -252,7 +255,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         retryTask?.cancel(); retryTask = nil
         connectionTimeout?.cancel(); connectionTimeout = nil
         writeTimeout?.cancel(); writeTimeout = nil
-        authorized = false; controlProposal.clear(); assistedPageUse.clear()
+        authorized = false; mangoStopped = false; controlProposal.clear(); assistedPageUse.clear()
         if library["loading"] as? Bool == true { library = [:] }
         rx = nil; tx = nil; writes.clear(); pending = [:]; browseLocations = [:]; queueLocations = [:]
         activeBrowseId = nil; activeQueueId = nil; hostEpoch = ""; assembler.clear()
@@ -435,17 +438,23 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if expireSetupIfNeeded() { return }
         guard let p = peripheral, let _ = rx, p.state == .connected, bootstrap || authorized else { status = "Connect and authorize before controlling playback."; return }
         if library["invalidated"] as? Bool == true, type == "PLAY_ITEM" || (type == "BROWSE" && args["parent"] is String) {
-            status = "This page expired after a song selection. Browse source library again."; return
+            status = "This page expired. Browse the library again."; return
         }
         guard pending.count < 8 else { status = "Wait for pending replies."; return }
         guard !mutations.contains(type) || !mutationPending else { status = "Wait for the current playback action to finish."; return }
         let id = UUID().uuidString
-        let request: [String: Any] = ["v": 1, "id": id, "type": type, "hostEpoch": hostEpoch, "source": state["source"] ?? "", "sourceEpoch": state["sourceEpoch"] ?? "", "args": args]
+        var payload = args
+        if type == "PLAY_ITEM", state["source"] as? String == "com.ibasso.music", assistedReady,
+           library["uiAssisted"] as? Bool == true, (args["item"] as? String)?.hasPrefix("mango-ui:") == true {
+            payload["renewPage"] = true
+        }
+        let request: [String: Any] = ["v": 1, "id": id, "type": type, "hostEpoch": hostEpoch, "source": state["source"] ?? "", "sourceEpoch": state["sourceEpoch"] ?? "", "args": payload]
         journal.begin(id: id, operation: type, source: state["source"] as? String ?? "")
         do {
             let data = try JSONSerialization.data(withJSONObject: request, options: [.sortedKeys])
             let frames = try Wire.frames(data, capacity: min(512, p.maximumWriteValueLength(for: .withResponse)), id: serial)
             guard writes.pendingCount + frames.count <= 12000 else { journal.finish(id: id, reason: "send_failed"); status = "Too many queued messages."; return }
+            if type == "BROWSE" || mutations.contains(type) { mangoStopped = false }
             serial &+= 1; pending[id] = type
             if type == "PLAY_ITEM" {
                 assistedPageUse.begin(id: id, source: state["source"] as? String ?? "", epoch: state["sourceEpoch"] as? String ?? "",
@@ -524,12 +533,16 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private func abandonAssistedPage() {
         // A pending browse has no cached page to retain after its request dies.
         if library["loading"] as? Bool == true { library = [:] }
-        if assistedPageUse.abandon(source: state["source"] as? String ?? "", epoch: state["sourceEpoch"] as? String ?? "", revision: library["revision"] as? String ?? "") {
+        if assistedPageUse.abandon(source: state["source"] as? String ?? "", epoch: state["sourceEpoch"] as? String ?? "", revision: library["revision"] as? String ?? "") || library["uiAssisted"] as? Bool == true {
             library["invalidated"] = true
         }
     }
-    private func retireAssistedPage(_ id: String) {
-        if assistedPageUse.finish(id: id, source: state["source"] as? String ?? "", epoch: state["sourceEpoch"] as? String ?? "", revision: library["revision"] as? String ?? "") {
+    private func retireAssistedPage(_ id: String, renewal: [String: Any]? = nil) {
+        let source = state["source"] as? String ?? "", epoch = state["sourceEpoch"] as? String ?? ""
+        guard assistedPageUse.finish(id: id, source: source, epoch: epoch, revision: library["revision"] as? String ?? "") else { return }
+        if assistedReady, let renewal, let fresh = MangoRenewal.updated(library: library, renewal: renewal, source: source, epoch: epoch) {
+            library = fresh
+        } else {
             library["invalidated"] = true
         }
     }
@@ -566,7 +579,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         let queueLocation = queueLocations[id]
         if type != "ACCEPTED" { queueLocations[id] = nil }
         if type != "ACCEPTED" { pending[id] = nil }
-        if type != "ACCEPTED", reply["hostEpoch"] as? String == hostEpoch { retireAssistedPage(id) }
+        if type != "ACCEPTED", reply["hostEpoch"] as? String == hostEpoch {
+            let renew = type == "RESULT" && operation == "PLAY_ITEM" && data["outcome"] as? String == "dispatched"
+            retireAssistedPage(id, renewal: renew ? data["renewal"] as? [String: Any] : nil)
+        }
         if route == .hello { journal.markTerminalApplied(id: id); controlProposal.clear(); hostEpoch = reply["hostEpoch"] as? String ?? ""; authorize(); return }
         if type == "ERROR", operation == "HELLO" {
             journal.markTerminalApplied(id: id)
@@ -602,7 +618,19 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 wantsConnection = true; status = "Connected to player"
             }
         }
-        if type == "ERROR" { if reply["hostEpoch"] as? String == hostEpoch, let fresh = data["state"] as? [String: Any] { applyState(fresh, notifyLibraryChange: false) }; browseLocations[id] = nil; if id == activeBrowseId { library = [:] }; if id == activeQueueId { queue = []; queueRevision = ""; queuePage = [:] }; status = errorMessage(data["code"] as? String ?? "Source error"); journal.markTerminalApplied(id: id); return }
+        if type == "ERROR" {
+            if reply["hostEpoch"] as? String == hostEpoch, let fresh = data["state"] as? [String: Any] {
+                applyState(fresh, notifyLibraryChange: false)
+            }
+            browseLocations[id] = nil
+            if id == activeBrowseId { library = [:] }
+            if id == activeQueueId { queue = []; queueRevision = ""; queuePage = [:] }
+            let code = data["code"] as? String ?? "Source error"
+            mangoStopped = code == "MANGO_PLAYBACK_STOPPED" && operation == "PLAY_ITEM" &&
+                state["source"] as? String == "com.ibasso.music" && [1, 7].contains(state["playbackState"] as? Int ?? 0)
+            status = errorMessage(code)
+            journal.markTerminalApplied(id: id); return
+        }
         if type == "ACCEPTED" { status = "Waiting for source…"; return }
         guard reply["hostEpoch"] as? String == hostEpoch else { disconnect(); return }
         if let new = data["state"] as? [String: Any] { applyState(new, notifyLibraryChange: !["AUTHORIZE", "REQUEST_CONTROL"].contains(operation ?? "")) }
@@ -666,6 +694,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             library = [:]; activeBrowseId = nil; browseLocations = [:]
         }
         if let message = transition.message { status = message }
+        if mangoStopped, transition.reset == .all || ![1, 7].contains(new["playbackState"] as? Int ?? 0) {
+            mangoStopped = false
+            if status == Self.mangoStoppedStatus { status = "Player state refreshed." }
+        }
         state = new
         stateReceivedAt = ContinuousClock.now
         stateSampleId = UUID().uuidString
@@ -684,6 +716,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         case "UI_VERSION_UNVERIFIED": return "The selected player changed. Assisted browsing needs revalidation."
         case "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED": return "The player's screen changed or did not settle. Refresh the library before retrying."
         case "UI_MODE_DISABLED": return "On DX340, enable the selected player's optional browsing mode."
+        case "MANGO_PLAYBACK_STOPPED": return Self.mangoStoppedStatus
+        case "MANGO_PLAYBACK_UNCONFIRMED": return "Mango didn’t confirm this track. Check what’s playing."
         case "STALE_LIBRARY", "EXPIRED_ITEM": return "The library changed. Refresh before selecting a track."
         case "UI_BUSY", "SOURCE_BUSY": return "Wait for the current action to finish."
         case "LOCAL_APPROVAL_REQUIRED": return "On the player, open pairing and approve this phone. Connection will finish automatically."

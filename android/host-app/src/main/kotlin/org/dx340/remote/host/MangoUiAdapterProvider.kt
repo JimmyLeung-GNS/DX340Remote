@@ -24,6 +24,11 @@ class MangoUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
         if (!enabled) done(null, "UI_MODE_DISABLED") else if (service == null) done(null, "UI_PERMISSION_REQUIRED") else service!!.browse(parent, page, revision, stillAuthorized, done)
     }
     override fun validatePlayable(item: String, revision: String) = if (!enabled) "UI_MODE_DISABLED" else if (service == null) "UI_PERMISSION_REQUIRED" else service!!.validatePlayable(item, revision)
+    override fun playAndRefresh(item: String, revision: String, stillAuthorized: () -> Boolean,
+                                refresh: (JSONObject) -> Unit, done: (String?) -> Unit) {
+        if (!enabled) done("UI_MODE_DISABLED")
+        else service?.play(item, revision, stillAuthorized, done, refresh) ?: done("UI_PERMISSION_REQUIRED")
+    }
     override fun play(item: String, revision: String, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
         if (!enabled) done("UI_MODE_DISABLED") else if (service == null) done("UI_PERMISSION_REQUIRED") else service!!.play(item, revision, stillAuthorized, done)
     }

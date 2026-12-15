@@ -26,7 +26,7 @@ import CoreBluetooth
             "bridgeVersion": 1, "status": remote.status, "authorized": remote.authorized,
             "mutationPending": remote.mutationPending, "state": remote.state,
             "controlRequestAvailable": remote.canRequestControl,
-            "connectionSetup": remote.connectionSetup,
+            "connectionSetup": remote.connectionSetup, "mangoStopped": remote.mangoStopped,
             "stateSampleId": remote.stateSampleId, "stateAgeMs": remote.stateAgeMs as Any? ?? NSNull(),
             "sources": remote.sources, "library": remote.library, "queue": remote.queue,
             "queueRevision": remote.queueRevision, "queuePage": remote.queuePage, "queueLoading": remote.queueLoading,

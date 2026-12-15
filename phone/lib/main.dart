@@ -639,20 +639,59 @@ class _PhoneShellState extends State<PhoneShell>
       remote.can('canBrowse') && !remote.libraryLoading && !remote.busy,
       remote.root,
     );
-    if (!compact) return action(title, browse, icon: Icons.library_music);
-    return SizedBox.square(
-      dimension: 48,
-      child: apple
-          ? CupertinoButton(
-              onPressed: browse,
-              padding: EdgeInsets.zero,
-              child: const Icon(Icons.library_music, semanticLabel: title),
-            )
-          : IconButton(
-              tooltip: title,
-              onPressed: browse,
-              icon: const Icon(Icons.library_music),
-            ),
+    final folders = remote.offerLocalFolders;
+    final scope = remote.scope;
+    final choose = perform(
+      folders && !remote.libraryLoading && !remote.busy,
+      () => remote.localFolders(scope),
+    );
+    const open = 'Open local folders';
+    Widget small(String name, IconData icon, VoidCallback? callback) =>
+        SizedBox.square(
+          key: ValueKey((name, scope)),
+          dimension: 48,
+          child: apple
+              ? CupertinoButton(
+                  onPressed: callback,
+                  padding: EdgeInsets.zero,
+                  child: Icon(icon, semanticLabel: name),
+                )
+              : IconButton(
+                  tooltip: name,
+                  onPressed: callback,
+                  icon: Icon(icon),
+                ),
+        );
+
+    if (compact) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          small(title, Icons.library_music, browse),
+          if (folders) small(open, Icons.folder_open, choose),
+        ],
+      );
+    }
+    if (remote.state['source'] != 'com.ibasso.music' || remote.assisted) {
+      return action(title, browse, icon: Icons.library_music);
+    }
+    // Reserve whichever toolbar is taller. A wrapped recovery label must
+    // never push a different song under a finger. Keep actions separately keyed.
+    return IndexedStack(
+      index: folders ? 1 : 0,
+      sizing: StackFit.passthrough,
+      alignment: Alignment.center,
+      children: [
+        action(title, browse, icon: Icons.library_music),
+        Row(
+          key: ValueKey(('folders', scope)),
+          children: [
+            Expanded(child: action(open, choose, icon: Icons.folder_open)),
+            const SizedBox(width: 8),
+            small(title, Icons.library_music, browse),
+          ],
+        ),
+      ],
     );
   }
 
@@ -1313,9 +1352,11 @@ class _PhoneShellState extends State<PhoneShell>
           'library',
           remote.authorized,
           remote.scope,
-          textValue(remote.library['revision']),
+          textValue(
+            remote.library['viewRevision'] ?? remote.library['revision'],
+          ),
           remote.currentParent,
-          textValue(remote.library['parent']),
+          textValue(remote.library['viewParent'] ?? remote.library['parent']),
           remote.page,
           remote.libraryLoading,
         ),

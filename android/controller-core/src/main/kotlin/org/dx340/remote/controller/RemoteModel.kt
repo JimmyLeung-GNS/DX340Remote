@@ -29,6 +29,7 @@ import org.dx340.remote.protocol.HostReplyGate
 import org.dx340.remote.protocol.HostReplyDecision
 
 private const val DISPATCHED_STATUS = "Playback request sent."
+private const val MANGO_STOPPED_STATUS = "Mango stopped. Try Local folders or refresh Mango’s music index."
 
 @SuppressLint("MissingPermission")
 class RemoteModel(private val context: Context) {
@@ -38,6 +39,7 @@ class RemoteModel(private val context: Context) {
     private val cacheDir = java.io.File(context.cacheDir, "dx340").apply { mkdirs() }
     private val snapshotFile = java.io.File(context.cacheDir, "dx340-metadata.json")
     var status = "Enable Bluetooth, then find your DX340."; private set
+    var mangoStopped = false; private set
     private val session = ControllerSession()
     private val journal = RequestJournal { android.os.SystemClock.elapsedRealtime() }
     private val diagnosticSessionId = UUID.randomUUID().toString()
@@ -84,6 +86,7 @@ class RemoteModel(private val context: Context) {
         if (library.optBoolean("loading")) library = JSONObject()
         // BleCentral publishes the replacement phase synchronously after invalidation.
         // Never expose a "connected" snapshot with an already-cleared authorization.
+        mangoStopped = false
         abandonAssistedPage(); journal.abandon(); session.lost(); controlProposal.clear(); browseLocations.clear(); queueLocations.clear(); activeBrowseId = null; activeQueueId = null; status = "Disconnected. Cached lists may be stale; reconnect to control."
     }
     init {
@@ -93,6 +96,7 @@ class RemoteModel(private val context: Context) {
                 val cached = JSONObject(snapshotFile.readText())
                 state = cached.optJSONObject("state") ?: JSONObject(); library = cached.optJSONObject("library") ?: JSONObject(); sources = cached.optJSONArray("sources") ?: JSONArray()
                 if (library.optBoolean("loading")) library = JSONObject()
+                if (library.optBoolean("uiAssisted")) library.put("invalidated", true)
                 status = "Cached metadata is stale. Connect to DX340 before controlling playback."
             }
         }
@@ -261,13 +265,17 @@ class RemoteModel(private val context: Context) {
         if (expireSetupIfNeeded()) return
         if (!bootstrap && !authorized) { status = "Reconnect and authorize before controlling playback."; update(); return }
         if (library.optBoolean("invalidated") && (type == "PLAY_ITEM" || type == "BROWSE" && !args.isNull("parent"))) {
-            status = "This page expired after a song selection. Browse source library again."; update(); return
+            status = "This page expired. Browse the library again."; update(); return
         }
         if (type in mutations && mutationPending) { status = "Wait for the current playback action to finish."; update(); return }
         if (pending.size >= 8) { status = "Wait for pending commands."; update(); return }
         val id = UUID.randomUUID().toString()
+        val renew = type == "PLAY_ITEM" && state.optString("source") == "com.ibasso.music" && assistedReady &&
+            library.optBoolean("uiAssisted") && args.optString("item").startsWith("mango-ui:")
+        val payload = if (renew) JSONObject(args.toString()).put("renewPage", true) else args
         val request = JSONObject().put("v", 1).put("id", id).put("type", type).put("hostEpoch", epoch)
-            .put("source", state.optString("source")).put("sourceEpoch", state.optString("sourceEpoch")).put("args", args)
+            .put("source", state.optString("source")).put("sourceEpoch", state.optString("sourceEpoch")).put("args", payload)
+        if (type == "BROWSE" || type in mutations) mangoStopped = false
         session.register(id, type)
         journal.begin(id, type, state.optString("source"))
         if (type == "PLAY_ITEM") assistedPageUse.begin(id, state.optString("source"), state.optString("sourceEpoch"),
@@ -309,16 +317,19 @@ class RemoteModel(private val context: Context) {
     }
     fun browse(parent: String? = null, page: Int = 0) = send("BROWSE", JSONObject().put("parent", parent ?: JSONObject.NULL).put("page", page)
         .put("revision", if (parent == null) JSONObject.NULL else library.optString("revision", state.optString("sourceEpoch"))))
-    private fun retireAssistedPage(id: String) {
-        if (assistedPageUse.finish(id, state.optString("source"), state.optString("sourceEpoch"), library.optString("revision"))) {
-            // Keep the rendered rows in place, but their one-use source action IDs are retired.
+    private fun retireAssistedPage(id: String, renewal: JSONObject? = null) {
+        if (!assistedPageUse.finish(id, state.optString("source"), state.optString("sourceEpoch"), library.optString("revision"))) return
+        // Keep the rendered rows in place. Only a fresh, matching folder proof
+        // can supply new controls. A missing/invalid proof disables all old IDs.
+        if (!assistedReady || renewal == null ||
+            !MangoPageUpdate.apply(library, renewal, state.optString("source"), state.optString("sourceEpoch"))) {
             library.put("invalidated", true)
         }
     }
     private fun abandonAssistedPage() {
         // A pending browse has no cached page to retain after its request dies.
         if (library.optBoolean("loading")) library = JSONObject()
-        if (assistedPageUse.abandon(state.optString("source"), state.optString("sourceEpoch"), library.optString("revision"))) {
+        if (assistedPageUse.abandon(state.optString("source"), state.optString("sourceEpoch"), library.optString("revision")) || library.optBoolean("uiAssisted")) {
             library.put("invalidated", true)
         }
     }
@@ -348,7 +359,10 @@ class RemoteModel(private val context: Context) {
             val queueLocation = queueLocations[id]
             if (type != "ACCEPTED") queueLocations.remove(id)
             if (type != "ACCEPTED" && id.isNotEmpty()) pending.remove(id)
-            if (type != "ACCEPTED" && reply.optString("hostEpoch") == epoch) retireAssistedPage(id)
+            if (type != "ACCEPTED" && reply.optString("hostEpoch") == epoch) {
+                val renew = type == "RESULT" && operation == "PLAY_ITEM" && data.optString("outcome") == "dispatched"
+                retireAssistedPage(id, if (renew) data.optJSONObject("renewal") else null)
+            }
             if (route == HostReplyDecision.HELLO) { journal.markTerminalApplied(id); journal.abandon("session_reset"); controlProposal.clear(); session.hello(reply.getString("hostEpoch")); authorize(); return }
             if (type == "ERROR" && operation == "HELLO") {
                 journal.markTerminalApplied(id)
@@ -384,7 +398,17 @@ class RemoteModel(private val context: Context) {
                     }
                 }
             }
-            if (type == "ERROR") { data.optJSONObject("state")?.takeIf { reply.optString("hostEpoch") == epoch }?.let { applyState(it, false) }; browseLocations.remove(id); if (id == activeBrowseId) library = JSONObject(); if (id == activeQueueId) { queue = JSONArray(); queueRevision = ""; queuePage = JSONObject() }; status = errorMessage(data.optString("code", "Unknown source error")); journal.markTerminalApplied(id); update(); return }
+            if (type == "ERROR") {
+                data.optJSONObject("state")?.takeIf { reply.optString("hostEpoch") == epoch }?.let { applyState(it, false) }
+                browseLocations.remove(id)
+                if (id == activeBrowseId) library = JSONObject()
+                if (id == activeQueueId) { queue = JSONArray(); queueRevision = ""; queuePage = JSONObject() }
+                val code = data.optString("code", "Unknown source error")
+                mangoStopped = code == "MANGO_PLAYBACK_STOPPED" && operation == "PLAY_ITEM" &&
+                    state.optString("source") == "com.ibasso.music" && state.optInt("playbackState") in setOf(1, 7)
+                status = errorMessage(code)
+                journal.markTerminalApplied(id); update(); return
+            }
             if (type == "ACCEPTED") { status = "Waiting for source…"; update(); return }
             if (reply.optString("hostEpoch") != epoch) { disconnect(); return }
             data.optJSONObject("state")?.let { applyState(it, operation !in listOf("AUTHORIZE", "REQUEST_CONTROL")) }
@@ -469,6 +493,10 @@ class RemoteModel(private val context: Context) {
             library = JSONObject(); activeBrowseId = null; browseLocations.clear()
         }
         transition.message?.let { status = it }
+        if (mangoStopped && (transition.reset == BrowseReset.ALL || new.optInt("playbackState") !in setOf(1, 7))) {
+            mangoStopped = false
+            if (status == MANGO_STOPPED_STATUS) status = "Player state refreshed."
+        }
         state = new
         stateReceivedAt = android.os.SystemClock.elapsedRealtime()
         stateSampleId = UUID.randomUUID().toString()
@@ -486,6 +514,8 @@ class RemoteModel(private val context: Context) {
         "UI_VERSION_UNVERIFIED" -> "The selected player changed. Assisted browsing needs revalidation."
         "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED" -> "The player's screen changed or did not settle. Refresh the library before retrying."
         "UI_MODE_DISABLED" -> "On DX340, enable the selected player's optional browsing mode."
+        "MANGO_PLAYBACK_STOPPED" -> MANGO_STOPPED_STATUS
+        "MANGO_PLAYBACK_UNCONFIRMED" -> "Mango didn’t confirm this track. Check what’s playing."
         "STALE_LIBRARY", "EXPIRED_ITEM" -> "The library changed. Refresh before selecting a track."
         "UI_BUSY", "SOURCE_BUSY" -> "Wait for the current action to finish."
         "LOCAL_APPROVAL_REQUIRED" -> "On the player, open pairing and approve this phone. Connection will finish automatically."

@@ -178,6 +178,36 @@ final class FramingTests: XCTestCase {
                 requestedRevision: item["requestedRevision"] as! String, pageRevision: item["pageRevision"] as! String), item["tracks"] as! Bool, item["name"] as! String)
         }
     }
+    func testRenewalsUseOnlyFreshControlsForTheMatchingFolder() throws {
+        func frame(_ o: [String: Any]) -> MangoRenewal.Frame {
+            MangoRenewal.Frame(revision: o["revision"] as! String, parent: o["parent"] as! String,
+                               back: o["back"] as! String, ids: o["ids"] as! [String])
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let file = root.appendingPathComponent("protocol/fixtures/mango-renewal.json")
+        let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [[String: Any]]
+        for item in cases {
+            let source = item["source"] as! String, previous = item["previous"] as! String
+            let old = frame(item["old"] as! [String: Any]), fresh = frame(item["fresh"] as! [String: Any])
+            let valid = item["valid"] as! Bool
+            XCTAssertEqual(MangoRenewal.valid(source: source, previous: previous, old: old, fresh: fresh), valid, item["name"] as! String)
+            let library: [String: Any] = ["revision": old.revision, "parent": old.parent, "backId": old.back,
+                "items": old.ids.map { ["title": "Song", "id": $0] }, "scopeSource": source, "scopeEpoch": "e", "uiAssisted": true]
+            let renewal: [String: Any] = ["previousRevision": previous, "revision": fresh.revision, "parent": fresh.parent,
+                "backId": fresh.back, "itemIds": fresh.ids]
+            let updated = MangoRenewal.updated(library: library, renewal: renewal, source: source, epoch: "e")
+            XCTAssertEqual(updated != nil, valid)
+            XCTAssertNil(MangoRenewal.updated(library: library, renewal: renewal, source: source, epoch: "replaced"))
+            if let updated {
+                XCTAssertEqual(updated["viewRevision"] as? String, old.revision)
+                XCTAssertEqual(updated["viewParent"] as? String, old.parent)
+                XCTAssertEqual(updated["revision"] as? String, fresh.revision)
+                XCTAssertEqual((updated["items"] as? [[String: String]])?.compactMap { $0["id"] }, fresh.ids)
+                XCTAssertNil(MangoRenewal.updated(library: updated, renewal: renewal, source: source, epoch: "e"))
+            }
+        }
+    }
+
     func testSharedSelectionCompletionRetiresOnlyItsCurrentAssistedPage() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("protocol/fixtures/assisted-page-use.json"))) as! [[String: Any]]

@@ -169,9 +169,28 @@ class Remote extends ChangeNotifier {
   bool _dispatchingBrowse = false;
   bool get libraryLoading => _dispatchingBrowse || library['loading'] == true;
   bool get libraryInvalidated => library['invalidated'] == true;
-  String get libraryRecovery => libraryInvalidated
-      ? 'Page expired after selection. Tap Browse source library.'
-      : '';
+  bool _mangoStopped = false;
+  bool get offerLocalFolders =>
+      _mangoStopped &&
+      can('canBrowse') &&
+      can('canBrowseFolders') &&
+      state['source'] == 'com.ibasso.music' &&
+      {1, 7}.contains(state['playbackState']) &&
+      !assisted &&
+      !libraryInvalidated;
+  Future<void> localFolders(String expectedScope) async {
+    if (!offerLocalFolders ||
+        scope != expectedScope ||
+        libraryLoading ||
+        busy) {
+      return;
+    }
+    _parents.clear();
+    await _browse({'parent': 'mango-ui:root'});
+  }
+
+  String get libraryRecovery =>
+      libraryInvalidated ? 'Page expired. Tap Browse source library.' : '';
   String? get currentParent => textValue(library['requestedParent']).isEmpty
       ? null
       : textValue(library['requestedParent']);
@@ -219,6 +238,7 @@ class Remote extends ChangeNotifier {
       sources = objects(data['sources']);
       devices = objects(data['devices']);
       library = object(data['library']);
+      _mangoStopped = data['mangoStopped'] == true;
       // A lost/restored connection cannot retain a live loading operation.
       if (!authorized && library['loading'] == true) library = {};
       queue = objects(data['queue']);
@@ -459,7 +479,9 @@ class Remote extends ChangeNotifier {
     Json args = const {},
     String? capability,
   ]) async {
-    if (!authorized || _cancelling || (capability != null && !can(capability))) {
+    if (!authorized ||
+        _cancelling ||
+        (capability != null && !can(capability))) {
       return false;
     }
     final mutation = !{'GET_STATE', 'GET_QUEUE'}.contains(type);

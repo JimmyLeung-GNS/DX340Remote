@@ -110,6 +110,57 @@ public struct AssistedPageUse {
     }
 }
 
+/// A fresh set of controls for identical visible Mango rows.
+public enum MangoRenewal {
+    public struct Frame {
+        public let revision: String, parent: String, back: String, ids: [String]
+        public init(revision: String, parent: String, back: String, ids: [String]) {
+            self.revision = revision; self.parent = parent; self.back = back; self.ids = ids
+        }
+    }
+    public static func valid(source: String, previous: String, old: Frame, fresh: Frame) -> Bool {
+        guard source == "com.ibasso.music", previous == old.revision, old.revision != fresh.revision,
+              old.ids.count == fresh.ids.count,
+              (old.parent == "mango-ui:root") == (fresh.parent == "mango-ui:root") else { return false }
+        func controls(_ frame: Frame) -> Set<String>? {
+            guard !frame.revision.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  frame.revision.utf16.count <= 256, (1...50).contains(frame.ids.count) else { return nil }
+            let values = frame.ids + [frame.back] + (frame.parent == "mango-ui:root" ? [] : [frame.parent])
+            guard values.allSatisfy({ (10...128).contains($0.utf16.count) && $0.hasPrefix("mango-ui:") &&
+                $0 != "mango-ui:root" && $0 != "mango-ui:playlists" }) else { return nil }
+            let unique = Set(values)
+            return unique.count == values.count ? unique : nil
+        }
+        guard let used = controls(old), let renewed = controls(fresh) else { return false }
+        return renewed.isDisjoint(with: used)
+    }
+
+    public static func updated(library: [String: Any], renewal: [String: Any], source: String,
+                               epoch: String) -> [String: Any]? {
+        guard !epoch.isEmpty, library["scopeSource"] as? String == source,
+              library["scopeEpoch"] as? String == epoch, library["uiAssisted"] as? Bool == true,
+              library["invalidated"] as? Bool != true, var rows = library["items"] as? [[String: Any]],
+              (1...50).contains(rows.count), let ids = renewal["itemIds"] as? [String], ids.count == rows.count,
+              let previous = renewal["previousRevision"] as? String else { return nil }
+        func frame(_ page: [String: Any], _ controls: [String]) -> Frame {
+            Frame(revision: page["revision"] as? String ?? "", parent: page["parent"] as? String ?? "",
+                  back: page["backId"] as? String ?? "", ids: controls)
+        }
+        let old = frame(library, rows.map { $0["id"] as? String ?? "" })
+        let fresh = frame(renewal, ids)
+        guard valid(source: source, previous: previous, old: old, fresh: fresh) else { return nil }
+        var value = library
+        value["viewRevision"] = library["viewRevision"] ?? old.revision
+        value["viewParent"] = library["viewParent"] ?? old.parent
+        value["revision"] = fresh.revision
+        value["parent"] = fresh.parent
+        value["backId"] = fresh.back
+        for index in rows.indices { rows[index]["id"] = ids[index] }
+        value["items"] = rows
+        return value
+    }
+}
+
 public struct BrowseContext: Equatable {
     public let source: String
     public let epoch: String

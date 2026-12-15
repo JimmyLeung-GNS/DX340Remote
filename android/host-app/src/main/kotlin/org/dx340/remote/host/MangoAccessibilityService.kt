@@ -247,11 +247,56 @@ class MangoAccessibilityService : AccessibilityService() {
     fun validateFreshPlayable(item: String, revision: String, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
         prepareFreshPlay(item, revision, stillAuthorized) { _, _, issue -> done(issue) }
     }
-    fun play(item: String, revision: String, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
+    fun play(item: String, revision: String, stillAuthorized: () -> Boolean, done: (String?) -> Unit,
+             refresh: ((JSONObject) -> Unit)? = null) {
+        val frame = last
         prepareFreshPlay(item, revision, stillAuthorized) { current, action, issue ->
-            if (issue != null) done(issue)
-            else try { perform(current!!, action!!, stillAuthorized); last = null; done(null) }
-            catch (e: Exception) { done(e.message ?: "UI_ACTION_FAILED") }
+            if (issue != null) { done(issue); return@prepareFreshPlay }
+            try {
+                perform(current!!, action!!, stillAuthorized)
+            } catch (e: Exception) {
+                last = null
+                done(e.message ?: "UI_ACTION_FAILED")
+                return@prepareFreshPlay
+            }
+            last = null
+            val original = frame?.parsed
+            if (original == null || refresh == null || original.storage !in MangoUiModel.storages) {
+                done(null)
+                return@prepareFreshPlay
+            }
+            // Even if the UI goes away after the click, the result remains
+            // dispatched. Never convert a failed refresh into a second click.
+            busy = true
+            val renewal = MangoPageRenewal(frame.window, original,
+                { android.os.SystemClock.elapsedRealtime() }, { delay, job -> main.postDelayed(job, delay) },
+                { stillAuthorized() && readiness() == null && (original.storage != "sd" || canAttemptSd()) },
+                ::tree, { tree, window, expected ->
+                    tree.window == window && parse(tree.nodes, expected.storage) == expected
+                }) { visible ->
+                busy = false
+                cancelBrowse = null
+                if (visible != null) {
+                    val fresh = runCatching {
+                        val freshFrame = result(visible, original.storage, frame.page)
+                        val items = freshFrame.getJSONArray("items")
+                        // Keep music metadata out of this acknowledgement. The
+                        // ordered action IDs alone change for an identical page.
+                        JSONObject().put("previousRevision", revision)
+                            .put("revision", freshFrame.getString("revision"))
+                            .put("parent", freshFrame.getString("parent"))
+                            .put("backId", freshFrame.getString("backId"))
+                            .put("itemIds", JSONArray().apply {
+                                for (n in 0 until items.length()) put(items.getJSONObject(n).getString("id"))
+                            })
+                    }.getOrNull()
+                    if (fresh != null) refresh(fresh)
+                    else last = null
+                }
+                done(null)
+            }
+            cancelBrowse = { renewal.cancel() }
+            renewal.start()
         }
     }
     fun browse(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {

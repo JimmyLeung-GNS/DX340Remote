@@ -183,7 +183,11 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     fun capabilities(pkg: String): JSONObject = JSONObject().apply {
         val sessionReady = !closed && accessError == null
         val verification = context.getSharedPreferences("source-verification", Context.MODE_PRIVATE)
-        put("canPlay", supports(pkg, PlaybackState.ACTION_PLAY) || (pkg == PACKAGES[0] && verification.getString("mangoObservedPlayVersion", null) == version(pkg)))
+        val stopped = when (controllers[pkg]?.playbackState?.state) {
+            PlaybackState.STATE_STOPPED, PlaybackState.STATE_ERROR -> true
+            else -> false
+        }
+        put("canPlay", !stopped && (supports(pkg, PlaybackState.ACTION_PLAY) || (pkg == PACKAGES[0] && verification.getString("mangoObservedPlayVersion", null) == version(pkg))))
         put("canPause", supports(pkg, PlaybackState.ACTION_PAUSE) || (pkg == PACKAGES[0] && verification.getString("mangoPauseVersion", null) == version(pkg)))
         put("canNext", supports(pkg, PlaybackState.ACTION_SKIP_TO_NEXT)); put("canPrevious", supports(pkg, PlaybackState.ACTION_SKIP_TO_PREVIOUS))
         put("canSeek", supports(pkg, PlaybackState.ACTION_SEEK_TO)); put("canReadQueue", callbackGuard.canReadQueue(pkg))
@@ -263,7 +267,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         return NativeItemFingerprint.of(item.mediaId, item.flags, description.title?.toString(),
             description.subtitle?.toString(), description.description?.toString(), description.mediaUri?.toString())
     }
-    fun playItem(args: JSONObject, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
+    fun playItem(args: JSONObject, stillAuthorized: () -> Boolean, refresh: ((JSONObject) -> Unit)? = null,
+                 done: (String?) -> Unit) {
         if (!storage.active) { done("SOURCE_NOT_READY"); return }
         val pkg = selected
         val deadline = android.os.SystemClock.elapsedRealtime() + 10000
@@ -277,7 +282,12 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             preparePlayback(pkg, expected, stillAuthorized) { error ->
                 if (error != null) done(error)
                 else if (selected != pkg || epoch(pkg) != expected) done("STALE_SOURCE")
-                else ui.play(id, revision, { playbackGuard(pkg, expected, stillAuthorized) == null }, done)
+                else {
+                    val allowed = { playbackGuard(pkg, expected, stillAuthorized) == null }
+                    if (pkg == PACKAGES[0] && refresh != null && args.opt("renewPage") == true)
+                        ui.playAndRefresh(id, revision, allowed, refresh, done)
+                    else ui.play(id, revision, allowed, done)
+                }
             }
             return
         }
@@ -304,7 +314,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                                 require(android.os.SystemClock.elapsedRealtime() <= deadline) { "SOURCE_TIMEOUT" }
                                 playbackGuard(pkg, expectedEpoch, stillAuthorized)?.let { error(it) }
                                 revisionGuard.validateSelection(proof.fingerprint, items[pkg]?.get(id)?.let(::fingerprint))
-                                command("PLAY_ITEM_VALIDATED", args); done(null)
+                                dispatchNativeItem(pkg, expectedEpoch, args, deadline, stillAuthorized, done)
                             } catch (e: Exception) { done(e.message ?: "SOURCE_NOT_READY") }
                         }
                     }
@@ -448,15 +458,48 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         val controller = controllers[selected] ?: error("SOURCE_NOT_READY")
         val other = try { manager.getActiveSessions(listener).firstOrNull { it.packageName != selected && it.playbackState?.state == PlaybackState.STATE_PLAYING } } catch (_: SecurityException) { error("PERMISSION_REVOKED") }
         check(other == null) { "Pause ${other?.packageName} on DX340 before the test." }
-        controller.transportControls.playFromMediaId(nativePlaybackId(selected, item), null)
+        controller.transportControls.playFromMediaId(mangoTarget(item).mediaId, null)
     }
-    private fun nativePlaybackId(pkg: String, item: MediaBrowser.MediaItem): String? {
-        if (pkg != PACKAGES[0]) return item.mediaId
+    private fun mangoTarget(item: MediaBrowser.MediaItem): MangoNativePlaybackId.Target {
+        val pkg = PACKAGES[0]
         val id = item.mediaId ?: error("EXPIRED_ITEM")
         val proof = proofs[pkg]?.get(id) ?: error("EXPIRED_ITEM")
         val installed = context.packageManager.getPackageInfo(pkg, 0)
-        return MangoNativePlaybackId.resolve(installed.versionName, installed.longVersionCode,
-            proof.parent, id, item.description.title?.toString() ?: "")
+        return MangoNativePlaybackId.target(installed.versionName, installed.longVersionCode,
+            proof.parent, id, item.description.title?.toString() ?: "", item.description.subtitle?.toString())
+    }
+    private fun dispatchNativeItem(pkg: String, expected: String, args: JSONObject, deadline: Long,
+                                   stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
+        require(nativeSelectionSupported(pkg)) { "UNSUPPORTED_CAPABILITY" }
+        require(args.getString("revision") == expected) { "STALE_LIBRARY" }
+        val item = items[pkg]?.get(args.getString("item")) ?: error("EXPIRED_ITEM")
+        require(item.isPlayable) { "UNSUPPORTED_CAPABILITY" }
+        val c = controllers[pkg] ?: error("SOURCE_NOT_READY")
+        fun guard(): String? = playbackGuard(pkg, expected, stillAuthorized) ?: when {
+            !storage.active -> "SOURCE_NOT_READY"
+            controllers.any { (other, session) ->
+                other != pkg && session.playbackState?.state == PlaybackState.STATE_PLAYING
+            } -> "OTHER_SOURCE_PLAYING"
+            else -> null
+        }
+        if (pkg != PACKAGES[0]) {
+            guard()?.let { done(it); return }
+            c.transportControls.playFromMediaId(item.mediaId, null)
+            done(null)
+            return
+        }
+        val observation = MangoPlaybackObservation(mangoTarget(item),
+            { android.os.SystemClock.elapsedRealtime() }, { delay, task -> main.postDelayed(task, delay) }) {
+            val p = c.playbackState
+            val metadata = c.metadata
+            MangoPlaybackObservation.Sample(
+                metadata?.getString("android.media.metadata.TITLE"),
+                metadata?.getString("android.media.metadata.ARTIST"), p?.lastPositionUpdateTime ?: 0,
+                p?.state == PlaybackState.STATE_PLAYING && p.playbackSpeed.isFinite() && p.playbackSpeed > 0,
+                p?.state == PlaybackState.STATE_ERROR || p?.state == PlaybackState.STATE_STOPPED
+            )
+        }
+        observation.dispatch(deadline, ::guard, { c.transportControls.playFromMediaId(it, null) }, done)
     }
     fun command(op: String, args: JSONObject) {
         require(accessError == null) { "PERMISSION_REVOKED" }
@@ -465,23 +508,17 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         val cap = capabilities(selected)
         val key = when (op) {
             "NEXT" -> "canNext"; "PREVIOUS" -> "canPrevious"; "SEEK" -> "canSeek"
-            "PLAY_ITEM_VALIDATED" -> "canPlayItem"; "PLAY_QUEUE_ITEM" -> "canPlayQueueItem"
+            "PLAY_QUEUE_ITEM" -> "canPlayQueueItem"
             else -> error("UNSUPPORTED_CAPABILITY")
         }
         require(cap.optBoolean(key)) { "UNSUPPORTED_CAPABILITY" }
         // Final defense after asynchronous preparation and item/queue revalidation.
-        if (op == "PLAY_ITEM_VALIDATED" || op == "PLAY_QUEUE_ITEM") {
+        if (op == "PLAY_QUEUE_ITEM") {
             require(controllers.none { (pkg, other) -> pkg != selected && other.playbackState?.state == PlaybackState.STATE_PLAYING }) { "OTHER_SOURCE_PLAYING" }
         }
         when (op) {
             "NEXT" -> controls.skipToNext(); "PREVIOUS" -> controls.skipToPrevious()
             "SEEK" -> { val ms = args.getLong("position"); require(ms >= 0 && ms <= (c.metadata?.getLong("android.media.metadata.DURATION") ?: 0)) { "INVALID_ARGUMENT" }; controls.seekTo(ms) }
-            "PLAY_ITEM_VALIDATED" -> {
-                require(nativeSelectionSupported(selected)) { "UNSUPPORTED_CAPABILITY" }
-                require(args.getString("revision") == epoch(selected)) { "STALE_LIBRARY" }
-                val item = items[selected]?.get(args.getString("item")) ?: error("EXPIRED_ITEM")
-                require(item.isPlayable) { "UNSUPPORTED_CAPABILITY" }; controls.playFromMediaId(nativePlaybackId(selected, item), null)
-            }
             "PLAY_QUEUE_ITEM" -> {
                 require(args.getString("revision") == queueRevision(c.queue ?: emptyList())) { "STALE_LIBRARY" }
                 val id = args.getLong("item"); require(c.queue?.any { it.queueId == id } == true) { "EXPIRED_ITEM" }

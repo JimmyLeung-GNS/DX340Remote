@@ -6,7 +6,12 @@ package org.dx340.remote.sources
  */
 object MangoNativePlaybackId {
     const val SCHEME = "mango-4.1.37-240-zero-based-v1"
-    fun resolve(versionName: String?, versionCode: Long, parent: String, id: String, title: String): String {
+    data class Target(val mediaId: String, val title: String, val artist: String)
+
+    fun resolve(versionName: String?, versionCode: Long, parent: String, id: String, title: String): String =
+        target(versionName, versionCode, parent, id, title, null).mediaId
+
+    fun target(versionName: String?, versionCode: Long, parent: String, id: String, title: String, artist: String?): Target {
         require(versionName == "4.1.37" && versionCode == 240L) { "UNSUPPORTED_CAPABILITY" }
         val match = Regex("^(__ALL_MUSIC__|__NOW_PLAY_MUSIC__)([1-9][0-9]*)$").matchEntire(id)
         val prefix: String
@@ -26,6 +31,8 @@ object MangoNativePlaybackId {
         }
         // The public browser appends this exact ordinal to its row label as well.
         require(title.endsWith(" $ordinal")) { "EXPIRED_ITEM" }
-        return prefix + (ordinal - 1)
+        val track = title.removeSuffix(" $ordinal").trim()
+        require(track.isNotEmpty()) { "EXPIRED_ITEM" }
+        return Target(prefix + (ordinal - 1), track, artist.orEmpty().trim())
     }
 }

@@ -432,8 +432,18 @@ class HostService : Service() {
                         "GET_ARTWORK" -> result(sources.getArtwork(args.getString("key")))
                         "PLAY_ITEM" -> {
                             respond("ACCEPTED")
-                            sources.playItem(args, { authorization.isCurrent(requestLease) && authenticated == device && approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED }) { error ->
-                                val value = respond(if (error == null) "RESULT" else "ERROR", if (error == null) JSONObject().put("outcome", "dispatched") else JSONObject().put("code", error))
+                            val payload = JSONObject().put("outcome", "dispatched")
+                            sources.playItem(args, {
+                                authorization.isCurrent(requestLease) && authenticated == device &&
+                                    approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED
+                            }, { renewal -> payload.put("renewal", renewal) }) { error ->
+                                val value = if (error == null) respond("RESULT", payload) else {
+                                    val failure = JSONObject().put("code", error)
+                                    if (error == "MANGO_PLAYBACK_STOPPED" || error == "MANGO_PLAYBACK_UNCONFIRMED") {
+                                        runCatching { failure.put("state", sources.state()) }
+                                    }
+                                    respond("ERROR", failure)
+                                }
                                 ledger.finish(id, value)
                                 releaseGate()
                             }
