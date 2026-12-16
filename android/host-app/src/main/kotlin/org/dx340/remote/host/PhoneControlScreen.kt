@@ -3,6 +3,15 @@ package org.dx340.remote.host
 /** A single action for the current radio, enrollment and ownership state. */
 internal data class PhoneControlScreen(val title: String, val hint: String, val action: String? = null,
                                       val request: String? = null, val canLeaveRunning: Boolean = false) {
+    // Closing this window never opens pairing. If the player is already
+    // listening, enrolling a different phone is a separate secondary action.
+    data class Actions(val close: Boolean, val request: String?, val addPhone: Boolean)
+    fun actions(canClose: Boolean, bluetoothOn: Boolean): Actions {
+        val background = canLeaveRunning && canClose && bluetoothOn
+        return Actions(close = background, request = request.takeUnless { background },
+            addPhone = background && request == "PAIR")
+    }
+
     companion object {
         fun resolve(permission: Boolean, bluetooth: Boolean, approved: Boolean, running: Boolean,
                     restoring: Boolean, failed: Boolean, advertising: Boolean, connected: Boolean,
@@ -22,13 +31,13 @@ internal data class PhoneControlScreen(val title: String, val hint: String, val 
                     if (approved) "Enable phone control" else "Set up first phone", start)
                 failed -> PhoneControlScreen("Bluetooth needs a restart", "Restart phone control, then reconnect from your phone.", "Restart phone control", start)
                 !advertising -> PhoneControlScreen("Starting phone control…", "Waiting for Bluetooth to start.")
-                connected -> PhoneControlScreen("Phone connected", "Use Home or Back to close this screen. Phone control stays on. If it stops, reopen Companion.", canLeaveRunning = readyToLeave)
+                connected -> PhoneControlScreen("Phone connected", "Use Home or Back, then turn off the display. Swiping away in Recents can stop phone control.", canLeaveRunning = readyToLeave)
                 pending && seconds > 0 -> PhoneControlScreen("Approve your phone", "Check the device below. Setup closes in ${seconds}s.")
                 pending -> PhoneControlScreen("Setup expired", "Reopen setup to review the request below.", "Reopen phone setup", "PAIR")
                 seconds > 0 -> PhoneControlScreen("Ready to pair · ${seconds}s", "Tap Connect on your phone, confirm matching Bluetooth codes, then approve the phone here.")
                 joining -> PhoneControlScreen("Connecting…", "Waiting for your phone to finish connecting.")
                 !approved -> PhoneControlScreen("Add your first phone", "Open setup here, then tap Connect in the phone app.", "Set up first phone", "PAIR")
-                else -> PhoneControlScreen("Ready to connect", "Open Remote on your approved phone. You can press Home or Back and turn off this display.", "Set up a new phone", "PAIR", canLeaveRunning = readyToLeave)
+                else -> PhoneControlScreen("Ready to connect", "Open Remote on your approved phone. Use Home or Back here. Swiping away can stop phone control.", "Set up a new phone", "PAIR", canLeaveRunning = readyToLeave)
             }
         }
     }

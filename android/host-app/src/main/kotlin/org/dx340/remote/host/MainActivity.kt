@@ -23,6 +23,7 @@ class MainActivity : Activity() {
     private lateinit var title: TextView
     private lateinit var connection: TextView
     private lateinit var remoteAction: Button
+    private lateinit var addPhone: Button
     private lateinit var runInBackground: Button
     private var canLeaveRunning = false
     private var unregisterBack: (() -> Unit)? = null
@@ -80,8 +81,13 @@ class MainActivity : Activity() {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         connection = label("").apply { setPadding(0, 0, 0, dp(8)) }
-        runInBackground = button("Keep running in background") { if (canLeaveRunning) leaveRunning() }
-        remoteAction = button("Enable phone control") { primaryRequest?.let(::start) }
+        runInBackground = button("Keep running in background", primary = true) {
+            if (canLeaveRunning) leaveRunning()
+        }
+        remoteAction = button("Enable phone control", primary = true) { primaryRequest?.let(::start) }
+        addPhone = button("") {
+            if (canLeaveRunning && addPhone.isShown) start("PAIR")
+        }
         controllers = ControllerManagementPanel(this, ::refresh)
         content.addView(controllers, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
 
@@ -210,9 +216,18 @@ class MainActivity : Activity() {
         layoutParams = (layoutParams as LinearLayout.LayoutParams).apply { topMargin = dp(24); bottomMargin = dp(8) }
     }
     private fun group() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }.also { content.addView(it) }
-    private fun button(label: String, parent: LinearLayout = content, action: (View) -> Unit): Button = Button(this).apply {
-        text = label; isAllCaps = false; minHeight = dp(48); setOnClickListener(action)
-    }.also { parent.addView(it) }
+    private fun button(label: String, parent: LinearLayout = content, primary: Boolean = false,
+                       action: (View) -> Unit): Button {
+        val button = if (primary) {
+            Button(this, null, 0, android.R.style.Widget_Material_Button_Colored)
+        } else Button(this)
+        button.text = label
+        button.isAllCaps = false
+        button.minHeight = dp(48)
+        button.setOnClickListener(action)
+        parent.addView(button)
+        return button
+    }
     private fun checkApps() {
         appIssues = AssistedSource.entries.associateWith { it.installationIssue(this) }
     }
@@ -296,12 +311,15 @@ class MainActivity : Activity() {
         title.accessibilityLiveRegion = if (remaining > 0 && service?.pending == null) View.ACCESSIBILITY_LIVE_REGION_NONE else View.ACCESSIBILITY_LIVE_REGION_POLITE
         if (title.text != screen.title) title.text = screen.title
         connection.text = if (startError && service == null) "Android could not start phone control. Check permissions and try again." else screen.hint
-        primaryRequest = screen.request
         val enabled = HostControlStore(this).enabled
         handleBackWhenReady(screen.canLeaveRunning && enabled && !starting)
-        runInBackground.visibility = if (canLeaveRunning && bluetoothOn) View.VISIBLE else View.GONE
-        remoteAction.visibility = if (screen.action != null) View.VISIBLE else View.GONE
+        val actions = screen.actions(canLeaveRunning, bluetoothOn)
+        primaryRequest = actions.request
+        runInBackground.visibility = if (actions.close) View.VISIBLE else View.GONE
+        remoteAction.visibility = if (actions.request != null) View.VISIBLE else View.GONE
         remoteAction.text = screen.action
+        addPhone.visibility = if (actions.addPhone) View.VISIBLE else View.GONE
+        addPhone.text = screen.action
         stopControl.isEnabled = enabled
         setupSummary.text = listOfNotNull(if (!bluetoothAccess) "Allow nearby devices" else null,
             if (!playbackAccess) "Allow playback access" else null,

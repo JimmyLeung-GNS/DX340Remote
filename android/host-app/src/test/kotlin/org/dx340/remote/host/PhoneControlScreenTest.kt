@@ -27,6 +27,31 @@ class PhoneControlScreenTest {
         }
     }
 
+    @Test fun backgroundAndNewEnrollmentNeverShareThePrimaryButton() {
+        val ready = view().actions(canClose = true, bluetoothOn = true)
+        assertTrue(ready.close)
+        assertNull(ready.request)
+        assertTrue(ready.addPhone)
+        for (screen in listOf(view(connected = true), view(retrying = true, advertising = false))) {
+            assertEquals(PhoneControlScreen.Actions(true, null, false), screen.actions(true, true))
+        }
+        for (screen in listOf(view(approved = false), view(pending = true),
+                view(running = false, approved = false))) {
+            assertEquals(PhoneControlScreen.Actions(false, "PAIR", false), screen.actions(true, true))
+        }
+    }
+
+    @Test fun leavingDoesNotHideARequiredRadioOrSetupAction() {
+        assertEquals(PhoneControlScreen.Actions(false, "RADIO", false), view(on = false).actions(true, false))
+        for (screen in listOf(view(permission = false), view(failed = true), view(running = false))) {
+            assertEquals(PhoneControlScreen.Actions(false, "START", false), screen.actions(true, true))
+        }
+        for (screen in listOf(view(joining = true), view(restoring = true), view(seconds = 20),
+                view(pending = true, seconds = 5), view(connected = true, seconds = 1))) {
+            assertEquals(PhoneControlScreen.Actions(false, null, false), screen.actions(true, true))
+        }
+    }
+
     @Test fun homeClosesOnlyAnUnattendedReadyScreen() {
         for (ready in listOf(view(), view(connected = true), view(on = false),
                 view(retrying = true, advertising = false))) {
