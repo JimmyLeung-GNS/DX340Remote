@@ -2,7 +2,7 @@
   "schema": 1,
   "date": "2026-12-16",
   "zone": "Asia/Shanghai",
-  "scope": "Development packages, nearby over BLE with USB instrumentation. Wi-Fi and phone data enabled. No range, offline, continuous sleep or acoustic claim.",
+  "scope": "Development packages, nearby over BLE with USB instrumentation. Wi-Fi and phone data preferences on unless stated. No range, strict cellular-off, continuous player sleep or acoustic claim.",
   "physical": {
     "player": "iBasso DX340, Android 13 API 33, eng.iBasso.20260812.181952",
     "phone": "Pixel 9a, Android 17 API 37, CP3A.261005.005",
@@ -47,6 +47,7 @@
       "pixel-13": "885aeef426f3be6402043f5ff60bd4744d60f1a8547d9d9d05dd4d2c5b2064cc",
       "pixel-14": "c5f7c9c4071c468d184a28f0caf525ba2e64a09bfbf9c0f4d2caa1e7b028c2bd",
       "pixel-15": "1b61bfbbf7e1e900cdc3c26c00e5e3a86bafe654b3e330183d4ba77a2108cb09",
+      "pixel-16": "2fe90617d778c47526c71bb61022f818156a320bdb2d3572c1d449e6108331a1",
       "pixel-2": "1bd643d70f863ca66e1b420bdf2c1e929703f69f556617c3833eb5af0438218a",
       "pixel-3": "cd2bcc40ce5b629ca82c9ea5188079595f700d2eeea51cfa768ff8cc72d88b85",
       "pixel-4": "c52605ca77b9e438eda22628d650ad87efed7eecd3da4fce84e09430281d919c",
@@ -58,7 +59,7 @@
     },
     "activePair": [
       "host-22",
-      "pixel-15"
+      "pixel-16"
     ]
   },
   "instructions": "Use the companion Markdown report for build mapping, clock boundaries, failure details, source tests and limits.",
@@ -409,6 +410,33 @@
         115310,
         115310,
         121713
+      ],
+      "volume": 33,
+      "otherPlayerRemainedPaused": true,
+      "displayAtEachSample": "OFF",
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested",
+      "wakeAndSleepTimestampsUnchanged": true
+    },
+    {
+      "case": "offline-b-h22-p16-play",
+      "result": "verified",
+      "source": "Mango",
+      "title": "Starting",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        121713,
+        122078,
+        122078,
+        128481
       ],
       "volume": 33,
       "otherPlayerRemainedPaused": true,
@@ -951,10 +979,69 @@
       "phoneWakeAndSleepTimesUnchanged": true,
       "playerWakeEvent": "WAKE_REASON_PLUGGED_IN / PLUGGED:false",
       "firstRecorderAttempt": "failed before sampling, three missing phone foreground reads"
+    },
+    {
+      "case": "pocket-hold22",
+      "host": "host-22",
+      "remote": "pixel-16",
+      "seconds": 932.765,
+      "samples": 32,
+      "spanSeconds": 929.906,
+      "displayOffSamples": 3,
+      "powerWakeMs": 64482,
+      "continuousDisplayOff": "failed",
+      "backgroundOnly": "incomplete",
+      "readRetries": [],
+      "foregroundWrites": [
+        "GET_STATE"
+      ],
+      "traffic": {
+        "writes": [],
+        "recover": [],
+        "host": []
+      },
+      "oneGATTLinkEverySample": true,
+      "positionsUnchanged": true,
+      "bothForegroundServices": true,
+      "unchangedPids": true,
+      "sameEpoch": true,
+      "phoneDisplayOffSamples": 32,
+      "phoneWakeAndSleepTimesUnchanged": true,
+      "playerWakeEvent": "WAKE_REASON_PLUGGED_IN / PLUGGED:false",
+      "recorder": "incomplete, missing display field after 32 samples"
+    },
+    {
+      "case": "pocket-hold22b",
+      "host": "host-22",
+      "remote": "pixel-16",
+      "seconds": 1892.984,
+      "samples": 64,
+      "spanSeconds": 1890.312,
+      "displayOffSamples": 1,
+      "powerWakeMs": 6865,
+      "continuousDisplayOff": "failed",
+      "backgroundOnly": "verified",
+      "readRetries": [],
+      "foregroundWrites": [
+        "GET_STATE"
+      ],
+      "traffic": {
+        "writes": [],
+        "recover": [],
+        "host": []
+      },
+      "oneGATTLinkEverySample": true,
+      "positionsUnchanged": true,
+      "bothForegroundServices": true,
+      "unchangedPids": true,
+      "sameEpoch": true,
+      "phoneDisplayOffSamples": 64,
+      "phoneWakeAndSleepTimesUnchanged": true,
+      "playerWakeEvent": "WAKE_REASON_PLUGGED_IN / PLUGGED:false"
     }
   ],
   "firstSeriesSource": "f7fcb824a218c2884b64e8b1a447efe095d3309a",
-  "source": "a9e449ef1cd42048b0bc4ba54287b997f6c6481f",
+  "source": "1be2731bbdf9cc0b1f4f14a5665c8bd1a1e32ccb",
   "host7pixel6": [
     {
       "case": "upgrade-h7",
@@ -1447,14 +1534,44 @@
         "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49679989321",
         "source": "0432132f7a5f80dff94192e1207b1533757a2595",
         "status": "success"
+      },
+      {
+        "id": "49723055983",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49723055983",
+        "source": "1be2731bbdf9cc0b1f4f14a5665c8bd1a1e32ccb",
+        "status": "success",
+        "swiftPassed": 32,
+        "nativeCaptures": 6,
+        "sharedCaptures": 0,
+        "ordinaryRestoredImage": false,
+        "shareSheetImage": false,
+        "archiveSha256": "3e3ddc3a195a48ea9f1b5875fe170ef459e2773f159891556b63e8b2798422b7"
+      },
+      {
+        "id": "49723055996",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49723055996",
+        "source": "1be2731bbdf9cc0b1f4f14a5665c8bd1a1e32ccb",
+        "status": "success",
+        "flutterPassed": 150,
+        "nativeCaptures": 0,
+        "sharedCaptures": 26,
+        "ordinaryRestoredImage": true,
+        "shareSheetImage": true,
+        "archiveSha256": "2a66441f72269c7129a04bfe33d10816e8d0ee2b5c07268bc9c37c3f300ef044"
+      },
+      {
+        "id": "49723060066",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49723060066",
+        "source": "1be2731bbdf9cc0b1f4f14a5665c8bd1a1e32ccb",
+        "status": "success"
       }
     ],
     "devicePackage": {
-      "run": "49679989321",
-      "source": "0432132f7a5f80dff94192e1207b1533757a2595",
+      "run": "49723060066",
+      "source": "1be2731bbdf9cc0b1f4f14a5665c8bd1a1e32ccb",
       "signed": false,
-      "sha256": "8198d654551910cd9a53fb05444f5092ed777524dfafbc04f605a450a3b2e4d0",
-      "bytes": 6519558,
+      "sha256": "0265a192a555265be346ff21f36d7fae123853a27e982a56f3305b1024d578b2",
+      "bytes": 6524477,
       "target": "lib/main.dart",
       "bundle": {
         "CFBundleIdentifier": "org.dx340.remote.ios",
@@ -1577,6 +1694,21 @@
         "signed": false,
         "sha256": "8198d654551910cd9a53fb05444f5092ed777524dfafbc04f605a450a3b2e4d0",
         "bytes": 6519558,
+        "target": "lib/main.dart",
+        "bundle": {
+          "CFBundleIdentifier": "org.dx340.remote.ios",
+          "CFBundleShortVersionString": "0.2.0",
+          "CFBundleVersion": "2",
+          "DTPlatformVersion": "26.5",
+          "MinimumOSVersion": "17.0"
+        }
+      },
+      {
+        "run": "49723060066",
+        "source": "1be2731bbdf9cc0b1f4f14a5665c8bd1a1e32ccb",
+        "signed": false,
+        "sha256": "0265a192a555265be346ff21f36d7fae123853a27e982a56f3305b1024d578b2",
+        "bytes": 6524477,
         "target": "lib/main.dart",
         "bundle": {
           "CFBundleIdentifier": "org.dx340.remote.ios",
@@ -2191,6 +2323,25 @@
       "androidServiceChanged": 2,
       "waitingForService": 2,
       "gattRetired": 0
+    },
+    {
+      "case": "upgrade-p16",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "newRemoteProcess": true,
+      "settingsUnchanged": true,
+      "liveControls": true,
+      "playerWindowClosed": true,
+      "launchTiming": "unavailable, authorization already started before explicit launch"
     }
   ],
   "background": [
@@ -2466,6 +2617,29 @@
       "approvedMs": 2500,
       "displayAtReturn": "OFF",
       "recoveryMarkerToApprovedMs": 564,
+      "androidServiceChanged": 2,
+      "waitingForService": 2,
+      "gattRetired": 0
+    },
+    {
+      "case": "loss-h22-p16",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "OFF"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "newHostEpochAndProcess": true,
+      "serviceMs": 2079,
+      "approvedMs": 2516,
+      "displayAtReturn": "OFF",
+      "recoveryMarkerToApprovedMs": 684,
       "androidServiceChanged": 2,
       "waitingForService": 2,
       "gattRetired": 0
@@ -4046,12 +4220,40 @@
           ],
           "closed": true
         }
+      },
+      {
+        "case": "binding22",
+        "result": "verified",
+        "existingGrant": true,
+        "restoredBinding": true,
+        "shortcutsPreserved": true,
+        "otherGrantsUnchanged": true,
+        "writes": [],
+        "postRestoreTest": {
+          "case": "restored22",
+          "result": "verified",
+          "dxDisplay": [
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "BROWSE",
+            "BROWSE"
+          ],
+          "recovery": [],
+          "assistedFoldersAndPlaylistsAvailable": true,
+          "storageChoices": [
+            "Internal Storage",
+            "SD Card"
+          ],
+          "closed": true
+        }
       }
     ]
   },
   "localBuilds": {
     "jvmPassed": {
-      "core-protocol/test": 112,
+      "core-protocol/test": 113,
       "library-cache/test": 7,
       "host-app/testDebugUnitTest": 73,
       "source-adapters/testDebugUnitTest": 163,
@@ -4071,8 +4273,13 @@
     },
     "scriptTests": {
       "scripts": 94,
-      "scripts/tests": 82,
+      "scripts/tests": 92,
       "scope": "Independent discovery roots, do not add counts"
+    },
+    "combinedHostDebugApk": {
+      "sha256": "72b917d9ad718dbb8fa6d517695c6fe846f4b7c16a44c49da33eedd9d631ba2f",
+      "installed": false,
+      "scope": "Includes updated client classes from common Android libraries. Installed host-22 retained."
     }
   },
   "previousSource": "cf7bb689b10ccf2826b699009d600b0b0adbaaac",
@@ -4187,6 +4394,42 @@
         "ON"
       ],
       "displaySleep": "failed, WAKE_REASON_PLUGGED_IN with PLUGGED:false"
+    },
+    {
+      "case": "stopped-h22-p16",
+      "result": "verified",
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT",
+        "LAST_DIRECT",
+        "VISIBLE_WAIT"
+      ],
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "optionalMangoServiceAfterLaunch": "failed",
+      "openOrder": "playerOnly",
+      "newProcessAndEpoch": true,
+      "stoppedBeforeReopen": true,
+      "sameSavedSettings": true,
+      "reopenedCompanionOnce": true,
+      "closedAfterApproval": true,
+      "sinceLastLaunchMs": 3937,
+      "serviceAfterPlayerLaunchMs": 1437,
+      "visibleRecoveryMarkerToGrantMs": 2982,
+      "launchAfterObservationStartMs": 109266,
+      "observedExtraWaitMs": 96016,
+      "noControllerInteractionBeforeAuthorization": true,
+      "host": "host-22",
+      "remote": "pixel-16"
     }
   ],
   "heldRead": [
@@ -4590,7 +4833,7 @@
   },
   "hostSource": "a9e449ef1cd42048b0bc4ba54287b997f6c6481f",
   "intermediateAndroidRemoteSource": "c622b6a22a728732e008350abbc3e35fa80ecb74",
-  "sharedPhoneAndIphoneSource": "0432132f7a5f80dff94192e1207b1533757a2595",
+  "sharedPhoneAndIphoneSource": "1be2731bbdf9cc0b1f4f14a5665c8bd1a1e32ccb",
   "cancelDuringRecovery": [
     {
       "case": "cancelwrite-h16-p14",
@@ -6602,7 +6845,7 @@
       ]
     }
   ],
-  "androidRemoteSource": "54a1304535baf2d337767db7db7db944b6480eda",
+  "androidRemoteSource": "1be2731bbdf9cc0b1f4f14a5665c8bd1a1e32ccb",
   "previousHostSource": "d48a527a427b0bbeea1146982c3225f332a82e11",
   "portableReturnSource": "0ace3e13e28f70aeaaf3de90265a768d21f7d2d2",
   "advertising": {
@@ -7988,6 +8231,386 @@
       "observation": "scripts/verify-saved-player-return.py --idle-seconds 60",
       "report": "20261216T042940.147492Z.json",
       "result": "verified"
+    },
+    {
+      "rounds": 10,
+      "trials": [
+        {
+          "mode": "cold",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1703,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 422,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 2468,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 391,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1656,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 422,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1281,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 375,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1984,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 375,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 6,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 2125,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 6,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 406,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 7,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1328,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 7,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 343,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 8,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1703,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 8,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 360,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 9,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 2063,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 9,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 422,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 10,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 2031,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 10,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 328,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        }
+      ],
+      "completed": true,
+      "scope": "Cold launcher to observed player authorization. Warm Home return to observed status submission. Controls checked separately. Display samples do not establish continuous sleep.",
+      "phoneApk": "2fe90617d778c47526c71bb61022f818156a320bdb2d3572c1d449e6108331a1",
+      "playerApk": "7d62a40d898befa9a5b010fcd0a6b29e33e656f1a7505b6ba40d021ba4139980",
+      "summary": {
+        "cold": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 1843.5,
+          "maximumMs": 2468,
+          "recovered": 0,
+          "withinTenSeconds": 10
+        },
+        "warm": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 383.0,
+          "maximumMs": 422
+        }
+      },
+      "observation": "scripts/verify-saved-player-return.py",
+      "report": "20261216T052332.784181Z.json",
+      "result": "verified"
+    },
+    {
+      "rounds": 1,
+      "trials": [
+        {
+          "mode": "cold",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1156,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 422,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        }
+      ],
+      "completed": true,
+      "scope": "Cold launcher to observed player authorization. Warm Home return to observed status submission. Controls checked separately. Display samples do not establish continuous sleep.",
+      "phoneApk": "2fe90617d778c47526c71bb61022f818156a320bdb2d3572c1d449e6108331a1",
+      "playerApk": "7d62a40d898befa9a5b010fcd0a6b29e33e656f1a7505b6ba40d021ba4139980",
+      "summary": {
+        "cold": {
+          "attempted": 1,
+          "verified": 1,
+          "firstAttempt": 1,
+          "medianMs": 1156,
+          "maximumMs": 1156,
+          "recovered": 0,
+          "withinTenSeconds": 1
+        },
+        "warm": {
+          "attempted": 1,
+          "verified": 1,
+          "firstAttempt": 1,
+          "medianMs": 422,
+          "maximumMs": 422
+        }
+      },
+      "observation": "post-update script check",
+      "report": "20261216T062404.285164Z.json",
+      "result": "verified",
+      "observerSource": "175a9b09dbf259d2da6dc7386a08fba5c7c58ca1"
     }
   ],
   "advertisingHostSource": "733dc3fca4a68479fcf1041f561a952f938d496a",
@@ -8268,7 +8891,349 @@
         "approvalAfterReturnMs": 1766
       },
       "serviceEpochUnchanged": true
+    },
+    {
+      "case": "late-visible-p16",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT",
+        "LAST_DIRECT",
+        "VISIBLE_WAIT"
+      ],
+      "host": "host-22",
+      "remote": "pixel-16",
+      "scenario": "visible",
+      "windowClosed": true,
+      "sameCompanionProcessAndEpoch": true,
+      "newRemoteProcess": false,
+      "noCommandWhileUnavailable": true,
+      "preservedSettingsAndPlayback": true,
+      "beforeDisableToEnableMs": 118807,
+      "advertisingObservedAfterEnableMs": 3500,
+      "approvalObservedMs": 6969,
+      "displayAtCheckAndApproval": [
+        "ON",
+        "ON"
+      ],
+      "measuredFrom": "enable Bluetooth",
+      "oneDeliberateRefreshAfterApproval": true,
+      "loggedApprovalAfterEnableMs": 6663,
+      "extendedWait": true,
+      "beforeDisableToWaitMs": 22633,
+      "beforeDisableToExtraWaitMs": 94653,
+      "cancelVisibleWhileWaiting": true,
+      "noLiveControlsWhileWaiting": true
+    },
+    {
+      "case": "late-cold-p16",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT",
+        "LAST_DIRECT",
+        "VISIBLE_WAIT"
+      ],
+      "host": "host-22",
+      "remote": "pixel-16",
+      "scenario": "cold",
+      "windowClosed": true,
+      "sameCompanionProcessAndEpoch": true,
+      "newRemoteProcess": true,
+      "noCommandWhileUnavailable": true,
+      "preservedSettingsAndPlayback": true,
+      "beforeDisableToEnableMs": 126218,
+      "advertisingObservedAfterEnableMs": 3328,
+      "approvalObservedMs": 4891,
+      "displayAtCheckAndApproval": [
+        "OFF",
+        "OFF"
+      ],
+      "measuredFrom": "enable Bluetooth",
+      "oneDeliberateRefreshAfterApproval": true,
+      "loggedApprovalAfterEnableMs": 4864,
+      "extendedWait": true,
+      "beforeDisableToWaitMs": 29583,
+      "beforeDisableToExtraWaitMs": 101603,
+      "cancelVisibleWhileWaiting": true,
+      "noLiveControlsWhileWaiting": true
+    },
+    {
+      "case": "late-cancel-p16",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT",
+        "LAST_DIRECT",
+        "VISIBLE_WAIT"
+      ],
+      "host": "host-22",
+      "remote": "pixel-16",
+      "scenario": "cancel",
+      "windowClosed": true,
+      "sameCompanionProcessAndEpoch": true,
+      "newRemoteProcess": false,
+      "noCommandWhileUnavailable": true,
+      "preservedSettingsAndPlayback": true,
+      "beforeDisableToEnableMs": 105861,
+      "advertisingObservedAfterEnableMs": 3250,
+      "approvalObservedMs": 1641,
+      "displayAtCheckAndApproval": [
+        "ON",
+        "ON"
+      ],
+      "measuredFrom": "explicit Connect",
+      "oneDeliberateRefreshAfterApproval": true,
+      "loggedApprovalAfterEnableMs": 27753,
+      "extendedWait": true,
+      "beforeDisableToWaitMs": 22487,
+      "beforeDisableToExtraWaitMs": 94503,
+      "cancelVisibleWhileWaiting": true,
+      "noLiveControlsWhileWaiting": true,
+      "stoppedBeforeRadioReturn": true,
+      "stillOffAfterAdvertising": true,
+      "noWritesUntilReturn": true,
+      "enableToReturnMs": 15322,
+      "explicitConnectNeeded": true,
+      "remainedOffAfterReopening": true
+    },
+    {
+      "case": "late-home-p16",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT",
+        "LAST_DIRECT",
+        "VISIBLE_WAIT"
+      ],
+      "host": "host-22",
+      "remote": "pixel-16",
+      "scenario": "home",
+      "windowClosed": true,
+      "sameCompanionProcessAndEpoch": true,
+      "newRemoteProcess": false,
+      "noCommandWhileUnavailable": true,
+      "preservedSettingsAndPlayback": true,
+      "beforeDisableToEnableMs": 104118,
+      "advertisingObservedAfterEnableMs": 3485,
+      "approvalObservedMs": 1359,
+      "displayAtCheckAndApproval": [
+        "ON",
+        "ON"
+      ],
+      "measuredFrom": "return to Remote",
+      "oneDeliberateRefreshAfterApproval": true,
+      "loggedApprovalAfterEnableMs": 14890,
+      "extendedWait": true,
+      "beforeDisableToWaitMs": 22338,
+      "beforeDisableToExtraWaitMs": 94355,
+      "cancelVisibleWhileWaiting": true,
+      "noLiveControlsWhileWaiting": true,
+      "stoppedBeforeRadioReturn": true,
+      "stillOffAfterAdvertising": true,
+      "noWritesUntilReturn": true,
+      "enableToReturnMs": 13978
+    },
+    {
+      "case": "late-hidden-p16",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT",
+        "LAST_DIRECT"
+      ],
+      "host": "host-22",
+      "remote": "pixel-16",
+      "scenario": "hidden",
+      "windowClosed": true,
+      "sameCompanionProcessAndEpoch": true,
+      "newRemoteProcess": false,
+      "noCommandWhileUnavailable": true,
+      "preservedSettingsAndPlayback": true,
+      "beforeDisableToEnableMs": 97918,
+      "advertisingObservedAfterEnableMs": 3437,
+      "approvalObservedMs": 1766,
+      "displayAtCheckAndApproval": [
+        "ON",
+        "ON"
+      ],
+      "measuredFrom": "return to Remote",
+      "oneDeliberateRefreshAfterApproval": true,
+      "loggedApprovalAfterEnableMs": 15506,
+      "extendedWait": false,
+      "beforeDisableToWaitMs": 22455,
+      "stoppedBeforeRadioReturn": true,
+      "stillOffAfterAdvertising": true,
+      "noWritesUntilReturn": true,
+      "enableToReturnMs": 13976
+    },
+    {
+      "case": "late-timeout-p16",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT",
+        "LAST_DIRECT",
+        "VISIBLE_WAIT"
+      ],
+      "host": "host-22",
+      "remote": "pixel-16",
+      "scenario": "timeout",
+      "windowClosed": true,
+      "sameCompanionProcessAndEpoch": true,
+      "newRemoteProcess": false,
+      "noCommandWhileUnavailable": true,
+      "preservedSettingsAndPlayback": true,
+      "beforeDisableToEnableMs": 281643,
+      "advertisingObservedAfterEnableMs": 3282,
+      "approvalObservedMs": 1563,
+      "displayAtCheckAndApproval": [
+        "ON",
+        "ON"
+      ],
+      "measuredFrom": "return to Remote",
+      "oneDeliberateRefreshAfterApproval": true,
+      "loggedApprovalAfterEnableMs": 16786,
+      "extendedWait": true,
+      "beforeDisableToWaitMs": 22361,
+      "beforeDisableToExtraWaitMs": 94379,
+      "cancelVisibleWhileWaiting": true,
+      "noLiveControlsWhileWaiting": true,
+      "stoppedBeforeRadioReturn": true,
+      "stillOffAfterAdvertising": true,
+      "noWritesUntilReturn": true,
+      "enableToReturnMs": 15258,
+      "endedWithConnectAction": true
     }
   ],
-  "idleObserverSource": "b010bfe96d0fde10970a9b738d8fd6616f5a496b"
+  "idleObserverSource": "b010bfe96d0fde10970a9b738d8fd6616f5a496b",
+  "previousAndroidRemoteSource": "54a1304535baf2d337767db7db7db944b6480eda",
+  "previousSharedAndIphoneSource": "0432132f7a5f80dff94192e1207b1533757a2595",
+  "lateWaitPolicy": {
+    "cases": 11,
+    "waitMs": 60000,
+    "extraVisibleWaitMs": 180000
+  },
+  "noNetworkReturn": {
+    "case": "offline-b-h22-p16",
+    "result": "verified",
+    "host": "host-22",
+    "remote": "pixel-16",
+    "networkChecks": [
+      "before launch",
+      "after return",
+      "after playback"
+    ],
+    "wifiOffBoth": true,
+    "noActiveNetworkBoth": true,
+    "nonDummyDefaultRoutes": 0,
+    "phoneDataSubscriptionAbsent": true,
+    "phoneDataPreference": "on",
+    "strictCellularOff": "not tested",
+    "sleepScope": "during playback commands only",
+    "settingsRestored": true,
+    "writes": [
+      "HELLO",
+      "AUTHORIZE",
+      "GET_STATE",
+      "SET_PLAYING",
+      "SET_PLAYING"
+    ],
+    "launch": {
+      "cold": {
+        "attempted": 1,
+        "verified": 1,
+        "firstAttempt": 1,
+        "medianMs": 1250,
+        "maximumMs": 1250,
+        "recovered": 0,
+        "withinTenSeconds": 1
+      },
+      "warm": {
+        "attempted": 1,
+        "verified": 1,
+        "firstAttempt": 1,
+        "medianMs": 437,
+        "maximumMs": 437
+      }
+    },
+    "playbackCase": "offline-b-h22-p16-play"
+  },
+  "noNetworkPreflight": {
+    "case": "offline-h22-p16",
+    "result": "failed",
+    "dxDisplay": [
+      "ON",
+      "ON"
+    ],
+    "writes": [],
+    "recovery": [],
+    "reason": "Preflight included static dummy0 routes. No phone actions. Wi-Fi restored."
+  },
+  "lateObserverSource": "175a9b09dbf259d2da6dc7386a08fba5c7c58ca1"
 }

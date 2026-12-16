@@ -4,7 +4,7 @@
 
 The [connection inventory and test record](test-results/2026-12-16-connection-recovery.md) and [APK identities](test-results/2026-12-16-connection-recovery.json) supersede the November transfer inventory for this run. The DX340 is still on Android 13 / API 33, build `eng.iBasso.20260812.181952`. Mango remains 4.1.37 (240). Apple Music is now **7.0.3 (1626)**. The Pixel 9a now runs Android 17 / API 37, `CP3A.261005.005`. The tested headset route read **33**. Preserve the current setting. Previous 37 observations belong to previous sessions. This Windows PC, the player and the phone participated in physical Bluetooth tests. The Mac was a hosted runner. No physical iPhone or Watch was present.
 
-The final installed pair for this series was Companion `a9e449e`, APK `7d62a40d…`, and the Android Remote at `54a1304`, APK `1b61bfbb…`. Three controller approvals were preserved. DX340 reported advertising power level 3. During the final system stop the existing Mango accessibility service became inactive. Its binding and the phone’s two storage choices were verified after restoration. Apple Music remained on SD Card at the last destination check. Check live state again before testing.
+The final installed pair for this series was Companion `a9e449e`, APK `7d62a40d…`, and the Android Remote at `1be2731`, APK `2fe90617…`. Three controller approvals were preserved. DX340 reported advertising power level 3. During the final system stop the existing Mango accessibility service became inactive. Its binding and the phone’s two storage choices were verified after restoration. Apple Music remained on SD Card at the last destination check. Check live state again before testing.
 
 ## Earlier inventory
 

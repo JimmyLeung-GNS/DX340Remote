@@ -4,7 +4,7 @@
 
 **Verified on DX340 and Pixel 9a.** Leave **phone control enabled**, close Companion with **Home**, **Back** or **Keep running in background**, and open Remote on the approved phone. The player can accept a fresh connection with no Companion window and the display off. **Avoid swiping the player app away.** On this firmware that force-stopped the service and affected optional browsing access. Reopening Companion once restored enabled control. Explicitly choosing Stop or Disconnect has a different result.
 
-**Scope.** The owner resumed development after the [1 November switch](2026-11-01-device-switch.md). Its earlier source, offline, audio and failure evidence belongs to the recorded builds. This series used physical Bluetooth with USB observation. Wi-Fi and phone data were enabled. Range and strict offline use require separate checks. No playback was sent from Windows. The controller tests used local UI actions, public source state, targeted app logs and controlled debug faults. The raw device material stays local in `artifacts/connection-20261216`. All durations below are observations that include scheduling and instrumentation overhead.
+**Scope.** The owner resumed development after the [1 November switch](2026-11-01-device-switch.md). Its earlier source, offline, audio and failure evidence belongs to the recorded builds. This series used physical Bluetooth with USB observation. Wi-Fi and the mobile data preference were enabled except where recorded. Range and strict offline use require separate checks. No playback was sent from Windows. The controller tests used local UI actions, public source state, targeted app logs and controlled debug faults. The raw device material stays local in `artifacts/connection-20261216`. All durations below are observations that include scheduling and instrumentation overhead.
 
 ## Inventory and package identity
 
@@ -35,6 +35,7 @@ The incoming Companion hash began `92b9972d` and Remote began `9f085bc2`. Packag
 | Bluetooth write recovery | host-16 / pixel-12 through pixel-15 at `54a1304` | Held writes, physical link release, automatic return, cancellation and fresh status |
 | Advertising and launch timing | host-16 → host-17 → host-18 → host-19 / pixel-15 | Two alternating APKs, nearby radio checks and phone launch trials. This comparison ended at Companion `733dc3f` and Android Remote `54a1304`. |
 | Ready screen and idle returns | host-20, host-21, then host-22 at `a9e449e` / pixel-15 | Two local prototypes followed by the tested background action and no-phone trial. |
+| Late return, process loss and no active networks | host-22 at `a9e449e` / pixel-16 at `1be2731` | Installed APK hashes begin `7d62a40d` and `2fe90617`. The new phone build keeps waiting for a saved player while visible. |
 
 ## Finding the player with Companion closed
 
@@ -132,6 +133,46 @@ Each trial had a new player process and service epoch. The two host-16 trials al
 - **Failed earlier attempts retained.** In the first outage test Remote had given up after about 21.5 seconds. The second passive scan did not regain control inside the observation window. Bringing Remote back helped. With pixel-3 the bounded OS-managed wait for the specific approved bond regained control 11.5 seconds after Bluetooth returned. Cancel stopped retrying even on return. Waiting through the whole budget without a player released the foreground service. Opening Remote after the player returned regained control in 1.531 seconds.
 - **Test harness limits.** An early hidden-case precondition saw a display wake. The next probe expected a foreground activity when the display was off, and aborted before disabling Bluetooth. The corrected test checked the activity stack, both notifications, live services and the host authorization event. The completed case is `hidden-7c`.
 
+## Returning to a saved player after a longer interruption
+
+**What changed.** On pixel-15 a long interruption outlasted automatic recovery. Remote had to come back to the foreground to try again. At `1be2731`, Android and iPhone share [eleven saved-player scenarios](../../protocol/fixtures/saved-player-return.json). A visible Remote can wait up to three extra minutes for the previously approved player after the ordinary retries. It stops that extra wait on Home, cancellation or expiry. It cannot pick a different player, take control from another phone or repeat a music command. The following measurements are Android only.
+
+**Installed pair.** DX340 host-22 remained on `a9e449e`. The Pixel was upgraded in place to pixel-16. The system brought Remote back before the explicit launcher check during the upgrade. The trace contained one HELLO and AUTHORIZE and a later GET_STATE. That run has no reliable launcher timing. All three controller approvals were retained.
+
+### Closing Companion and opening it again
+
+| Action on DX340 | Observed result on the installed pair |
+| --- | --- |
+| Terminated only the running debug app process | Android started a new service in 2.079 s. The phone was authorized at 2.516 s. No player window opened. The display was off at both samples. |
+| Stopped the app from Android Task Manager | The service stayed down. The phone sent no writes. At 96.016 s Remote entered its extra wait. At 109.266 s the observer opened Companion once. The service returned 1.437 s later and authorization at 3.937 s. No phone interaction was needed for that return. |
+| Closed the reopened window | A deliberate status request succeeded with the Companion window closed. Both source positions and headset level 33 were preserved. |
+| Launched the phone ten times with the Companion window closed | All ten cold launches passed on the first attempt in 1.281–2.468 s, median 1.844 s to authorization. All ten Home returns submitted one GET_STATE in 0.328–0.422 s, median 0.383 s. These timings end at different events. Controls were verified separately. |
+
+**Optional Mango access failed after the system stop.** Android left the previously approved browsing service unbound. Re-enabling that same service restored it, preserving the other permissions and shortcuts. Two phone BROWSE commands exposed Local folders, Playlists, Internal Storage and SD Card. The companion window was closed. The first UI check used a shortened label and a truncated list then omitted the refresh button. Full saved screens and UI records verified the actual controls. No selection or listening result is inferred from this check. Use Home, Back or the background button for daily use.
+
+### Late Bluetooth return and cancellation
+
+The intervals in the middle column begin just before switching player Bluetooth off and end at the enable command. The last column starts at the event named in that cell and ends at observed authorization. The window stayed closed and the hosting process and service session stayed the same.
+
+| Phone condition | Off to on | Time to regain control |
+| --- | --- | --- |
+| Already connected, Remote kept open | 118.807 s | 6.969 s from Bluetooth on, automatic |
+| Remote launched while Bluetooth was off | 126.218 s | 4.891 s from Bluetooth on, automatic |
+| Cancel during the extra wait | 105.861 s | Stayed idle across reopening. 1.641 s from a deliberate Connect |
+| Home during the extra wait | 104.118 s | 1.359 s from reopening Remote |
+| Home before the extra wait | 97.918 s | No extra wait while hidden. 1.766 s from reopening Remote |
+| Remote left open until the deadline expired | 281.643 s | Stopped waiting without a retry loop. 1.563 s from reopening Remote |
+
+**Verified.** The first two cases reached the extra wait 94.653 s and 101.603 s into the experiment. Advertising was observed 3.500 s and 3.328 s after enabling Bluetooth. The four cases that stopped waiting stayed detached for at least nine seconds after advertising resumed. Each case had no writes while unavailable, one new HELLO and AUTHORIZE on return and one separate deliberate GET_STATE. No old playback or volume action reappeared. Both players stayed paused.
+
+### No active network
+
+**Verified with no active network.** With both Wi-Fi radios off, the Pixel authorized in 1.250 s after launch and submitted a status request 0.437 s after returning from Home. Before launch, after reconnecting and after playback, neither device reported an active network or a non-dummy IPv4 or IPv6 default route. Bluetooth stayed enabled. The first preflight counted static `dummy0` routes and stopped before any phone action. Wi-Fi settings were restored after both runs.
+
+With the DX340 panel off the Pixel sent Play and Pause for Mango’s current track, “Starting” by AAA. Mango reported playing at speed 1 between the commands and the paused position advanced from 121,713 to 128,481 ms. The last wake and sleep timestamps stayed unchanged during the commands. Apple Music stayed paused at 207,329 ms and headset output remained at 33. This check covers observed playback. Audibility, quality and offline library selection are separate.
+
+**Strict cellular-off case still open.** The Pixel had no data subscription and no mobile route. Its mobile data preference remained on. Do not count this as a trial with that setting disabled.
+
 ## Recovering when Bluetooth never completes a write
 
 These trials revisit [the November write timeout](2026-11-01-gatt-retirement.md) on the Pixel 9a with Android 17. With Companion closed and both sources paused, a debug probe held exactly one valid GET_STATE write before dispatch. The protocol and source adapters did not receive a music command. A different test below completed the write but omitted the player's reply.
@@ -163,6 +204,14 @@ Only the already approved Windows PC and Pixel were used. The PC sent no music c
 These checks exercise a real second controller. Physical Android-to-iPhone and iPhone-to-Android transfers remain untested.
 
 ## Background duration and wake evidence
+
+### Current pair with the phone locked and player window closed
+
+**Verified background interval, host-22 / pixel-16.** With Remote behind Home and the Pixel locked, 64 samples spanned 1,890.312 seconds. All showed one connection on the registered Companion server, both foreground services, unchanged process IDs and no Companion window. The phone display stayed off with the same wake and sleep times. No phone write, recovery or player connection change was logged during the interval. Returning to Remote issued one GET_STATE on the existing link. Apple Music stayed paused at 207,329 ms and Mango at 128,481 ms. The headset level remained 33.
+
+**Failed player sleep, separate observation.** Only 1 of the 64 DX340 display samples read OFF. Power history showed a USB wake (`WAKE_REASON_PLUGGED_IN`, `PLUGGED:false`) 6.865 s after sleep. No new sleep action was used to simulate a 30-minute wake-and-play result. A fresh [unplugged observation](../unplugged-observation.md) remains necessary.
+
+**Incomplete first attempt.** The recorder stopped after 32 good samples spanning 929.906 seconds because Android omitted the display state on the next reading. The link remained present and the return submitted a single GET_STATE. A USB wake at 64.482 s separately failed player sleep. The second recorder allowed bounded retries for unreadable samples. No further readings required a retry.
 
 ### Phone asleep and player left in the background
 
@@ -320,7 +369,7 @@ On pixel-10 two pending status messages could crowd out the guidance. Pixel-11 u
 
 ## Build and screen checks
 
-**Windows.** With the Android SDK, JBR 21.0.7, Flutter 3.41.4 and Dart 3.11.1, used the existing external Android development identity. The latest packaged host and phone APK digests match the installed copies. The release-mode Flutter app is development signed. No app was uploaded to a store.
+**Windows.** With the Android SDK, JBR 21.0.7, Flutter 3.41.4 and Dart 3.11.1, used the existing external Android development identity. The archived host-22 and pixel-16 packages match the installed copies. The release-mode Flutter app is development signed. No app was uploaded to a store.
 
 | Command | Result |
 | --- | --- |
@@ -329,9 +378,19 @@ On pixel-10 two pending status messages could crowd out the guidance. Pixel-11 u
 | From `android/`, `./gradlew.bat --no-daemon :core-protocol:test :controller-core:testDebugUnitTest :remote-app:assembleDebug :remote-app:lintDebug :core-ble:lintDebug` | Android phone recovery and timing tests passed. These overlap the JVM count. Bluetooth module lint reported zero warnings or errors. |
 | `./scripts/build-phone.ps1` | Verified dependency lock, no analyzer issues, 150 passing Flutter tests, Android release-mode APK and lint. Zero lint errors, five warnings. |
 | `python -m unittest discover -s scripts -p 'test_*.py'` | 94 passed. The separate discovery root below has its own count. |
-| `python -m unittest discover -s scripts/tests -p 'test_*.py'` | 82 passed, including 21 cases for the launcher check, plus the phone observer and timestamp cases. |
-| `python scripts/verify-saved-player-return.py --phone PHONE_SERIAL --player PLAYER_SERIAL --rounds 10` | 20 live returns each on host-19 and host-22 with pixel-15, plus one host-22 round with `--idle-seconds 60`. Source positions and route stayed unchanged. See [launcher check](#repeatable-launcher-check). |
+| `python -m unittest discover -s scripts/tests -p 'test_*.py'` | 92 passed, including 31 cases for the launcher check, plus the phone observer and timestamp cases. |
+| `python scripts/verify-saved-player-return.py --phone PHONE_SERIAL --player PLAYER_SERIAL --rounds 10` | 20 live returns each on host-19 and host-22 with pixel-15 and host-22 with pixel-16, plus one host-22 round with `--idle-seconds 60`. Source positions and route stayed unchanged. See [launcher check](#repeatable-launcher-check). |
 | `./scripts/test-android-display-state.ps1` | Eleven panel cases plus sleep timestamp and independent source-state tests passed. The new state parser also read both paused sources in 91 of 91 archived snapshots. |
+
+**Latest combined check.** From `android/` at `1be2731`, the following passed with 426 Gradle tasks, 67 executed and 359 up to date. The debug and JVM reports total 363 tests (113 protocol, seven cache, seven controller, 163 source, 73 Companion), plus 57 Companion release tests. Lint had no errors. The warning counts in the table still apply.
+
+```powershell
+.\gradlew.bat --no-daemon :core-protocol:test :controller-core:testDebugUnitTest :library-cache:test :source-adapters:testDebugUnitTest :host-app:testDebugUnitTest :host-app:testReleaseUnitTest :host-app:lintDebug :host-app:lintRelease :remote-app:lintDebug :core-ble:lintDebug :ui-probe-app:lintDebug :host-app:assembleDebug :host-app:assembleDebugAndroidTest :host-app:assembleRelease :remote-app:assembleDebug :ui-probe-app:assembleDebug
+```
+
+The combined build produced an additional Companion APK (`72b917d9…`). The updated phone Bluetooth classes in shared Android libraries changed two DEX files. This APK was not installed. The retained `artifacts/dx340-companion-0.1.0-debug.apk` and installed host-22 still match (`7d62a40d…`).
+
+The launch check now observes one extra wait only for a visible Remote with the same process, service and complete recovery history. A missing or shortened final history or a new recovery after the handshake begins fails the check. The archived phone trace from the cold two-minute interruption reproduced all five recovery steps up to VISIBLE_WAIT before the deliberate read. This was an offline parser check. The live timing target remains ten seconds. A separate on-device check at `175a9b0` passed on the installed pair after the hold. A fresh launch reached authorization in 1,156 ms and a return from Home submitted GET_STATE in 422 ms. Neither needed a retry. Both apps reported connected, the Companion window was closed and the approval set and configuration still matched the baseline.
 
 An intermediate Companion build stopped at GestureBackNavigation lint. The app uses the platform callback on modern Android and a scoped legacy fallback. The test on both physical Back controls is above. Intermediate shared UI checks also caught stale pending-selection state. The final counts refer to the corrected builds. The build logs retain Gradle deprecation warnings.
 
@@ -341,9 +400,13 @@ An intermediate Companion build stopped at GestureBackNavigation lint. The app u
 
 **Verified build and transfer, physical iPhone not tested.** A hosted Mac ran macOS 26.7.3 and Xcode 26.6. Windows retrieved the results and verified the separate device package. No Apple signing identities or account credentials went into the build. The personal install routes are [Xcode on Mac or a local signer on Windows](../iphone-without-app-store.md). Use the same account, team and resulting identifier across updates.
 
-- [Shared iOS run 49679985654](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49679985654), `0432132`, passed analysis and 150 Flutter tests. The iPhone Air simulator on iOS 26.5 produced 26 screenshots, including ordinary launch, isolated sample modes, the native share sheet and the ordinary app after restoration. The shared evidence archive SHA-256 is `6dbd3906dba39ad87cc12776729bc044e7a64e759f64ec117c073e86f90c601c`.
-- [Native run 49675958927](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49675958927), `ba7297b`, passed 31 Swift tests and produced six captures. [Shared run 49675958894](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49675958894) at the same source passed 143 Flutter tests. The later phone changes did not change the shared Swift bridge.
-- [Device job 49679989321](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49679989321) returned an encrypted ordinary iPhone package. The locally recovered unsigned IPA matched its receipt, with SHA-256 `8198d654551910cd9a53fb05444f5092ed777524dfafbc04f605a450a3b2e4d0`. It contains the ordinary `lib/main.dart` app, arm64 iPhoneOS, minimum iOS 17, version 0.2.0 (2). It still needs personal signing before it will run. The local path is `artifacts/iphone/0432132f7a5f80dff94192e1207b1533757a2595/DX340Remote-unsigned.ipa`.
-- **Earlier failures retained.** 49606995776 failed during screen verification after passing 90 tests. Combined preparation runs 49617035430 and 49624208178 failed in the shared simulator stage and the simulator inventory respectively. Runs 49625060234 and 49648704391 completed. The 45-minute run 49644399793 was cancelled before native export and restoration completed. The revised fixture sequence passed in 49654040886 and later runs. The structured report lists all 28 recorded runs, including eight separately verified unsigned device packages.
+**Current shared phone build, `1be2731`.** [Hosted shared check 49723055996](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49723055996) passed analysis and 150 Flutter tests, captured 26 images and verified restoration after the share sheet. The evidence archive SHA-256 was `2a66441f72269c7129a04bfe33d10816e8d0ee2b5c07268bc9c37c3f300ef044`. [Native check 49723055983](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49723055983) passed 32 Swift tests including saved-player recovery and captured six screens. [Device build 49723060066](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49723060066) supplied the encrypted archive. The unsigned iOS 17+ package at `artifacts/iphone/1be2731bbdf9cc0b1f4f14a5665c8bd1a1e32ccb/DX340Remote-unsigned.ipa` matched the receipt (`0265a192a555265be346ff21f36d7fae123853a27e982a56f3305b1024d578b2`).
 
-The local screen review at `artifacts/connection-20261216/review/index.html` contains 60 screenshots across 20 comparisons. All 122 local image and navigation links were checked. It separates physical Android screens from iPhone simulator screens. The simulated connection states do not establish Core Bluetooth operation. Physical iPhone signing, connection, controller transfer, source playback, background restoration and accessibility still require an actual iPhone. No Watch, different DAP, range, battery or walking acceptance follows from these checks.
+**Earlier build results.**
+
+- [Shared iOS run 49679985654](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49679985654), `0432132`, passed analysis and 150 Flutter tests. The iPhone Air simulator on iOS 26.5 produced 26 screenshots, including ordinary launch, isolated sample modes, the native share sheet and the ordinary app after restoration. The shared evidence archive SHA-256 is `6dbd3906dba39ad87cc12776729bc044e7a64e759f64ec117c073e86f90c601c`.
+- [Native run 49675958927](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49675958927), `ba7297b`, passed 31 Swift tests and produced six captures. [Shared run 49675958894](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49675958894) at the same source passed 143 Flutter tests. The bridge remained unchanged until the latest saved-player update.
+- [Device job 49679989321](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49679989321) returned an encrypted ordinary iPhone package. The locally recovered unsigned IPA matched its receipt, with SHA-256 `8198d654551910cd9a53fb05444f5092ed777524dfafbc04f605a450a3b2e4d0`. It contains the ordinary `lib/main.dart` app, arm64 iPhoneOS, minimum iOS 17, version 0.2.0 (2). It still needs personal signing before it will run. The local path is `artifacts/iphone/0432132f7a5f80dff94192e1207b1533757a2595/DX340Remote-unsigned.ipa`.
+- **Earlier failures retained.** 49606995776 failed during screen verification after passing 90 tests. Combined preparation runs 49617035430 and 49624208178 failed in the shared simulator stage and the simulator inventory respectively. Runs 49625060234 and 49648704391 completed. The 45-minute run 49644399793 was cancelled before native export and restoration completed. The revised fixture sequence passed in 49654040886 and later runs. The structured report lists all 31 recorded runs, including nine separately verified unsigned device packages.
+
+The local screen review at `artifacts/connection-20261216/review/index.html` contains 66 screenshots across 22 comparisons. All 134 local image and navigation links were checked. It separates physical Android screens from iPhone simulator screens. The simulated connection states do not establish Core Bluetooth operation. Physical iPhone signing, connection, controller transfer, source playback, background restoration and accessibility still require an actual iPhone. No Watch, different DAP, range, battery or walking acceptance follows from these checks.

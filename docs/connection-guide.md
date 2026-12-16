@@ -7,10 +7,11 @@ Once phone control is ready, press **Home** or **Back**, or choose **Keep runnin
 | What happened | How to reconnect |
 | --- | --- |
 | You left Companion with Home, Back or its background button | Open Remote. Leave the player in your bag. |
-| You turned off Bluetooth on the player | Turn it back on. Companion becomes available again while its service is running. You can also open Remote first. It waits for your player for a limited time. |
+| You turned off Bluetooth on the player | Turn it back on. Companion becomes available again while its service is running. You can also open Remote first. Leave it open while the player starts. |
 | Companion says **Restoring phone control** | Leave Bluetooth on. Companion will try again automatically. You can close its window. |
 | Companion says **Bluetooth needs a restart** | Reopen Companion once after a temporary failure. If the message remains, tap **Restart phone control** and then Connect on the phone. |
 | Remote shows **Reconnecting** | Give it a moment. Remote retries by itself. If you cancel, tap **Connect** when you want control again. |
+| Remote shows **Waiting for DX340** | Leave Remote open. After the usual retries it can wait up to three more minutes for your saved player. If you leave the app during this extra wait, opening Remote again starts another attempt. |
 | The player stopped the app | Reopen Companion once. It restores enabled phone control, including when Bluetooth is still off. If the phone stopped waiting, reopen Remote or tap **Connect to DX340**. |
 | You chose **Disconnect** or **Cancel connection** on the phone | Tap the saved player’s **Connect** button to start again. Your approval is retained. |
 | You chose **Stop phone control** in the player notification or **Stop Bluetooth remote** in Advanced | Choose **Enable phone control** on the player. Stopping is remembered across launches. |
@@ -61,6 +62,6 @@ If **SD Card** is unavailable, check the card on your player and browse again af
 | Your saved player is unavailable | Use Setup → Choose another player only when you intend to change players. Remote does not silently substitute another player. |
 | A library page is stale | Browse again or refresh Queue before selecting. Repeatedly tapping an old song does not recover a stale page. |
 
-The [December tests](test-results/2026-12-16-connection-recovery.md) cover both startup orders, the player window closing, returning after more than 30 minutes with Remote stopped, a short interruption during playback and Android restarting the service after ordinary process loss. Recents removal, a force-stop, reboot and device power-off are different cases. Remote cannot turn on a powered-off player.
+The [December tests](test-results/2026-12-16-connection-recovery.md) cover both startup orders, the player window closing, returning after more than 30 minutes with Remote stopped, a short interruption during playback, a late return after about two minutes without Bluetooth and Android restarting the service after ordinary process loss. Recents removal, a force-stop, reboot and device power-off are different cases. Remote cannot turn on a powered-off player.
 
 This guide describes the current shared interface. The physical tests cover the DX340 and Pixel 9a at the versions in [status](status.md). iPhone signing and Bluetooth still need a real device. Other players need separate verification. Native reference apps and older APKs may have different labels. Keep existing approvals and system bonds when reconnecting.
