@@ -107,7 +107,14 @@ class Remote extends ChangeNotifier {
   );
   String? _thumbRevision;
   String? _lastClear;
+  Future<void>? _saving;
   String? get coverNotice => _lastClear;
+  String get savedCovers => switch (covers.savedCount) {
+    0 => 'No previews saved yet',
+    1 => '1 preview saved on this phone',
+    final n => '$n previews saved on this phone',
+  };
+  bool get temporaryCovers => _saving == null && covers.hasTemporary;
   bool get appleLibrary =>
       authorized && state['source'] == appleMusic && can('appleSections');
   static const appleSections = ['Playlists', 'Artists', 'Albums', 'Songs'];
@@ -134,23 +141,47 @@ class Remote extends ChangeNotifier {
     return covers.lookup(_coverScope, key, slot: slot);
   }
 
+  // The native bridges echo the parent used to open a collection. The
+  // original parent lives on the run while page requests use scroll IDs.
+  bool get _matchesCollection {
+    final context = _collectionCover;
+    final run = _run;
+    if (context == null ||
+        run == null ||
+        !run.assisted ||
+        appleLayout != 'tracks' ||
+        appleSection.isNotEmpty ||
+        context['title'] != library['title']) {
+      return false;
+    }
+    return context['collectionId'] != null
+        ? context['collectionId'] == library['collectionId']
+        : run.parent.isNotEmpty && context['id'] == run.parent;
+  }
+
+  String _previewSlot(Json row) {
+    if (appleSection.isNotEmpty) return CoverStore.slot(appleSection, row);
+    if (!_matchesCollection ||
+        _collectionCover?['section'] != 'Playlists' ||
+        library['albumTracks'] == true) {
+      return '';
+    }
+    return CoverStore.playlistTrackSlot(
+      textValue(_collectionCover?['slot']),
+      row,
+    );
+  }
+
   Uint8List? thumbnail(Json row) =>
-      _rowCover(CoverStore.slot(appleSection, row), textValue(row['thumbKey']));
+      _rowCover(_previewSlot(row), textValue(row['thumbKey']));
   bool get expectCollectionCover =>
       _previews &&
-      _collectionCover != null &&
-      _collectionCover!['title'] == library['title'] &&
+      _matchesCollection &&
       (textValue(_collectionCover!['thumbKey']).isNotEmpty ||
           textValue(_collectionCover!['headerKey']).isNotEmpty);
   bool get fromBeginning => _run?.fromBeginning == true;
   Uint8List? get collectionCover {
-    if (!_previews ||
-        _collectionCover == null ||
-        appleLayout != 'tracks' ||
-        appleSection.isNotEmpty ||
-        _collectionCover!['title'] != library['title']) {
-      return null;
-    }
+    if (!_previews || !_matchesCollection) return null;
     final live = textValue(_collectionCover!['headerKey']);
     if (live.isNotEmpty) return covers.lookup(_coverScope, live);
     return _rowCover(
@@ -177,18 +208,20 @@ class Remote extends ChangeNotifier {
     final revision = textValue(frame['revision']);
     if (revision.isEmpty || revision == _thumbRevision) return;
     _thumbRevision = revision;
-    final section = textValue(frame['appleSection']);
+    if (_matchesCollection) {
+      _collectionCover!['collectionId'] = frame['collectionId'];
+    }
     for (final row in objects(frame['items']).take(50)) {
       covers.accept(
         _coverScope,
         textValue(row['thumbKey']),
         textValue(row['thumb']),
-        slot: CoverStore.slot(section, row),
+        slot: _previewSlot(row),
       );
     }
     final key = textValue(frame['thumbKey']);
-    if (key.isNotEmpty && section.isEmpty && frame['appleLayout'] == 'tracks') {
-      final hit = _collectionCover?['title'] == frame['title'];
+    if (key.isNotEmpty && appleSection.isEmpty && appleLayout == 'tracks') {
+      final hit = _matchesCollection;
       final slot = hit ? textValue(_collectionCover?['slot']) : '';
       final thumb = hit ? textValue(_collectionCover?['thumbKey']) : '';
       covers.accept(
@@ -199,10 +232,23 @@ class Remote extends ChangeNotifier {
       );
       _collectionCover = {
         'title': frame['title'],
+        'collectionId': frame['collectionId'],
+        if (hit) 'section': _collectionCover?['section'],
         'thumbKey': thumb,
         'headerKey': key,
         'slot': slot,
       };
+    }
+    if (covers.length > 0) _lastClear = null;
+    if (covers.hasTemporary) {
+      final writes = _saving = covers.settled;
+      unawaited(
+        writes.then((_) {
+          if (_disposed || _saving != writes) return;
+          _saving = null;
+          notifyListeners();
+        }),
+      );
     }
   }
 
@@ -211,7 +257,7 @@ class Remote extends ChangeNotifier {
     _collectionCover = null;
     try {
       await covers.clear();
-      _lastClear = 'Saved library covers cleared.';
+      if (covers.length == 0) _lastClear = 'Saved library covers cleared.';
     } catch (_) {
       _lastClear = 'Couldn’t clear all saved covers.';
     }
@@ -941,14 +987,19 @@ class Remote extends ChangeNotifier {
         _thumbRevision = null;
         _collectionCover = null;
       }
-      final nextLibrary = object(data['library']);
-      _readCovers(nextLibrary);
-      nextLibrary.remove('thumb');
+      final received = object(data['library']);
+      final nextLibrary = Json.of(received)..remove('thumb');
       if (nextLibrary['items'] is List) {
         nextLibrary['items'] = objects(nextLibrary['items'])
           ..forEach((row) => row.remove('thumb'));
       }
       _acceptLibrary(nextLibrary);
+      // Rejected continuations must never replace a previously saved image.
+      if (identical(library, nextLibrary) &&
+          _run?.assisted == true &&
+          !libraryInvalidated) {
+        _readCovers(received);
+      }
       _acceptQueue(data, reset);
       if (locating &&
           (mutationPending ||
@@ -1361,6 +1412,8 @@ class Remote extends ChangeNotifier {
     if (appleLibrary) {
       _collectionCover = {
         'title': item['title'],
+        'id': id,
+        'section': appleSection,
         'thumbKey': item['thumbKey'],
         'slot': CoverStore.slot(appleSection, item),
       };

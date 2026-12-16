@@ -98,7 +98,9 @@ class AppleCoverCaptureBridge implements RemoteBridge {
     remote.accept(await call('snapshot'));
     await remote.covers.settled;
     final bytes = remote.thumbnail(remote.libraryRows.first);
-    if (bytes == null ||
+    if (remote.covers.savedCount != 1 ||
+        remote.temporaryCovers ||
+        bytes == null ||
         sha256.convert(bytes).toString() != _key ||
         remote.thumbnail(remote.libraryRows[1]) != null) {
       throw StateError('Wrong simulator cover or wrong playlist');

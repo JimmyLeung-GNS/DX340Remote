@@ -61,6 +61,8 @@ void main() {
       await restored.settled;
       expect(restored.known(player), hasLength(1));
       expect(restored.length, 2);
+      expect(restored.savedCount, 1);
+      expect(restored.hasTemporary, isFalse);
     },
   );
 
@@ -76,6 +78,7 @@ void main() {
     final restored = store();
     await restored.start();
     expect(restored.length, 2);
+    expect(restored.savedCount, 2);
     expect(restored.detailSlot(player, slot, ''), detail);
     expect(restored.lookup(player, '', slot: detail), header);
     expect(restored.lookup(player, '', slot: slot), jpg);
@@ -146,6 +149,7 @@ void main() {
       }
       await c.settled;
       expect(c.length, 2);
+      expect(c.savedCount, 2);
       expect(dir.listSync().length, 2);
       expect(c.lookup(player, '', slot: slot), isNull);
       final unrelated = File.fromUri(dir.uri.resolve('readme.jpg'));
@@ -188,6 +192,7 @@ void main() {
       await check.clear();
       expect(dir.listSync(), isEmpty);
       expect(check.length, 0);
+      expect(check.savedCount, 0);
     },
   );
 
@@ -212,6 +217,29 @@ void main() {
     },
   );
 
+  test('saved count excludes writes waiting for the cache directory', () async {
+    final gate = Completer<String?>();
+    final c = CoverStore(() => gate.future);
+    c.accept(player, hash, encoded, slot: slot);
+    expect(c.savedCount, 0);
+    gate.complete(dir.path);
+    await c.settled;
+    expect(c.savedCount, 1);
+    final replacement = variant(76);
+    c.accept(
+      player,
+      digest(replacement),
+      base64Encode(replacement),
+      slot: slot,
+    );
+    expect(c.savedCount, 0);
+    await c.settled;
+    expect(c.savedCount, 1);
+    expect(c.hasTemporary, isFalse);
+    await c.clear();
+    expect(c.savedCount, 0);
+  });
+
   test('native storage failure degrades to a bounded memory cache', () async {
     final c = CoverStore(
       () async => throw const FileSystemException(),
@@ -223,6 +251,8 @@ void main() {
     }
     await c.settled;
     expect(c.length, 103);
+    expect(c.savedCount, 0);
+    expect(c.hasTemporary, isTrue);
     expect(c.known(player).length, 96);
     expect(c.lookup(player, digest(variant(111))), variant(111));
     expect(c.lookup(player, digest(variant(8))), isNull);

@@ -37,6 +37,13 @@ class HostService : Service() {
     private lateinit var ble: BlePeripheral
     private val logs = ArrayDeque<String>()
     private val approved by lazy { ControllerApprovalStore(this) }
+    private val phoneMusic by lazy {
+        val preferences = getSharedPreferences("library-options", Context.MODE_PRIVATE)
+        PhoneMusicSource(SourceRegistry.PACKAGES,
+            installed = { packageManager.getApplicationInfo(it, 0).enabled },
+            read = { preferences.getString("phoneSource", null) },
+            write = { preferences.edit().putString("phoneSource", it).apply() })
+    }
     private val authorization = AuthorizationSession()
     private val ledgers = mutableMapOf<String, CommandLedger>()
     private val controlGrants = mutableMapOf<String, MutableMap<String, AuthorizationSession.Lease>>()
@@ -79,7 +86,10 @@ class HostService : Service() {
     override fun onBind(intent: Intent?) = null
     override fun onCreate() {
         super.onCreate(); instance = this
-        sources = SourceRegistry(this, ComponentName(this, SessionListener::class.java), AppleUiAdapterProvider(this), MangoUiAdapterProvider(this)) { onSourceChanged() }
+        sources = SourceRegistry(this, ComponentName(this, SessionListener::class.java),
+            AppleUiAdapterProvider(this), MangoUiAdapterProvider(this), initialSource = phoneMusic.initial()) {
+            onSourceChanged()
+        }
         ble = newPeripheral()
         val events = IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED).apply {
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
@@ -433,7 +443,10 @@ class HostService : Service() {
                     sources.refresh()
                     result(JSONObject().put("state", sources.state()))
                 }
-                "SELECT_SOURCE" -> { sources.select(args.getString("source")); result(JSONObject().put("state", sources.state())) }
+                "SELECT_SOURCE" -> {
+                    phoneMusic.choose(args.getString("source"), sources::select)
+                    result(JSONObject().put("state", sources.state()))
+                }
                 else -> {
                     RoutingPolicy.validate(epoch, request.getString("hostEpoch"), sources.selected, request.getString("source"), sources.epoch(sources.selected), request.getString("sourceEpoch"), true)
                     when (op) {

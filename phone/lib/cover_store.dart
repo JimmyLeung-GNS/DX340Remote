@@ -22,6 +22,12 @@ class CoverStore {
   int _generation = 0;
   int get length => _items.length;
 
+  // Count distinct JPEGs, not rows. A thumbnail and a larger detail preview
+  // can differ, and a failed write only leaves the image in this process.
+  final _onDisk = <String>{};
+  int get savedCount => _onDisk.map((id) => _items[id]!.hash).toSet().length;
+  bool get hasTemporary => _onDisk.length < _items.length;
+
   // Use only identities from the same installed player and top-level section.
   // A changed position or a different full source label misses on purpose.
   static String slot(String section, Map<String, dynamic> row) {
@@ -35,6 +41,19 @@ class CoverStore {
       return '';
     }
     return sha256.convert(utf8.encode('$section:$p:$key')).toString();
+  }
+
+  // A song in one playlist cannot lend an image to a same-named song in
+  // another playlist. Without a position the live image hash still works.
+  static String playlistTrackSlot(String playlist, Map<String, dynamic> row) {
+    if (!_hash.hasMatch(playlist) ||
+        row['playable'] != true ||
+        row['browsable'] != false) {
+      return '';
+    }
+    final song = slot('Songs', row);
+    if (song.isEmpty) return '';
+    return sha256.convert(utf8.encode('playlist:$playlist:$song')).toString();
   }
 
   // A list thumbnail and the larger header are encoded differently. Keep
@@ -169,11 +188,13 @@ class CoverStore {
           }
         } else {
           _items[id] = value;
+          _onDisk.add(id);
         }
       }
       _items.addAll(fresh);
       while (_items.length > limit) {
         final id = _items.keys.first;
+        _onDisk.remove(id);
         stale.add(_file(dir, id, _items.remove(id)!.hash));
       }
       for (final file in stale) {
@@ -226,12 +247,14 @@ class CoverStore {
       if (!_valid(key, bytes)) return;
     }
     _items.remove(id);
+    _onDisk.remove(id);
     _items[id] = (hash: key, bytes: bytes);
     final obsolete = <(String, String)>[
       if (current != null) (id, current.hash),
     ];
     if (_items.length > limit) {
       final old = _items.keys.first;
+      _onDisk.remove(old);
       obsolete.add((old, _items.remove(old)!.hash));
     }
     final generation = _generation;
@@ -246,6 +269,9 @@ class CoverStore {
         final entry = _items[id];
         if (generation == _generation && entry?.hash == key) {
           await _file(dir, id, key).writeAsBytes(entry!.bytes);
+          if (generation == _generation && _items[id]?.hash == key) {
+            _onDisk.add(id);
+          }
         }
       } catch (_) {
         // Disk errors must never make a music action fail.
@@ -258,6 +284,7 @@ class CoverStore {
     // Begin restoration with the previous generation even before first use.
     final ready = start();
     _generation++;
+    _onDisk.clear();
     _items.clear();
     final task = _writes.then((_) async {
       await ready;

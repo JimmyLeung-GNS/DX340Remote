@@ -84,6 +84,7 @@ void main() {
         }
         await tester.runAsync(() => bridge.prepare(remote));
         expect(remote.covers.length, 1);
+        expect(remote.savedCovers, '1 preview saved on this phone');
         await tester.pumpWidget(DX340App(remote: remote));
         await tester.pumpAndSettle();
         expect(find.text('Color bars'), findsOneWidget);

@@ -185,16 +185,35 @@ void main() {
     },
   );
 
+  test('a rejected continuation cannot seed a future cover', () async {
+    final r = Remote(FakeBridge())..accept(apple(frame: frame(end: false)));
+    addTearDown(r.dispose);
+    await r.enterTab(1);
+    r.userScrolled(1);
+    final request = r.extendLibrary();
+    expect(r.appending, isTrue);
+    r.accept(
+      apple(
+        frame: frame(revision: 'bad', hasCover: true)
+          ..['collectionId'] = 'different',
+      ),
+    );
+    await request;
+    expect(r.libraryInvalidated, isTrue);
+    expect(r.covers.length, 0);
+  });
+
   test(
     'a list reference keeps the full header for offline detail, a replacement misses',
     () async {
-      final r = Remote(FakeBridge())
-        ..accept(apple(frame: frame(hasCover: true)));
+      final b = FakeBridge();
+      final r = Remote(b)..accept(apple(frame: frame(hasCover: true)));
       addTearDown(r.dispose);
       await r.enterTab(1);
       Future<void> open(String revision, {Uint8List? header}) async {
         await r.activateRow(r.listIdentity!, 0, r.libraryRows.first);
-        final details = frame(section: '', revision: revision);
+        final details = frame(section: '', revision: revision)
+          ..['requestedParent'] = b.calls.last.$2['parent'];
         if (header != null) {
           details['thumbKey'] = digest(header);
           details['thumb'] = base64Encode(header);
@@ -228,6 +247,48 @@ void main() {
   );
 
   test(
+    'only the verified playlist and song position reuse a missing track cover',
+    () async {
+      final b = FakeBridge();
+      final r = Remote(b)..accept(apple(frame: frame()));
+      addTearDown(r.dispose);
+      await r.enterTab(1);
+      Future<Uint8List?> open(
+        String revision, {
+        bool seed = false,
+        bool wrongParent = false,
+        bool otherPlaylist = false,
+        bool unpositioned = false,
+        bool album = false,
+      }) async {
+        await r.openSection('Playlists');
+        final playlists = frame(revision: 'list-$revision');
+        if (otherPlaylist) playlists['items'][0]['rowKey'] = 'f' * 32;
+        r.accept(apple(frame: playlists));
+        await r.activateRow(r.listIdentity!, 0, r.libraryRows.first);
+        final details = frame(section: '', revision: revision, hasCover: seed)
+          ..['collectionId'] = 'collection-$revision'
+          ..['requestedParent'] = wrongParent
+              ? 'another-row'
+              : b.calls.last.$2['parent'];
+        if (unpositioned) details['items'][0].remove('position');
+        if (album) details['albumTracks'] = true;
+        r.accept(apple(frame: details));
+        expect(r.thumbnail(r.libraryRows[1]), isNull);
+        return r.thumbnail(r.libraryRows.first);
+      }
+
+      expect(await open('initial', seed: true), jpg);
+      expect(await open('offline'), jpg);
+      expect(await open('same-title', otherPlaylist: true), isNull);
+      expect(await open('unrelated', wrongParent: true), isNull);
+      expect(await open('unknown', unpositioned: true), isNull);
+      expect(await open('numbered', album: true), isNull);
+      expect(await open('again'), jpg);
+    },
+  );
+
+  test(
     'playlist detail refreshes its verified cover and it remains on return when partially hidden',
     () async {
       final b = FakeBridge();
@@ -237,6 +298,7 @@ void main() {
       await r.activateRow(r.listIdentity!, 0, r.libraryRows.first);
       final bytes = variant(48);
       final details = frame(section: '', revision: 'b')
+        ..['requestedParent'] = b.calls.last.$2['parent']
         ..['thumbKey'] = digest(bytes)
         ..['thumb'] = base64Encode(bytes);
       r.accept(apple(frame: details));
@@ -361,6 +423,46 @@ void main() {
   });
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets(
+      '$platform explains temporary previews and clears them without a player command',
+      (t) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final b = FakeBridge();
+        final r = Remote(b);
+        await t.pumpWidget(DX340App(remote: r));
+        await t.pumpAndSettle();
+        r.accept(apple(frame: frame(hasCover: true)));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Setup').last);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Connection help'));
+        await t.pumpAndSettle();
+        await t.scrollUntilVisible(find.text('Clear saved covers'), 160);
+        await t.pumpAndSettle();
+        expect(find.text('No previews saved yet'), findsOneWidget);
+        expect(find.textContaining('only available until'), findsOneWidget);
+        expect(
+          find.textContaining('while the player is online'),
+          findsOneWidget,
+        );
+        await t.tap(find.text('Clear saved covers'));
+        await t.pumpAndSettle();
+        expect(r.covers.length, 0);
+        expect(r.coverNotice, 'Saved library covers cleared.');
+        expect(find.textContaining('only available until'), findsNothing);
+        r.accept(apple(frame: frame(revision: 'new', hasCover: true)));
+        await t.pumpAndSettle();
+        expect(r.coverNotice, isNull);
+        expect(
+          b.calls.where((c) => {'send', 'browse'}.contains(c.$1)),
+          isEmpty,
+        );
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox.shrink());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
     testWidgets(
       '$platform notice keeps the reload action and drops the unusable tab hint',
       (t) async {

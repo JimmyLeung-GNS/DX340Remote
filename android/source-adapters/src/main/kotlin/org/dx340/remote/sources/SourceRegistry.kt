@@ -18,7 +18,8 @@ import org.dx340.remote.library.RevisionGuard
 import org.dx340.remote.library.LibraryIndex
 
 /** Uses only public Android 13 APIs and our real application identity. */
-class SourceRegistry(private val context: Context, private val listener: ComponentName, private val uiLibrary: UiLibraryAdapter? = null, private val mangoUiLibrary: UiLibraryAdapter? = null, private val changed: () -> Unit) {
+class SourceRegistry(private val context: Context, private val listener: ComponentName, private val uiLibrary: UiLibraryAdapter? = null, private val mangoUiLibrary: UiLibraryAdapter? = null,
+                     initialSource: String = PACKAGES.first(), private val changed: () -> Unit) {
     companion object {
         val PACKAGES = listOf("com.ibasso.music", "com.apple.android.music")
         const val MANGO_UI_ROOT = "mango-ui:root"
@@ -42,7 +43,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     private val browseRequests = mutableSetOf<SourceRequest<JSONObject>>()
     private val revisionGuard = RevisionGuard()
     private val nativePages = NativeBrowsePageCache({ android.os.SystemClock.elapsedRealtime() })
-    var selected = PACKAGES.first(); private set
+    var selected = initialSource.also { require(it in PACKAGES) { "MISSING_SOURCE" } }; private set
     val accessError get() = sessionAccess.error
     private var closed = false
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { refresh() }

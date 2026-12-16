@@ -14,8 +14,44 @@ object ApplePlaylistLayout {
     data class Crop(val index: Int, val area: Area, val side: Int)
     const val HEADER = -1
 
-    // A visible top-of-playlist header on the measured 7.1 layout. Never
-    // sample the full-bleed album variant or any user name below the cover.
+    // In the edge-to-edge layout the direct, named ImageView extends behind
+    // controls and text. Only the interior between the toolbar (through 231)
+    // and the caption (from 1064) is unobscured on this exact layout.
+    private fun wideAlbum(nodes: List<UiNode>, list: UiNode, art: UiNode, album: UiNode,
+                          boxes: Map<String, Area>, blocked: List<Area>, floor: Int): Crop? {
+        val image = nodes.singleOrNull { it.parent == art.path } ?: return null
+        val caption = nodes.singleOrNull { it.path == album.parent && it.parent == list.path } ?: return null
+        if (image.className != "android.widget.ImageView" || image.id.isNotEmpty() ||
+            image.text.isNotEmpty() || image.description != album.text || !image.enabled || image.clickable ||
+            !album.enabled || album.clickable || caption.className != "android.view.View" ||
+            caption.id.isNotEmpty() || caption.clickable || boxes[image.path] != boxes[art.path] ||
+            boxes[caption.path] != Area(53, 1064, 1027, 1477) ||
+            boxes[list.path] != Area(0, 0, 1080, 2160)) return null
+        val label = boxes[album.path] ?: return null
+        if (label.y != 1122 || label.bottom != 1191 || label.width <= 0 ||
+            !boxes.getValue(caption.path).contains(label)) return null
+        val square = Area(140, 248, 940, 1048)
+        if (square.bottom > floor || blocked.any { it.overlaps(square) }) return null
+        // An in-app sheet can be a sibling of the list. Only inert, known
+        // full-screen containers can surround the image in this variant.
+        for (node in nodes) {
+            if (node === art || node === image || node === list) continue
+            val frame = boxes[node.path] ?: return null
+            if (!frame.overlaps(square)) continue
+            if (node.path.startsWith(list.path + ".") || frame != boxes[list.path] || node.clickable ||
+                node.text.isNotEmpty() || node.description.isNotEmpty() || when (node.className) {
+                    "android.view.View", "android.widget.FrameLayout" -> node.id.isNotEmpty()
+                    "androidx.compose.ui.platform.ComposeView" -> node.id !in setOf("", PREFIX + "dialogs_host",
+                        PREFIX + "top_and_bottom_gradients")
+                    "android.view.ViewGroup" -> node.id != PREFIX + "player_coordinator"
+                    else -> true
+                }) return null
+        }
+        return Crop(HEADER, square, 112)
+    }
+
+    // Read only measured album or playlist headers. Never include account
+    // names, titles or adjacent controls in the preview.
     private fun header(nodes: List<UiNode>, list: UiNode, title: String, boxes: Map<String, Area>,
                        blocked: List<Area>, floor: Int): Crop? {
         if (list.id != PREFIX + "recycler_view") return null
@@ -25,6 +61,8 @@ object ApplePlaylistLayout {
             val album = nodes.singleOrNull { it.id == PREFIX + "collection_header_title" &&
                 it.path.startsWith(list.path + ".") && it.className == "android.widget.TextView" &&
                 it.text == title && it.text.isNotBlank() } ?: return null
+            if (boxes[art.path] == Area(0, 37, 1080, 1477))
+                return wideAlbum(nodes, list, art, album, boxes, blocked, floor)
             // The anonymous Compose ImageView names the exact album. Its
             // parent fills a larger decorative area that must not be cropped.
             val holder = nodes.singleOrNull { it.parent == art.path && it.id.isEmpty() &&

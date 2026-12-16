@@ -1457,7 +1457,7 @@ class _PhoneShellState extends State<PhoneShell>
               ),
             ),
           label(
-            'For a new phone, open phone setup in Companion. Confirm matching Bluetooth codes, then approve the phone on the player. Optional assisted browsing needs the player awake and unlocked.',
+            'For a new phone, open phone setup in Companion. Confirm matching Bluetooth codes, then approve the phone on the player.',
           ),
           action(
             remote.exportingDiagnostics
@@ -1471,12 +1471,28 @@ class _PhoneShellState extends State<PhoneShell>
           label(
             'Includes recent connection states and request timings from this app session. Music titles, Bluetooth addresses and credentials are excluded.',
           ),
+          if (remote.diagnosticsNotice != null)
+            Semantics(
+              liveRegion: true,
+              child: label(remote.diagnosticsNotice!),
+            ),
+          label(
+            'To browse from sleep, enable “Let the phone wake this player for music” in Companion. A secure lock still needs unlocking.',
+          ),
           if (remote.covers.length > 0 ||
               remote.coverNotice != null ||
               remote.can('canReadCovers')) ...[
             label('Apple Music covers', heading: true),
+            label(remote.savedCovers),
+            if (remote.temporaryCovers)
+              label(
+                'Some previews are only available until you close the app.',
+              ),
             label(
-              'Small previews stay on this phone for offline use. Your phone may clear them to save space. Turn off previews in Companion to stop receiving new covers.',
+              'Browse Apple Music while the player is online to save covers for offline use. Open an album or playlist to fill a missing cover.',
+            ),
+            label(
+              'Your phone can remove previews to free up space. Turn off previews in Companion to stop saving new ones.',
             ),
             action(
               'Clear saved covers',
@@ -1486,11 +1502,6 @@ class _PhoneShellState extends State<PhoneShell>
             if (remote.coverNotice case final notice?)
               Semantics(liveRegion: true, child: label(notice)),
           ],
-          if (remote.diagnosticsNotice != null)
-            Semantics(
-              liveRegion: true,
-              child: label(remote.diagnosticsNotice!),
-            ),
         ],
       ],
     ];

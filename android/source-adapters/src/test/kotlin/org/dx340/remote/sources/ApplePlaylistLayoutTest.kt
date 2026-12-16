@@ -57,7 +57,38 @@ class ApplePlaylistLayoutTest {
             bounds + ("0.1.0.1" to Area(145, 852, 601, 947)), name = "Mix").isEmpty())
         assertTrue(plan(tree, bounds, blocked = listOf(Area(220, 244, 380, 300)), name = "Mix").isEmpty())
     }
-    @Test fun rejectFullBleedAlbumUnderTextAndUnknownSurfaces() {
+    @Test fun wideAlbumUsesOnlyTheClearInteriorOfTheNamedImage() {
+        val grid = list.copy(id = prefix + "recycler_view", className = "android.view.View", count = 36)
+        val art = tile.copy(id = prefix + "collection_header_image_view", className = "android.view.View",
+            clickable = false)
+        val image = UiNode("0.1.0.0", art.path, className = "android.widget.ImageView", description = "Mix")
+        val caption = UiNode("0.1.1", grid.path, className = "android.view.View")
+        val label = title.copy(id = prefix + "collection_header_title", path = "0.1.1.0", parent = caption.path)
+        val bar = UiNode("0.2", "0", className = "android.view.View")
+        val tree = listOf(grid, art, image, caption, label, bar)
+        val wide = Area(0, 37, 1080, 1477)
+        val bounds = mapOf(grid.path to display, art.path to wide, image.path to wide,
+            caption.path to Area(53, 1064, 1027, 1477), label.path to Area(179, 1122, 902, 1191),
+            bar.path to Area(0, 0, 1080, 231))
+        fun test(view: List<UiNode> = tree, areas: Map<String, Area> = bounds, cover: Area? = null) =
+            plan(view, areas, blocked = listOfNotNull(cover), name = "Mix")
+        assertEquals(Crop(-1, Area(140, 248, 940, 1048), 112), test().single())
+        assertEquals(test(), test(cover = Area(0, 0, 1080, 248)))
+        assertTrue(test(cover = Area(939, 1047, 1030, 1650)).isEmpty())
+        assertTrue(test(tree - image).isEmpty())
+        assertTrue(test(tree - image + image.copy(description = "Other")).isEmpty())
+        assertTrue(test(tree - image + image.copy(clickable = true)).isEmpty())
+        assertTrue(test(tree - caption).isEmpty())
+        assertTrue(test(tree + image.copy(path = "0.1.0.1")).isEmpty())
+        assertTrue(test(areas = bounds - label.path).isEmpty())
+        assertTrue(test(areas = bounds + (image.path to wide.copy(y = 35))).isEmpty())
+        assertTrue(test(areas = bounds + (caption.path to Area(53, 1040, 1027, 1477))).isEmpty())
+        assertTrue(test(areas = bounds + (bar.path to Area(0, 0, 1080, 249))).isEmpty())
+        assertTrue(test(tree + UiNode("0.3", "0", text = "Dialog", className = "android.view.View"),
+            bounds + ("0.3" to display)).isEmpty())
+    }
+
+    @Test fun insetAlbumRejectsAnUnexpectedHolderOrUnknownSurface() {
         val tree = listOf(list.copy(id = prefix + "recycler_view", className = "android.view.View", count = 14),
             tile.copy(id = prefix + "collection_header_image_view", className = "android.view.View", clickable = false),
             title.copy(id = prefix + "collection_header_title", path = "0.1.1.0", parent = "0.1.1"),
