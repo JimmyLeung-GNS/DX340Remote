@@ -27,6 +27,20 @@ class PhoneControlScreenTest {
         }
     }
 
+    @Test fun homeClosesOnlyAnUnattendedReadyScreen() {
+        for (ready in listOf(view(), view(connected = true), view(on = false),
+                view(retrying = true, advertising = false))) {
+            assertTrue(VisibleControl.finishOnLeave(ready.canLeaveRunning, false, false, false))
+            assertFalse(VisibleControl.finishOnLeave(ready.canLeaveRunning, true, false, false))
+            assertFalse(VisibleControl.finishOnLeave(ready.canLeaveRunning, false, true, false))
+            assertFalse(VisibleControl.finishOnLeave(ready.canLeaveRunning, false, false, true))
+        }
+        for (setup in listOf(view(approved = false), view(pending = true), view(seconds = 15),
+                view(failed = true), view(restoring = true), view(joining = true), view(running = false))) {
+            assertFalse(VisibleControl.finishOnLeave(setup.canLeaveRunning, false, false, false))
+        }
+    }
+
     @Test fun realRadioStateTakesPriorityAndNeverStartsUnexpectedPairing() {
         assertEquals("Allow Bluetooth", view(permission = false, on = false).action)
         assertEquals("RADIO", view(on = false, failed = true).request)

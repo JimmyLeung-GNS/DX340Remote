@@ -167,6 +167,19 @@ class MainActivity : Activity() {
         finish()
     }
 
+    // Home and switching to another app may leave a live task in Recents.
+    // Apply the same window-only close as Back on the idle landing screen.
+    // Never do this merely because the display turned off or we were paused.
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (VisibleControl.finishOnLeave(
+                ready = canLeaveRunning && !isFinishing && isTaskRoot,
+                reviewing = showSetup || showBrowsing || showAdvanced || controllers.reviewingAccess,
+                awaitingResult = permissionAction != null || enableAction != null,
+                multiWindow = isInMultiWindowMode,
+            )) leaveRunning()
+    }
+
     private fun handleBackWhenReady(ready: Boolean) {
         canLeaveRunning = ready && visible && !isFinishing && isTaskRoot
         if (!canLeaveRunning) {

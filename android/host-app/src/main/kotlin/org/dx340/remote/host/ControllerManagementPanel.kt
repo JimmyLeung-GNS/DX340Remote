@@ -21,6 +21,7 @@ class ControllerManagementPanel(context: Context, private val changed: () -> Uni
     private val runningService: () -> HostService? = { HostService.instance }) : LinearLayout(context) {
     private var rendered = ""
     private var showApproved = false
+    internal val reviewingAccess get() = showApproved || previous?.pending != null
     private var previous: ControllerAccessState? = null
     private var requestNotice: String? = null
     init { orientation = VERTICAL }
