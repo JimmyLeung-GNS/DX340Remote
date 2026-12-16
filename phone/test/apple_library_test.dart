@@ -436,7 +436,15 @@ void main() {
         await t.pumpAndSettle();
         await t.tap(find.text('Setup').last);
         await t.pumpAndSettle();
-        await t.tap(find.text('Connection help'));
+        expect(find.text('Connection help'), findsOneWidget);
+        expect(find.text('No previews saved yet'), findsOneWidget);
+        expect(find.text('Clear saved covers'), findsNothing);
+        await t.scrollUntilVisible(find.text('Cover options'), 140);
+        await t.pumpAndSettle();
+        await t.ensureVisible(find.text('Cover options'));
+        await t.pumpAndSettle();
+        expect(find.text('Cover options').hitTestable(), findsOneWidget);
+        await t.tap(find.text('Cover options'));
         await t.pumpAndSettle();
         await t.scrollUntilVisible(find.text('Clear saved covers'), 160);
         await t.pumpAndSettle();
@@ -446,7 +454,16 @@ void main() {
           find.textContaining('while the player is online'),
           findsOneWidget,
         );
+        await t.ensureVisible(find.text('Clear saved covers'));
         await t.tap(find.text('Clear saved covers'));
+        await t.pumpAndSettle();
+        expect(find.text('Clear cover previews?'), findsOneWidget);
+        await t.tap(find.text('Cancel'));
+        await t.pumpAndSettle();
+        expect(r.covers.length, 1);
+        await t.tap(find.text('Clear saved covers'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Clear'));
         await t.pumpAndSettle();
         expect(r.covers.length, 0);
         expect(r.coverNotice, 'Saved library covers cleared.');

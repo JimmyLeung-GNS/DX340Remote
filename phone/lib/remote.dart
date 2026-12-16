@@ -252,6 +252,15 @@ class Remote extends ChangeNotifier {
     }
   }
 
+  Future<void>? _checkingCovers;
+  void _checkCovers() {
+    if (_disposed || _checkingCovers != null || covers.length == 0) return;
+    _checkingCovers = covers.checkSaved().whenComplete(() {
+      _checkingCovers = null;
+      if (!_disposed && _tab == 3) notifyListeners();
+    });
+  }
+
   Future<void> clearCovers() async {
     _lastClear = null;
     _collectionCover = null;
@@ -1199,6 +1208,7 @@ class Remote extends ChangeNotifier {
 
   void setForeground(bool value) {
     _foreground = value;
+    if (value && _tab == 3) _checkCovers();
     if (!value) {
       dismissLyrics(notify: false);
       _cancelFind();
@@ -1386,6 +1396,7 @@ class Remote extends ChangeNotifier {
       _tab = index;
     }
     if (index != 1) cancelLibrarySwitch();
+    if (index == 3 && _foreground) _checkCovers();
     if (index == 2 && authorized) _queueIntent = true;
     if (!authorized || busy || !_foreground) return;
     if (index == 1 &&

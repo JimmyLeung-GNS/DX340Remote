@@ -37,6 +37,7 @@ class _PhoneShellState extends State<PhoneShell>
     with WidgetsBindingObserver, RestorationMixin {
   final _tab = RestorableInt(0);
   bool _connectionHelp = false;
+  bool _coverHelp = false;
   Remote get remote => widget.remote;
   bool get apple => Theme.of(context).platform == TargetPlatform.iOS;
   static const _tabs = ['Player', 'Library', 'Queue', 'Setup'];
@@ -1307,6 +1308,33 @@ class _PhoneShellState extends State<PhoneShell>
   static const movedHelp =
       'Music stays on your player. Connect again to switch control back.';
 
+  Future<void> _confirmClearCovers() async {
+    final clear = await showAdaptiveDialog<bool>(
+      context: context,
+      builder: (context) {
+        Widget choice(String title, bool remove) {
+          void select() => Navigator.pop(context, remove);
+          return apple
+              ? CupertinoDialogAction(
+                  onPressed: select,
+                  isDestructiveAction: remove,
+                  child: Text(title),
+                )
+              : TextButton(onPressed: select, child: Text(title));
+        }
+
+        return AlertDialog.adaptive(
+          title: const Text('Clear cover previews?'),
+          content: const Text(
+            'This removes library previews for all players from this phone. Your music and downloads stay on the player.',
+          ),
+          actions: [choice('Cancel', false), choice('Clear', true)],
+        );
+      },
+    );
+    if (clear == true && mounted) await remote.clearCovers();
+  }
+
   List<Widget> setupView() {
     final phase = remote.connectionPhase;
     final waiting = remote.connectionInProgress;
@@ -1479,28 +1507,35 @@ class _PhoneShellState extends State<PhoneShell>
           label(
             'To browse from sleep, enable “Let the phone wake this player for music” in Companion. A secure lock still needs unlocking.',
           ),
-          if (remote.covers.length > 0 ||
-              remote.coverNotice != null ||
-              remote.can('canReadCovers')) ...[
-            label('Apple Music covers', heading: true),
-            label(remote.savedCovers),
-            if (remote.temporaryCovers)
-              label(
-                'Some previews are only available until you close the app.',
-              ),
+        ],
+        if (remote.covers.length > 0 ||
+            remote.coverNotice != null ||
+            remote.can('canReadCovers')) ...[
+          label('Apple Music covers', heading: true),
+          label(remote.savedCovers),
+          if (remote.temporaryCovers)
             label(
-              'Browse Apple Music while the player is online to save covers for offline use. Open an album or playlist to fill a missing cover.',
+              'Some previews are only available until you close the app. Browse them again after freeing up space.',
+            ),
+          if (remote.coverNotice case final notice?)
+            Semantics(liveRegion: true, child: label(notice)),
+          action(
+            _coverHelp ? 'Hide cover options' : 'Cover options',
+            () => setState(() => _coverHelp = !_coverHelp),
+            icon: _coverHelp ? Icons.expand_less : Icons.expand_more,
+          ),
+          if (_coverHelp) ...[
+            label(
+              'Browse Apple Music while the player is online to save covers. Open an album or playlist to fill a missing cover.',
             ),
             label(
               'Your phone can remove previews to free up space. Turn off previews in Companion to stop saving new ones.',
             ),
             action(
               'Clear saved covers',
-              perform(remote.covers.length > 0, remote.clearCovers),
+              perform(remote.covers.length > 0, _confirmClearCovers),
               icon: Icons.delete_outline,
             ),
-            if (remote.coverNotice case final notice?)
-              Semantics(liveRegion: true, child: label(notice)),
           ],
         ],
       ],

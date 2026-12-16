@@ -142,7 +142,12 @@ class CoverStore {
     return false;
   }
 
-  Future<void> start() => _started ??= _restore(_generation);
+  // Share a single directory lookup across a page of covers. A missing
+  // directory at startup can be temporary (for example, a locked phone).
+  Future<void> start() => _started ??= _restore(_generation).whenComplete(() {
+    if (_disk == null) _started = null;
+  });
+
   Future<void> _restore(int generation) async {
     try {
       final path = await directory();
@@ -183,7 +188,9 @@ class CoverStore {
       for (final id in restored.keys.toList().reversed) {
         final value = restored[id]!;
         if (fresh.containsKey(id)) {
-          if (fresh[id]!.hash != value.hash) {
+          if (fresh[id]!.hash == value.hash) {
+            _onDisk.add(id);
+          } else {
             stale.add(_file(dir, id, value.hash));
           }
         } else {
@@ -234,6 +241,7 @@ class CoverStore {
     if (current != null && current.hash == key) {
       _items.remove(id);
       _items[id] = current;
+      if (!_onDisk.contains(id)) _save(id, key, const []);
       return;
     }
     var bytes = lookup(scope, key);
@@ -257,17 +265,30 @@ class CoverStore {
       _onDisk.remove(old);
       obsolete.add((old, _items.remove(old)!.hash));
     }
+    _save(id, key, obsolete);
+  }
+
+  // A fresh, verified reference can reattempt a failed write without another
+  // transfer. Never retry over Bluetooth or persist a superseded generation.
+  void _save(String id, String key, List<(String, String)> obsolete) {
     final generation = _generation;
+    final ready = start();
     _writes = _writes.then((_) async {
       try {
-        await start();
+        await ready;
         final dir = _disk;
         if (generation != _generation || dir == null) return;
         for (final (stale, hash) in obsolete) {
           await _deleteIfPresent(_file(dir, stale, hash));
         }
         final entry = _items[id];
-        if (generation == _generation && entry?.hash == key) {
+        if (generation == _generation &&
+            entry?.hash == key &&
+            !_onDisk.contains(id)) {
+          if (!await dir.exists()) {
+            _onDisk.clear();
+            await dir.create(recursive: true);
+          }
           await _file(dir, id, key).writeAsBytes(entry!.bytes);
           if (generation == _generation && _items[id]?.hash == key) {
             _onDisk.add(id);
@@ -279,7 +300,39 @@ class CoverStore {
     });
   }
 
+  // Mobile operating systems can reclaim individual cache files while the
+  // app is in the background. Check only on demand, away from the BLE path.
+  Future<void> checkSaved() async {
+    final generation = _generation;
+    await _writes;
+    final dir = _disk;
+    if (dir == null || generation != _generation || _onDisk.isEmpty) return;
+    final missing = <String, String>{};
+    for (final id in _onDisk.toList()) {
+      if (generation != _generation) return;
+      final item = _items[id];
+      if (item == null) continue;
+      try {
+        final file = _file(dir, id, item.hash);
+        if (await FileSystemEntity.type(file.path, followLinks: false) ==
+                FileSystemEntityType.file &&
+            await file.length() == item.bytes.length &&
+            sha256.convert(await file.readAsBytes()).toString() == item.hash) {
+          continue;
+        }
+      } on FileSystemException {
+        // A missing or unreadable file is no longer a confirmed save.
+      }
+      missing[id] = item.hash;
+    }
+    if (generation != _generation) return;
+    for (final e in missing.entries) {
+      if (_items[e.key]?.hash == e.value) _onDisk.remove(e.key);
+    }
+  }
+
   Future<void> get settled => _writes;
+
   Future<void> clear() {
     // Begin restoration with the previous generation even before first use.
     final ready = start();
@@ -289,7 +342,7 @@ class CoverStore {
     final task = _writes.then((_) async {
       await ready;
       final dir = _disk;
-      if (dir == null) return;
+      if (dir == null || !await dir.exists()) return;
       for (final (file, _) in await _files(dir)) {
         await _deleteIfPresent(file);
       }

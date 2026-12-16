@@ -240,6 +240,126 @@ void main() {
     expect(c.savedCount, 0);
   });
 
+  test(
+    'a reference saves a temporary preview after storage recovers',
+    () async {
+      var available = false;
+      final c = CoverStore(() async => available ? dir.path : null);
+      c.accept(player, hash, encoded, slot: slot);
+      await c.settled;
+      expect(c.hasTemporary, isTrue);
+      expect(c.savedCount, 0);
+      available = true;
+      c.accept(player, hash, '', slot: slot);
+      await c.settled;
+      expect(c.savedCount, 1);
+      expect(c.hasTemporary, isFalse);
+      final reread = store();
+      await reread.start();
+      expect(reread.lookup(player, '', slot: slot), jpg);
+    },
+  );
+
+  test('a failed file write recovers on a later matching hash', () async {
+    final c = store();
+    await c.start();
+    final blocked = Directory.fromUri(
+      dir.uri.resolve('$player-$slot-$hash.jpg'),
+    );
+    await blocked.create();
+    c.accept(player, hash, encoded, slot: slot);
+    await c.settled;
+    expect(c.hasTemporary, isTrue);
+    expect(c.lookup(player, hash), jpg);
+    await blocked.delete();
+    c.accept(player, hash, '', slot: slot);
+    await c.settled;
+    expect(c.savedCount, 1);
+    final after = store();
+    await after.start();
+    expect(after.lookup(player, hash), jpg);
+  });
+
+  test(
+    'eviction while open changes the count without losing usable images',
+    () async {
+      final c = store();
+      final second = variant(86);
+      c.accept(player, hash, encoded, slot: slot);
+      c.accept(player, digest(second), base64Encode(second));
+      await c.settled;
+      expect(c.savedCount, 2);
+      await File.fromUri(dir.uri.resolve('$player-$slot-$hash.jpg')).delete();
+      await c.checkSaved();
+      expect(c.savedCount, 1);
+      expect(c.hasTemporary, isTrue);
+      expect(c.lookup(player, hash), jpg);
+      expect(c.lookup(other, hash), isNull);
+      c.accept(player, hash, '', slot: slot);
+      await c.settled;
+      expect(c.savedCount, 2);
+      await dir.delete(recursive: true);
+      await c.checkSaved();
+      expect(c.savedCount, 0);
+      expect(c.hasTemporary, isTrue);
+      c.accept(player, hash, '', slot: slot);
+      await c.settled;
+      expect(c.savedCount, 1);
+      final after = store();
+      await after.start();
+      expect(after.lookup(player, hash), jpg);
+      expect(after.lookup(player, digest(second)), isNull);
+    },
+  );
+
+  test(
+    'a corrupt file of the same size is excluded and repaired locally',
+    () async {
+      final c = store();
+      c.accept(player, hash, encoded);
+      await c.settled;
+      final file = dir.listSync().single as File;
+      final damaged = Uint8List.fromList(jpg)..[20] ^= 1;
+      await file.writeAsBytes(damaged);
+      await c.checkSaved();
+      expect(c.savedCount, 0);
+      expect(c.lookup(player, hash), jpg);
+      c.accept(player, hash, '');
+      await c.settled;
+      expect(c.savedCount, 1);
+      expect(await file.readAsBytes(), jpg);
+    },
+  );
+
+  test('eviction followed by a clear needs no replacement files', () async {
+    final c = CoverStore(() async => dir.uri.resolve('cache').toFilePath());
+    c.accept(player, hash, encoded);
+    await c.settled;
+    expect(c.savedCount, 1);
+    await Directory.fromUri(dir.uri.resolve('cache')).delete(recursive: true);
+    await c.clear();
+    expect(c.savedCount, 0);
+    expect(c.length, 0);
+    expect(dir.listSync(), isEmpty);
+  });
+
+  test('a clear retires retries and a concurrent count check', () async {
+    final c = store();
+    c.accept(player, hash, encoded, slot: slot);
+    await c.settled;
+    final pending = c.checkSaved();
+    final next = variant(74);
+    c.accept(player, digest(next), base64Encode(next), slot: slot);
+    await c.clear();
+    await pending;
+    expect(c.length, 0);
+    expect(c.savedCount, 0);
+    expect(dir.listSync(), isEmpty);
+    final restored = store();
+    await restored.start();
+    expect(restored.length, 0);
+  });
+
   test('native storage failure degrades to a bounded memory cache', () async {
     final c = CoverStore(
       () async => throw const FileSystemException(),
