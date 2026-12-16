@@ -132,7 +132,7 @@ Buttons, navigation indicators, chevrons and platform surfaces inherit framework
 
 ### Returning to music after setup
 
-The first action on a ready player is **Keep running in background**. Home and Back also close the ready launcher window. Home preserves settings when they are open. A pending phone request remains local and takes priority over the background action. Stop stays available in the notification and under Advanced. The launcher and notification both provide a return path. Avoid instructions to swipe away the player app on DX340.
+The first action on a ready player is **Keep running in background**. Use the native accent for that action. **Set up a new phone** is secondary and appears only when another phone can be added. Home and Back also close the ready launcher window. Home preserves settings when they are open. A pending phone request remains local and takes priority over the background action. Stop stays available in the notification and under Advanced. The launcher and notification both provide a return path. Avoid instructions to swipe away the player app on DX340.
 
 Remote returns to the approved device when connection is wanted. On each tab show the current wait, cancel, retry or transfer action where it can be reached. Keep the last known track explicitly offline until a fresh connection exists. When another phone has control, ask before taking it. A completed handoff leaves the new owner on the chosen tab.
 

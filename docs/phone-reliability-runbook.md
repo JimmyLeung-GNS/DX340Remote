@@ -26,6 +26,18 @@ Each round stops **only Remote** using Android’s `cmd activity stop-app`, chec
 
 The JSON in `artifacts/saved-player-return/` records app digests, each attempted return, timings and the summary. Unknown or missing states fail the check. Look at attempted, verified and first-attempt counts separately. A cold interval ends when the observer sees a new player approval after HELLO and AUTHORIZE. A warm interval ends when the phone submits GET_STATE. These are different events. The check separately requires active Play and Refresh controls, the same two paused positions and audio output, both foreground services and no open player window. It rejects additional writes or an unexpected new authorization. The three panel samples per return cannot establish uninterrupted sleep. Keep the report on failure. Do not treat a manual reconnect as part of the automatic result.
 
+### Wait with no phone connected
+
+To check a later launch from the same starting point, use a single round with a hold. Keep both USB devices available and leave the Pixel unlocked. The test never unlocks a phone.
+
+```powershell
+python scripts/verify-saved-player-return.py --phone PHONE_SERIAL --player PLAYER_SERIAL --idle-seconds 1800
+```
+
+Remote stays stopped for the requested interval (1 to 3,600 seconds). The clock starts at the first complete sample. At each check the player must have the same Companion process, foreground service and no window. Both paused positions, route and volume must stay unchanged. This DX340 check requires a single registered Companion GATT server with no clients. Other servers or an unreadable Bluetooth dump invalidate the observation. A gap over 45 seconds also fails it. The phone is relaunched through its normal launcher entry even if a sample fails, provided ADB is available.
+
+The report separates the idle interval from the cold launch and warm return. The screen samples can show a wake. They cannot prove continuous sleep or radio availability between samples. Retain failed attempts. For continuous sleep use the [separate observer](unplugged-observation.md).
+
 ## Earlier test records
 
 Current device-switch checkpoint — 1 November2026,11:40 HKT: owner explicitly requested STOP to switch devices. Full goal PAUSED/incomplete; do not restart tests from late pending replies. Read docs/test-results/2026-11-01-device-switch.md/.json. Unchanged Companion92/source84da612 and Pixel9f/source07c retain current20 Apple/20 Mango/100controls per source scopes. New Apple playing rewind10595ms within1500 tolerance, four paused seeks exact22877→12877→2877→0 and Previous-to-prior-track pass. Mango Previous from paused item23/8927ms instead restarts same item and resumes playback; original failed expectation/nativeACK86/reply136/25samples preserved, separate Pause, no replay. Investigate semantics; never auto-double-send. Action cohort23 applied results/no protocol errors. New recorder29335 same manifest recovered from empty-PID launch read, then terminal FAILED/ARMING_TIMEOUT/zero samples; poweredtrue/displayON throughout, no completion reply or phone observer. Old unplug prompt canceled. Python startup empty-PID bounded wait/no-relaunch correction and17unit tests passed before stop; shell/APKs unchanged. All workers terminal.

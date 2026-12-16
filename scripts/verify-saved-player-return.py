@@ -189,7 +189,47 @@ class Device:
         return controls(self.shell('uiautomator', 'dump', '/dev/tty', raw=True))
 
 
-def run(phone, player, count, report, save):
+def idle_server(text):
+    """The DX340 test requires Companion to be the only registered GATT server."""
+    sections = text.split('GATT Server Map')
+    if len(sections) != 2 or 'GATT Handle Map' not in sections[1]:
+        return False
+    servers = sections[1].split('GATT Handle Map', 1)[0]
+    return (re.findall(r'\bEntries:\s*(\d+)', servers) == ['1']
+            and re.findall(r'\bConnections:\s*(\d+)', servers) == ['0']
+            and len(re.findall(rf'(?<![\w.]){re.escape(COMPANION)} \(Registered\)', servers)) == 1)
+
+
+def observe_idle(phone, player, host_pid, baseline, seconds, report, save):
+    """No input during the interval. Measure from the first complete observation."""
+    idle = report['idle'] = dict(requestedSeconds=seconds, samples=[], completed=False)
+    first = previous = None
+    while True:
+        require(not phone.pid() and not phone.service(), 'Remote restarted during the idle interval')
+        require(player.pid() == host_pid and player.service() and not player.activity(),
+                'Companion process, foreground service or window changed while idle')
+        require(idle_server(player.shell('dumpsys', 'bluetooth_manager')),
+                'Expected one registered Companion GATT server with no clients while idle')
+        require(player.media() == baseline, 'Media or output changed while idle')
+        display = player.screen()
+        now = time.monotonic()
+        if first is None:
+            first = now
+        elapsed = now - first
+        idle['samples'].append(dict(elapsedMs=round(1000 * elapsed), display=display))
+        require(previous is None or now - previous <= 45, 'Idle sample gap exceeded 45 seconds')
+        previous = now
+        idle['completed'] = elapsed >= seconds
+        save()
+        if idle['completed']:
+            return
+        # The initial collection and the authorization delay are outside the hold.
+        time.sleep(min(30, seconds - elapsed))
+
+
+def run(phone, player, count, report, save, idle_seconds=0):
+    require(0 <= idle_seconds <= 3600 and (not idle_seconds or count == 1),
+            'Use one round for an idle interval of up to 3600 seconds')
     boots = {device.shell('cat', '/proc/sys/kernel/random/boot_id') for device in (phone, player)}
     require(len(boots) == 2 and all(re.fullmatch(r'[a-f0-9-]{36}', x) for x in boots),
             'Two separate devices required')
@@ -219,6 +259,8 @@ def run(phone, player, count, report, save):
                 wait_for(lambda: not phone.pid() and not phone.service(), 10, 'Phone process did not stop')
                 wait_for(lambda: ('ADVERTISING', 'DISCONNECTED') in player.events(since, host_pid),
                          15, 'No player disconnect event')
+                if idle_seconds:
+                    observe_idle(phone, player, host_pid, baseline, idle_seconds, report, save)
             else:
                 phone.shell('input', 'keyevent', 'KEYCODE_HOME')
                 left = True
@@ -258,7 +300,11 @@ def main():
     parser.add_argument('--player', required=True)
     parser.add_argument('--adb', default='adb')
     parser.add_argument('--rounds', type=int, choices=range(1, 21), default=1)
+    parser.add_argument('--idle-seconds', type=int, default=0,
+                        help='Sample a closed, idle DX340 while Remote is stopped (1–3600 s, one round only)')
     args = parser.parse_args()
+    if not 0 <= args.idle_seconds <= 3600 or (args.idle_seconds and args.rounds != 1):
+        parser.error('--idle-seconds requires one round and at most 3600 seconds')
     if args.phone == args.player:
         parser.error('Use separate phone and player serials')
     ROOT.mkdir(parents=True, exist_ok=True)
@@ -272,7 +318,8 @@ def main():
         path.write_text(json.dumps(report, indent=2) + '\n', encoding='utf8')
 
     try:
-        run(Device(args.adb, args.phone, True), Device(args.adb, args.player, False), args.rounds, report, save)
+        run(Device(args.adb, args.phone, True), Device(args.adb, args.player, False), args.rounds, report, save,
+            args.idle_seconds)
         report['completed'] = True
     except CheckFailed as error:
         report['failure'] = str(error)

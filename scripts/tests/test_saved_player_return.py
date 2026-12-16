@@ -87,6 +87,88 @@ class Parsers(unittest.TestCase):
         self.assertEqual(phone.shell.call_count, 2)
 
 
+SERVER = ('GATT Client Map\n  Entries: 1\n  Connections: 1\nGATT Server Map\n  Entries: 1\n'
+          '  Application\n    ' + m.COMPANION + ' (Registered)\n    Connections: 0\nGATT Handle Map\n')
+
+
+class IdleReturn(unittest.TestCase):
+    def setUp(self):
+        self.phone = Mock()
+        self.phone.pid.return_value = ''
+        self.phone.service.return_value = False
+        self.player = Mock()
+        self.player.pid.return_value = '17'
+        self.player.service.return_value = True
+        self.player.activity.return_value = False
+        self.player.media.return_value = 'paused'
+        self.player.shell.return_value = SERVER
+        self.player.screen.return_value = 'OFF'
+        self.report = {}
+
+    def test_gatt_counts_must_belong_to_the_only_registered_server(self):
+        self.assertTrue(m.idle_server(SERVER))
+        for bad in ('', SERVER + SERVER, SERVER.replace('Connections: 0', 'Connections: 1'),
+                    SERVER.replace('Entries: 1', 'Entries: 10'), SERVER.replace('(Registered)', '(Pending)'),
+                    SERVER.replace(m.COMPANION, 'other.' + m.COMPANION),
+                    SERVER.replace('GATT Handle Map', ''), SERVER.replace('Connections: 0', ''),
+                    SERVER.replace('Connections: 0', 'Connections: 0\n    Connections: 0')):
+            with self.subTest(text=bad):
+                self.assertFalse(m.idle_server(bad))
+
+    def test_full_interval_excludes_first_collection_and_keeps_display_wakes(self):
+        self.player.screen.side_effect = ['OFF', 'ON', 'OFF']
+        save = Mock()
+        with patch.object(m.time, 'monotonic', side_effect=[9, 40.5, 65]), patch.object(m.time, 'sleep') as sleep:
+            m.observe_idle(self.phone, self.player, '17', 'paused', 56, self.report, save)
+        self.assertEqual(sleep.call_args_list, [call(30), call(24.5)])
+        self.assertEqual(self.report['idle'], dict(
+            requestedSeconds=56, completed=True,
+            samples=[dict(elapsedMs=0, display='OFF'), dict(elapsedMs=31500, display='ON'),
+                     dict(elapsedMs=56000, display='OFF')]))
+        self.assertEqual(save.call_count, 3)
+        self.phone.shell.assert_not_called()
+        self.assertEqual(self.player.shell.call_args_list, [call('dumpsys', 'bluetooth_manager')] * 3)
+
+    def test_large_sampling_gap_never_counts_as_a_completed_hold(self):
+        with patch.object(m.time, 'monotonic', side_effect=[8, 80]), patch.object(m.time, 'sleep'), \
+                self.assertRaisesRegex(m.CheckFailed, 'gap'):
+            m.observe_idle(self.phone, self.player, '17', 'paused', 60, self.report, Mock())
+        self.assertFalse(self.report['idle']['completed'])
+        self.assertEqual(self.report['idle']['samples'][-1]['elapsedMs'], 72000)
+
+    def test_restarts_windows_other_clients_and_media_changes_interrupt_idle(self):
+        for method, value in [(self.phone.pid, '17'), (self.phone.service, True), (self.player.pid, '18'),
+                              (self.player.activity, True), (self.player.service, False),
+                              (self.player.shell, 'unavailable'), (self.player.media, 'playing')]:
+            with self.subTest(method=method), patch.object(method, 'return_value', value), \
+                    self.assertRaises(m.CheckFailed):
+                m.observe_idle(self.phone, self.player, '17', 'paused', 30, self.report, Mock())
+            self.assertFalse(self.report['idle']['completed'])
+            self.assertFalse(self.report['idle']['samples'])
+
+    def test_invalid_idle_bounds_fail_before_touching_devices(self):
+        for count, seconds in [(2, 1), (1, -1), (1, 3601)]:
+            with self.subTest(count=count, seconds=seconds), self.assertRaises(m.CheckFailed):
+                m.run(self.phone, self.player, count, self.report, Mock(), seconds)
+        self.phone.shell.assert_not_called()
+        self.player.shell.assert_not_called()
+
+    def test_failed_idle_observation_still_restores_phone_without_touching_player(self):
+        self.phone.shell.side_effect = ['a' * 36, '37', 'showing=false', '', '']
+        self.player.shell.side_effect = ['b' * 36, 'missing server']
+        self.phone.pid.side_effect = ['11', '11', '11', '', '']
+        self.phone.service.side_effect = [True, True, False, False]
+        self.player.events.return_value = [('ADVERTISING', 'DISCONNECTED')]
+        self.report['trials'] = []
+        with self.assertRaisesRegex(m.CheckFailed, 'GATT server'):
+            m.run(self.phone, self.player, 1, self.report, Mock(), 1800)
+        self.assertFalse(self.report['idle']['completed'])
+        self.assertFalse(self.report['trials'][0]['verified'])
+        self.assertEqual(self.phone.shell.call_args.args[:3], ('am', 'start', '-W'))
+        self.assertEqual(self.player.shell.call_args_list, [
+            call('cat', '/proc/sys/kernel/random/boot_id'), call('dumpsys', 'bluetooth_manager')])
+
+
 class Exchanges(unittest.TestCase):
     def test_slow_return_with_retries_keeps_the_recovery_count(self):
         retry = [('LINK_RECOVERY', 'FIND_SAVED'), ('GATT_RETIRED', ''), ('LINK_RECOVERY', 'FINAL')]
