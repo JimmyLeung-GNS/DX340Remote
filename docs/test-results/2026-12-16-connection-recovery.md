@@ -148,6 +148,10 @@ Each trial had a new player process and service epoch. The two host-16 trials al
 | Closed the reopened window | A deliberate status request succeeded with the Companion window closed. Both source positions and headset level 33 were preserved. |
 | Launched the phone ten times with the Companion window closed | All ten cold launches passed on the first attempt in 1.281–2.468 s, median 1.844 s to authorization. All ten Home returns submitted one GET_STATE in 0.328–0.422 s, median 0.383 s. These timings end at different events. Controls were verified separately. |
 
+**Fresh launch with the DX340 panel off.** On the first attempt a USB event woke the player 3.173 s after sleep, before the cold launch. The phone connected at 1.687 s and submitted GET_STATE 0.407 s after returning from Home, with the panel on. That attempt failed the screen-off condition.
+
+On the repeat the observer verified the installed APKs and stopped only Remote before putting the player to sleep. Launching Remote reached approval in **1.453 s**. The panel was off at launch, authorization and final observation. Wake and sleep timestamps stayed unchanged through the live Play and Refresh controls check. This was a fresh phone process, the same Companion service, no Companion window, just HELLO and AUTHORIZE, no retry and unchanged playback, output and settings. This short test does not establish [30 minutes of uninterrupted sleep](#current-pair-with-the-phone-locked-and-player-window-closed).
+
 **Optional Mango access failed after the system stop.** Android left the previously approved browsing service unbound. Re-enabling that same service restored it, preserving the other permissions and shortcuts. Two phone BROWSE commands exposed Local folders, Playlists, Internal Storage and SD Card. The companion window was closed. The first UI check used a shortened label and a truncated list then omitted the refresh button. Full saved screens and UI records verified the actual controls. No selection or listening result is inferred from this check. Use Home, Back or the background button for daily use.
 
 ### Late Bluetooth return and cancellation

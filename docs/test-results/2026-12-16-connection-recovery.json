@@ -8611,6 +8611,66 @@
       "report": "20261216T062404.285164Z.json",
       "result": "verified",
       "observerSource": "175a9b09dbf259d2da6dc7386a08fba5c7c58ca1"
+    },
+    {
+      "rounds": 1,
+      "trials": [
+        {
+          "mode": "cold",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1687,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 407,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        }
+      ],
+      "completed": true,
+      "scope": "Cold launcher to observed player authorization. Warm Home return to observed status submission. Controls checked separately. Display samples do not establish continuous sleep.",
+      "phoneApk": "2fe90617d778c47526c71bb61022f818156a320bdb2d3572c1d449e6108331a1",
+      "playerApk": "7d62a40d898befa9a5b010fcd0a6b29e33e656f1a7505b6ba40d021ba4139980",
+      "summary": {
+        "cold": {
+          "attempted": 1,
+          "verified": 1,
+          "firstAttempt": 1,
+          "medianMs": 1687,
+          "maximumMs": 1687,
+          "recovered": 0,
+          "withinTenSeconds": 1
+        },
+        "warm": {
+          "attempted": 1,
+          "verified": 1,
+          "firstAttempt": 1,
+          "medianMs": 407,
+          "maximumMs": 407
+        }
+      },
+      "observation": "USB wake before the cold launch. Use for connection only.",
+      "report": "20261216T062717.116230Z.json",
+      "result": "verified",
+      "observerSource": "175a9b09dbf259d2da6dc7386a08fba5c7c58ca1"
     }
   ],
   "advertisingHostSource": "733dc3fca4a68479fcf1041f561a952f938d496a",
@@ -9235,5 +9295,43 @@
     "recovery": [],
     "reason": "Preflight included static dummy0 routes. No phone actions. Wi-Fi restored."
   },
-  "lateObserverSource": "175a9b09dbf259d2da6dc7386a08fba5c7c58ca1"
+  "lateObserverSource": "175a9b09dbf259d2da6dc7386a08fba5c7c58ca1",
+  "installedScreenOffReturn": [
+    {
+      "case": "quick-off22-p16",
+      "result": "failed",
+      "scope": "panel off at cold launch",
+      "powerWakeMs": 3173,
+      "displayAtLaunch": "ON",
+      "connectionVerified": true,
+      "report": "20261216T062717.116230Z.json"
+    },
+    {
+      "case": "quick-off22-p16b",
+      "result": "verified",
+      "scope": "short sleeping-player return only",
+      "host": "host-22",
+      "remote": "pixel-16",
+      "phoneProcessStoppedBeforeSleep": true,
+      "phoneProcessChanged": true,
+      "hostProcessAndServiceUnchanged": true,
+      "companionWindowClosed": true,
+      "playerDisplay": [
+        "OFF",
+        "OFF",
+        "OFF"
+      ],
+      "powerTimestampsUnchangedThroughLiveControls": true,
+      "observedAuthorizationMs": 1453,
+      "liveControls": true,
+      "noPlayerActionAfterSleep": true,
+      "positionsOutputAndConfigurationUnchanged": true,
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recoverySteps": 0,
+      "firstAttempt": true
+    }
+  ]
 }
