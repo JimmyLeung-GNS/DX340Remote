@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import unittest
 from unittest.mock import Mock, call, patch
@@ -167,6 +168,96 @@ class IdleReturn(unittest.TestCase):
         self.assertEqual(self.phone.shell.call_args.args[:3], ('am', 'start', '-W'))
         self.assertEqual(self.player.shell.call_args_list, [
             call('cat', '/proc/sys/kernel/random/boot_id'), call('dumpsys', 'bluetooth_manager')])
+
+
+class LatePlayerReturn(unittest.TestCase):
+    def setUp(self):
+        self.phone, self.player = Mock(), Mock()
+        self.phone.pid.return_value = '24'
+        self.phone.service.return_value = self.phone.activity.return_value = True
+        self.trace = [('LINK_RECOVERY', name) for name in m.COLD_RECOVERY]
+        self.phone.events.return_value = self.trace
+        self.player.events.return_value = []
+        self.trial = {}
+
+    def observe(self, *times):
+        with patch.object(m.time, 'monotonic', side_effect=times), patch.object(m.time, 'sleep'):
+            m.observe_authorization(self.phone, self.player, '24', '17', '12.000', '32.000', 0, self.trial)
+
+    def test_extra_deadline_is_bound_to_the_mobile_fixture(self):
+        fixture = Path(__file__).parents[2] / 'protocol/fixtures/saved-player-return.json'
+        cases = json.loads(fixture.read_text(encoding='utf8'))
+        visible = next(row for row in cases['cases'] if row['begin'] == 'resume' and row['visible']
+                       and row['unavailable'] and 'change' not in row)
+        self.assertEqual([s.lower() for s in m.COLD_RECOVERY] + ['stop'], visible['expected'])
+        self.assertEqual(m.EXTRA_SECONDS * 1000, cases['visibleWaitMs'])
+
+    def test_quick_launch_does_not_need_phone_polling(self):
+        self.player.events.return_value = PLAYER
+        self.observe()
+        self.assertFalse(self.phone.mock_calls)
+        self.assertNotIn('extendedObservation', self.trial)
+
+    def test_extra_wait_can_observe_one_late_return_without_a_relaunch(self):
+        self.player.events.side_effect = [[], [], PLAYER]
+        self.observe(124, 125, 125.5)
+        self.assertTrue(self.trial['extendedObservation'])
+        self.phone.events.assert_called_once_with('12.000', '24')
+        self.player.events.assert_called_with('32.000', '17')
+        self.player.shell.assert_not_called()
+        self.phone.shell.assert_not_called()
+        result = m.verify_exchange(True, self.trace + COLD, PLAYER, extended=True)
+        self.assertFalse(result['firstAttempt'])
+        self.assertEqual(result['recoverySteps'], 5)
+        summary = m.summarize([dict(self.trial, **result, mode='cold', eventMs=128000, verified=True)])
+        self.assertEqual(summary['cold']['withinTenSeconds'], 0)
+        self.assertEqual(summary['cold']['recovered'], 1)
+
+    def test_extended_observation_requires_complete_history_in_final_trace(self):
+        for steps in ([], self.trace[:-1]):
+            with self.subTest(steps=steps), self.assertRaisesRegex(m.CheckFailed, 'Incomplete late'):
+                m.verify_exchange(True, steps + COLD, PLAYER, extended=True)
+
+    def test_recovery_cannot_straddle_or_follow_the_authorization(self):
+        for after in (1, 2):
+            phone = self.trace[:-1] + COLD[:after] + self.trace[-1:] + COLD[after:]
+            with self.subTest(after=after), self.assertRaisesRegex(m.CheckFailed, 'Another recovery'):
+                m.verify_exchange(True, phone, PLAYER, extended=True)
+
+    def test_ordinary_deadline_without_visible_wait(self):
+        for steps in ([], self.trace[:-1]):
+            self.phone.events.return_value = steps
+            with self.subTest(steps=steps), self.assertRaises(m.CheckFailed):
+                self.observe(125)
+            self.assertNotIn('extendedObservation', self.trial)
+
+    def test_extension_requires_visible_service_and_same_process(self):
+        for prop, value in [('pid', '25'), ('service', False), ('activity', False)]:
+            with self.subTest(prop=prop), patch.object(self.phone, prop, return_value=value), \
+                    self.assertRaises(m.CheckFailed):
+                self.observe(125, 125.5)
+            self.assertNotIn('extendedObservation', self.trial)
+
+    def test_a_cancelled_wait_cannot_be_counted_as_an_automatic_return(self):
+        self.phone.service.side_effect = [True, False]
+        self.player.events.side_effect = [[], [], PLAYER]
+        with self.assertRaisesRegex(m.CheckFailed, 'ended the extra wait'):
+            self.observe(125, 125.5, 127)
+        self.assertTrue(self.trial['extendedObservation'])
+        self.assertEqual(self.player.events.call_count, 2)
+
+    def test_extra_deadline_cannot_repeat(self):
+        with self.assertRaisesRegex(m.CheckFailed, 'after the extra wait'):
+            self.observe(125, 304, 305)
+        self.assertTrue(self.trial['extendedObservation'])
+        self.phone.events.assert_called_once()
+        self.phone.shell.assert_not_called()
+
+    def test_malformed_repeated_or_out_of_order_retries_are_rejected(self):
+        for steps in [self.trace[1:], self.trace + self.trace[-1:], self.trace[::-1],
+                      [('LINK_RECOVERY', '')], [('LINK_RECOVERY', 'OTHER')]]:
+            with self.subTest(steps=steps), self.assertRaises(m.CheckFailed):
+                m.verify_exchange(True, steps + COLD, PLAYER)
 
 
 class Exchanges(unittest.TestCase):

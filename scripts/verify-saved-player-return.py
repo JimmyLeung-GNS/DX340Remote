@@ -16,6 +16,11 @@ COMPANION = 'org.dx340.remote.host'
 LAUNCHER = REMOTE + '/org.dx340.remote.dx340_phone.MainActivity'
 SOURCES = ('com.ibasso.music', 'com.apple.android.music')
 ROOT = Path(__file__).resolve().parents[1] / 'artifacts' / 'saved-player-return'
+# Keep the original observer limit for ordinary cold launches. A real, foreground
+# VISIBLE_WAIT can outlive it. The extension never changes the ten-second target.
+COLD_SECONDS = 125
+EXTRA_SECONDS = 180
+COLD_RECOVERY = ('FIND_SAVED', 'FINAL', 'WAIT', 'LAST_DIRECT', 'VISIBLE_WAIT')
 
 
 class CheckFailed(RuntimeError):
@@ -82,7 +87,37 @@ def events(text, tag, pid, since=None):
     return result
 
 
-def verify_exchange(cold, phone, player):
+def recovery_steps(events):
+    steps = tuple(value for key, value in events if key == 'LINK_RECOVERY')
+    require(steps == COLD_RECOVERY[:len(steps)], 'Unexpected saved launch recovery sequence')
+    return steps
+
+
+def observe_authorization(phone, player, phone_pid, host_pid, ptime, htime, started, trial):
+    """Allow one late return only while the original phone attempt is still visible."""
+    deadline = started + COLD_SECONDS
+    while ('CONTROLLER_CONNECTED', '') not in player.events(htime, host_pid):
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(.25)
+    else:
+        return
+
+    # Do not relaunch or retry. Observe the same app while it waits for this player.
+    require(recovery_steps(phone.events(ptime, phone_pid)) == COLD_RECOVERY,
+            'No new player authorization')
+    deadline += EXTRA_SECONDS
+    while time.monotonic() < deadline:
+        require(phone.pid() == phone_pid and phone.activity() and phone.service(),
+                'Remote ended the extra wait')
+        trial['extendedObservation'] = True
+        if ('CONTROLLER_CONNECTED', '') in player.events(htime, host_pid):
+            return
+        time.sleep(.25)
+    raise CheckFailed('No new player authorization after the extra wait')
+
+
+def verify_exchange(cold, phone, player, *, extended=False):
     """Require an attributable exchange, with no skipped, repeated or extra writes."""
     writes = [arg for key, arg in phone if key == 'WRITE_SUBMITTED']
     expected = ['HELLO', 'AUTHORIZE'] if cold else ['GET_STATE']
@@ -91,7 +126,14 @@ def verify_exchange(cold, phone, player):
     markers = [key for key, _ in player if key in sequence or key == 'ADVERTISING']
     require(markers == (sequence if cold else []),
             'Missing or unexpected player authorization')
-    retries = sum(key == 'LINK_RECOVERY' for key, _ in phone)
+    retries = len(recovery_steps(phone))
+    # A new recovery after the handshake starts is a second attempt, even if
+    # the app has not issued a second HELLO by the last observation.
+    first_write = phone.index(('WRITE_SUBMITTED', expected[0]))
+    require(not any(key == 'LINK_RECOVERY' for key, _ in phone[first_write:]),
+            'Another recovery during or after the exchange')
+    require(not extended or (cold and retries == len(COLD_RECOVERY)),
+            'Incomplete late return history')
     retirements = sum(key == 'GATT_RETIRED' for key, _ in phone)
     require(not retirements or retries, 'Unattributed Bluetooth retirement')
     require(cold or retries == 0, 'Unexpected recovery on warm return')
@@ -277,8 +319,7 @@ def run(phone, player, count, report, save, idle_seconds=0):
         require(phone_pid and (phone_pid != initial_phone) == cold, 'Unexpected phone process identity')
         initial_phone = phone_pid
         if cold:
-            wait_for(lambda: ('CONTROLLER_CONNECTED', '') in player.events(htime, host_pid),
-                     125, 'No new player authorization')
+            observe_authorization(phone, player, phone_pid, host_pid, ptime, htime, started, trial)
         else:
             wait_for(lambda: ('WRITE_SUBMITTED', 'GET_STATE') in phone.events(ptime, phone_pid),
                      15, 'No automatic refresh on return')
@@ -288,7 +329,8 @@ def run(phone, player, count, report, save, idle_seconds=0):
         require(player.media() == baseline and player.pid() == host_pid and not player.activity()
                 and player.service() and phone.pid() == phone_pid and phone.service(),
                 'Playback, output, process, service or player window changed')
-        trial.update(verify_exchange(cold, phone.events(ptime, phone_pid), player.events(htime, host_pid)))
+        trial.update(verify_exchange(cold, phone.events(ptime, phone_pid), player.events(htime, host_pid),
+                                     extended=trial.get('extendedObservation', False)))
         trial.update(displayAfter=player.screen(), verified=True)
         print(json.dumps(trial), flush=True)
         save()
