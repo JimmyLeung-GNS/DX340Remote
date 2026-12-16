@@ -130,6 +130,16 @@ Buttons, navigation indicators, chevrons and platform surfaces inherit framework
 
 ## Components
 
+### Returning to music after setup
+
+The first action on a ready player is **Keep running in background**. Home and Back also close the ready launcher window. Home preserves settings when they are open. A pending phone request remains local and takes priority over the background action. Stop stays available in the notification and under Advanced. The launcher and notification both provide a return path. Avoid instructions to swipe away the player app on DX340.
+
+Remote returns to the approved device when connection is wanted. On each tab show the current wait, cancel, retry or transfer action where it can be reached. Keep the last known track explicitly offline until a fresh connection exists. When another phone has control, ask before taking it. A completed handoff leaves the new owner on the chosen tab.
+
+During browsing, retain the size of the mini-player and status area even when an artist name, playback state or warning changes. Use one progress message and indicate only the requested row. A screen-assisted library unavailable for the installed source version should explain why and offer **Back to Player**. Direct a failed Mango index entry to the local folders only when that route is supported. The phone must not try a second playback route on its own.
+
+[December device and simulator checks](docs/test-results/2026-12-16-connection-recovery.md) include physical Android connection, source and song-list screens and separate iOS Simulator states. The local review is in `artifacts/connection-20261216/review/index.html`. VoiceOver, TalkBack, daylight use, physical iPhone Bluetooth and other players require their own checks.
+
 ### Playback actions
 
 Labeled and explicit. Shared actions use CupertinoButton on iPhone and OutlinedButton on Android, with flexible centered text, optional icons and the minimum source target recorded above. Null callbacks express disabled states. Play and Pause remain distinct desired-state actions. Native authorization, capability and pending-mutation state govern availability; cached titles or lists never authorize playback.

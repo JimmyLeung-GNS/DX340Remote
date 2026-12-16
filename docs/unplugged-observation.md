@@ -31,8 +31,10 @@ First direct-file captures ended with empty power logs despite OFF samples. Thos
    python scripts/observe-android-phone-background.py --serial 53061JEBF22737 --out artifacts/unplugged-case/phone --duration 1860 --interval 30
    ```
 
+   For a separate sleeping-phone observation, put the phone to sleep first and add `--require-sleep`. The phone must report Asleep or Dozing with the same wake and sleep times throughout. An intervening wake, unreadable times or an awake sample ends that observation. The interval starts with the first completed sample. This cannot establish the player display state.
+
    This observer reads only Pixel process/service/power/activity snapshots. It never queries the DX340 or sends Bluetooth/source commands. Record its actual running tool/process handle. A polling timeout is not terminal. Create `<phone-output>/stop` to stop it early; retain its incomplete summary. It does not prove the DAP recorder survived USB removal or that Bluetooth stayed continuously available.
-5. After the agreed interval, foreground the ordinary Pixel without touching/reconnecting DX340. Record the fresh state read and, if agreed, one deliberate supported native session control. Verify source metadata/state and hearing separately; do not use screen-assisted browsing while the DX display is off. Keep volume unchanged. A delayed/disconnected result must not trigger playback replay. Only afterward reconnect USB and collect the same device job:
+5. After the agreed interval, foreground the ordinary Pixel without touching/reconnecting DX340. Record the fresh state read and, if agreed, one deliberate supported native session control. Check the reported source, actual playback state and advancing position directly. Record audibility separately if known. Do not use screen-assisted browsing while the DX display is off. Keep volume unchanged. A delayed/disconnected result must not trigger playback replay. Only afterward reconnect USB and collect the same device job:
 
    ```powershell
    python scripts/device-hold-recorder.py status artifacts/unplugged-case/device/manifest.json

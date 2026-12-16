@@ -2,14 +2,15 @@
 
 **Open Remote on an approved phone.** Leave Bluetooth on and phone control enabled on your player. Remote reconnects to the saved player on launch and when you return to it. Music stays in the existing player app. Everyday control uses Bluetooth with no Wi-Fi, hotspot or internet dependency.
 
-On the player, choose **Keep running in background** to close the Companion window. The Bluetooth service has its own notification. You can turn the display off. Avoid swiping Companion away in Recents on DX340. Its firmware has stopped the service and removed optional browsing access after a swipe.
+Once phone control is ready, press **Home** or **Back**, or choose **Keep running in background** to close the Companion window. Home keeps an open settings panel or phone request available for your return. The Bluetooth service has its own notification. You can turn the display off. Avoid swiping Companion away in Recents on DX340. Its firmware has stopped the service and removed optional browsing access after a swipe.
 
 | What happened | How to reconnect |
 | --- | --- |
-| You closed the screen or used Home | Open Remote. Leave the player in your bag. |
-| You turned off Bluetooth on the player | Turn it back on. Enabled Companion resumes advertising while its service is running. |
+| You left Companion with Home, Back or its background button | Open Remote. Leave the player in your bag. |
+| You turned off Bluetooth on the player | Turn it back on. Companion becomes available again while its service is running. You can also open Remote first. It waits for your player for a limited time. |
 | Companion says **Restoring phone control** | Leave Bluetooth on. Companion will try again automatically. You can close its window. |
 | Companion says **Bluetooth needs a restart** | Reopen Companion once after a temporary failure. If the message remains, tap **Restart phone control** and then Connect on the phone. |
+| Remote shows **Reconnecting** | Give it a moment. Remote retries by itself. If you cancel, tap **Connect** when you want control again. |
 | The player stopped the app | Reopen Companion once. It restores enabled phone control, including when Bluetooth is still off. If the phone stopped waiting, reopen Remote or tap **Connect to DX340**. |
 | You chose **Disconnect** or **Cancel connection** on the phone | Tap the saved player’s **Connect** button to start again. Your approval is retained. |
 | You chose **Stop phone control** in the player notification or **Stop Bluetooth remote** in Advanced | Choose **Enable phone control** on the player. Stopping is remembered across launches. |
@@ -29,15 +30,21 @@ If the window expires, reopen phone setup on the player and retry **Connect** if
 
 ## Browsing and playback
 
-Use Player, Library and Queue for the capabilities available from the chosen source. Optional Apple Music downloads and Mango folders/playlists browsing need the DX340 awake and unlocked. These browsing options can stay enabled; ordinary supported playback controls and optional screen-assisted browsing have different requirements.
+Use Player, Library and Queue for the capabilities available from the chosen source. Optional Apple Music downloads and Mango folders/playlists browsing need the DX340 awake and unlocked. These options can stay enabled. For a dark player, use ordinary supported controls and the native Mango library. **Version not verified** means Companion cannot drive those app screens. Granting Accessibility access cannot fix a version mismatch. Apple Music 7.0.3 on the tested player is outside the previously verified 6.5.3 adapter. Leave downloads managed by Apple Music on SD Card.
 
-If Queue says **Read-only queue**, choose tracks from **Library**. Some sources expose a queue for display without supporting selection from it; those entries stay disabled.
+Select a song once. An hourglass marks the song while the player responds. Wait for the result before choosing a different song. If Library reports that a source is unavailable, tap **Back to Player** to use its available controls.
+
+If Mango shows a title but stops, its music index may point to an old file. When offered, use **Open local folders** and select the actual file once. If a page expires, browse again. A second track with the same title can be a different queue entry. Check Player first if you see a selection warning.
+
+If Mango folders say **browsing isn’t running**, open **Companion → Manage browsing → Open Accessibility settings** on the player. If **DX340 Mango browsing** is already on but stays inactive, turn just that service off and on again. Tap **Browse source library** once on the phone. You can keep using the supported playback controls and native albums without this step.
+
+If Queue says **Read-only queue**, choose tracks from **Library**. Some sources only allow the queue to be displayed. Those entries stay disabled.
 
 If browsing asks you to close a dialog, check the music app on the player, handle its prompt locally, then browse again from the phone. The remote leaves source-app prompts for you to decide.
 
-Mango can keep an old SD-folder listing. A fresh SD-root browse may briefly switch the player through Internal Storage and back to reload it. If an old folder was removed, browse again after the error; the remote does not retry that folder action.
+Mango can keep an old SD-folder listing. A fresh SD-root browse may briefly switch the player through Internal Storage and back to reload it. If an old folder was removed, browse again after the error. Remote leaves that choice to you.
 
-If **SD Card** is unavailable, check the card on your player and browse again after it is mounted. Internal Storage stays separate. A cached SD screen can still require local player handling; the current test report records that limitation.
+If **SD Card** is unavailable, check the card on your player and browse again after it is mounted. Internal Storage stays separate. You may need to clear a stale SD screen on the player.
 
 ## If connection needs attention
 
@@ -54,6 +61,6 @@ If **SD Card** is unavailable, check the card on your player and browse again af
 | Your saved player is unavailable | Use Setup → Choose another player only when you intend to change players. Remote does not silently substitute another player. |
 | A library page is stale | Browse again or refresh Queue before selecting. Repeatedly tapping an old song does not recover a stale page. |
 
-The [earlier background process test](test-results/2026-10-31-host-automatic-recovery.md) covers Android restarting a service after ordinary process loss. Recents removal, a force-stop, reboot and device power-off are different cases. Remote cannot turn on a powered-off player.
+The [December tests](test-results/2026-12-16-connection-recovery.md) cover both startup orders, the player window closing, a short interruption during playback and Android restarting the service after ordinary process loss. Recents removal, a force-stop, reboot and device power-off are different cases. Remote cannot turn on a powered-off player.
 
-This guide describes the current shared interface. Recorded physical checks cover the DX340 and Pixel9a at the package versions in [status](status.md); iPhone device signing/Bluetooth and wider player compatibility remain unverified. Native reference apps and older APKs may have different labels. Keep existing approved controllers and system bonds when troubleshooting; do not remove them as a routine reconnect step.
+This guide describes the current shared interface. The physical tests cover the DX340 and Pixel 9a at the versions in [status](status.md). iPhone signing and Bluetooth still need a real device. Other players need separate verification. Native reference apps and older APKs may have different labels. Keep existing approvals and system bonds when reconnecting.

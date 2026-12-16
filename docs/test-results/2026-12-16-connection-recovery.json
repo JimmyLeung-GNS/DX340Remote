@@ -1,0 +1,7514 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "zone": "Asia/Shanghai",
+  "scope": "Development packages, nearby over BLE with USB instrumentation. Wi-Fi and phone data enabled. No range, offline, continuous sleep or acoustic claim.",
+  "physical": {
+    "player": "iBasso DX340, Android 13 API 33, eng.iBasso.20260812.181952",
+    "phone": "Pixel 9a, Android 17 API 37, CP3A.261005.005",
+    "host": "org.dx340.remote.host 0.1.0 (1)",
+    "remote": "org.dx340.remote.controller 0.2.0 (2)",
+    "appleMusic": "7.0.3 (1626)",
+    "mango": "4.1.37 (240)",
+    "controllerApprovalsPreserved": 3,
+    "route": "headset(4)",
+    "level": 33,
+    "pc": "Windows build 26300, Bleak 3.0.2, Python 3.11.5"
+  },
+  "installed": {
+    "sameSignerSha256": "24f48aa3566dcf7b65774ee12585191a8a0df9eeff9cc49e9e72c22bacca6e8d",
+    "packages": {
+      "host-1": "fbb708916177f239249616a53f35e58572727e07f8c5ed5e573063e913a58062",
+      "host-10": "ba074de9ff62c3b76939eab15c04f054779268e25b4837b79fe2e70331e777c3",
+      "host-11": "566ea6bb8d66d82abeb98fb82d4a46a8d037b0fa3c9728465abc546c50edd3f3",
+      "host-12": "2d082d6870ced92cef282c7671a65b3cadce2482d0cb87db88a5e65f367c1599",
+      "host-13": "6054b0daa3b232b3bb5fdfda6e751af6a6f0a75e85e174a6dccf4b1b7013d39b",
+      "host-14": "2c180746c312f14e79dd22c6cdaaeb90c047f014740bd029542a4fae1851a482",
+      "host-15": "f19850ff5c6ae6de92cee1e3c632e9c695e3df11abedd91521f41c00ef47dce9",
+      "host-16": "388ce1bbcfc2f3e6dcd20bb14465e75de473e50485c077155e07a22a2f148985",
+      "host-17": "b452f08e9a2312ea5b8a134caf60043fe017c3ddaa4319e54d35a8c1e058ca60",
+      "host-18": "388ce1bbcfc2f3e6dcd20bb14465e75de473e50485c077155e07a22a2f148985",
+      "host-19": "b452f08e9a2312ea5b8a134caf60043fe017c3ddaa4319e54d35a8c1e058ca60",
+      "host-2": "af14960a8a873a0e38a0d2aa3fde1fcd4155694635391e2df9c83c0d28325133",
+      "host-3": "134b962fb02a90e0bd36332cad7b385d868b8b4c6e78e98966b308f000308c9c",
+      "host-4": "a4a29710a3f7c786fb250ebe8020c8c5fa89109bd0f0bc0bb65abd99cdfe350f",
+      "host-5": "66ab3bd0497181ea3368380de87065b3b9b262a05474745c5209810841db7660",
+      "host-6": "c0bb3363c9d4aa822e6236ae6229ecd98cb69717fa0eca26419818d71f391c76",
+      "host-7": "385c4bc6f2eb98f1a71ac3eb640a9b296fa4880512e0147199c6af7a5e5d974a",
+      "host-8": "bc9d2afba309fe37df9412c8770cb65513e6b1a5166effdbdcf09c2113de48c5",
+      "host-9": "95bc0653f80b86cde4c6b18ce98536282b863c1fa77a36c0900530918fd686f4",
+      "pixel-1": "d8bfe019c68085a7e171c62f93d0914b77afffb54944c8ca925b5f91e4d6606f",
+      "pixel-10": "64728103b03449c3f7045475b3c697851643e4b837bb2ad5fe6a39ad5c7510a0",
+      "pixel-11": "9cba62234b928da2d6d3bc5d59335c15676880ca1b0b5568fefefd46bd56d900",
+      "pixel-12": "1482b466c9ef45f119dbf8daf0f70383271f1dc20a39950994e542ab3b2f0d12",
+      "pixel-13": "885aeef426f3be6402043f5ff60bd4744d60f1a8547d9d9d05dd4d2c5b2064cc",
+      "pixel-14": "c5f7c9c4071c468d184a28f0caf525ba2e64a09bfbf9c0f4d2caa1e7b028c2bd",
+      "pixel-15": "1b61bfbbf7e1e900cdc3c26c00e5e3a86bafe654b3e330183d4ba77a2108cb09",
+      "pixel-2": "1bd643d70f863ca66e1b420bdf2c1e929703f69f556617c3833eb5af0438218a",
+      "pixel-3": "cd2bcc40ce5b629ca82c9ea5188079595f700d2eeea51cfa768ff8cc72d88b85",
+      "pixel-4": "c52605ca77b9e438eda22628d650ad87efed7eecd3da4fce84e09430281d919c",
+      "pixel-5": "08284b6088a960a5d8255c49856a49e37bbbc31b1f22d66cc7f76785d124943b",
+      "pixel-6": "8b729ee2551fe25faefc7026b54609d314d2204d7d158c9a816b443501e3d4c1",
+      "pixel-7": "61c1ca055fc2288bf36dcd6fe7aef5bdd726b5d7212aa485a65eb18da41ff76b",
+      "pixel-8": "d369f05270a4dbda6ea68f58909ce4d7601e2e4f90c66c51fd469c59223232a2",
+      "pixel-9": "c732b604b074a93340707f3b2f255df708cfb511fc07c6e2906690a47835383c"
+    },
+    "activePair": [
+      "host-19",
+      "pixel-15"
+    ]
+  },
+  "instructions": "Use the companion Markdown report for build mapping, clock boundaries, failure details, source tests and limits.",
+  "playback": [
+    {
+      "case": "dark-1-play",
+      "result": "verified",
+      "source": "Mango",
+      "title": "Bridge 1",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        115508,
+        115910,
+        115910,
+        120964
+      ],
+      "volume": 33,
+      "otherPlayerRemainedPaused": true,
+      "displayAtEachSample": "OFF",
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested"
+    },
+    {
+      "case": "play-h7-p6",
+      "result": "verified",
+      "source": "Mango",
+      "title": "Bridge 1",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        120964,
+        121670,
+        121670,
+        126952
+      ],
+      "volume": 33,
+      "otherPlayerRemainedPaused": true,
+      "displayAtEachSample": "OFF",
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested"
+    },
+    {
+      "case": "play-h8-p6",
+      "result": "verified",
+      "source": "Mango",
+      "title": "Bridge 1",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        126952,
+        127334,
+        127334,
+        133417
+      ],
+      "volume": 33,
+      "otherPlayerRemainedPaused": true,
+      "displayAtEachSample": "OFF",
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested"
+    },
+    {
+      "case": "play-h12-p8",
+      "result": "verified",
+      "source": "Mango",
+      "title": "Mosaic",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        9995,
+        10358,
+        10358,
+        16121
+      ],
+      "volume": 33,
+      "otherPlayerRemainedPaused": true,
+      "displayAtEachSample": "OFF",
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested"
+    },
+    {
+      "case": "play-h14-p10-b",
+      "result": "verified",
+      "source": "Mango",
+      "title": "Mosaic",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        21920,
+        22286,
+        22286,
+        27888
+      ],
+      "volume": 33,
+      "otherPlayerRemainedPaused": true,
+      "displayAtEachSample": "OFF",
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested"
+    },
+    {
+      "case": "play-h14-p11",
+      "result": "verified",
+      "source": "Mango",
+      "title": "Starting",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        9515,
+        9878,
+        9878,
+        15160
+      ],
+      "volume": 33,
+      "otherPlayerRemainedPaused": true,
+      "displayAtEachSample": "OFF",
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested"
+    },
+    {
+      "case": "play-h15-p11",
+      "result": "verified",
+      "source": "Mango",
+      "title": "Starting",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        15160,
+        15518,
+        15518,
+        21120
+      ],
+      "volume": 33,
+      "otherPlayerRemainedPaused": true,
+      "displayAtEachSample": "OFF",
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested"
+    },
+    {
+      "case": "play-h16-p11-inactive",
+      "result": "verified",
+      "source": "Mango",
+      "title": "Starting",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        59089,
+        59438,
+        59438,
+        64720
+      ],
+      "volume": 33,
+      "otherPlayerRemainedPaused": true,
+      "displayAtEachSample": "OFF",
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested"
+    },
+    {
+      "case": "apple16-transport",
+      "result": "verified",
+      "source": "Apple Music",
+      "title": "Moon & Bouquet",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        186783,
+        186940,
+        186940,
+        198519
+      ],
+      "volume": 33,
+      "otherPlayerRemainedPaused": true,
+      "displayAtEachSample": "ON",
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested",
+      "outsideQueueOfflineBrowse": "not tested"
+    },
+    {
+      "case": "apple16-dark",
+      "result": "verified",
+      "source": "Apple Music",
+      "title": "Moon & Bouquet",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        198519,
+        198695,
+        198695,
+        207329
+      ],
+      "volume": 33,
+      "otherPlayerRemainedPaused": true,
+      "displayAtEachSample": "OFF",
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested",
+      "outsideQueueOfflineBrowse": "not tested"
+    },
+    {
+      "case": "play-h19-p15",
+      "result": "failed",
+      "source": "Mango",
+      "title": "Starting",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        102376,
+        103070,
+        103070,
+        108192
+      ],
+      "volume": 33,
+      "displaySamples": [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON"
+      ],
+      "otherPlayerRemainedPaused": true,
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested",
+      "wakeReason": "WAKE_REASON_PLUGGED_IN, PLUGGED:false",
+      "wakeAfterSleepMs": 6742,
+      "reason": "Display woke before final sample. Playback separately verified."
+    },
+    {
+      "case": "play-h19-p15b",
+      "result": "failed",
+      "source": "Mango",
+      "title": "Starting",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        108192,
+        108542,
+        108542,
+        114945
+      ],
+      "volume": 33,
+      "displaySamples": [
+        "OFF",
+        "OFF",
+        "OFF",
+        "ON"
+      ],
+      "otherPlayerRemainedPaused": true,
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested",
+      "wakeReason": "WAKE_REASON_PLUGGED_IN, PLUGGED:false",
+      "wakeAfterSleepMs": 10182,
+      "reason": "Display woke before final sample. Playback separately verified."
+    },
+    {
+      "case": "play-h19-p15c",
+      "result": "verified",
+      "source": "Mango",
+      "title": "Starting",
+      "state": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "positionSamplesMs": [
+        114945,
+        115310,
+        115310,
+        121713
+      ],
+      "volume": 33,
+      "otherPlayerRemainedPaused": true,
+      "displayAtEachSample": "OFF",
+      "writes": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "audibility": "not tested",
+      "wakeAndSleepTimestampsUnchanged": true
+    }
+  ],
+  "earlier": [
+    {
+      "case": "swipe-activity",
+      "result": "failed",
+      "builds": [
+        "host-1",
+        "pixel-1"
+      ],
+      "reason": "Firmware force-stopped Companion after Recents swipe. Restored previous Mango access through system settings."
+    },
+    {
+      "case": "swipe-reopen",
+      "result": "verified",
+      "builds": [
+        "host-1",
+        "pixel-1"
+      ],
+      "visibleRecoveryToApprovalMs": 1956,
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ]
+    },
+    {
+      "case": "absent-1",
+      "result": "failed",
+      "reason": "Retry ended before the player came back."
+    },
+    {
+      "case": "absent-2",
+      "result": "failed",
+      "reason": "Passive scan did not regain control in the test window."
+    },
+    {
+      "case": "absent-3",
+      "result": "verified",
+      "enableToObservedApprovalMs": 11500,
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ]
+    },
+    {
+      "case": "cancel-p3",
+      "result": "verified",
+      "stayedOffAfterReturn": true
+    },
+    {
+      "case": "exhaust-p3",
+      "result": "verified",
+      "waitToEndMs": 68359,
+      "onReopenMs": 1531
+    }
+  ],
+  "pc": [
+    {
+      "case": "win5-stale-1",
+      "result": "failed",
+      "mode": "hold-controller",
+      "reason": "Old link departed before notification finished. GATT timeout after grant. Phone required Connect.",
+      "grantToOldLinkDropMs": 423,
+      "grantToTransportTimeoutMs": 10002,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ]
+    },
+    {
+      "case": "win5-busy-1",
+      "result": "verified",
+      "mode": "busy-boundary",
+      "pcSawMoved": false,
+      "phoneWrites": []
+    },
+    {
+      "case": "win5-stale-2",
+      "result": "verified",
+      "mode": "hold-controller",
+      "pcSawMoved": false,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL",
+        "HELLO",
+        "AUTHORIZE"
+      ]
+    },
+    {
+      "case": "win5-switch-1",
+      "result": "verified",
+      "mode": "await-handoff",
+      "pcSawMoved": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ],
+      "tapToHostObservationMs": 313,
+      "tab": "Player"
+    },
+    {
+      "case": "win6-busy-1",
+      "result": "verified",
+      "mode": "busy-boundary",
+      "pcSawMoved": false,
+      "phoneWrites": []
+    },
+    {
+      "case": "win6-cancel-1",
+      "result": "verified",
+      "mode": "hold-controller",
+      "pcSawMoved": false,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "HELLO",
+        "AUTHORIZE"
+      ]
+    },
+    {
+      "case": "win6-deadline-1",
+      "result": "verified",
+      "mode": "hold-controller",
+      "pcSawMoved": false,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "secondLinkToBootstrapTimeoutMs": 60050
+    },
+    {
+      "case": "win6-expired-1",
+      "result": "verified",
+      "mode": "hold-controller",
+      "pcSawMoved": false,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL",
+        "HELLO",
+        "AUTHORIZE"
+      ]
+    },
+    {
+      "case": "win6-race-1",
+      "result": "verified",
+      "mode": "hold-controller",
+      "pcSawMoved": false,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL",
+        "GET_STATE"
+      ],
+      "grantToOldLinkDropMs": 519
+    },
+    {
+      "case": "win6-switch-1",
+      "result": "verified",
+      "mode": "await-handoff",
+      "pcSawMoved": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ],
+      "tapToHostObservationMs": 532,
+      "tab": "Player"
+    },
+    {
+      "case": "win6-switch-10",
+      "result": "verified",
+      "mode": "await-handoff",
+      "pcSawMoved": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ],
+      "tapToHostObservationMs": 563,
+      "tab": "Player"
+    },
+    {
+      "case": "win6-switch-11",
+      "result": "verified",
+      "mode": "await-handoff",
+      "pcSawMoved": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ],
+      "tapToHostObservationMs": 282,
+      "tab": "Setup"
+    },
+    {
+      "case": "win6-switch-2",
+      "result": "verified",
+      "mode": "await-handoff",
+      "pcSawMoved": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ],
+      "tapToHostObservationMs": 281,
+      "tab": "Setup"
+    },
+    {
+      "case": "win6-switch-3",
+      "result": "verified",
+      "mode": "await-handoff",
+      "pcSawMoved": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ],
+      "tapToHostObservationMs": 344,
+      "tab": "Player"
+    },
+    {
+      "case": "win6-switch-4",
+      "result": "verified",
+      "mode": "await-handoff",
+      "pcSawMoved": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ],
+      "tapToHostObservationMs": 328,
+      "tab": "Setup"
+    },
+    {
+      "case": "win6-switch-5",
+      "result": "verified",
+      "mode": "await-handoff",
+      "pcSawMoved": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ],
+      "tapToHostObservationMs": 312,
+      "tab": "Player"
+    },
+    {
+      "case": "win6-switch-6",
+      "result": "verified",
+      "mode": "await-handoff",
+      "pcSawMoved": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ],
+      "tapToHostObservationMs": 282,
+      "tab": "Setup"
+    },
+    {
+      "case": "win6-switch-7",
+      "result": "verified",
+      "mode": "await-handoff",
+      "pcSawMoved": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ],
+      "tapToHostObservationMs": 312,
+      "tab": "Player"
+    },
+    {
+      "case": "win6-switch-8",
+      "result": "failed",
+      "mode": "await-handoff",
+      "reason": "EXACTLY_ONE_COMPANION_REQUIRED",
+      "gattConnectionAttempted": false,
+      "written": 0
+    },
+    {
+      "case": "win6-switch-9",
+      "result": "verified",
+      "mode": "await-handoff",
+      "pcSawMoved": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ],
+      "tapToHostObservationMs": 282,
+      "tab": "Setup"
+    },
+    {
+      "case": "win7-busy-1",
+      "result": "verified",
+      "mode": "busy-boundary",
+      "pcSawMoved": false,
+      "phoneWrites": []
+    },
+    {
+      "case": "win7-cancel-1",
+      "result": "verified",
+      "mode": "hold-controller",
+      "pcSawMoved": false,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "HELLO",
+        "AUTHORIZE"
+      ]
+    },
+    {
+      "case": "win7-deadline-1",
+      "result": "failed",
+      "mode": "hold-controller",
+      "reason": "EXACTLY_ONE_COMPANION_REQUIRED",
+      "gattConnectionAttempted": false,
+      "written": 0
+    },
+    {
+      "case": "win7-deadline-2",
+      "result": "verified",
+      "mode": "hold-controller",
+      "pcSawMoved": false,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "secondLinkToBootstrapTimeoutMs": 60059
+    },
+    {
+      "case": "win7-expired-1",
+      "result": "verified",
+      "mode": "hold-controller",
+      "pcSawMoved": false,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL",
+        "HELLO",
+        "AUTHORIZE"
+      ]
+    },
+    {
+      "case": "win7-library-1",
+      "result": "verified",
+      "mode": "await-handoff",
+      "pcSawMoved": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ],
+      "tapToHostObservationMs": 312,
+      "tab": "Library"
+    },
+    {
+      "case": "win7-queue-1",
+      "result": "verified",
+      "mode": "await-handoff",
+      "pcSawMoved": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE",
+        "REQUEST_CONTROL"
+      ],
+      "tapToHostObservationMs": 281,
+      "tab": "Queue"
+    }
+  ],
+  "desk": [
+    {
+      "series": "desk-",
+      "tapToHostObservationMs": [
+        1485,
+        531,
+        593,
+        563,
+        531,
+        547,
+        500,
+        531,
+        532,
+        531
+      ],
+      "medianMs": 531.5,
+      "maxMs": 1485
+    },
+    {
+      "series": "desk7-",
+      "tapToHostObservationMs": [
+        547,
+        531,
+        547,
+        516,
+        531,
+        562,
+        516,
+        562,
+        531,
+        531
+      ],
+      "medianMs": 531.0,
+      "maxMs": 562
+    }
+  ],
+  "holds": [
+    {
+      "case": "hold-3A",
+      "seconds": 30.891,
+      "samples": 2,
+      "displayOffSamples": 1,
+      "powerWakeMs": 905,
+      "unchangedPids": true,
+      "bothForegroundServices": true,
+      "traffic": {
+        "writes": [],
+        "recover": [],
+        "host": []
+      },
+      "continuousDisplayOff": "failed"
+    },
+    {
+      "case": "hold-3B",
+      "seconds": 1890.922,
+      "samples": 64,
+      "displayOffSamples": 1,
+      "powerWakeMs": 10756,
+      "unchangedPids": true,
+      "bothForegroundServices": true,
+      "traffic": {
+        "writes": [],
+        "recover": [],
+        "host": []
+      },
+      "continuousDisplayOff": "failed",
+      "backgroundOnly": "verified",
+      "foregroundWrites": [
+        "GET_STATE"
+      ]
+    },
+    {
+      "case": "hold-4A",
+      "seconds": 1890.891,
+      "samples": 64,
+      "displayOffSamples": 2,
+      "powerWakeMs": 30819,
+      "unchangedPids": true,
+      "bothForegroundServices": true,
+      "traffic": {
+        "writes": [],
+        "recover": [],
+        "host": []
+      },
+      "continuousDisplayOff": "failed",
+      "backgroundOnly": "verified",
+      "foregroundWrites": [
+        "GET_STATE"
+      ]
+    },
+    {
+      "case": "hold-7A",
+      "seconds": 1890.766,
+      "samples": 64,
+      "displayOffSamples": 3,
+      "powerWakeMs": 61639,
+      "unchangedPids": true,
+      "bothForegroundServices": true,
+      "traffic": {
+        "writes": [],
+        "recover": [],
+        "host": []
+      },
+      "continuousDisplayOff": "failed",
+      "backgroundOnly": "verified",
+      "foregroundWrites": [
+        "GET_STATE"
+      ]
+    },
+    {
+      "case": "hold-12A",
+      "seconds": 1890.953,
+      "samples": 64,
+      "displayOffSamples": 1,
+      "powerWakeMs": 23709,
+      "unchangedPids": true,
+      "bothForegroundServices": true,
+      "traffic": {
+        "writes": [],
+        "recover": [],
+        "host": []
+      },
+      "continuousDisplayOff": "failed",
+      "backgroundOnly": "verified",
+      "foregroundWrites": [
+        "GET_STATE"
+      ]
+    },
+    {
+      "case": "pocket-hold15-b",
+      "seconds": 1891.891,
+      "spanSeconds": 1889.938,
+      "samples": 64,
+      "missing": 0,
+      "displayOffSamples": 2,
+      "powerWakeMs": 53605,
+      "unchangedPids": true,
+      "bothForegroundServices": true,
+      "traffic": {
+        "writes": [],
+        "recover": [],
+        "host": []
+      },
+      "continuousDisplayOff": "failed",
+      "backgroundOnly": "verified",
+      "foregroundWrites": [
+        "GET_STATE"
+      ],
+      "phoneSleep": "verified",
+      "phoneDisplayOffSamples": 64,
+      "phoneWakeAndSleepTimesUnchanged": true,
+      "playerWakeEvent": "WAKE_REASON_PLUGGED_IN / PLUGGED:false",
+      "firstRecorderAttempt": "failed before sampling, three missing phone foreground reads"
+    }
+  ],
+  "firstSeriesSource": "f7fcb824a218c2884b64e8b1a447efe095d3309a",
+  "source": "733dc3fca4a68479fcf1041f561a952f938d496a",
+  "host7pixel6": [
+    {
+      "case": "upgrade-h7",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED"
+      ],
+      "savedApprovalSetUnchanged": true
+    },
+    {
+      "case": "upgrade-p6",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "savedApprovalSetUnchanged": true
+    },
+    {
+      "case": "intentional7",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT"
+      ],
+      "offOnReturn": true,
+      "afterExplicitEnableToServiceMs": 437,
+      "subsequentWaitForApprovalMs": 4516
+    },
+    {
+      "case": "close-activity7",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "OFF"
+      ],
+      "writes": [
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "sameHostProcess": true,
+      "serviceBeforeRead": true
+    },
+    {
+      "case": "cold-p6-1",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "OFF"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "companionProcessUnchanged": true,
+      "remoteProcessChanged": true,
+      "displayAtOpen": "OFF",
+      "approvalObservedMs": 797
+    },
+    {
+      "case": "loss-h7-p6",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "OFF"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED"
+      ],
+      "guardedProcessLoss": true,
+      "newEpoch": true,
+      "noCompanionActivity": true,
+      "serviceObservedMs": 2234,
+      "approvalObservedMs": 3297,
+      "displayAtReturn": "OFF"
+    },
+    {
+      "case": "callback-h7-p6",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "OFF"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED"
+      ],
+      "injected": "DIAGNOSTIC_CALLBACK_IGNORED",
+      "sameHostProcess": true,
+      "sameEpoch": true,
+      "observedAfterTapMs": 11985,
+      "freshReadAfterReconnect": true
+    },
+    {
+      "case": "write-h7-p6",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT",
+        "LAST_DIRECT"
+      ],
+      "injected": "DIAGNOSTIC_WRITE_RESPONSE_HELD",
+      "sameHostProcess": true,
+      "sameEpoch": true,
+      "observedAfterTapMs": 42500,
+      "freshReadAfterReconnect": true
+    },
+    {
+      "case": "absent-7",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT"
+      ],
+      "reachedWaitMs": 20203,
+      "afterPlayerBluetoothEnabledMs": 9953
+    },
+    {
+      "case": "phone-radio7",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "systemPromptAccepted": true,
+      "returnMs": 1734,
+      "foregroundServiceStoppedMs": 62
+    },
+    {
+      "case": "hidden-7c",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT"
+      ],
+      "remoteInBackground": true,
+      "noCompanionActivity": true,
+      "sameProcesses": true,
+      "reachedWaitMs": 20328,
+      "enablePlayerBluetoothThroughApprovalMs": 6031,
+      "beforeOpeningRemoteWrites": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "beforeOpeningRemoteDisplay": "ON"
+    }
+  ],
+  "apple": {
+    "runs": [
+      {
+        "id": "49606995776",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49606995776",
+        "source": "c9bb0bebe1a87a836077880607e67d67304662b4",
+        "status": "failure",
+        "flutterPassed": 90,
+        "nativeCaptures": 0,
+        "sharedCaptures": 7,
+        "ordinaryRestoredImage": false,
+        "shareSheetImage": false
+      },
+      {
+        "id": "49606995848",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49606995848",
+        "source": "c9bb0bebe1a87a836077880607e67d67304662b4",
+        "status": "success",
+        "swiftPassed": 24,
+        "nativeCaptures": 6,
+        "sharedCaptures": 0,
+        "ordinaryRestoredImage": false,
+        "shareSheetImage": false
+      },
+      {
+        "id": "49610735040",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49610735040",
+        "source": "1d9547d4677bf7dc377b004b5c2baf85e121e731",
+        "status": "success",
+        "flutterPassed": 100,
+        "nativeCaptures": 0,
+        "sharedCaptures": 26,
+        "ordinaryRestoredImage": true,
+        "shareSheetImage": true
+      },
+      {
+        "id": "49610735054",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49610735054",
+        "source": "1d9547d4677bf7dc377b004b5c2baf85e121e731",
+        "status": "success",
+        "swiftPassed": 25,
+        "nativeCaptures": 6,
+        "sharedCaptures": 0,
+        "ordinaryRestoredImage": false,
+        "shareSheetImage": false
+      },
+      {
+        "id": "49610770417",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49610770417",
+        "source": "1d9547d4677bf7dc377b004b5c2baf85e121e731",
+        "status": "success"
+      },
+      {
+        "id": "49617035430",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49617035430",
+        "source": "0999edc759c88c171303e40b092ec9264c6401f9",
+        "status": "failure",
+        "swiftPassed": 25,
+        "flutterPassed": 110,
+        "nativeCaptures": 6,
+        "sharedCaptures": 1,
+        "ordinaryRestoredImage": false,
+        "shareSheetImage": false
+      },
+      {
+        "id": "49617035439",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49617035439",
+        "source": "0999edc759c88c171303e40b092ec9264c6401f9",
+        "status": "success",
+        "flutterPassed": 110,
+        "nativeCaptures": 0,
+        "sharedCaptures": 26,
+        "ordinaryRestoredImage": true,
+        "shareSheetImage": true
+      },
+      {
+        "id": "49617049615",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49617049615",
+        "source": "0999edc759c88c171303e40b092ec9264c6401f9",
+        "status": "success"
+      },
+      {
+        "id": "49624208127",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49624208127",
+        "source": "36a2722c3f25e4e88d01ba758528692e4827c215",
+        "status": "success",
+        "swiftPassed": 26,
+        "nativeCaptures": 6,
+        "sharedCaptures": 0,
+        "ordinaryRestoredImage": false,
+        "shareSheetImage": false
+      },
+      {
+        "id": "49624208178",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49624208178",
+        "source": "36a2722c3f25e4e88d01ba758528692e4827c215",
+        "status": "failure"
+      },
+      {
+        "id": "49624208215",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49624208215",
+        "source": "36a2722c3f25e4e88d01ba758528692e4827c215",
+        "status": "success",
+        "flutterPassed": 116,
+        "nativeCaptures": 0,
+        "sharedCaptures": 26,
+        "ordinaryRestoredImage": true,
+        "shareSheetImage": true
+      },
+      {
+        "id": "49624232183",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49624232183",
+        "source": "36a2722c3f25e4e88d01ba758528692e4827c215",
+        "status": "success"
+      },
+      {
+        "id": "49625060234",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49625060234",
+        "source": "77b2afeb0551c2e740ae9a201ea2dd7fa1d52305",
+        "status": "success",
+        "swiftPassed": 26,
+        "flutterPassed": 116,
+        "nativeCaptures": 6,
+        "sharedCaptures": 26,
+        "ordinaryRestoredImage": true,
+        "shareSheetImage": true
+      },
+      {
+        "id": "49644399793",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49644399793",
+        "source": "f7fcb824a218c2884b64e8b1a447efe095d3309a",
+        "status": "cancelled",
+        "flutterPassed": 124,
+        "nativeCaptures": 0,
+        "sharedCaptures": 24,
+        "ordinaryRestoredImage": false,
+        "shareSheetImage": false
+      },
+      {
+        "id": "49644399878",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49644399878",
+        "source": "f7fcb824a218c2884b64e8b1a447efe095d3309a",
+        "status": "success",
+        "swiftPassed": 27,
+        "nativeCaptures": 6,
+        "sharedCaptures": 0,
+        "ordinaryRestoredImage": false,
+        "shareSheetImage": false
+      },
+      {
+        "id": "49644435099",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49644435099",
+        "source": "f7fcb824a218c2884b64e8b1a447efe095d3309a",
+        "status": "success"
+      },
+      {
+        "id": "49648704391",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49648704391",
+        "source": "f7fcb824a218c2884b64e8b1a447efe095d3309a",
+        "status": "success",
+        "swiftPassed": 27,
+        "flutterPassed": 124,
+        "nativeCaptures": 6,
+        "sharedCaptures": 26,
+        "ordinaryRestoredImage": true,
+        "shareSheetImage": true
+      },
+      {
+        "id": "49654040886",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49654040886",
+        "source": "29d24fd4bf5654124db484c3ed3814e749ab97dc",
+        "status": "success",
+        "flutterPassed": 126,
+        "nativeCaptures": 0,
+        "sharedCaptures": 26,
+        "ordinaryRestoredImage": true,
+        "shareSheetImage": true
+      },
+      {
+        "id": "49664416638",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49664416638",
+        "source": "d2a02e8f87c1f9465af569fdb0f3fb0cffb056fc",
+        "status": "success",
+        "swiftPassed": 28,
+        "nativeCaptures": 6,
+        "sharedCaptures": 0,
+        "ordinaryRestoredImage": false,
+        "shareSheetImage": false
+      },
+      {
+        "id": "49664416690",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49664416690",
+        "source": "d2a02e8f87c1f9465af569fdb0f3fb0cffb056fc",
+        "status": "success",
+        "flutterPassed": 135,
+        "nativeCaptures": 0,
+        "sharedCaptures": 26,
+        "ordinaryRestoredImage": true,
+        "shareSheetImage": true
+      },
+      {
+        "id": "49664443745",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49664443745",
+        "source": "d2a02e8f87c1f9465af569fdb0f3fb0cffb056fc",
+        "status": "success"
+      },
+      {
+        "id": "49671734814",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49671734814",
+        "source": "2cae775216139f426f6e2fd819eed0242f3fd454",
+        "status": "success",
+        "flutterPassed": 143,
+        "nativeCaptures": 0,
+        "sharedCaptures": 26,
+        "ordinaryRestoredImage": true,
+        "shareSheetImage": true
+      },
+      {
+        "id": "49671738707",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49671738707",
+        "source": "2cae775216139f426f6e2fd819eed0242f3fd454",
+        "status": "success"
+      },
+      {
+        "id": "49675958894",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49675958894",
+        "source": "ba7297b62afb51bfcd86aec4d9c26823b97d9b19",
+        "status": "success",
+        "flutterPassed": 143,
+        "nativeCaptures": 0,
+        "sharedCaptures": 26,
+        "ordinaryRestoredImage": true,
+        "shareSheetImage": true
+      },
+      {
+        "id": "49675958927",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49675958927",
+        "source": "ba7297b62afb51bfcd86aec4d9c26823b97d9b19",
+        "status": "success",
+        "swiftPassed": 31,
+        "nativeCaptures": 6,
+        "sharedCaptures": 0,
+        "ordinaryRestoredImage": false,
+        "shareSheetImage": false,
+        "archiveSha256": "f6d43c5afe350424ca47f29e2f09234889835ac1562b37947a189bb793580e5e"
+      },
+      {
+        "id": "49675961964",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49675961964",
+        "source": "ba7297b62afb51bfcd86aec4d9c26823b97d9b19",
+        "status": "success"
+      },
+      {
+        "id": "49679985654",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49679985654",
+        "source": "0432132f7a5f80dff94192e1207b1533757a2595",
+        "status": "success",
+        "flutterPassed": 150,
+        "nativeCaptures": 0,
+        "sharedCaptures": 26,
+        "ordinaryRestoredImage": true,
+        "shareSheetImage": true,
+        "archiveSha256": "6dbd3906dba39ad87cc12776729bc044e7a64e759f64ec117c073e86f90c601c"
+      },
+      {
+        "id": "49679989321",
+        "url": "https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49679989321",
+        "source": "0432132f7a5f80dff94192e1207b1533757a2595",
+        "status": "success"
+      }
+    ],
+    "devicePackage": {
+      "run": "49679989321",
+      "source": "0432132f7a5f80dff94192e1207b1533757a2595",
+      "signed": false,
+      "sha256": "8198d654551910cd9a53fb05444f5092ed777524dfafbc04f605a450a3b2e4d0",
+      "bytes": 6519558,
+      "target": "lib/main.dart",
+      "bundle": {
+        "CFBundleIdentifier": "org.dx340.remote.ios",
+        "CFBundleShortVersionString": "0.2.0",
+        "CFBundleVersion": "2",
+        "DTPlatformVersion": "26.5",
+        "MinimumOSVersion": "17.0"
+      }
+    },
+    "physical": "not tested",
+    "packages": [
+      {
+        "run": "49610770417",
+        "source": "1d9547d4677bf7dc377b004b5c2baf85e121e731",
+        "signed": false,
+        "sha256": "3fdd4e60629b0493bbd53071502b4799ddc066eb9dc2b3699a0391acde889b37",
+        "bytes": 6496095,
+        "target": "lib/main.dart",
+        "bundle": {
+          "CFBundleIdentifier": "org.dx340.remote.ios",
+          "CFBundleShortVersionString": "0.2.0",
+          "CFBundleVersion": "2",
+          "DTPlatformVersion": "26.5",
+          "MinimumOSVersion": "17.0"
+        }
+      },
+      {
+        "run": "49617049615",
+        "source": "0999edc759c88c171303e40b092ec9264c6401f9",
+        "signed": false,
+        "sha256": "baaedc94864927cd344beaccbf3bc74ec5268fe9f8b53d0beff48446bd640b32",
+        "bytes": 6497213,
+        "target": "lib/main.dart",
+        "bundle": {
+          "CFBundleIdentifier": "org.dx340.remote.ios",
+          "CFBundleShortVersionString": "0.2.0",
+          "CFBundleVersion": "2",
+          "DTPlatformVersion": "26.5",
+          "MinimumOSVersion": "17.0"
+        }
+      },
+      {
+        "run": "49624232183",
+        "source": "36a2722c3f25e4e88d01ba758528692e4827c215",
+        "signed": false,
+        "sha256": "0095af30651f4c2362ad8a94d3acc7ac1af2ac4ee962be186dd798a4cb41b276",
+        "bytes": 6499750,
+        "target": "lib/main.dart",
+        "bundle": {
+          "CFBundleIdentifier": "org.dx340.remote.ios",
+          "CFBundleShortVersionString": "0.2.0",
+          "CFBundleVersion": "2",
+          "DTPlatformVersion": "26.5",
+          "MinimumOSVersion": "17.0"
+        }
+      },
+      {
+        "run": "49644435099",
+        "source": "f7fcb824a218c2884b64e8b1a447efe095d3309a",
+        "signed": false,
+        "sha256": "973dae93d70d401dbf4fd12b3472da382ddbee8c36d854f8117d61196ebdf236",
+        "bytes": 6500945,
+        "target": "lib/main.dart",
+        "bundle": {
+          "CFBundleIdentifier": "org.dx340.remote.ios",
+          "CFBundleShortVersionString": "0.2.0",
+          "CFBundleVersion": "2",
+          "DTPlatformVersion": "26.5",
+          "MinimumOSVersion": "17.0"
+        }
+      },
+      {
+        "run": "49664443745",
+        "source": "d2a02e8f87c1f9465af569fdb0f3fb0cffb056fc",
+        "signed": false,
+        "sha256": "002477eddaec091af096d3ad161c195211b49c5ea46f505a7ede721f7ed3ee66",
+        "bytes": 6512209,
+        "target": "lib/main.dart",
+        "bundle": {
+          "CFBundleIdentifier": "org.dx340.remote.ios",
+          "CFBundleShortVersionString": "0.2.0",
+          "CFBundleVersion": "2",
+          "DTPlatformVersion": "26.5",
+          "MinimumOSVersion": "17.0"
+        }
+      },
+      {
+        "run": "49671738707",
+        "source": "2cae775216139f426f6e2fd819eed0242f3fd454",
+        "signed": false,
+        "sha256": "d8cd9984cd0a9195d8028cb6f80cbaa10ff38cb6ad4b415e0920af5313c3d0ca",
+        "bytes": 6512569,
+        "target": "lib/main.dart",
+        "bundle": {
+          "CFBundleIdentifier": "org.dx340.remote.ios",
+          "CFBundleShortVersionString": "0.2.0",
+          "CFBundleVersion": "2",
+          "DTPlatformVersion": "26.5",
+          "MinimumOSVersion": "17.0"
+        }
+      },
+      {
+        "run": "49675961964",
+        "source": "ba7297b62afb51bfcd86aec4d9c26823b97d9b19",
+        "signed": false,
+        "sha256": "915b9337153d17db0f70c50a5fd7a2198ca75a3cdb396a4cd0b4bcc84bba9208",
+        "bytes": 6517686,
+        "target": "lib/main.dart",
+        "bundle": {
+          "CFBundleIdentifier": "org.dx340.remote.ios",
+          "CFBundleShortVersionString": "0.2.0",
+          "CFBundleVersion": "2",
+          "DTPlatformVersion": "26.5",
+          "MinimumOSVersion": "17.0"
+        }
+      },
+      {
+        "run": "49679989321",
+        "source": "0432132f7a5f80dff94192e1207b1533757a2595",
+        "signed": false,
+        "sha256": "8198d654551910cd9a53fb05444f5092ed777524dfafbc04f605a450a3b2e4d0",
+        "bytes": 6519558,
+        "target": "lib/main.dart",
+        "bundle": {
+          "CFBundleIdentifier": "org.dx340.remote.ios",
+          "CFBundleShortVersionString": "0.2.0",
+          "CFBundleVersion": "2",
+          "DTPlatformVersion": "26.5",
+          "MinimumOSVersion": "17.0"
+        }
+      }
+    ]
+  },
+  "burst": [
+    {
+      "case": "burst-h8-p6",
+      "result": "verified",
+      "debugDiagnostic": "one suppressed indication completion per cycle",
+      "cycles": [
+        {
+          "cycle": 1,
+          "timeoutAfterIgnoredCallbackMs": 9920,
+          "timeoutToAdvertisingMs": 696,
+          "timeoutToApprovalMs": 6646,
+          "sameProcessAndEpoch": true,
+          "companionClosed": true,
+          "reopen": false,
+          "plannedRetryDelayMs": [
+            500
+          ]
+        },
+        {
+          "cycle": 2,
+          "timeoutAfterIgnoredCallbackMs": 10017,
+          "timeoutToAdvertisingMs": 711,
+          "timeoutToApprovalMs": 8608,
+          "sameProcessAndEpoch": true,
+          "companionClosed": true,
+          "reopen": false,
+          "plannedRetryDelayMs": [
+            500
+          ]
+        },
+        {
+          "cycle": 3,
+          "timeoutAfterIgnoredCallbackMs": 9895,
+          "timeoutToAdvertisingMs": 11429,
+          "timeoutToApprovalMs": 15080,
+          "sameProcessAndEpoch": true,
+          "companionClosed": true,
+          "reopen": false,
+          "plannedRetryDelayMs": [
+            11273
+          ]
+        },
+        {
+          "cycle": 4,
+          "timeoutAfterIgnoredCallbackMs": 9808,
+          "timeoutToAdvertisingMs": 4724,
+          "timeoutToApprovalMs": 7049,
+          "sameProcessAndEpoch": true,
+          "companionClosed": false,
+          "reopen": true,
+          "plannedRetryDelayMs": [
+            500
+          ]
+        }
+      ],
+      "phoneWrites": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "savedSettingsUnchanged": true
+    },
+    {
+      "case": "burst-h12-p8",
+      "result": "verified",
+      "debugDiagnostic": "one suppressed indication completion per cycle",
+      "cycles": [
+        {
+          "cycle": 1,
+          "timeoutAfterIgnoredCallbackMs": 10037,
+          "timeoutToAdvertisingMs": 839,
+          "timeoutToApprovalMs": 963,
+          "sameProcessAndEpoch": true,
+          "companionClosed": true,
+          "reopen": false,
+          "plannedRetryDelayMs": [
+            500
+          ]
+        },
+        {
+          "cycle": 2,
+          "timeoutAfterIgnoredCallbackMs": 10010,
+          "timeoutToAdvertisingMs": 782,
+          "timeoutToApprovalMs": 893,
+          "sameProcessAndEpoch": true,
+          "companionClosed": true,
+          "reopen": false,
+          "plannedRetryDelayMs": [
+            500
+          ]
+        },
+        {
+          "cycle": 3,
+          "timeoutAfterIgnoredCallbackMs": 10014,
+          "timeoutToAdvertisingMs": 24762,
+          "timeoutToApprovalMs": 32185,
+          "sameProcessAndEpoch": true,
+          "companionClosed": true,
+          "reopen": false,
+          "plannedRetryDelayMs": [
+            24507
+          ]
+        },
+        {
+          "cycle": 4,
+          "timeoutAfterIgnoredCallbackMs": 9927,
+          "timeoutToAdvertisingMs": 4947,
+          "timeoutToApprovalMs": 7795,
+          "sameProcessAndEpoch": true,
+          "companionClosed": false,
+          "reopen": true,
+          "plannedRetryDelayMs": [
+            500
+          ]
+        }
+      ],
+      "phoneWrites": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "savedSettingsUnchanged": true
+    }
+  ],
+  "laterInstalls": [
+    {
+      "case": "upgrade-h8",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED"
+      ],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 3953,
+      "recoveryMarkerToApprovedMs": 3657,
+      "androidServiceChanged": 1,
+      "waitingForService": 0,
+      "gattRetired": 2
+    },
+    {
+      "case": "upgrade-h9",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL"
+      ],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 13656,
+      "recoveryMarkerToApprovedMs": 13460,
+      "androidServiceChanged": 1,
+      "waitingForService": 0,
+      "gattRetired": 2
+    },
+    {
+      "case": "upgrade-p7",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 500
+    },
+    {
+      "case": "upgrade-h10",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL"
+      ],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 18031,
+      "recoveryMarkerToApprovedMs": 17695,
+      "androidServiceChanged": 1,
+      "waitingForService": 0,
+      "gattRetired": 2
+    },
+    {
+      "case": "upgrade-h11",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED"
+      ],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 1500,
+      "recoveryMarkerToApprovedMs": 1388,
+      "androidServiceChanged": 1,
+      "waitingForService": 0,
+      "gattRetired": 2
+    },
+    {
+      "case": "upgrade-p8",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 891
+    },
+    {
+      "case": "upgrade-h12",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 828,
+      "recoveryMarkerToApprovedMs": 500,
+      "androidServiceChanged": 2,
+      "waitingForService": 2,
+      "gattRetired": 0
+    },
+    {
+      "case": "upgrade-p9",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 156
+    },
+    {
+      "case": "upgrade-h13",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 1125,
+      "recoveryMarkerToApprovedMs": 634,
+      "androidServiceChanged": 2,
+      "waitingForService": 2,
+      "gattRetired": 0
+    },
+    {
+      "case": "upgrade-h14",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 782,
+      "recoveryMarkerToApprovedMs": 722,
+      "androidServiceChanged": 2,
+      "waitingForService": 2,
+      "gattRetired": 0
+    },
+    {
+      "case": "upgrade-p10",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 578
+    },
+    {
+      "case": "upgrade-p11",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 250
+    },
+    {
+      "case": "upgrade-h15",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 844,
+      "recoveryMarkerToApprovedMs": 622,
+      "androidServiceChanged": 2,
+      "waitingForService": 2,
+      "gattRetired": 0
+    },
+    {
+      "case": "upgrade-h16",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 859,
+      "optionalMangoServiceRebound": true,
+      "recoveryMarkerToApprovedMs": 633,
+      "androidServiceChanged": 2,
+      "waitingForService": 2,
+      "gattRetired": 0
+    },
+    {
+      "case": "upgrade-p12",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 625
+    },
+    {
+      "case": "upgrade-p13",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 156
+    },
+    {
+      "case": "upgrade-p14",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 531
+    },
+    {
+      "case": "upgrade-p15",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 578
+    },
+    {
+      "case": "upgrade-h17",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 468,
+      "recoveryMarkerToApprovedMs": 436,
+      "androidServiceChanged": 2,
+      "waitingForService": 2,
+      "gattRetired": 0
+    },
+    {
+      "case": "upgrade-h18",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 812,
+      "recoveryMarkerToApprovedMs": 460,
+      "androidServiceChanged": 2,
+      "waitingForService": 2,
+      "gattRetired": 0
+    },
+    {
+      "case": "upgrade-h19",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "preservedSettings": true,
+      "observedWaitMs": 453,
+      "recoveryMarkerToApprovedMs": 469,
+      "androidServiceChanged": 2,
+      "waitingForService": 2,
+      "gattRetired": 0
+    }
+  ],
+  "background": [
+    {
+      "case": "close-activity8",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "sameHostProcess": true,
+      "serviceBeforeRead": true
+    },
+    {
+      "case": "cold-h8-p6",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "newRemoteProcess": true,
+      "sameHostProcess": true,
+      "displayAtLaunch": "ON",
+      "approvalObservedMs": 781
+    },
+    {
+      "case": "cold-h8-p6-b",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "OFF"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "newRemoteProcess": true,
+      "sameHostProcess": true,
+      "displayAtLaunch": "OFF",
+      "approvalObservedMs": 766
+    },
+    {
+      "case": "close-activity12",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "OFF"
+      ],
+      "writes": [
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "sameHostProcess": true,
+      "serviceBeforeRead": true
+    },
+    {
+      "case": "cold-h12-p8",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "newRemoteProcess": true,
+      "sameHostProcess": true,
+      "displayAtLaunch": "ON",
+      "approvalObservedMs": 1047
+    },
+    {
+      "case": "cold-h12-p8-b",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "OFF"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "newRemoteProcess": true,
+      "sameHostProcess": true,
+      "displayAtLaunch": "OFF",
+      "approvalObservedMs": 765
+    },
+    {
+      "case": "close-activity14",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "OFF"
+      ],
+      "writes": [
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "sameHostProcess": true,
+      "serviceBeforeRead": true
+    },
+    {
+      "case": "cold-h14-p10",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "OFF"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "newRemoteProcess": true,
+      "sameHostProcess": true,
+      "displayAtLaunch": "OFF",
+      "approvalObservedMs": 750
+    },
+    {
+      "case": "close-activity15",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "OFF"
+      ],
+      "writes": [
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "sameHostProcess": true,
+      "serviceBeforeRead": true
+    },
+    {
+      "case": "cold-h15-p11",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "OFF"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "newRemoteProcess": true,
+      "sameHostProcess": true,
+      "displayAtLaunch": "OFF",
+      "approvalObservedMs": 1110
+    },
+    {
+      "case": "cold-h16-p11",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "OFF"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "newRemoteProcess": true,
+      "sameHostProcess": true,
+      "displayAtLaunch": "OFF",
+      "approvalObservedMs": 735
+    }
+  ],
+  "processLoss": [
+    {
+      "case": "loss-h8-p6",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "OFF"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED"
+      ],
+      "noCompanionActivity": true,
+      "newHostEpochAndProcess": true,
+      "serviceMs": 2172,
+      "approvedMs": 3281,
+      "displayAtReturn": "OFF",
+      "recoveryMarkerToApprovedMs": 1200,
+      "androidServiceChanged": 1,
+      "waitingForService": 0,
+      "gattRetired": 2
+    },
+    {
+      "case": "loss-h11-p8",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "newHostEpochAndProcess": true,
+      "serviceMs": 2078,
+      "approvedMs": 2500,
+      "displayAtReturn": "OFF",
+      "recoveryMarkerToApprovedMs": 494,
+      "androidServiceChanged": 2,
+      "waitingForService": 2,
+      "gattRetired": 0
+    },
+    {
+      "case": "loss-h14-p10",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "OFF"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "newHostEpochAndProcess": true,
+      "serviceMs": 2140,
+      "approvedMs": 2562,
+      "displayAtReturn": "OFF",
+      "recoveryMarkerToApprovedMs": 646,
+      "androidServiceChanged": 2,
+      "waitingForService": 2,
+      "gattRetired": 0
+    },
+    {
+      "case": "loss-h15-p11",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "noCompanionActivity": true,
+      "newHostEpochAndProcess": true,
+      "serviceMs": 2078,
+      "approvedMs": 2500,
+      "displayAtReturn": "OFF",
+      "recoveryMarkerToApprovedMs": 564,
+      "androidServiceChanged": 2,
+      "waitingForService": 2,
+      "gattRetired": 0
+    }
+  ],
+  "backTrials": [
+    {
+      "case": "back-h13-p9",
+      "result": "failed",
+      "windowClosed": false,
+      "serviceKeptRunning": true,
+      "writes": [
+        "GET_STATE"
+      ]
+    },
+    {
+      "case": "back-h14-p9",
+      "result": "verified",
+      "windowClosed": true,
+      "serviceKeptRunning": true,
+      "writes": [
+        "GET_STATE"
+      ]
+    },
+    {
+      "case": "back-nav14-p9",
+      "result": "verified",
+      "windowClosed": true,
+      "serviceKeptRunning": true,
+      "writes": [
+        "GET_STATE"
+      ]
+    }
+  ],
+  "silentRead": [
+    {
+      "case": "silent13-first",
+      "result": "failed",
+      "mode": "baseline",
+      "writesThroughObservation": [
+        "GET_STATE"
+      ],
+      "allWrites": [
+        "GET_STATE",
+        "GET_STATE"
+      ],
+      "sameEpochAndProcesses": true,
+      "approvalObservedMs": null,
+      "recovery": []
+    },
+    {
+      "case": "silent14-p10",
+      "result": "verified",
+      "mode": "auto",
+      "writesThroughObservation": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "allWrites": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "sameEpochAndProcesses": true,
+      "approvalObservedMs": 13219,
+      "recovery": [
+        "DIRECT"
+      ]
+    },
+    {
+      "case": "silent14-burst-b",
+      "result": "verified",
+      "mode": "burst",
+      "writesThroughObservation": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "allWrites": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "sameEpochAndProcesses": true,
+      "approvalObservedMs": 13203,
+      "recovery": [
+        "DIRECT"
+      ]
+    },
+    {
+      "case": "silent14-visible",
+      "result": "verified",
+      "mode": "foreground",
+      "writesThroughObservation": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "allWrites": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "sameEpochAndProcesses": true,
+      "approvalObservedMs": 13234,
+      "recovery": [
+        "DIRECT"
+      ]
+    },
+    {
+      "case": "silent14-disconnect",
+      "result": "verified",
+      "mode": "cancel",
+      "writesThroughObservation": [
+        "GET_STATE"
+      ],
+      "allWrites": [
+        "GET_STATE"
+      ],
+      "sameEpochAndProcesses": true,
+      "approvalObservedMs": null,
+      "recovery": []
+    },
+    {
+      "case": "silent15-resume",
+      "result": "verified",
+      "mode": "foreground",
+      "writesThroughObservation": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "allWrites": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "sameEpochAndProcesses": true,
+      "approvalObservedMs": 13234,
+      "recovery": [
+        "DIRECT"
+      ]
+    },
+    {
+      "case": "silent16-p15",
+      "result": "verified",
+      "mode": "foreground",
+      "writesThroughObservation": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "allWrites": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "sameEpochAndProcesses": true,
+      "approvalObservedMs": 12984,
+      "recovery": [
+        "DIRECT"
+      ]
+    },
+    {
+      "case": "silent19-p15",
+      "result": "verified",
+      "mode": "foreground",
+      "writesThroughObservation": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "allWrites": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "sameEpochAndProcesses": true,
+      "approvalObservedMs": 13031,
+      "recovery": [
+        "DIRECT"
+      ]
+    }
+  ],
+  "dailyUse": [
+    {
+      "case": "ready-back14",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "recovery": [],
+      "stayedDisconnectedBeforeTap": true,
+      "closed": true,
+      "sameHostProcess": true,
+      "fromConnectToApprovalMs": 2422
+    },
+    {
+      "case": "hidden-14",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT"
+      ],
+      "bothInBackground": true,
+      "hiddenWrites": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "playerBluetoothOnToApprovalMs": 7000
+    },
+    {
+      "case": "home14-p11",
+      "result": "failed",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "home": {
+        "activityClosed": false,
+        "flags": [
+          "0x10000000",
+          "0x10000000"
+        ],
+        "result": "failed"
+      },
+      "back": {
+        "activityClosed": true,
+        "flags": [
+          "0x10800000"
+        ],
+        "result": "verified"
+      },
+      "sameService": true
+    },
+    {
+      "case": "home15-p11",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "home": {
+        "activityClosed": true,
+        "flags": [
+          "0x10800000"
+        ],
+        "result": "verified"
+      },
+      "back": {
+        "activityClosed": true,
+        "flags": [
+          "0x10800000"
+        ],
+        "result": "verified"
+      },
+      "sameService": true
+    },
+    {
+      "case": "radio-before-remote15-b",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "first": "player Bluetooth",
+      "newPhoneProcess": true,
+      "sameHostProcess": true,
+      "closed": true,
+      "advertisingFromBluetoothOnMs": 3156,
+      "approvalFromSecondActionMs": 1922,
+      "playerDisplayAtPhoneLaunchAndApproval": "OFF",
+      "beforeSecondAction": []
+    },
+    {
+      "case": "remote-before-radio15",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "OFF"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "first": "phone app",
+      "newPhoneProcess": true,
+      "sameHostProcess": true,
+      "closed": true,
+      "advertisingFromBluetoothOnMs": 3344,
+      "approvalFromSecondActionMs": 4266,
+      "playerDisplayAtPhoneLaunchAndApproval": "OFF",
+      "beforeSecondAction": []
+    },
+    {
+      "case": "pocket15-b",
+      "result": "verified",
+      "steps": [
+        {
+          "stage": "play",
+          "playerDisplay": "ON",
+          "phoneDisplay": "ON",
+          "mango": "playing"
+        },
+        {
+          "stage": "phone asleep",
+          "playerDisplay": "OFF",
+          "phoneDisplay": "OFF",
+          "mango": "playing"
+        },
+        {
+          "stage": "player Bluetooth off",
+          "playerDisplay": "OFF",
+          "phoneDisplay": "OFF",
+          "mango": "playing"
+        },
+        {
+          "stage": "reconnected",
+          "playerDisplay": "OFF",
+          "phoneDisplay": "OFF",
+          "mango": "playing"
+        },
+        {
+          "stage": "visible",
+          "playerDisplay": "ON",
+          "phoneDisplay": "ON",
+          "mango": "playing"
+        }
+      ],
+      "closed": true,
+      "track": "Starting",
+      "pausedPositionsMs": [
+        21120,
+        59089
+      ],
+      "advertisingMs": 6250,
+      "approvalMs": 7641,
+      "whileAsleep": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "allWrites": [
+        "SET_PLAYING",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "volume": 33
+    },
+    {
+      "case": "radio-before-remote19",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "OFF"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "first": "player Bluetooth",
+      "newPhoneProcess": true,
+      "sameHostProcess": true,
+      "closed": true,
+      "advertisingFromBluetoothOnMs": 3032,
+      "approvalFromSecondActionMs": 1234,
+      "playerDisplayAtPhoneLaunchAndApproval": "OFF",
+      "beforeSecondAction": []
+    },
+    {
+      "case": "remote-before-radio19",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "OFF"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "first": "phone app",
+      "newPhoneProcess": true,
+      "sameHostProcess": true,
+      "closed": true,
+      "advertisingFromBluetoothOnMs": 3140,
+      "approvalFromSecondActionMs": 4219,
+      "playerDisplayAtPhoneLaunchAndApproval": "OFF",
+      "beforeSecondAction": []
+    },
+    {
+      "case": "pocket19",
+      "result": "verified",
+      "steps": [
+        {
+          "stage": "play",
+          "playerDisplay": "ON",
+          "phoneDisplay": "ON",
+          "mango": "playing"
+        },
+        {
+          "stage": "phone asleep",
+          "playerDisplay": "OFF",
+          "phoneDisplay": "OFF",
+          "mango": "playing"
+        },
+        {
+          "stage": "player Bluetooth off",
+          "playerDisplay": "OFF",
+          "phoneDisplay": "OFF",
+          "mango": "playing"
+        },
+        {
+          "stage": "reconnected",
+          "playerDisplay": "OFF",
+          "phoneDisplay": "OFF",
+          "mango": "playing"
+        },
+        {
+          "stage": "visible",
+          "playerDisplay": "OFF",
+          "phoneDisplay": "ON",
+          "mango": "playing"
+        }
+      ],
+      "closed": true,
+      "track": "Starting",
+      "pausedPositionsMs": [
+        64720,
+        102376
+      ],
+      "advertisingMs": 5906,
+      "approvalMs": 7078,
+      "whileAsleep": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "allWrites": [
+        "SET_PLAYING",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "volume": 33,
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED"
+      ],
+      "disableToEnableCommandMs": 4795
+    }
+  ],
+  "mango": {
+    "observed": [
+      {
+        "case": "folder8-cycle-a",
+        "result": "verified",
+        "titlesAndState": [
+          {
+            "item": "01. Starting.flac",
+            "playingTitle": "Starting",
+            "tap": [
+              540,
+              1216
+            ],
+            "afterTapPollMs": 5641,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 1
+          }
+        ],
+        "pausedAtMs": 11756,
+        "phoneWrites": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "otherPlayerPaused": true
+      },
+      {
+        "case": "folder9-cycle-a",
+        "result": "verified",
+        "titlesAndState": [
+          {
+            "item": "02. LEAP of Faith.flac",
+            "playingTitle": "LEAP of Faith",
+            "tap": [
+              540,
+              1397
+            ],
+            "afterTapPollMs": 4609,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 1
+          }
+        ],
+        "pausedAtMs": 9835,
+        "phoneWrites": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "otherPlayerPaused": true
+      },
+      {
+        "case": "native8-cycle-b",
+        "result": "verified",
+        "titlesAndState": [
+          {
+            "item": "SUNSHINE 3",
+            "playingTitle": "SUNSHINE",
+            "tap": [
+              540,
+              1285
+            ],
+            "afterTapPollMs": 1094,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 2
+          }
+        ],
+        "pausedAtMs": 12876,
+        "phoneWrites": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "otherPlayerPaused": true,
+        "continuousDisplayOff": "failed"
+      },
+      {
+        "case": "folder10-cycle",
+        "result": "verified",
+        "titlesAndState": [
+          {
+            "item": "01. Starting.flac",
+            "playingTitle": "Starting",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 4672,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 2
+          },
+          {
+            "item": "02. LEAP of Faith.flac",
+            "playingTitle": "LEAP of Faith",
+            "tap": [
+              540,
+              1397
+            ],
+            "afterTapPollMs": 4563,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 3
+          }
+        ],
+        "pausedAtMs": 10155,
+        "phoneWrites": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "otherPlayerPaused": true
+      },
+      {
+        "case": "folder10-switch",
+        "result": "verified",
+        "titlesAndState": [
+          {
+            "item": "01. Starting.flac",
+            "playingTitle": "Starting",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 4063,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 2
+          },
+          {
+            "item": "01. OPENING VTR.flac",
+            "playingTitle": "OPENING VTR",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 4703,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 3
+          }
+        ],
+        "pausedAtMs": 10635,
+        "phoneWrites": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "BROWSE",
+          "BROWSE",
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "otherPlayerPaused": true
+      },
+      {
+        "case": "folder11-switch",
+        "result": "verified",
+        "titlesAndState": [
+          {
+            "item": "01. Starting.flac",
+            "playingTitle": "Starting",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 4047,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 2
+          },
+          {
+            "item": "01. OPENING VTR.flac",
+            "playingTitle": "OPENING VTR",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 4297,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 3
+          }
+        ],
+        "pausedAtMs": 10795,
+        "phoneWrites": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "BROWSE",
+          "BROWSE",
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "otherPlayerPaused": true
+      },
+      {
+        "case": "folder11-way",
+        "result": "verified",
+        "titlesAndState": [
+          {
+            "item": "02. MAGIC.flac",
+            "playingTitle": "MAGIC",
+            "tap": [
+              540,
+              1397
+            ],
+            "afterTapPollMs": 4735,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 2
+          },
+          {
+            "item": "01. OPENING VTR.flac",
+            "playingTitle": "OPENING VTR",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 4125,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 3
+          },
+          {
+            "item": "03. Mosaic.flac",
+            "playingTitle": "Mosaic",
+            "tap": [
+              540,
+              1589
+            ],
+            "afterTapPollMs": 3984,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 3
+          }
+        ],
+        "pausedAtMs": 9995,
+        "phoneWrites": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "PLAY_ITEM",
+          "GET_STATE",
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "otherPlayerPaused": true
+      },
+      {
+        "case": "folder14-switch",
+        "result": "verified",
+        "titlesAndState": [
+          {
+            "item": "01. Starting.flac",
+            "playingTitle": "Starting",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 4797,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 2
+          },
+          {
+            "item": "01. OPENING VTR.flac",
+            "playingTitle": "OPENING VTR",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 4000,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 3
+          }
+        ],
+        "pausedAtMs": 10475,
+        "phoneWrites": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "BROWSE",
+          "BROWSE",
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "otherPlayerPaused": true
+      },
+      {
+        "case": "folder14-way",
+        "result": "verified",
+        "titlesAndState": [
+          {
+            "item": "02. MAGIC.flac",
+            "playingTitle": "MAGIC",
+            "tap": [
+              540,
+              1397
+            ],
+            "afterTapPollMs": 4610,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 2
+          },
+          {
+            "item": "01. OPENING VTR.flac",
+            "playingTitle": "OPENING VTR",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 4640,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 3
+          },
+          {
+            "item": "03. Mosaic.flac",
+            "playingTitle": "Mosaic",
+            "tap": [
+              540,
+              1589
+            ],
+            "afterTapPollMs": 4656,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 3
+          }
+        ],
+        "pausedAtMs": 10635,
+        "phoneWrites": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "PLAY_ITEM",
+          "GET_STATE",
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "otherPlayerPaused": true
+      },
+      {
+        "case": "folder14-quick-change",
+        "result": "verified",
+        "titlesAndState": [
+          {
+            "item": "01. OPENING VTR.flac",
+            "playingTitle": "OPENING VTR",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 3141,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 2,
+            "taps": [
+              "01. OPENING VTR.flac",
+              "02. MAGIC.flac",
+              "01. OPENING VTR.flac"
+            ],
+            "spanMs": 422
+          },
+          {
+            "item": "01. Starting.flac",
+            "playingTitle": "Starting",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 3140,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 3,
+            "taps": [
+              "01. Starting.flac",
+              "02. LEAP of Faith.flac",
+              "01. Starting.flac"
+            ],
+            "spanMs": 407
+          }
+        ],
+        "pausedAtMs": 9995,
+        "phoneWrites": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "BROWSE",
+          "BROWSE",
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "otherPlayerPaused": true
+      },
+      {
+        "case": "folder15-switch",
+        "result": "verified",
+        "titlesAndState": [
+          {
+            "item": "01. Starting.flac",
+            "playingTitle": "Starting",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 3953,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 2
+          },
+          {
+            "item": "01. OPENING VTR.flac",
+            "playingTitle": "OPENING VTR",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 3891,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 3
+          }
+        ],
+        "pausedAtMs": 10315,
+        "phoneWrites": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "BROWSE",
+          "BROWSE",
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "otherPlayerPaused": true
+      },
+      {
+        "case": "folder15-way",
+        "result": "verified",
+        "titlesAndState": [
+          {
+            "item": "02. MAGIC.flac",
+            "playingTitle": "MAGIC",
+            "tap": [
+              540,
+              1397
+            ],
+            "afterTapPollMs": 4672,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 2
+          },
+          {
+            "item": "01. OPENING VTR.flac",
+            "playingTitle": "OPENING VTR",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 4641,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 3
+          },
+          {
+            "item": "03. Mosaic.flac",
+            "playingTitle": "Mosaic",
+            "tap": [
+              540,
+              1589
+            ],
+            "afterTapPollMs": 3953,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 3
+          }
+        ],
+        "pausedAtMs": 10315,
+        "phoneWrites": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "PLAY_ITEM",
+          "GET_STATE",
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "otherPlayerPaused": true
+      },
+      {
+        "case": "folder15-quick-change",
+        "result": "verified",
+        "titlesAndState": [
+          {
+            "item": "01. OPENING VTR.flac",
+            "playingTitle": "OPENING VTR",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 3219,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 2,
+            "taps": [
+              "01. OPENING VTR.flac",
+              "02. MAGIC.flac",
+              "01. OPENING VTR.flac"
+            ],
+            "spanMs": 437
+          },
+          {
+            "item": "01. Starting.flac",
+            "playingTitle": "Starting",
+            "tap": [
+              540,
+              1206
+            ],
+            "afterTapPollMs": 3157,
+            "playingAtEachSample": true,
+            "displayAtMatch": "ON",
+            "initialState": 3,
+            "taps": [
+              "01. Starting.flac",
+              "02. LEAP of Faith.flac",
+              "01. Starting.flac"
+            ],
+            "spanMs": 438
+          }
+        ],
+        "pausedAtMs": 9515,
+        "phoneWrites": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "BROWSE",
+          "BROWSE",
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "otherPlayerPaused": true
+      }
+    ],
+    "rowStability": [
+      {
+        "case": "folder11-again",
+        "result": "verified",
+        "rows": [
+          "01. Starting.flac",
+          "02. LEAP of Faith.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder11-opening",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder11-check1",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder11-check2",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder11-check3",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder14-again",
+        "result": "verified",
+        "rows": [
+          "01. Starting.flac",
+          "02. LEAP of Faith.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder14-opening",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder14-check1",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder14-check2",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder14-check3",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder14-rapid",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder14-rapid-back",
+        "result": "verified",
+        "rows": [
+          "01. Starting.flac",
+          "02. LEAP of Faith.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder15-again",
+        "result": "verified",
+        "rows": [
+          "01. Starting.flac",
+          "02. LEAP of Faith.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder15-opening",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder15-check1",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder15-check2",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder15-check3",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder15-rapid",
+        "result": "verified",
+        "rows": [
+          "01. OPENING VTR.flac",
+          "02. MAGIC.flac",
+          "03. Mosaic.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]",
+          "[53,1493][1028,1685]"
+        ],
+        "samples": 3
+      },
+      {
+        "case": "folder15-rapid-back",
+        "result": "verified",
+        "rows": [
+          "01. Starting.flac",
+          "02. LEAP of Faith.flac"
+        ],
+        "bounds": [
+          "[53,1110][1028,1302]",
+          "[53,1302][1028,1493]"
+        ],
+        "samples": 3
+      }
+    ],
+    "renewals": [
+      {
+        "case": "folder10-again",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder10-leap",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder10-opening",
+        "reads": 1,
+        "status": "observation-ended",
+        "result": "failed"
+      },
+      {
+        "case": "folder10-start",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder11-again",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder11-check1",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder11-check2",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder11-check3",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder11-opening",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder14-again",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder14-check1",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder14-check2",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder14-check3",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder14-opening",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder14-rapid-back",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder14-rapid",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder15-again",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder15-check1",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder15-check2",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder15-check3",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder15-opening",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder15-rapid-back",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      },
+      {
+        "case": "folder15-rapid",
+        "reads": 2,
+        "status": "published",
+        "result": "verified"
+      }
+    ],
+    "nativeIndex": [
+      {
+        "case": "native8-cycle-a-failure",
+        "result": "failed",
+        "mangoPrepareErrors": 33,
+        "sourceCallbacks": 1,
+        "writes": [
+          "PLAY_ITEM",
+          "GET_STATE"
+        ],
+        "lastTitle": "Ending",
+        "lastState": 1,
+        "lastPositionMs": 0
+      },
+      {
+        "case": "native9-stale",
+        "result": "failed",
+        "mangoPrepareErrors": 1,
+        "sourceCallbacks": 1,
+        "writes": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "lastTitle": "Starting",
+        "lastState": 2,
+        "lastPositionMs": 9835
+      },
+      {
+        "case": "native9-fantastic",
+        "result": "failed",
+        "mangoPrepareErrors": 28,
+        "sourceCallbacks": 1,
+        "writes": [
+          "PLAY_ITEM",
+          "GET_ARTWORK"
+        ],
+        "lastTitle": "Starting",
+        "lastState": 1,
+        "lastPositionMs": 0
+      },
+      {
+        "case": "native10-dup",
+        "result": "failed",
+        "mangoPrepareErrors": 1,
+        "sourceCallbacks": 1,
+        "writes": [
+          "PLAY_ITEM",
+          "SET_PLAYING"
+        ],
+        "lastTitle": "Starting",
+        "lastState": 2,
+        "lastPositionMs": 9995
+      },
+      {
+        "case": "native10-dup-good",
+        "result": "verified",
+        "mangoPrepareErrors": 0,
+        "sourceCallbacks": 1,
+        "writes": [
+          "PLAY_ITEM",
+          "GET_STATE",
+          "SET_PLAYING"
+        ],
+        "lastTitle": "Starting",
+        "lastState": 2,
+        "lastPositionMs": 9995
+      }
+    ],
+    "restoreOptionalAccess": [
+      {
+        "case": "binding16",
+        "result": "verified",
+        "existingGrant": true,
+        "restoredBinding": true,
+        "shortcutsPreserved": true,
+        "otherGrantsUnchanged": true,
+        "writes": [
+          "BROWSE"
+        ],
+        "foldersAndPlaylistsEnabledAfterRefresh": true,
+        "bothStorageChoicesDisplayed": true
+      },
+      {
+        "case": "binding16b",
+        "result": "verified",
+        "existingGrant": true,
+        "restoredBinding": true,
+        "shortcutsPreserved": true,
+        "otherGrantsUnchanged": true,
+        "writes": []
+      },
+      {
+        "case": "binding19",
+        "result": "verified",
+        "existingGrant": true,
+        "restoredBinding": true,
+        "shortcutsPreserved": true,
+        "otherGrantsUnchanged": true,
+        "writes": [],
+        "postRestoreTest": {
+          "case": "restored19",
+          "result": "verified",
+          "dxDisplay": [
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "BROWSE",
+            "BROWSE"
+          ],
+          "recovery": [],
+          "assistedFoldersAndPlaylistsAvailable": true,
+          "storageChoices": [
+            "Internal Storage",
+            "SD Card"
+          ],
+          "closed": true
+        }
+      }
+    ]
+  },
+  "localBuilds": {
+    "jvmPassed": {
+      "core-protocol/test": 112,
+      "library-cache/test": 7,
+      "host-app/testDebugUnitTest": 71,
+      "source-adapters/testDebugUnitTest": 163,
+      "controller-core/testDebugUnitTest": 7,
+      "host-app/testReleaseUnitTest": 55
+    },
+    "flutterPassed": 150,
+    "flutterAnalyze": "verified",
+    "lintErrors": 0,
+    "lintWarnings": {
+      "android/core-ble/build/reports/lint-results-debug.xml": 0,
+      "android/host-app/build/reports/lint-results-debug.xml": 37,
+      "android/host-app/build/reports/lint-results-release.xml": 35,
+      "android/remote-app/build/reports/lint-results-debug.xml": 6,
+      "android/ui-probe-app/build/reports/lint-results-debug.xml": 1,
+      "phone/build/app/reports/lint-results-release.xml": 5
+    },
+    "scriptTests": {
+      "scripts": 94,
+      "scripts/tests": 76,
+      "scope": "Independent discovery roots, do not add counts"
+    }
+  },
+  "previousSource": "cf7bb689b10ccf2826b699009d600b0b0adbaaac",
+  "androidTaskManager": [
+    {
+      "case": "stop-task15",
+      "result": "verified",
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED"
+      ],
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "optionalMangoServiceAfterLaunch": "failed",
+      "openOrder": "playerOnly",
+      "newProcessAndEpoch": true,
+      "stoppedBeforeReopen": true,
+      "sameSavedSettings": true,
+      "reopenedCompanionOnce": true,
+      "closedAfterApproval": true,
+      "sinceLastLaunchMs": 4125,
+      "serviceAfterPlayerLaunchMs": 1610,
+      "visibleRecoveryMarkerToGrantMs": 3019
+    },
+    {
+      "case": "stop-task16-remote",
+      "result": "verified",
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "FIND_SAVED"
+      ],
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "optionalMangoServiceAfterLaunch": "failed",
+      "openOrder": "remoteFirst",
+      "newProcessAndEpoch": true,
+      "stoppedBeforeReopen": true,
+      "sameSavedSettings": true,
+      "reopenedCompanionOnce": true,
+      "closedAfterApproval": true,
+      "sinceLastLaunchMs": 4719,
+      "serviceAfterPlayerLaunchMs": 1422,
+      "visibleRecoveryMarkerToGrantMs": 3794,
+      "newPhoneProcess": true
+    },
+    {
+      "case": "stop-task16-player",
+      "result": "verified",
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "dxDisplay": [
+        "ON",
+        "OFF"
+      ],
+      "optionalMangoServiceAfterLaunch": "failed",
+      "openOrder": "playerFirst",
+      "newProcessAndEpoch": true,
+      "stoppedBeforeReopen": true,
+      "sameSavedSettings": true,
+      "reopenedCompanionOnce": true,
+      "closedAfterApproval": true,
+      "sinceLastLaunchMs": 1750,
+      "serviceAfterPlayerLaunchMs": 1656,
+      "visibleRecoveryMarkerToGrantMs": 7281,
+      "newPhoneProcess": true
+    },
+    {
+      "case": "reopen-off19",
+      "result": "verified",
+      "openOrder": "Both stopped with Bluetooth off. Open player once, Home, open phone, enable Bluetooth on player.",
+      "newProcessAndEpoch": true,
+      "newPhoneProcess": true,
+      "stoppedBeforeReopen": true,
+      "sameSavedSettings": true,
+      "reopenedCompanionOnce": true,
+      "closedBeforePhoneAndWhenAuthorized": true,
+      "optionalMangoServiceAfterLaunch": "failed",
+      "writesBeforeEnable": [],
+      "writesUntilReady": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "writes": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [],
+      "serviceAfterPlayerLaunchMs": 1109,
+      "advertisingAfterEnableMs": 3422,
+      "approvalAfterEnableMs": 4110,
+      "displayAtPhoneLaunchEnableApproval": [
+        "OFF",
+        "OFF",
+        "ON"
+      ],
+      "displaySleep": "failed, WAKE_REASON_PLUGGED_IN with PLUGGED:false"
+    }
+  ],
+  "heldRead": [
+    {
+      "case": "write-h7-p6",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT",
+        "LAST_DIRECT"
+      ],
+      "injection": "one valid read, withheld before delivery to command handling",
+      "recoveryMs": 42500,
+      "retirementFromHoldMs": 5008
+    },
+    {
+      "case": "write-h16-p11",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT",
+        "LAST_DIRECT"
+      ],
+      "injection": "one valid read, withheld before delivery to command handling",
+      "recoveryMs": 42484,
+      "retirementFromHoldMs": 5008
+    },
+    {
+      "case": "write-h16-p12",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT",
+        "LAST_DIRECT"
+      ],
+      "injection": "one valid read, withheld before delivery to command handling",
+      "recoveryMs": 44531,
+      "retirementFromHoldMs": 5005,
+      "phoneFromFirstSubmissionToTimeoutMs": 10017,
+      "maximumPostCloseWaitMs": 1750,
+      "physicalReleaseHint": false,
+      "stackResponseTimeout": true,
+      "phoneIdleToStackDisconnectMs": 31815,
+      "phoneIdleToNewConnectionMs": 33194,
+      "phoneIdleToRemoteHolderMs": 1791,
+      "samples": 64,
+      "playerWindowClosed": true,
+      "settingsAndProcessesPreserved": true
+    },
+    {
+      "case": "write-h16-p13",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT"
+      ],
+      "injection": "one valid read, withheld before delivery to command handling",
+      "recoveryMs": 16687,
+      "retirementFromHoldMs": 5005,
+      "phoneFromFirstSubmissionToTimeoutMs": 10020,
+      "maximumPostCloseWaitMs": 5250,
+      "physicalReleaseHint": false,
+      "stackResponseTimeout": false,
+      "phoneIdleToStackDisconnectMs": 4023,
+      "phoneIdleToNewConnectionMs": 5503,
+      "phoneIdleToRemoteHolderMs": 5540,
+      "samples": 39,
+      "playerWindowClosed": true,
+      "settingsAndProcessesPreserved": true
+    },
+    {
+      "case": "write-h16-p13b",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT"
+      ],
+      "injection": "one valid read, withheld before delivery to command handling",
+      "recoveryMs": 16594,
+      "retirementFromHoldMs": 5003,
+      "phoneFromFirstSubmissionToTimeoutMs": 10010,
+      "maximumPostCloseWaitMs": 5250,
+      "physicalReleaseHint": false,
+      "stackResponseTimeout": false,
+      "phoneIdleToStackDisconnectMs": 4174,
+      "phoneIdleToNewConnectionMs": 5822,
+      "phoneIdleToRemoteHolderMs": 5850,
+      "samples": 39,
+      "playerWindowClosed": true,
+      "settingsAndProcessesPreserved": true
+    },
+    {
+      "case": "write-h16-p13c",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT"
+      ],
+      "injection": "one valid read, withheld before delivery to command handling",
+      "recoveryMs": 17484,
+      "retirementFromHoldMs": 5005,
+      "phoneFromFirstSubmissionToTimeoutMs": 10013,
+      "maximumPostCloseWaitMs": 5250,
+      "physicalReleaseHint": false,
+      "stackResponseTimeout": false,
+      "phoneIdleToStackDisconnectMs": 4174,
+      "phoneIdleToNewConnectionMs": 6343,
+      "phoneIdleToRemoteHolderMs": 6370,
+      "samples": 40,
+      "playerWindowClosed": true,
+      "settingsAndProcessesPreserved": true
+    },
+    {
+      "case": "write-h16-p14",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT"
+      ],
+      "injection": "one valid read, withheld before delivery to command handling",
+      "recoveryMs": 15031,
+      "retirementFromHoldMs": 5002,
+      "phoneFromFirstSubmissionToTimeoutMs": 10009,
+      "maximumPostCloseWaitMs": 7500,
+      "physicalReleaseHint": true,
+      "stackResponseTimeout": false,
+      "phoneIdleToStackDisconnectMs": 4051,
+      "phoneIdleToNewConnectionMs": 4187,
+      "phoneIdleToRemoteHolderMs": 4211,
+      "samples": 37,
+      "playerWindowClosed": true,
+      "settingsAndProcessesPreserved": true
+    },
+    {
+      "case": "write-h16-p14b",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "OFF"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT"
+      ],
+      "injection": "one valid read, withheld before delivery to command handling",
+      "recoveryMs": 11828,
+      "retirementFromHoldMs": 5010,
+      "phoneFromFirstSubmissionToTimeoutMs": 6006,
+      "maximumPostCloseWaitMs": 7500,
+      "physicalReleaseHint": true,
+      "stackResponseTimeout": false,
+      "phoneIdleToStackDisconnectMs": 4141,
+      "phoneIdleToNewConnectionMs": 4284,
+      "phoneIdleToRemoteHolderMs": 4324,
+      "samples": 34,
+      "playerWindowClosed": true,
+      "settingsAndProcessesPreserved": true
+    },
+    {
+      "case": "write-h16-p14c",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "OFF"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT"
+      ],
+      "injection": "one valid read, withheld before delivery to command handling",
+      "recoveryMs": 11328,
+      "retirementFromHoldMs": 5008,
+      "phoneFromFirstSubmissionToTimeoutMs": 6003,
+      "maximumPostCloseWaitMs": 7500,
+      "physicalReleaseHint": true,
+      "stackResponseTimeout": false,
+      "phoneIdleToStackDisconnectMs": 4091,
+      "phoneIdleToNewConnectionMs": 4505,
+      "phoneIdleToRemoteHolderMs": 4525,
+      "samples": 34,
+      "playerWindowClosed": true,
+      "settingsAndProcessesPreserved": true
+    },
+    {
+      "case": "write-h16-p15",
+      "result": "verified",
+      "dxDisplay": [
+        "OFF",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT"
+      ],
+      "injection": "one valid read, withheld before delivery to command handling",
+      "recoveryMs": 11266,
+      "retirementFromHoldMs": 5008,
+      "phoneFromFirstSubmissionToTimeoutMs": 6006,
+      "maximumPostCloseWaitMs": 7500,
+      "physicalReleaseHint": true,
+      "stackResponseTimeout": false,
+      "phoneIdleToStackDisconnectMs": 4265,
+      "phoneIdleToNewConnectionMs": 4425,
+      "phoneIdleToRemoteHolderMs": 4448,
+      "samples": 34,
+      "playerWindowClosed": true,
+      "settingsAndProcessesPreserved": true
+    },
+    {
+      "case": "write-h16-p15b",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT"
+      ],
+      "injection": "one valid read, withheld before delivery to command handling",
+      "recoveryMs": 13641,
+      "retirementFromHoldMs": 5008,
+      "phoneFromFirstSubmissionToTimeoutMs": 6004,
+      "maximumPostCloseWaitMs": 7500,
+      "physicalReleaseHint": true,
+      "stackResponseTimeout": false,
+      "phoneIdleToStackDisconnectMs": 4141,
+      "phoneIdleToNewConnectionMs": 6805,
+      "phoneIdleToRemoteHolderMs": 6834,
+      "samples": 36,
+      "playerWindowClosed": true,
+      "settingsAndProcessesPreserved": true
+    },
+    {
+      "case": "write-h16-p15c",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT"
+      ],
+      "injection": "one valid read, withheld before delivery to command handling",
+      "recoveryMs": 15094,
+      "retirementFromHoldMs": 5006,
+      "phoneFromFirstSubmissionToTimeoutMs": 6005,
+      "maximumPostCloseWaitMs": 7500,
+      "physicalReleaseHint": true,
+      "stackResponseTimeout": false,
+      "phoneIdleToStackDisconnectMs": 4196,
+      "phoneIdleToNewConnectionMs": 8326,
+      "phoneIdleToRemoteHolderMs": 8358,
+      "samples": 37,
+      "playerWindowClosed": true,
+      "settingsAndProcessesPreserved": true
+    },
+    {
+      "case": "write-h19-p15",
+      "result": "verified",
+      "dxDisplay": [
+        "ON",
+        "ON"
+      ],
+      "writes": [
+        "GET_STATE",
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "recovery": [
+        "DIRECT"
+      ],
+      "injection": "one valid read, withheld before delivery to command handling",
+      "recoveryMs": 12062,
+      "retirementFromHoldMs": 5006,
+      "phoneFromFirstSubmissionToTimeoutMs": 6007,
+      "maximumPostCloseWaitMs": 7500,
+      "physicalReleaseHint": true,
+      "stackResponseTimeout": false,
+      "phoneIdleToStackDisconnectMs": 4328,
+      "phoneIdleToNewConnectionMs": 4746,
+      "phoneIdleToRemoteHolderMs": 4785,
+      "samples": 36,
+      "playerWindowClosed": true,
+      "settingsAndProcessesPreserved": true
+    }
+  ],
+  "playerSwitch": {
+    "case": "apple16-ordinary",
+    "result": "verified",
+    "writes": [
+      "SELECT_SOURCE",
+      "SET_PLAYING",
+      "SET_PLAYING",
+      "SET_PLAYING",
+      "SET_PLAYING",
+      "SELECT_SOURCE"
+    ],
+    "mangoRemainedPaused": true,
+    "returnedToMango": true,
+    "playerActivityClosed": true
+  },
+  "hostSource": "733dc3fca4a68479fcf1041f561a952f938d496a",
+  "intermediateAndroidRemoteSource": "c622b6a22a728732e008350abbc3e35fa80ecb74",
+  "sharedPhoneAndIphoneSource": "0432132f7a5f80dff94192e1207b1533757a2595",
+  "cancelDuringRecovery": [
+    {
+      "case": "cancelwrite-h16-p14",
+      "result": "verified",
+      "heading": "Connecting…",
+      "afterTimeoutObservationThroughCancelMs": 3563,
+      "firstIdleToDisconnectMs": 4142,
+      "disconnectedPastFallbackAndOnReturn": true,
+      "playerWindowClosed": true,
+      "previousApprovalRetained": true,
+      "writesBeforeManual": [
+        "GET_STATE"
+      ],
+      "writesAfterManual": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "manualRecovery": [],
+      "fromFirstControllerAttemptToConnectionMs": 29
+    },
+    {
+      "case": "cancelwrite-h16-p15",
+      "result": "verified",
+      "heading": "Reconnecting to DX340…",
+      "afterTimeoutObservationThroughCancelMs": 3610,
+      "firstIdleToDisconnectMs": 4115,
+      "disconnectedPastFallbackAndOnReturn": true,
+      "playerWindowClosed": true,
+      "previousApprovalRetained": true,
+      "writesBeforeManual": [
+        "GET_STATE"
+      ],
+      "writesAfterManual": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "manualRecovery": [
+        "FIND_SAVED",
+        "FINAL"
+      ],
+      "fromFirstControllerAttemptToConnectionMs": 20361
+    },
+    {
+      "case": "cancelwrite-h19-p15",
+      "result": "verified",
+      "heading": "Reconnecting to DX340…",
+      "afterTimeoutObservationThroughCancelMs": 3594,
+      "firstIdleToDisconnectMs": 4115,
+      "disconnectedPastFallbackAndOnReturn": true,
+      "playerWindowClosed": true,
+      "previousApprovalRetained": true,
+      "writesBeforeManual": [
+        "GET_STATE"
+      ],
+      "writesAfterManual": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "manualRecovery": [],
+      "fromFirstControllerAttemptToConnectionMs": 688
+    }
+  ],
+  "savedLaunchSeries": [
+    {
+      "case": "launch-h16-p11",
+      "result": "verified",
+      "plannedPairs": 10,
+      "events": {
+        "cold": "launcher to host authorization observed, new app process",
+        "warm": "launcher to GET_STATE submission observed, same app process"
+      },
+      "display": "before phone launch, at event, after UI inspection",
+      "noCompanionWindow": true,
+      "foregroundServicesAtChecks": true,
+      "sameHostEpochAndProcess": true,
+      "pausedPositionsUnchanged": true,
+      "playerControlsChecked": true,
+      "trials": [
+        {
+          "mode": "cold",
+          "eventMs": 1610,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 281,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1375,
+          "dxDisplay": [
+            "OFF",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1625,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 266,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1375,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1437,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 266,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1359,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 297,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1406,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1672,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 282,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1313,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1391,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 281,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        }
+      ]
+    },
+    {
+      "case": "launch-h16-p15",
+      "result": "failed",
+      "plannedPairs": 10,
+      "events": {
+        "cold": "launcher to host authorization observed, new app process",
+        "warm": "launcher to GET_STATE submission observed, same app process"
+      },
+      "display": "before phone launch, at event, after UI inspection",
+      "noCompanionWindow": true,
+      "foregroundServicesAtChecks": true,
+      "sameHostEpochAndProcess": true,
+      "pausedPositionsUnchanged": true,
+      "playerControlsChecked": true,
+      "trials": [
+        {
+          "mode": "cold",
+          "eventMs": 5797,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 282,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1312,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 266,
+          "dxDisplay": [
+            "ON",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1297,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 266,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1641,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 235,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 3250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1422,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 266,
+          "dxDisplay": [
+            "ON",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 4469,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "warm",
+          "eventMs": 313,
+          "dxDisplay": [
+            "OFF",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 28781,
+          "dxDisplay": [
+            "OFF",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [
+            "FIND_SAVED",
+            "FINAL"
+          ],
+          "firstAttempt": false,
+          "firstStackAttemptMs": 379,
+          "stackConnectionMs": 27593,
+          "attemptToStackLinkMs": 27214,
+          "disjointAttemptWindows": 3
+        }
+      ],
+      "reason": "First-attempt check aborted after cold 8 needed two retries. Live controls and automatic return still verified for all 15 observations."
+    },
+    {
+      "case": "launch-h16-p15b",
+      "result": "verified",
+      "plannedPairs": 10,
+      "events": {
+        "cold": "launcher to host authorization observed, new app process",
+        "warm": "launcher to GET_STATE submission observed, same app process"
+      },
+      "display": "before phone launch, at event, after UI inspection",
+      "noCompanionWindow": true,
+      "foregroundServicesAtChecks": true,
+      "sameHostEpochAndProcess": true,
+      "pausedPositionsUnchanged": true,
+      "playerControlsChecked": true,
+      "trials": [
+        {
+          "mode": "cold",
+          "eventMs": 6547,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 336,
+          "stackConnectionMs": 5973,
+          "attemptToStackLinkMs": 5637,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 3985,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 378,
+          "stackConnectionMs": 3108,
+          "attemptToStackLinkMs": 2730,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 265,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 26937,
+          "dxDisplay": [
+            "OFF",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [
+            "FIND_SAVED",
+            "FINAL"
+          ],
+          "firstAttempt": false,
+          "firstStackAttemptMs": 373,
+          "stackConnectionMs": 25823,
+          "attemptToStackLinkMs": 25450,
+          "disjointAttemptWindows": 3
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 3828,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 365,
+          "stackConnectionMs": 3292,
+          "attemptToStackLinkMs": 2927,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 3188,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 390,
+          "stackConnectionMs": 2718,
+          "attemptToStackLinkMs": 2328,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 235,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 2234,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 363,
+          "stackConnectionMs": 1611,
+          "attemptToStackLinkMs": 1248,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 265,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1985,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 344,
+          "stackConnectionMs": 1482,
+          "attemptToStackLinkMs": 1138,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 64468,
+          "dxDisplay": [
+            "OFF",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [
+            "FIND_SAVED",
+            "FINAL",
+            "WAIT"
+          ],
+          "firstAttempt": false,
+          "firstStackAttemptMs": 324,
+          "stackConnectionMs": 63079,
+          "attemptToStackLinkMs": 62755,
+          "disjointAttemptWindows": 3
+        },
+        {
+          "mode": "warm",
+          "eventMs": 281,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 3813,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 358,
+          "stackConnectionMs": 3396,
+          "attemptToStackLinkMs": 3038,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 265,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 2062,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 376,
+          "stackConnectionMs": 964,
+          "attemptToStackLinkMs": 588,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 266,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        }
+      ]
+    },
+    {
+      "case": "launch-h17-p15",
+      "result": "verified",
+      "plannedPairs": 10,
+      "events": {
+        "cold": "launcher to host authorization observed, new app process",
+        "warm": "launcher to GET_STATE submission observed, same app process"
+      },
+      "display": "before phone launch, at event, after UI inspection",
+      "noCompanionWindow": true,
+      "foregroundServicesAtChecks": true,
+      "sameHostEpochAndProcess": true,
+      "pausedPositionsUnchanged": true,
+      "playerControlsChecked": true,
+      "trials": [
+        {
+          "mode": "cold",
+          "eventMs": 1922,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 375,
+          "stackConnectionMs": 483,
+          "attemptToStackLinkMs": 108,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 265,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1984,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 383,
+          "stackConnectionMs": 712,
+          "attemptToStackLinkMs": 329,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 297,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1328,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 372,
+          "stackConnectionMs": 516,
+          "attemptToStackLinkMs": 144,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 234,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1281,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 362,
+          "stackConnectionMs": 510,
+          "attemptToStackLinkMs": 148,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 266,
+          "dxDisplay": [
+            "OFF",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 2000,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 387,
+          "stackConnectionMs": 528,
+          "attemptToStackLinkMs": 141,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 266,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1891,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 341,
+          "stackConnectionMs": 608,
+          "attemptToStackLinkMs": 267,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 282,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1343,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 375,
+          "stackConnectionMs": 409,
+          "attemptToStackLinkMs": 34,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 296,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1953,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 354,
+          "stackConnectionMs": 686,
+          "attemptToStackLinkMs": 332,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1984,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 349,
+          "stackConnectionMs": 492,
+          "attemptToStackLinkMs": 143,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 266,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1344,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 397,
+          "stackConnectionMs": 434,
+          "attemptToStackLinkMs": 37,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        }
+      ]
+    },
+    {
+      "case": "launch-h18-p15",
+      "result": "verified",
+      "plannedPairs": 10,
+      "events": {
+        "cold": "launcher to host authorization observed, new app process",
+        "warm": "launcher to GET_STATE submission observed, same app process"
+      },
+      "display": "before phone launch, at event, after UI inspection",
+      "noCompanionWindow": true,
+      "foregroundServicesAtChecks": true,
+      "sameHostEpochAndProcess": true,
+      "pausedPositionsUnchanged": true,
+      "playerControlsChecked": true,
+      "trials": [
+        {
+          "mode": "cold",
+          "eventMs": 1563,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 351,
+          "stackConnectionMs": 943,
+          "attemptToStackLinkMs": 592,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 281,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 985,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 381,
+          "stackConnectionMs": 408,
+          "attemptToStackLinkMs": 27,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 265,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 2906,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 382,
+          "stackConnectionMs": 2388,
+          "attemptToStackLinkMs": 2006,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 297,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 17563,
+          "dxDisplay": [
+            "OFF",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [
+            "FIND_SAVED"
+          ],
+          "firstAttempt": false,
+          "firstStackAttemptMs": 337,
+          "stackConnectionMs": 16599,
+          "attemptToStackLinkMs": 16262,
+          "disjointAttemptWindows": 2
+        },
+        {
+          "mode": "warm",
+          "eventMs": 235,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 2828,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 330,
+          "stackConnectionMs": 2180,
+          "attemptToStackLinkMs": 1850,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 297,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1875,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 363,
+          "stackConnectionMs": 1299,
+          "attemptToStackLinkMs": 936,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 282,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 2250,
+          "dxDisplay": [
+            "OFF",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 391,
+          "stackConnectionMs": 1685,
+          "attemptToStackLinkMs": 1294,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 2515,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 367,
+          "stackConnectionMs": 2022,
+          "attemptToStackLinkMs": 1655,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 266,
+          "dxDisplay": [
+            "OFF",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1343,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 379,
+          "stackConnectionMs": 584,
+          "attemptToStackLinkMs": 205,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1391,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 377,
+          "stackConnectionMs": 580,
+          "attemptToStackLinkMs": 203,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 266,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        }
+      ]
+    },
+    {
+      "case": "launch-h19-p15",
+      "result": "verified",
+      "plannedPairs": 10,
+      "events": {
+        "cold": "launcher to host authorization observed, new app process",
+        "warm": "launcher to GET_STATE submission observed, same app process"
+      },
+      "display": "before phone launch, at event, after UI inspection",
+      "noCompanionWindow": true,
+      "foregroundServicesAtChecks": true,
+      "sameHostEpochAndProcess": true,
+      "pausedPositionsUnchanged": true,
+      "playerControlsChecked": true,
+      "trials": [
+        {
+          "mode": "cold",
+          "eventMs": 1297,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 370,
+          "stackConnectionMs": 599,
+          "attemptToStackLinkMs": 229,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 265,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 2062,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 373,
+          "stackConnectionMs": 648,
+          "attemptToStackLinkMs": 275,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 266,
+          "dxDisplay": [
+            "ON",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1672,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 366,
+          "stackConnectionMs": 697,
+          "attemptToStackLinkMs": 331,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 265,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1047,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 387,
+          "stackConnectionMs": 546,
+          "attemptToStackLinkMs": 159,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 281,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1672,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 363,
+          "stackConnectionMs": 508,
+          "attemptToStackLinkMs": 145,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 235,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1344,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 374,
+          "stackConnectionMs": 775,
+          "attemptToStackLinkMs": 401,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 234,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1016,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 363,
+          "stackConnectionMs": 590,
+          "attemptToStackLinkMs": 227,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 281,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1328,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 362,
+          "stackConnectionMs": 701,
+          "attemptToStackLinkMs": 339,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 266,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1687,
+          "dxDisplay": [
+            "OFF",
+            "ON",
+            "ON"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 361,
+          "stackConnectionMs": 566,
+          "attemptToStackLinkMs": 205,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 250,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        },
+        {
+          "mode": "cold",
+          "eventMs": 1047,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recovery": [],
+          "firstAttempt": true,
+          "firstStackAttemptMs": 359,
+          "stackConnectionMs": 501,
+          "attemptToStackLinkMs": 142,
+          "disjointAttemptWindows": 1
+        },
+        {
+          "mode": "warm",
+          "eventMs": 281,
+          "dxDisplay": [
+            "OFF",
+            "OFF",
+            "OFF"
+          ],
+          "writes": [
+            "GET_STATE"
+          ],
+          "recovery": [],
+          "firstAttempt": true
+        }
+      ]
+    }
+  ],
+  "androidRemoteSource": "54a1304535baf2d337767db7db7db944b6480eda",
+  "previousHostSource": "d48a527a427b0bbeea1146982c3225f332a82e11",
+  "portableReturnSource": "0ace3e13e28f70aeaaf3de90265a768d21f7d2d2",
+  "advertising": {
+    "settings": {
+      "host-16": "Android default medium",
+      "host-17": "high, txLevel 3",
+      "host-18": "restored host-16",
+      "host-19": "restored host-17, txLevel 3"
+    },
+    "scope": "Same phone. Nearby devices with USB. No RF output, measured range, battery cost or bag-distance inference.",
+    "scans": [
+      {
+        "case": "survey-h16-p15",
+        "result": "verified",
+        "dxDisplay": [
+          "ON",
+          "ON"
+        ],
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "recovery": [],
+        "playerServiceActive": true,
+        "windowClosed": true,
+        "noRemoteProcessDuringScan": true,
+        "secondsPerRound": 4,
+        "program": "scripts/verify-windows-ble.py scan",
+        "detected": 1,
+        "rounds": [
+          {
+            "round": 1,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 2,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 3,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 4,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 5,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 6,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 7,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 8,
+            "matchingDevices": 1,
+            "receivedEvents": 2,
+            "firstSeenMs": 63,
+            "rssiMin": -94,
+            "rssiMax": -94
+          },
+          {
+            "round": 9,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 10,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          }
+        ],
+        "approvalObservedAfterSubsequentPhoneLaunchMs": 2375
+      },
+      {
+        "case": "survey-h17-p15",
+        "result": "verified",
+        "dxDisplay": [
+          "ON",
+          "ON"
+        ],
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "recovery": [],
+        "playerServiceActive": true,
+        "windowClosed": true,
+        "noRemoteProcessDuringScan": true,
+        "secondsPerRound": 4,
+        "program": "scripts/verify-windows-ble.py scan",
+        "detected": 9,
+        "rounds": [
+          {
+            "round": 1,
+            "matchingDevices": 1,
+            "receivedEvents": 7,
+            "firstSeenMs": 359,
+            "rssiMin": -86,
+            "rssiMax": -77
+          },
+          {
+            "round": 2,
+            "matchingDevices": 1,
+            "receivedEvents": 14,
+            "firstSeenMs": 297,
+            "rssiMin": -85,
+            "rssiMax": -76
+          },
+          {
+            "round": 3,
+            "matchingDevices": 1,
+            "receivedEvents": 4,
+            "firstSeenMs": 781,
+            "rssiMin": -86,
+            "rssiMax": -80
+          },
+          {
+            "round": 4,
+            "matchingDevices": 1,
+            "receivedEvents": 4,
+            "firstSeenMs": 672,
+            "rssiMin": -85,
+            "rssiMax": -80
+          },
+          {
+            "round": 5,
+            "matchingDevices": 1,
+            "receivedEvents": 7,
+            "firstSeenMs": 172,
+            "rssiMin": -81,
+            "rssiMax": -77
+          },
+          {
+            "round": 6,
+            "matchingDevices": 1,
+            "receivedEvents": 2,
+            "firstSeenMs": 3485,
+            "rssiMin": -85,
+            "rssiMax": -85
+          },
+          {
+            "round": 7,
+            "matchingDevices": 1,
+            "receivedEvents": 8,
+            "firstSeenMs": 1375,
+            "rssiMin": -85,
+            "rssiMax": -77
+          },
+          {
+            "round": 8,
+            "matchingDevices": 1,
+            "receivedEvents": 6,
+            "firstSeenMs": 782,
+            "rssiMin": -86,
+            "rssiMax": -77
+          },
+          {
+            "round": 9,
+            "matchingDevices": 1,
+            "receivedEvents": 8,
+            "firstSeenMs": 281,
+            "rssiMin": -86,
+            "rssiMax": -80
+          },
+          {
+            "round": 10,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          }
+        ],
+        "approvalObservedAfterSubsequentPhoneLaunchMs": 1750
+      },
+      {
+        "case": "survey-h18-p15",
+        "result": "verified",
+        "dxDisplay": [
+          "ON",
+          "ON"
+        ],
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "recovery": [],
+        "playerServiceActive": true,
+        "windowClosed": true,
+        "noRemoteProcessDuringScan": true,
+        "secondsPerRound": 4,
+        "program": "scripts/verify-windows-ble.py scan",
+        "detected": 3,
+        "rounds": [
+          {
+            "round": 1,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 2,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 3,
+            "matchingDevices": 1,
+            "receivedEvents": 3,
+            "firstSeenMs": 1828,
+            "rssiMin": -92,
+            "rssiMax": -91
+          },
+          {
+            "round": 4,
+            "matchingDevices": 1,
+            "receivedEvents": 1,
+            "firstSeenMs": 2172,
+            "rssiMin": -91,
+            "rssiMax": -91
+          },
+          {
+            "round": 5,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 6,
+            "matchingDevices": 1,
+            "receivedEvents": 1,
+            "firstSeenMs": 765,
+            "rssiMin": -91,
+            "rssiMax": -91
+          },
+          {
+            "round": 7,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 8,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 9,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 10,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          }
+        ],
+        "approvalObservedAfterSubsequentPhoneLaunchMs": 7047
+      },
+      {
+        "case": "survey-h19-p15",
+        "result": "verified",
+        "dxDisplay": [
+          "ON",
+          "ON"
+        ],
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "recovery": [],
+        "playerServiceActive": true,
+        "windowClosed": true,
+        "noRemoteProcessDuringScan": true,
+        "secondsPerRound": 4,
+        "program": "scripts/verify-windows-ble.py scan",
+        "detected": 10,
+        "rounds": [
+          {
+            "round": 1,
+            "matchingDevices": 1,
+            "receivedEvents": 4,
+            "firstSeenMs": 1766,
+            "rssiMin": -86,
+            "rssiMax": -78
+          },
+          {
+            "round": 2,
+            "matchingDevices": 1,
+            "receivedEvents": 12,
+            "firstSeenMs": 312,
+            "rssiMin": -86,
+            "rssiMax": -77
+          },
+          {
+            "round": 3,
+            "matchingDevices": 1,
+            "receivedEvents": 12,
+            "firstSeenMs": 1360,
+            "rssiMin": -87,
+            "rssiMax": -77
+          },
+          {
+            "round": 4,
+            "matchingDevices": 1,
+            "receivedEvents": 5,
+            "firstSeenMs": 1125,
+            "rssiMin": -86,
+            "rssiMax": -78
+          },
+          {
+            "round": 5,
+            "matchingDevices": 1,
+            "receivedEvents": 6,
+            "firstSeenMs": 406,
+            "rssiMin": -87,
+            "rssiMax": -78
+          },
+          {
+            "round": 6,
+            "matchingDevices": 1,
+            "receivedEvents": 12,
+            "firstSeenMs": 203,
+            "rssiMin": -87,
+            "rssiMax": -77
+          },
+          {
+            "round": 7,
+            "matchingDevices": 1,
+            "receivedEvents": 5,
+            "firstSeenMs": 2187,
+            "rssiMin": -86,
+            "rssiMax": -81
+          },
+          {
+            "round": 8,
+            "matchingDevices": 1,
+            "receivedEvents": 11,
+            "firstSeenMs": 78,
+            "rssiMin": -86,
+            "rssiMax": -77
+          },
+          {
+            "round": 9,
+            "matchingDevices": 1,
+            "receivedEvents": 9,
+            "firstSeenMs": 641,
+            "rssiMin": -86,
+            "rssiMax": -77
+          },
+          {
+            "round": 10,
+            "matchingDevices": 1,
+            "receivedEvents": 7,
+            "firstSeenMs": 1734,
+            "rssiMin": -86,
+            "rssiMax": -81
+          }
+        ],
+        "approvalObservedAfterSubsequentPhoneLaunchMs": 2093
+      }
+    ],
+    "initialConcurrentScans": [
+      {
+        "case": "dec16-passive-windows-p15b",
+        "detected": 0,
+        "rounds": [
+          {
+            "round": 1,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 2,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 3,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 4,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 5,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 6,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 7,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 8,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 9,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 10,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          }
+        ],
+        "secondsPerRound": 4
+      },
+      {
+        "case": "dec16-windows-p15b-waiting",
+        "detected": 0,
+        "rounds": [
+          {
+            "round": 1,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 2,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 3,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 4,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 5,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 6,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 7,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          },
+          {
+            "round": 8,
+            "matchingDevices": 0,
+            "receivedEvents": 0,
+            "firstSeenMs": null,
+            "rssiMin": null,
+            "rssiMax": null
+          }
+        ],
+        "secondsPerRound": 4
+      }
+    ]
+  },
+  "directRecents": [
+    {
+      "case": "recent19",
+      "result": "failed",
+      "scope": "Swipeable task visible on entering overview directly. No swipe performed.",
+      "cardVisible": true,
+      "taskSize": 1,
+      "baseFlags": "0x10000000",
+      "afterHome": "window closed, service active",
+      "writes": []
+    }
+  ],
+  "portableReturnCheck": [
+    {
+      "rounds": 1,
+      "trials": [
+        {
+          "mode": "cold",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 2063,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 359,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        }
+      ],
+      "completed": true,
+      "scope": "Cold launcher to observed player authorization. Warm Home return to observed status submission. Controls checked separately. Display samples do not establish continuous sleep.",
+      "phoneApk": "1b61bfbbf7e1e900cdc3c26c00e5e3a86bafe654b3e330183d4ba77a2108cb09",
+      "playerApk": "b452f08e9a2312ea5b8a134caf60043fe017c3ddaa4319e54d35a8c1e058ca60",
+      "summary": {
+        "cold": {
+          "verified": 1,
+          "firstAttempt": 1,
+          "medianMs": 2063,
+          "maximumMs": 2063,
+          "withinTenSeconds": 1
+        },
+        "warm": {
+          "verified": 1,
+          "firstAttempt": 1,
+          "medianMs": 359,
+          "maximumMs": 359
+        }
+      },
+      "observation": "preliminary smoke check",
+      "report": "20261216T025840.098504Z.json",
+      "result": "verified"
+    },
+    {
+      "rounds": 10,
+      "trials": [
+        {
+          "mode": "cold",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1687,
+          "displayAtEvent": "OFF",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 375,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1250,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 390,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 2062,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 375,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1719,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 343,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 2047,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 406,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 6,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1203,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 6,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 344,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 7,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1328,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 7,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 375,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 8,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1312,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 8,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 375,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 9,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1266,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 9,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 375,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "cold",
+          "round": 10,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 1625,
+          "displayAtEvent": "ON",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        },
+        {
+          "mode": "warm",
+          "round": 10,
+          "verified": true,
+          "displayBefore": "ON",
+          "eventMs": 328,
+          "displayAtEvent": "ON",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "ON"
+        }
+      ],
+      "completed": true,
+      "scope": "Cold launcher to observed player authorization. Warm Home return to observed status submission. Controls checked separately. Display samples do not establish continuous sleep.",
+      "phoneApk": "1b61bfbbf7e1e900cdc3c26c00e5e3a86bafe654b3e330183d4ba77a2108cb09",
+      "playerApk": "b452f08e9a2312ea5b8a134caf60043fe017c3ddaa4319e54d35a8c1e058ca60",
+      "summary": {
+        "cold": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 1476.5,
+          "maximumMs": 2062,
+          "recovered": 0,
+          "withinTenSeconds": 10
+        },
+        "warm": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 375.0,
+          "maximumMs": 406
+        }
+      },
+      "observation": "scripts/verify-saved-player-return.py",
+      "report": "20261216T030322.655426Z.json",
+      "result": "verified"
+    }
+  ]
+}

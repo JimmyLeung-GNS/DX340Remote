@@ -1,5 +1,11 @@
 # Development verification on GitHub
 
+## 16 December 2026 · Phone and native evidence
+
+The latest shared phone source in this series is `0432132`. Later changes to Companion and the phone’s Kotlin Bluetooth code apply to Android. [Shared iOS verification](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49679985654) passed analysis and 150 Flutter tests. The hosted Mac recorded 26 simulator images including the ordinary app, sample states, report share sheet and restored app. [Native verification](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49675958927) on the unchanged Swift source at `ba7297b` passed 31 tests and recorded six images. [The device build](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/49679989321) produced the separate encrypted, unsigned iPhone archive for personal installation. Its receipt and locally opened IPA matched.
+
+See [builds, failures and hardware limits](test-results/2026-12-16-connection-recovery.md) and [run records](test-results/2026-12-16-connection-recovery.json). Windows can launch and check these hosted jobs. No physical iPhone connection, signing or installation has been verified. The public build archive expires. Follow the [local transfer and signing workflow](iphone-without-app-store.md) for another receiving computer.
+
 ## Shared iPhone builds from Windows
 
 ### Simulator fixture isolation

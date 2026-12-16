@@ -3,12 +3,14 @@
 ## Connect from your phone
 
 * **Once per phone** — Turn on Bluetooth and open Companion on your player. Tap **Set up first phone** or **Set up a new phone**, then **Connect** on Remote’s Player screen. Check the system pairing prompts and approve the identified phone on the player. The phone finishes setup automatically.
-* **Everyday use** — Choose **Keep running in background** in Companion. You can turn off the display. Open Remote to reconnect to your approved player. No Wi-Fi, hotspot, PC or cloud service is required for playback control. The connected-device notification shows the Bluetooth state.
-* **If Android stopped Companion** — Reopen it once. A DX340 Recents swipe can forcibly stop the app and remove optional accessibility access. Use the background button instead. After an extended outage, reopen Remote or tap the saved player. **Disconnect** and **Cancel connection** pause automatic reconnection. **Stop phone control** on the player stays off until you enable it again.
+* **Everyday use** — When Companion is ready, press **Home** or **Back**, or choose **Keep running in background**. You can turn off the display. Open Remote to reconnect to your approved player. No Wi-Fi, hotspot, PC or cloud service is required for playback control. The connected-device notification shows the Bluetooth state.
+* **If Android stopped Companion** — Reopen it once. A DX340 Recents swipe can forcibly stop the app and remove optional accessibility access. Use Home, Back or the background button. If just the Mango folders remain unavailable, see [browsing access](docs/connection-guide.md#browsing-and-playback). After an extended outage, reopen Remote or tap the saved player. **Disconnect** and **Cancel connection** pause automatic reconnection. **Stop phone control** on the player stays off until you enable it again.
 * **When changing phones** — An already approved phone can explicitly take control. Disconnect the current controller first to enroll a new phone. Music stays in the existing player app.
 * **What needs the screen** — Native playback controls and supported Mango album pages can work in the background. Optional assisted browsing needs the player awake and unlocked. Compatibility depends on the player and the installed source version.
 
-[Use an iPhone without the App Store](docs/iphone-without-app-store.md) · [Development status](docs/status.md) · [Resume development](docs/development-handoff.md)
+[Everyday connection guide](docs/connection-guide.md) · [Physical test results](docs/test-results/2026-12-16-connection-recovery.md) · [Use an iPhone without the App Store](docs/iphone-without-app-store.md) · [Development status](docs/status.md) · [Resume development](docs/development-handoff.md)
+
+On the DX340 and Pixel 9a, all 20 nearby cold launches with the stronger Bluetooth advertisement connected on the first attempt in 1.016–2.062 seconds. [The comparison](docs/test-results/2026-12-16-connection-recovery.md#finding-the-player-with-companion-closed) covers those builds and the earlier delays. Battery cost, actual bag distance and iPhone Bluetooth still need physical tests.
 
 ## Earlier checkpoints
 

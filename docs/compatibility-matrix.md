@@ -1,5 +1,20 @@
 # Compatibility and acceptance matrix
 
+## 16 December 2026 · Low-interaction connection
+
+The owner resumed development. The [December results](test-results/2026-12-16-connection-recovery.md) and [build hashes and observed commands](test-results/2026-12-16-connection-recovery.json) describe this series. November acceptance counts remain tied to their original builds.
+
+| Platform | Verified | Remaining checks and limitations |
+| --- | --- | --- |
+| DX340, Android 13 with Pixel 9a, Android 17 | Home, Back, closing the ready window, 20/20 first-attempt cold launches at high advertising power on one desk, radio on before or after Remote, new service after process loss, reopening once after a Task Manager stop even with Bluetooth initially off, recovery from a stalled status check, ordinary dark-screen Mango and Apple Music controls, short recovery while playing | USB power events interrupted long DX340 display sleep. Range, reboot, walking, calls, strict offline on these builds and battery cost remain open. The system stop left optional Mango browsing inactive until its existing access was restored. |
+| Mango Player 4.1.37 | Nineteen repeated local selections in three later build combinations. Stable first rows and four rapid tap groups with one selection each. Native duplicate validation and a control to open folders on supported failures | The native index still contains entries Mango cannot open. Assisted browsing needs an awake, unlocked player. Earlier 20-track evidence is separate. |
+| Apple Music 7.0.3 | SD Card selected in Apple Music. Play and Pause worked with the player display on and off. Library explains the version limitation and returns to ordinary controls. | Assisted browsing is limited to the checked 6.5.3 adapter. No December offline outside-queue acceptance or full collection integrity claim. |
+| Windows controller and Pixel | Real approved two-controller handoff, cancel, displaced owner, stale and expired transfer checks | Three failed attempts retained. Physical switching with an iPhone remains open. |
+| iPhone | Shared app and native tests on a hosted Mac, simulator UI and unsigned device package | Personal signing, physical Bluetooth, background restoration and source tests on an installed iPhone remain open. |
+| Other players and Watch | Design and software checks only | Hardware, source and volume capabilities vary. See [wider player compatibility](distribution-and-player-compatibility.md). |
+
+## Earlier matrix from 1 November 2026
+
 Reconciled 1 November 2026. Full goal **PAUSED/incomplete at owner device-switch request**. See [latest stop/evidence](test-results/2026-11-01-device-switch.md). Current installed Companion `92b9972d…` source `84da612` and shared Pixel `9f085bc2…` source `07c2029` are distinct from older listening/build cohorts. See [status](status.md), [interrupted-library evidence](test-results/2026-11-01-interrupted-library.md) and the [03:20 historical structured acceptance ledger](test-results/2026-11-01-acceptance-reconciliation.json).
 
 ## Current platform evidence
