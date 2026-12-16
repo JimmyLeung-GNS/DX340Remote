@@ -115,7 +115,7 @@ xcrun simctl ui "$simulator" appearance light
 for mode in covers-seed covers-reopen; do
     xcrun simctl terminate "$simulator" org.dx340.remote.ios 2>/dev/null || true
     xcrun simctl launch "$simulator" org.dx340.remote.ios "--capture-tab=$mode" >> artifacts/flutter-browsing-fixture-launch.txt 2>&1
-    capture Library "artifacts/flutter-synthetic-$mode-light.png"
+    capture Playlists "artifacts/flutter-synthetic-$mode-light.png"
 done
 for destination in library queue; do
     xcrun simctl terminate "$simulator" org.dx340.remote.ios 2>/dev/null || true

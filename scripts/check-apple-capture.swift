@@ -9,9 +9,12 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
     // Accept only those specific control-label spellings; navigation titles stay exact.
     let allowed = heading == "volume up" ? [heading, "• " + heading, "· " + heading, "» " + heading] : [heading]
     let count = lines.filter { allowed.contains($0) }.count
-    let requiredCount = ["dx340", "volume up"].contains(heading) ? 1 : 2
+    let requiredCount = ["dx340", "volume up", "playlists"].contains(heading) ? 1 : 2
     let tabs = ["player", "library", "queue", "setup"].allSatisfy { lines.contains($0) }
-    return (count >= requiredCount && tabs, count, tabs)
+    // The new collection screen shows Playlists in the title bar and
+    // Library only in the tab bar. Require its unique fixture row as well.
+    let content = heading != "playlists" || lines.contains("color bars")
+    return (count >= requiredCount && tabs && content, count, tabs)
 }
 
 if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test" {
@@ -27,6 +30,9 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
         ("incomplete screen", ["• volume up", "Player", "Library", "Queue"], "volume up", false),
         ("destination tab alone", tabs, "library", false),
         ("navigation and destination", ["Library"] + tabs, "library", true),
+        ("playlist visible", ["Playlists", "Color bars"] + tabs, "playlists", true),
+        ("playlist title only", ["Playlists", "Playlists"] + tabs, "playlists", false),
+        ("playlist row only", ["Color bars"] + tabs, "playlists", false),
         ("navigation prefix stays exact", ["• Library"] + tabs, "library", false),
         ("splash is not ready", ["DX340"], "dx340", false)
     ]

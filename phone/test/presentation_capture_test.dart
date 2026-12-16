@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:dx340_phone/main.dart';
 import 'package:dx340_phone/remote.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../test_support/apple_cover_capture.dart';
@@ -87,7 +87,13 @@ void main() {
         await tester.pumpWidget(DX340App(remote: remote));
         await tester.pumpAndSettle();
         expect(find.text('Color bars'), findsOneWidget);
-        expect(find.text('Playlists'), findsWidgets);
+        expect(
+          find.descendant(
+            of: find.byType(CupertinoNavigationBar),
+            matching: find.text('Playlists'),
+          ),
+          findsOneWidget,
+        );
         expect(find.byType(Image), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
