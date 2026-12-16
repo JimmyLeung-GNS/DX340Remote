@@ -16,7 +16,10 @@ class AppleUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
         return bound.readiness()
     }
     override val ready get() = issue() == null
-    override val explanation get() = source.explanation(issue())
+    override val explanation: String get() {
+        val problem = issue()
+        return source.phoneHint(problem, problem == "UI_PERMISSION_REQUIRED" && source.hasAccess(context))
+    }
     override fun browse(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {
         if (!enabled) done(null, "UI_MODE_DISABLED")
         else service?.browse(parent, page, revision, stillAuthorized, done) ?: done(null, unboundIssue())

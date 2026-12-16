@@ -31,11 +31,38 @@ class AssistedSourceTest {
         }
     }
 
+    @Test fun savedGrantWithNoServiceOffersRecoveryOnlyForAnEnabledSupportedSource() {
+        for (source in AssistedSource.entries) {
+            assertTrue(source.phoneHint("UI_PERMISSION_REQUIRED", true).contains("Manage browsing"))
+            assertFalse(source.phoneHint("UI_PERMISSION_REQUIRED", false).contains("isn’t running"))
+            assertTrue(source.accessHelp(true, null, true, false)!!.contains("off and on again"))
+            assertFalse(source.accessHelp(true, null, false, false)!!.contains("off and on again"))
+            assertNull(source.accessHelp(true, null, true, true))
+            assertNull(source.accessHelp(false, null, true, false))
+            for (issue in listOf("UI_VERSION_UNVERIFIED", "MISSING_SOURCE")) {
+                assertNull(source.accessHelp(true, issue, true, false))
+                assertNull(source.accessHelp(true, issue, false, false))
+            }
+        }
+    }
+
+    @Test fun recoveryMessageNamesOnlyTheAffectedAccessibilityService() {
+        val mango = AssistedSource.MANGO.accessHelp(true, null, true, false)!!
+        assertTrue(mango.contains("DX340 Mango browsing"))
+        assertFalse(mango.contains("Apple Music"))
+        val apple = AssistedSource.APPLE.accessHelp(true, null, true, false)!!
+        assertTrue(apple.contains("DX340 Apple Music browsing"))
+        assertFalse(apple.contains("Mango"))
+        for (issue in listOf(null, "UI_MODE_DISABLED", "UI_SCREEN_UNLOCK_REQUIRED", "UI_VERSION_UNVERIFIED", "MISSING_SOURCE")) {
+            assertEquals(AssistedSource.MANGO.explanation(issue), AssistedSource.MANGO.phoneHint(issue, true))
+        }
+    }
+
     @Test fun verifiedAppsDistinguishConsentFromBindingAndScreenState() {
         for (source in AssistedSource.entries) {
             assertTrue(source.canToggle(false, null))
-            assertEquals("on · Accessibility access needed", source.summary(true, null, false, false))
-            assertEquals("on · access not ready", source.summary(true, null, true, false))
+            assertEquals("needs access", source.summary(true, null, false, false))
+            assertEquals("inactive", source.summary(true, null, true, false))
             assertEquals("on", source.summary(true, null, true, true))
             assertTrue(source.explanation("UI_SCREEN_UNLOCK_REQUIRED").contains("unlock"))
             assertTrue(source.explanation("UI_PERMISSION_REQUIRED").contains("Companion"))

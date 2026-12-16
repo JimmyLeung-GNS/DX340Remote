@@ -52,6 +52,7 @@ class MainActivity : Activity() {
     private lateinit var mangoMode: Button
     private lateinit var appleDetails: TextView
     private lateinit var mangoDetails: TextView
+    private lateinit var browsingHelp: TextView
     private lateinit var browsingAccess: Button
     private var appIssues = emptyMap<AssistedSource, String?>()
     private lateinit var controllers: ControllerManagementPanel
@@ -103,7 +104,9 @@ class MainActivity : Activity() {
         browsingSummary = label("")
         browsingToggle = button("Review browsing and local checks") { showBrowsing = !showBrowsing; refresh() }
         browsingActions = group()
-        label("Native Mango albums and playback controls are separate from optional screen-assisted browsing.", parent = browsingActions)
+        browsingHelp = label("", parent = browsingActions)
+        browsingAccess = button("Open Accessibility settings", browsingActions) { openBrowsingAccess() }
+        label("Playback controls and Mango albums work independently of these options.", parent = browsingActions)
         mangoMode = button("Enable optional Mango browsing", browsingActions) {
             toggleBrowsing(AssistedSource.MANGO)
         }
@@ -112,7 +115,6 @@ class MainActivity : Activity() {
             toggleBrowsing(AssistedSource.APPLE)
         }
         appleDetails = label("", parent = browsingActions)
-        browsingAccess = button("Open browsing access settings", browsingActions) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         button("Open Apple Music", browsingActions) { packageManager.getLaunchIntentForPackage("com.apple.android.music")?.let { startActivity(it) } }
         button("Test Mango library on this DX340", browsingActions) { startActivity(Intent(this, BrowseTestActivity::class.java)) }
         button("Verify output volume on this DX340", browsingActions) { startActivity(Intent(this, VolumeCheckActivity::class.java)) }
@@ -223,7 +225,14 @@ class MainActivity : Activity() {
         val enable = !enabled
         prefs.edit().putBoolean("enabled", enable).apply()
         HostService.instance?.sources?.externalStateChanged(); refresh()
-        if (enable) startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        if (enable && !source.hasAccess(this)) openBrowsingAccess()
+    }
+    private fun openBrowsingAccess() {
+        try {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        } catch (_: android.content.ActivityNotFoundException) {
+            Toast.makeText(this, "Open Accessibility in the player’s Settings.", Toast.LENGTH_LONG).show()
+        }
     }
     private fun bluetoothOn() = HostControlStore.permissionsGranted(this) && runCatching {
         getSystemService(BluetoothManager::class.java).adapter?.isEnabled == true
@@ -307,27 +316,29 @@ class MainActivity : Activity() {
         if (showDiagnostics) technical.text = if (service == null) "Remote stopped." else service.status + "\n\n" + service.sources.diagnostic().toString(2)
     }
     private fun renderBrowsing() {
-        val accessServices = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
-            .split(':').mapNotNull(ComponentName::unflattenFromString).toSet()
+        val help = mutableListOf<String>()
         var canReviewAccess = false
-        fun status(source: AssistedSource, component: Class<*>, bound: Boolean, button: Button,
+        fun status(source: AssistedSource, bound: Boolean, button: Button,
                    details: TextView, name: String, hint: String): String {
             val enabled = getSharedPreferences(source.preferences, MODE_PRIVATE).getBoolean("enabled", false)
-            val granted = ComponentName(this, component) in accessServices
+            val granted = bound || source.hasAccess(this)
             val issue = appIssues[source]
             if (granted || (enabled && issue == null)) canReviewAccess = true
+            source.accessHelp(enabled, issue, granted, bound)?.let { help.add(it) }
             button.isEnabled = source.canToggle(enabled, issue)
             button.text = if (enabled) "Disable optional $name browsing" else "Enable optional $name browsing"
             details.text = if (issue == null) hint else source.explanation(issue)
             return source.summary(enabled, issue, granted, bound)
         }
-        val mango = status(AssistedSource.MANGO, MangoAccessibilityService::class.java,
+        val mango = status(AssistedSource.MANGO,
             MangoAccessibilityService.instance != null, mangoMode, mangoDetails, "Mango",
             "Folders and playlists need Accessibility access and an awake, unlocked player.")
-        val apple = status(AssistedSource.APPLE, AppleMusicAccessibilityService::class.java,
+        val apple = status(AssistedSource.APPLE,
             AppleMusicAccessibilityService.instance != null, appleMode, appleDetails, "Apple Music",
             "Downloaded songs need Accessibility access and an awake, unlocked player. Apple Music manages downloads.")
         browsingSummary.text = "Mango folders and playlists · $mango\nApple Music · $apple"
+        browsingHelp.visibility = if (help.isEmpty()) View.GONE else View.VISIBLE
+        browsingHelp.text = help.joinToString("\n")
         browsingAccess.visibility = if (canReviewAccess) View.VISIBLE else View.GONE
         browsingActions.visibility = if (showBrowsing) View.VISIBLE else View.GONE
         browsingToggle.text = if (showBrowsing) "Hide browsing options" else "Manage browsing"
