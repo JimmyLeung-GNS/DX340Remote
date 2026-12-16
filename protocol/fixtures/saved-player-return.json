@@ -1,0 +1,17 @@
+{
+  "waitMs": 60000,
+  "visibleWaitMs": 180000,
+  "cases": [
+    {"name":"open saved phone while the player is not yet available","begin":"resume","visible":true,"unavailable":true,"expected":["find_saved","final","wait","last_direct","visible_wait","stop"]},
+    {"name":"visible after an approved connection drops","begin":"authorized","visible":true,"unavailable":true,"expected":["direct","find_saved","final","wait","last_direct","visible_wait","stop"]},
+    {"name":"background remains on the existing budget","begin":"authorized","visible":false,"unavailable":true,"expected":["direct","find_saved","final","wait","last_direct","stop"]},
+    {"name":"service setup or subscription failed after connecting","begin":"resume","visible":true,"unavailable":false,"expected":["find_saved","final","wait","last_direct","stop"]},
+    {"name":"first setup is never extended","begin":"new","visible":true,"unavailable":true,"expected":["stop"]},
+    {"name":"manual attempt after explicit disconnect keeps a short budget","begin":"manual","visible":true,"unavailable":true,"expected":["find_saved","final","stop"]},
+    {"name":"loss of the exact saved device before the longer wait","begin":"resume","visible":true,"unavailable":true,"changeAt":4,"change":"missing","expected":["find_saved","final","wait","last_direct","stop"]},
+    {"name":"cancel before the longer wait","begin":"authorized","visible":true,"unavailable":true,"changeAt":5,"change":"cancel","expected":["direct","find_saved","final","wait","last_direct","stop"]},
+    {"name":"cancel while waiting with Remote visible","begin":"resume","visible":true,"unavailable":true,"changeAt":5,"change":"cancel","expected":["find_saved","final","wait","last_direct","visible_wait","stop"]},
+    {"name":"no extension when hidden immediately before the last failure","begin":"resume","visible":true,"unavailable":true,"changeAt":4,"change":"hide","expected":["find_saved","final","wait","last_direct","stop"]},
+    {"name":"a real new approval restores the budget","begin":"resume","visible":true,"unavailable":true,"changeAt":5,"change":"authorized","expected":["find_saved","final","wait","last_direct","visible_wait","direct","find_saved","final","wait","last_direct","visible_wait","stop"]}
+  ]
+}

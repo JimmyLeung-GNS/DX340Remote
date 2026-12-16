@@ -1,6 +1,7 @@
 package org.dx340.remote.protocol
 
 import org.dx340.remote.protocol.PlayerLinkRecovery.Step
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -46,6 +47,34 @@ class PlayerLinkRecoveryTest {
         recovery.authorized()
         assertEquals(Step.STOP, recovery.afterLoss(false))
         assertEquals(Step.STOP, recovery.afterLoss(true))
+    }
+
+    @Test fun savedReturnMatchesForegroundAndBackgroundCases() {
+        val fixture = JSONObject(javaClass.getResource("/saved-player-return.json")!!.readText())
+        assertEquals(fixture.getLong("waitMs"), PlayerLinkRecovery.WAIT_MS)
+        assertEquals(fixture.getLong("visibleWaitMs"), PlayerLinkRecovery.VISIBLE_WAIT_MS)
+        val cases = fixture.getJSONArray("cases")
+        for (index in 0 until cases.length()) {
+            val row = cases.getJSONObject(index)
+            val recovery = PlayerLinkRecovery()
+            when (row.getString("begin")) {
+                "authorized" -> recovery.authorized()
+                "resume" -> recovery.begin(true, resume = true)
+                "manual" -> recovery.begin(true)
+                "new" -> recovery.begin(false)
+                else -> error("Unknown fixture setup")
+            }
+            val steps = row.getJSONArray("expected")
+            for (i in 0 until steps.length()) {
+                val change = if (i == row.optInt("changeAt", -1)) row.getString("change") else ""
+                if (change == "cancel") recovery.begin(false)
+                if (change == "authorized") recovery.authorized()
+                val step = recovery.afterLoss(stillBonded = change != "missing",
+                    visible = row.getBoolean("visible") && change != "hide", unavailable = row.getBoolean("unavailable"))
+                assertEquals(row.getString("name"), steps.getString(i), step.name.lowercase())
+            }
+            assertEquals(Step.STOP, recovery.afterLoss(true, visible = true, unavailable = true))
+        }
     }
 
     @Test fun foregroundResumeRequiresIntentAndExactIdleApprovedBond() {

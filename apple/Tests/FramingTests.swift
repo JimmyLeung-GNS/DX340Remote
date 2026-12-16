@@ -90,6 +90,37 @@ final class FramingTests: XCTestCase {
         XCTAssertEqual(PlayerLinkRecovery.waitSeconds, 60)
     }
 
+    func testSavedReturnMatchesForegroundAndBackgroundCases() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("protocol/fixtures/saved-player-return.json"))
+        let fixture = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        XCTAssertEqual(fixture["waitMs"] as? Int, PlayerLinkRecovery.waitSeconds * 1000)
+        XCTAssertEqual(fixture["visibleWaitMs"] as? Int, PlayerLinkRecovery.visibleWaitSeconds * 1000)
+        let steps: [String: PlayerLinkRecovery.Step] = [
+            "direct": .direct, "find_saved": .findSaved, "final": .finalAttempt, "wait": .wait,
+            "last_direct": .lastDirect, "visible_wait": .visibleWait, "stop": .stop
+        ]
+        for row in fixture["cases"] as! [[String: Any]] {
+            var recovery = PlayerLinkRecovery()
+            switch row["begin"] as! String {
+            case "authorized": recovery.authorized()
+            case "resume": recovery.begin(saved: true, resume: true)
+            case "manual": recovery.begin(saved: true)
+            case "new": recovery.begin(saved: false)
+            default: return XCTFail("Unknown fixture setup")
+            }
+            for (index, name) in (row["expected"] as! [String]).enumerated() {
+                let change = (row["changeAt"] as? Int) == index ? row["change"] as? String : nil
+                if change == "cancel" { recovery.begin(saved: false) }
+                if change == "authorized" { recovery.authorized() }
+                let step = recovery.afterLoss(samePlayer: change != "missing",
+                    visible: (row["visible"] as! Bool) && change != "hide", unavailable: row["unavailable"] as! Bool)
+                XCTAssertEqual(step, try XCTUnwrap(steps[name]), row["name"] as! String)
+            }
+            XCTAssertEqual(recovery.afterLoss(samePlayer: true, visible: true, unavailable: true), .stop)
+        }
+    }
+
     func testSharedAcknowledgedWriteQueueFixtures() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("protocol/fixtures/acknowledged-writes.json"))) as! [[String: Any]]

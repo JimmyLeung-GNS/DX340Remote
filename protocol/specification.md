@@ -64,6 +64,14 @@ Android also distinguishes a missing Bluetooth write callback from a missing pla
 
 After a write timeout, Android disconnects and closes that client. Starting a replacement immediately can reuse the same stuck channel. The client allows up to 7.5 seconds after close for the old link to go away. On API 33 and up a matching [LE disconnect](https://developer.android.com/reference/android/bluetooth/BluetoothDevice#ACTION_ACL_DISCONNECTED) with an explicit [transport](https://developer.android.com/reference/android/bluetooth/BluetoothDevice#EXTRA_TRANSPORT) can end this delay early. An event alone cannot start a connection or authenticate a controller. Only the current uncancelled connection choice can proceed. The saved path checks the bond again before opening. Ordinary disconnects, launches and acknowledged reads skip this extra delay.
 
+## Waiting for an approved player
+
+Both phone clients follow the [saved player return cases](fixtures/saved-player-return.json). A saved launch tries the exact player directly, looks for that same player, and makes a final direct attempt. Losing an authorized link starts with a fresh direct attempt. An automatic return can also request a single 60-second wait through the OS, followed by one direct attempt. First setup and a manual connection after explicit cancellation never enter the long waits.
+
+If that last attempt still cannot establish a Bluetooth link, an active Remote can wait once more for up to 180 seconds. This request targets only the approved player. Leaving Remote ends the extra wait. The ordinary background budget is unchanged. A connected peripheral gets a fresh setup deadline. A discovery, subscription or authorization failure on a connected peripheral cannot start the extra wait. Only successful authorization replenishes the full recovery budget.
+
+Cancel, Disconnect and loss of the saved identity stop recovery. An ordinary timeout still allows the next launch to use the saved player. Returning never authorizes a different phone, repeats a command or takes control from another controller automatically. These scheduling rules use the existing protocol.
+
 ## Client service invalidation and reply epochs
 
 A service-database invalidation retires cached handles, authorization and unsent work. Android onServiceChanged and CoreBluetooth invalidation of the protocol service use bounded connection/discovery/HELLO/authorization recovery. Old callback/handle state must not enable playback while that recovery is pending. A restart/invalidation must never replay pending source mutations.

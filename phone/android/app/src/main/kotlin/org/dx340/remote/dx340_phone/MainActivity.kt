@@ -36,6 +36,7 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
             model = connectionService?.model
             model?.observer = ::emit
             connectionService?.onRadioReady = resumeSaved
+            model?.remoteVisibilityChanged(visible)
             resumeSaved()
             emit()
         }
@@ -165,10 +166,12 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
     override fun onResume() {
         super.onResume()
         visible = true
+        model?.remoteVisibilityChanged(true)
         resumeSaved()
     }
     override fun onPause() {
         visible = false
+        if (connectionService?.onRadioReady === resumeSaved) model?.remoteVisibilityChanged(false)
         super.onPause()
     }
     override fun onDestroy() {

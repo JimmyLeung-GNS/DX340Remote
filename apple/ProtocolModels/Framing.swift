@@ -20,8 +20,9 @@ public enum HostReplyGate {
 /// Saved intent is distinct from a remembered identifier. Explicit Disconnect,
 /// a handoff or a pending local approval must never silently start a new link.
 public struct PlayerLinkRecovery {
-    public enum Step: Equatable { case direct, findSaved, finalAttempt, wait, lastDirect, stop }
+    public enum Step: Equatable { case direct, findSaved, finalAttempt, wait, lastDirect, visibleWait, stop }
     public static let waitSeconds = 60
+    public static let visibleWaitSeconds = 180
     private var canWait = false
     private var next: Step = .stop
     public private(set) var saved = false
@@ -38,15 +39,18 @@ public struct PlayerLinkRecovery {
         canWait = true
         next = .direct
     }
-    public mutating func afterLoss(samePlayer: Bool) -> Step {
+    /// Extend only a failed connection to a missing player with Remote active.
+    /// Never extend service discovery, subscription, approval or handoff.
+    public mutating func afterLoss(samePlayer: Bool, visible: Bool = false, unavailable: Bool = false) -> Step {
         if !saved || !samePlayer { next = .stop }
-        let step = next
+        let step = next == .visibleWait && (!visible || !unavailable) ? Step.stop : next
         switch step {
         case .direct: next = .findSaved
         case .findSaved: next = .finalAttempt
         case .finalAttempt: next = canWait ? .wait : .stop
         case .wait: next = .lastDirect
-        case .lastDirect, .stop: next = .stop
+        case .lastDirect: next = .visibleWait
+        case .visibleWait, .stop: next = .stop
         }
         return step
     }

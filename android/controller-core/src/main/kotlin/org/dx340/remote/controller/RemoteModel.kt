@@ -125,6 +125,8 @@ class RemoteModel(private val context: Context) {
             ?.takeIf { it.bondState == BluetoothDevice.BOND_BONDED }
     }.getOrNull()
 
+    fun remoteVisibilityChanged(visible: Boolean) = ble.remoteVisibilityChanged(visible)
+
     /** Called only by a resumed activity. No permission prompt, fresh pairing or fallback device. */
     fun resumeSavedPlayer(startForeground: () -> Unit) {
         if (!resumeOnOpen || !bluetoothReady || authorized || canRequestControl) return
