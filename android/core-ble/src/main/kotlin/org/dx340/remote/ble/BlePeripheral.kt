@@ -77,7 +77,7 @@ class BlePeripheral(
     }
     private val advertiseCallback = object : AdvertiseCallback() {
         override fun onStartSuccess(settingsInEffect: AdvertiseSettings) { main.post {
-            if (startup.advertised()) status("ADVERTISING: GATT service active")
+            if (startup.advertised()) status("ADVERTISING: GATT service active, txLevel=${settingsInEffect.txPowerLevel}")
         } }
         override fun onStartFailure(errorCode: Int) { main.post {
             startup.fail("ADVERTISING_FAILED:$errorCode", errorCode != ADVERTISE_FAILED_FEATURE_UNSUPPORTED &&
@@ -91,7 +91,12 @@ class BlePeripheral(
             try {
                 val nameBytes = manager.adapter?.name?.toByteArray(Charsets.UTF_8)?.size ?: 0
                 val scanResponse = if (nameBytes in 1..29) AdvertiseData.Builder().setIncludeDeviceName(true).build() else null
-                checkNotNull(advertiser).startAdvertising(AdvertiseSettings.Builder().setConnectable(true).setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY).build(),
+                val settings = AdvertiseSettings.Builder()
+                    .setConnectable(true)
+                    .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
+                    .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
+                    .build()
+                checkNotNull(advertiser).startAdvertising(settings,
                     AdvertiseData.Builder().addServiceUuid(ParcelUuid(UUID.fromString(Wire.SERVICE))).build(), scanResponse, advertiseCallback)
             } catch (e: RuntimeException) {
                 startup.fail("ADVERTISING_FAILED:${e.javaClass.simpleName}", e !is SecurityException)
