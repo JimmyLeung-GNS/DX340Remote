@@ -274,16 +274,20 @@ class BleCentral(private val context: Context, private val status: (String) -> U
         val frame = writes.next() ?: return
         check(procedures.begin(Operation.WRITE))
         val generation = ++writeGeneration
-        main.postDelayed({ if (writes.busy && g == gatt && generation == writeGeneration) fail("Bluetooth write timed out; outcome unknown. Reconnecting without replay.") }, 10000)
+        main.postDelayed({
+            if (writes.busy && g == gatt && generation == writeGeneration) {
+                fail("Bluetooth write timed out; outcome unknown. Reconnecting without replay.", writeTimedOut = true)
+            }
+        }, 10_000L)
         val result = runCatching {
             if (android.os.Build.VERSION.SDK_INT >= 33) g.writeCharacteristic(c, frame, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
             else { c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT; c.value = frame; if (g.writeCharacteristic(c)) 0 else -1 }
         }.getOrDefault(-1)
         if (result != 0) fail("Could not queue command; reconnect") else writes.submitted()?.invoke()
     }
-    private fun fail(reason: String, alreadyDisconnected: Boolean = false) {
+    private fun fail(reason: String, alreadyDisconnected: Boolean = false, writeTimedOut: Boolean = false) {
         val interrupted = interruptedSetup()
-        clearLink(alreadyDisconnected)
+        clearLink(alreadyDisconnected, writeTimedOut)
         val device = desired
         val step = recovery.afterLoss(device != null && stillBonded(device))
         if (device == null || step == Step.STOP) {
@@ -323,7 +327,7 @@ class BleCentral(private val context: Context, private val status: (String) -> U
     fun disconnect() {
         pauseReconnection(); clearLink(); phase(CentralPhase.IDLE)
     }
-    private fun clearLink(alreadyDisconnected: Boolean = false) {
+    private fun clearLink(alreadyDisconnected: Boolean = false, writeTimedOut: Boolean = false) {
         approvedLink = false; serviceReturn.clear()
         val old = gatt; gatt = null; rx = null; tx = null; established = false; linkConnected = false
         capacity = 20; mtuKnown = false; setupGeneration++; writeGeneration++
@@ -333,7 +337,8 @@ class BleCentral(private val context: Context, private val status: (String) -> U
             else retirement.retire(old, { old.disconnect() }, { reason ->
                 runCatching { old.close() }
                 android.util.Log.i("DX340RemoteClient", "GATT_RETIRED:$reason")
-            })
+                if (writeTimedOut) android.util.Log.i("DX340RemoteClient", "WRITE_TIMEOUT_PAUSE_MS:${LinkRetirement.WRITE_TIMEOUT_QUIET_MS}")
+            }, writeTimedOut = writeTimedOut)
         }
         lost()
     }

@@ -6,9 +6,10 @@ import org.junit.Test
 class LinkRetirementTest {
     private class Timer {
         val tasks = mutableListOf<() -> Unit>()
+        val delays = mutableListOf<Long>()
         val cancelled = mutableSetOf<Int>()
         fun schedule(delay: Long, action: () -> Unit): () -> Unit {
-            assertEquals(2000L, delay)
+            delays += delay
             val index = tasks.size; tasks += action
             return { cancelled += index }
         }
@@ -17,6 +18,7 @@ class LinkRetirementTest {
         val timer = Timer(); val state = LinkRetirement<Any>(timer::schedule); val link = Any(); val events = mutableListOf<String>()
         state.retire(link, { events += "disconnect" }, { events += "close:$it" })
         state.whenIdle { events += "connect" }
+        assertEquals(listOf(2_000L), timer.delays)
         assertEquals(listOf("disconnect"), events)
         assertTrue(state.disconnected(link))
         assertEquals(listOf("disconnect", "close:disconnected", "connect"), events)
@@ -44,6 +46,75 @@ class LinkRetirementTest {
         state.retire(link, {}, {}); state.whenIdle { events += "obsolete" }; state.whenIdle { events += "latest" }
         state.disconnected(link); assertEquals(listOf("latest"), events)
     }
+    @Test fun timedOutWriteClosesPromptlyButWaitsBeforeReopening() {
+        val timer = Timer()
+        val state = LinkRetirement<Any>(timer::schedule)
+        val link = Any()
+        val events = mutableListOf<String>()
+        state.retire(link, {}, { events += "close:$it" }, writeTimedOut = true)
+        state.whenIdle { events += "connect" }
+        assertEquals(listOf(2_000L), timer.delays)
+        assertTrue(state.disconnected(link))
+        assertEquals(listOf("close:disconnected"), events)
+        assertFalse(state.contains(link))
+        assertFalse(state.disconnected(link))
+        assertEquals(listOf(2_000L, 5_250L), timer.delays)
+        timer.tasks[0]()
+        assertEquals(1, events.size)
+        timer.tasks[1]()
+        timer.tasks[1]()
+        assertEquals(listOf("close:disconnected", "connect"), events)
+    }
+
+    @Test fun callbackDeadlineStillAllowsAnIdleIntervalAndCancellation() {
+        val timer = Timer()
+        val state = LinkRetirement<Any>(timer::schedule)
+        val link = Any()
+        val events = mutableListOf<String>()
+        state.retire(link, {}, { events += it }, writeTimedOut = true)
+        timer.tasks[0]()
+        state.whenIdle { events += "cancelled" }
+        assertEquals(listOf("deadline"), events)
+        assertFalse(state.disconnected(link))
+        state.cancelWaiting()
+        timer.tasks[1]()
+        state.whenIdle { events += "manual" }
+        assertEquals(listOf("deadline", "manual"), events)
+    }
+
+    @Test fun oldTimerCannotReleaseANewerWaitOrOverrideTheLatestChoice() {
+        val timer = Timer()
+        val state = LinkRetirement<Any>(timer::schedule)
+        val events = mutableListOf<String>()
+        repeat(2) { index ->
+            val link = Any()
+            state.retire(link, {}, {}, writeTimedOut = true)
+            assertTrue(state.disconnected(link))
+            state.whenIdle { events += "obsolete" }
+            state.whenIdle { events += "connect$index" }
+            if (index > 0) timer.tasks[1]()
+            assertEquals(index, events.size)
+            timer.tasks[2 * index + 1]()
+        }
+        assertEquals(listOf("connect0", "connect1"), events)
+    }
+
+    @Test fun cleanDisconnectStillOpensWithoutExtraDelayAfterTimedOutWrite() {
+        val timer = Timer()
+        val state = LinkRetirement<Any>(timer::schedule)
+        val events = mutableListOf<String>()
+        val first = Any()
+        state.retire(first, {}, { events += "closed" }, writeTimedOut = true)
+        state.disconnected(first)
+        timer.tasks[1]()
+        val second = Any()
+        state.retire(second, {}, { events += "second" })
+        state.whenIdle { events += "return" }
+        assertTrue(state.disconnected(second))
+        assertEquals(listOf("closed", "second", "return"), events)
+        assertEquals(listOf(2_000L, 5_250L, 2_000L), timer.delays)
+    }
+
     @Test fun disconnectFailureReleasesImmediatelyAndCallbackIdentityIsExact() {
         val timer = Timer(); val state = LinkRetirement<Any>(timer::schedule); val events = mutableListOf<String>()
         val first = String(charArrayOf('x')); val equalButDifferent = String(charArrayOf('x'))
