@@ -5,6 +5,7 @@ import 'package:dx340_phone/remote.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'apple_cover_capture.dart' show AppleCoverCaptureBridge;
 import 'browsing_capture.dart' show BrowsingCaptureBridge;
 import 'handoff_capture.dart' show HandoffCaptureBridge;
 import 'setup_capture.dart' show SetupCaptureBridge;
@@ -17,6 +18,8 @@ RemoteBridge presentationFor(String mode) {
   return switch (mode) {
     'volume-low' ||
     'volume-high' => VolumeCaptureBridge(low: mode == 'volume-low'),
+    'covers-seed' ||
+    'covers-reopen' => AppleCoverCaptureBridge(reopen: mode == 'covers-reopen'),
     'browsing-queue' ||
     'browsing-library' ||
     'browsing-expired' => BrowsingCaptureBridge(
@@ -45,6 +48,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final mode = textValue(await NativeBridge().call('captureTab'));
   final bridge = presentationFor(mode);
-  runApp(DX340App(remote: Remote(bridge)));
+  final remote = Remote(bridge);
+  if (bridge is AppleCoverCaptureBridge) await bridge.prepare(remote);
+  runApp(DX340App(remote: remote));
   if (bridge is VolumeCaptureBridge) await showVolumeControls();
 }

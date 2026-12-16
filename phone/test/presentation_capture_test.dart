@@ -1,4 +1,12 @@
+import 'dart:io';
+
+import 'package:dx340_phone/main.dart';
+import 'package:dx340_phone/remote.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../test_support/apple_cover_capture.dart';
 
 import '../test_support/presentation_capture.dart' show presentationFor;
 
@@ -9,6 +17,8 @@ void main() {
       const modes = {
         'volume-low': 'player',
         'volume-high': 'player',
+        'covers-seed': 'library',
+        'covers-reopen': 'library',
         'browsing-queue': 'queue',
         'browsing-library': 'library',
         'browsing-expired': 'library',
@@ -39,6 +49,53 @@ void main() {
         }
       }
     },
+  );
+
+  testWidgets(
+    'new simulator process needs saved pixels for its first row',
+    (tester) async {
+      const channel = MethodChannel('org.dx340.remote/commands');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final calls = <String>[];
+      final root = await tester.runAsync(
+        () => Directory.systemTemp.createTemp('dx340-fixture-'),
+      );
+      addTearDown(() async {
+        messenger.setMockMethodCallHandler(channel, null);
+        await root!.delete(recursive: true);
+      });
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        return root!.path;
+      });
+      for (final mode in ['covers-reopen', 'covers-seed', 'covers-reopen']) {
+        final bridge = presentationFor(mode) as AppleCoverCaptureBridge;
+        final remote = Remote(bridge);
+        final frame = await bridge.call('snapshot');
+        final row = frame['library']['items'].first;
+        expect(row.containsKey('thumb'), !bridge.reopen);
+        expect(row.containsKey('thumbKey'), !bridge.reopen);
+        if (calls.isEmpty) {
+          await tester.runAsync(() async {
+            await expectLater(bridge.prepare(remote), throwsStateError);
+          });
+          remote.dispose();
+          continue;
+        }
+        await tester.runAsync(() => bridge.prepare(remote));
+        expect(remote.covers.length, 1);
+        await tester.pumpWidget(DX340App(remote: remote));
+        await tester.pumpAndSettle();
+        expect(find.text('Color bars'), findsOneWidget);
+        expect(find.text('Playlists'), findsWidgets);
+        expect(find.byType(Image), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+      expect(calls, List.filled(3, 'coverCacheDirectory'));
+      expect(root!.listSync().single.path, endsWith('simulator-test'));
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
   test(

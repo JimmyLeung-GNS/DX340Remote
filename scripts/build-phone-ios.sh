@@ -110,6 +110,13 @@ capture 'Volume up' artifacts/flutter-synthetic-volume-large-dark.png
 xcrun simctl terminate "$simulator" org.dx340.remote.ios
 xcrun simctl ui "$simulator" content_size large
 xcrun simctl ui "$simulator" appearance light
+# Two separate processes. The second one must resolve the exact verified cover
+# from iOS Caches without receiving a thumbnail, hash or playback command.
+for mode in covers-seed covers-reopen; do
+    xcrun simctl terminate "$simulator" org.dx340.remote.ios 2>/dev/null || true
+    xcrun simctl launch "$simulator" org.dx340.remote.ios "--capture-tab=$mode" >> artifacts/flutter-browsing-fixture-launch.txt 2>&1
+    capture Library "artifacts/flutter-synthetic-$mode-light.png"
+done
 for destination in library queue; do
     xcrun simctl terminate "$simulator" org.dx340.remote.ios 2>/dev/null || true
     xcrun simctl launch "$simulator" org.dx340.remote.ios "--capture-tab=browsing-$destination" >> artifacts/flutter-browsing-fixture-launch.txt 2>&1
