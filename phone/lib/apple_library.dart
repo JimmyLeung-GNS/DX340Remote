@@ -30,10 +30,14 @@ class AppleSections extends StatelessWidget {
         Widget tab(int i) {
           final name = Remote.appleSections[i];
           final selected = name == remote.appleSection;
-          final enabled =
-              !remote.busy && !remote.libraryLoading && remote.can('canBrowse');
+          final enabled = remote.canNavigateLibrary && remote.can('canBrowse');
           final tap = enabled ? () => remote.openSection(name) : null;
-          final color = selected ? accent : colors.onSurfaceVariant;
+          final active = remote.openingDestination == name;
+          final color = active || selected
+              ? accent
+              : enabled
+              ? colors.onSurfaceVariant
+              : Theme.of(context).disabledColor;
           final label = compact
               ? Icon(icons[i], color: color, size: 23)
               : Text(
@@ -58,7 +62,7 @@ class AppleSections extends StatelessWidget {
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
-                      color: selected ? accent : Colors.transparent,
+                      color: active || selected ? accent : Colors.transparent,
                       width: 2.5,
                     ),
                   ),

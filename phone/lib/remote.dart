@@ -278,9 +278,11 @@ class Remote extends ChangeNotifier {
         _tab != 1 ||
         !appleSections.contains(section) ||
         !can('canBrowse') ||
-        busy ||
-        libraryLoading) {
+        !canNavigateLibrary) {
       return;
+    }
+    if (appending) {
+      return _afterPage(section, () => openSection(section));
     }
     _parents.clear();
     _collectionCover = null;
@@ -409,7 +411,47 @@ class Remote extends ChangeNotifier {
   bool get currentMusicReady => !musicPage || can('canPlayMusicFile');
   bool get canWake => can('canWakeForLibrary');
 
+  // An automatic BROWSE may still be scrolling the player when a person
+  // taps another section. Serialize just this navigation with that read.
+  // Never defer a playback action or carry a request into a new session.
+  ({Object ticket, String title})? _navigation;
+  String? get openingDestination => _navigation?.title;
+  bool get canNavigateLibrary =>
+      !_disposed &&
+      !busy &&
+      (!libraryLoading || (appending && !libraryInvalidated));
+
+  Future<void> _afterPage(
+    String title,
+    Future<void> Function() navigate,
+  ) async {
+    final page = _reading;
+    if (page == null || !canNavigateLibrary || !_foreground || _tab != 1) {
+      return;
+    }
+    final ticket = Object();
+    _navigation = (ticket: ticket, title: title);
+    notifyListeners();
+    final accepted = await page.result.future;
+    if (_disposed || _navigation?.ticket != ticket) return;
+    _navigation = null;
+    if (accepted &&
+        _foreground &&
+        _tab == 1 &&
+        identical(_run, page.run) &&
+        scope == page.run.scope &&
+        !libraryLoading &&
+        !libraryInvalidated &&
+        !busy &&
+        can('canBrowse') &&
+        (!assisted || assistedReady)) {
+      await navigate();
+    }
+    if (!_disposed) notifyListeners();
+  }
+
   void cancelLibrarySwitch() {
+    _navigation = null;
     _openTimer?.cancel();
     _openTimer = null;
     _opening = null;
@@ -420,10 +462,17 @@ class Remote extends ChangeNotifier {
   // source and its actual capabilities, never a timer or a restored snapshot.
   Future<void> openLibrary(String target) async {
     if (!hasLibraryChoices ||
-        busy ||
-        libraryLoading ||
+        !canNavigateLibrary ||
         !{mango, appleMusic}.contains(target)) {
       return;
+    }
+    if (appending) {
+      final title = target == appleMusic
+          ? 'Apple Music'
+          : hasMusicFolder
+          ? 'Music'
+          : 'Mango';
+      return _afterPage(title, () => openLibrary(target));
     }
     if (state['source'] == target) {
       await _openingPage();
@@ -467,9 +516,11 @@ class Remote extends ChangeNotifier {
         !hasMusicFolder ||
         !can('canBrowse') ||
         libraryInvalidated ||
-        busy ||
-        libraryLoading) {
+        !canNavigateLibrary) {
       return;
+    }
+    if (appending) {
+      return _afterPage('Mango categories', mangoCategories);
     }
     _parents.clear();
     await _browse({'parent': 'mango-native:root'});
@@ -536,6 +587,7 @@ class Remote extends ChangeNotifier {
   }
 
   void _clearList() {
+    _navigation = null;
     _cancelFind();
     _reading?.finish(false);
     _reading = null;
@@ -544,6 +596,7 @@ class Remote extends ChangeNotifier {
   }
 
   void _expireList() {
+    _navigation = null;
     _run?.expired = true;
     _reading?.finish(false);
     _reading = null;
@@ -822,6 +875,7 @@ class Remote extends ChangeNotifier {
   }
 
   bool get busy =>
+      _navigation != null ||
       locating ||
       _opening != null ||
       mutationPending ||
@@ -975,6 +1029,7 @@ class Remote extends ChangeNotifier {
       devices = objects(data['devices']);
       final reset = previousScope != scope || !authorized || _cancelling;
       if (reset || previousPlayer != _coverScope) _lastSection = 'Playlists';
+      if (mutationPending || previousPlayer != _coverScope) _navigation = null;
       if (reset) {
         _clearList();
         _finishQueueRead();
@@ -1424,11 +1479,13 @@ class Remote extends ChangeNotifier {
   Future<void> back() async {
     if (!canGoBack ||
         !can('canBrowse') ||
-        libraryLoading ||
+        !canNavigateLibrary ||
         libraryInvalidated ||
-        busy ||
         (assisted && !assistedReady)) {
       return;
+    }
+    if (appending) {
+      return _afterPage('parent folder', back);
     }
     _collectionCover = null;
     final (parent, previousPage) = assisted

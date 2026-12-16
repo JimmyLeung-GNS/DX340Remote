@@ -692,7 +692,7 @@ class _PhoneShellState extends State<PhoneShell>
 
   Widget libraryChoices({required bool compact, required bool shortLabel}) {
     final selected = remote.state['source'];
-    final enabled = !remote.busy && !remote.libraryLoading;
+    final enabled = remote.canNavigateLibrary;
     final colors = Theme.of(context).colorScheme;
     final localName = remote.hasMusicFolder ? 'Music' : 'Mango';
     Widget choice(String id, String title, IconData icon) {
@@ -1889,18 +1889,20 @@ class _PhoneShellState extends State<PhoneShell>
     builder: (context, child) {
       final browsing = {1, 2}.contains(_tab.value);
       final collection = _tab.value == 1 && remote.showingRun;
+      final destination = remote.openingDestination;
       final heading = textValue(remote.library['title']);
       final title = _tab.value == 0
           ? (remote.hasSavedPlayer ? remote.savedPlayerName : 'DX340')
+          : collection && destination != null
+          ? 'Opening $destination…'
           : collection && heading.isNotEmpty
           ? heading
           : _tabs[_tab.value];
       final leading = collection && remote.canGoBack;
       final goUp = perform(
         remote.can('canBrowse') &&
-            !remote.libraryLoading &&
+            remote.canNavigateLibrary &&
             !remote.libraryInvalidated &&
-            !remote.busy &&
             (!remote.assisted || remote.assistedReady),
         remote.back,
       );
