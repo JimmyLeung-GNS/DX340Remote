@@ -94,6 +94,65 @@ object ApplePlaylistLayout {
         return Crop(HEADER, cover, 112)
     }
 
+    // The DX340 has a floating system control over the right edge of some
+    // Albums rows. Never capture through it. A complete, identified tile can
+    // still have a large clear square above or beside it, or above the player.
+    private fun albumInterior(nodes: List<UiNode>, boxes: Map<String, Area>, blocked: List<Area>,
+                              list: UiNode, tile: UiNode, title: UiNode, row: UiRow,
+                              box: Area, art: Area, floor: Int): Area? {
+        if (list.id != PREFIX + "library_details_list" || boxes[list.path] != Area(0, 528, 1080, 2160) ||
+            tile.className != "android.widget.FrameLayout" || tile.id.isNotEmpty() ||
+            tile.text.isNotEmpty() || tile.description.isNotEmpty() || tile.row !in 2..100000 ||
+            tile.column !in 0..1 || row.index != tile.row * 100 + tile.column || row.playable ||
+            box.x != 42 + 519 * tile.column || box.width != 477 || box.height != 618 ||
+            floor != 1724 || title.clickable || title.text != row.title ||
+            boxes[title.path] != Area(box.x, box.y + 488, box.right, box.y + 537)) return null
+        val artist = nodes.singleOrNull { it.parent == tile.path && it.id == PREFIX + "grid_a_c_subtitle" }
+            ?: return null
+        if (artist.text.isBlank() || artist.text != row.subtitle || artist.clickable ||
+            artist.className != "android.widget.TextView" ||
+            boxes[artist.path] != Area(box.x, box.y + 537, box.right, box.y + 586)) return null
+
+        // Only allow the measured obstruction. Leave a margin on all clipped
+        // edges and retain at least 70% of the original width and height.
+        val control = Area(911, 1349, 1122, 1671)
+        if (blocked.any { it.overlaps(art) && it != control }) return null
+        val clearBottom = minOf(art.bottom, floor - 8)
+        val side = minOf(art.width, clearBottom - art.y)
+        val crop = if (blocked.none { it.overlaps(art) }) {
+            val x = art.x + (art.width - side) / 2
+            Area(x, art.y, x + side, art.y + side)
+        } else {
+            val above = minOf(side, control.y - 8 - art.y)
+            val beside = minOf(side, control.x - 8 - art.x)
+            if (above >= beside) {
+                val x = art.x + (art.width - above) / 2
+                Area(x, art.y, x + above, art.y + above)
+            } else {
+                val y = art.y + (clearBottom - art.y - beside) / 2
+                Area(art.x, y, art.x + beside, y + beside)
+            }
+        }
+        if (crop.width < 330 || !art.contains(crop)) return null
+        for (node in nodes) {
+            if (node === tile || node === list) continue
+            val frame = boxes[node.path] ?: return null
+            if (!frame.overlaps(crop)) continue
+            if (node.clickable || node.text.isNotEmpty() || node.description.isNotEmpty() ||
+                node.path.startsWith(list.path + ".")) return null
+            if (node.path == list.parent && node.id == PREFIX + "coordinator" &&
+                node.className == "android.widget.ScrollView" && frame == Area(0, 231, 1080, 2160)) continue
+            if (frame != Area(0, 0, 1080, 2160) || when (node.className) {
+                    "android.view.View", "android.widget.FrameLayout" -> node.id.isNotEmpty()
+                    "androidx.compose.ui.platform.ComposeView" -> node.id !in setOf(PREFIX + "dialogs_host",
+                        PREFIX + "top_and_bottom_gradients")
+                    "android.view.ViewGroup" -> node.id != PREFIX + "player_coordinator"
+                    else -> true
+                }) return null
+        }
+        return crop
+    }
+
     fun plan(nodes: List<UiNode>, rows: List<UiRow>, section: String, boxes: Map<String, Area>,
              display: Area, blocked: List<Area>): List<Crop> {
         if (display != Area(0, 0, 1080, 2160) || rows.size !in 1..50 || blocked.size > 64 ||
@@ -114,7 +173,7 @@ object ApplePlaylistLayout {
                 it.text.take(128) == row.title && it.text.isNotEmpty() } ?: return@mapIndexedNotNull null
             val text = boxes[title.path] ?: return@mapIndexedNotNull null
             if (!box.contains(text) || !viewport.contains(box) || !display.contains(box)) return@mapIndexedNotNull null
-            val square = when {
+            val full = when {
                 row.browsable && list.className == "android.widget.GridView" &&
                     box.width in 475..479 && box.height in 614..622 && text.y - box.y in 484..492 &&
                     text.x == box.x && title.id == PREFIX + "title" ->
@@ -132,6 +191,11 @@ object ApplePlaylistLayout {
                     Area(44, box.y + 13, 166, box.y + 135)
                 else -> return@mapIndexedNotNull null
             }
+            val square = if (section == "Albums" && list.className == "android.widget.GridView" &&
+                row.browsable && full.width == 471 && (full.bottom > floor || blocked.any { it.overlaps(full) })) {
+                albumInterior(nodes, boxes, blocked, list, tile, title, row, box, full, floor)
+                    ?: return@mapIndexedNotNull null
+            } else full
             if (!box.contains(square) || square.y < ceiling || square.bottom > floor || square.overlaps(text) ||
                 blocked.any { it.overlaps(square) }) return@mapIndexedNotNull null
             Crop(index, square, if (square.width >= 300) 112 else if (square.width >= 150) 84 else 54)

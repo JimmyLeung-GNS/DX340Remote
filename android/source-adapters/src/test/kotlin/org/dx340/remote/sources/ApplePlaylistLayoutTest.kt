@@ -44,6 +44,53 @@ class ApplePlaylistLayoutTest {
         assertTrue(plan(tree, bounds + (title.path to Area(42, 667, 519, 725)), name = "Albums").isEmpty())
         assertTrue(plan(tree, bounds + (tile.path to Area(42, 398, 414, 1018)), name = "Albums").isEmpty())
     }
+
+    private val control = Area(911, 1349, 1122, 1671)
+    private fun gridTile(y: Int, column: Int = 1, blocked: List<Area> = listOf(control),
+                         extra: UiNode? = null, position: Int = 500 + column,
+                         subtitle: String = "Artist", height: Int = 618, floor: Int = 1724,
+                         section: String = "Albums"): List<Crop> {
+        val x = 42 + 519 * column
+        val grid = list.copy(className = "android.widget.GridView")
+        val item = tile.copy(className = "android.widget.FrameLayout", row = 5, column = column)
+        val label = title.copy(id = prefix + "title", description = "")
+        val artist = label.copy(path = item.path + ".1", id = prefix + "grid_a_c_subtitle", text = "Artist")
+        val player = UiNode("0.2", "0", prefix + "mini_player_content")
+        val tree = listOfNotNull(grid, item, label, artist, player, extra)
+        val areas = mutableMapOf(grid.path to Area(0, 528, 1080, 2160), item.path to Area(x, y, x + 477, y + height),
+            label.path to Area(x, y + 488, x + 477, y + 537), artist.path to Area(x, y + 537, x + 477, y + 586),
+            player.path to Area(53, floor, 1027, 1850))
+        if (extra != null) areas[extra.path] = Area(x + 36, y + 44, x + 100, y + 182)
+        return ApplePlaylistLayout.plan(tree, listOf(row.copy(index = position, subtitle = subtitle)), section,
+            areas, display, blocked)
+    }
+
+    @Test fun measuredRightControlOnlyReducesTheAffectedAlbum() {
+        assertEquals(Crop(0, Area(45, 1219, 516, 1690), 112), gridTile(1216, 0).single())
+        assertEquals(Crop(0, Area(564, 1219, 1035, 1690), 112), gridTile(1216, blocked = emptyList()).single())
+        assertEquals(Crop(0, Area(564, 1285, 903, 1624), 112), gridTile(1216).single())
+        assertEquals(Crop(0, Area(582, 907, 1016, 1341), 112), gridTile(904).single())
+        assertEquals(Crop(0, Area(50, 1255, 511, 1716), 112), gridTile(1252, 0).single())
+        assertEquals(Crop(0, Area(564, 1316, 903, 1655), 112), gridTile(1252).single())
+    }
+
+    @Test fun albumInteriorRejectsUnrecognizedInterference() {
+        assertTrue(gridTile(1216, blocked = listOf(control.copy(x = 912))).isEmpty())
+        assertTrue(gridTile(1216, blocked = listOf(control, Area(650, 1205, 799, 1380))).isEmpty())
+        assertTrue(gridTile(1216, extra = UiNode("0.4", "0", text = "dialog")).isEmpty())
+        assertTrue(gridTile(1216, extra = UiNode("0.1.0.2", "0.1.0", clickable = true)).isEmpty())
+        assertTrue(gridTile(1216, floor = 1723).isEmpty())
+    }
+
+    @Test fun albumInteriorRejectsMissingIdentityOrSeverelyClippedTiles() {
+        assertTrue(gridTile(1216, position = 500).isEmpty())
+        assertTrue(gridTile(1216, subtitle = "Other").isEmpty())
+        assertTrue(gridTile(1216, section = "Playlists").isEmpty())
+        assertTrue(gridTile(1216, height = 615).isEmpty())
+        assertTrue(gridTile(1528, 0).isEmpty())
+        assertTrue(gridTile(1528).isEmpty())
+        assertTrue(gridTile(528, height = 334).isEmpty())
+    }
     @Test fun playlistHeaderCannotIncludeAccountTextOrAnOverlay() {
         val container = UiNode("0", null, prefix + "playlist_fragment_container")
         val tree = listOf(container, list.copy(id = prefix + "recycler_view"),
