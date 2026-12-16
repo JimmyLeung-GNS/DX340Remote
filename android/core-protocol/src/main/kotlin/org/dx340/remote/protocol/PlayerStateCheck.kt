@@ -37,6 +37,11 @@ class PlayerStateCheck {
         fresh = false
     }
 
+    /** Only for an Android write callback that is still missing on the
+     * original frame. A slow reply after a successful write is separate. */
+    fun stalledWrite(request: String, approvedLink: Boolean, otherPending: Boolean) =
+        request == id && approvedLink && !otherPending && !acknowledged && !heard
+
     /** Called after removing only this request from the pending set. */
     fun expired(request: String, approvedLink: Boolean, otherPending: Boolean): Outcome {
         if (request != id) return Outcome.NO_CHANGE

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
 import android.os.Binder
 import android.os.IBinder
 import android.os.Handler
@@ -23,6 +24,15 @@ class RemoteService : Service() {
     private var radioReady = false
     private val radioState = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (Build.VERSION.SDK_INT >= 33 && intent.action == BluetoothDevice.ACTION_ACL_DISCONNECTED) {
+                // Only the matching LE link can release a delayed retry. The GATT
+                // callback alone can arrive while the old ATT channel stays open.
+                if (intent.getIntExtra(BluetoothDevice.EXTRA_TRANSPORT, -1) == BluetoothDevice.TRANSPORT_LE) {
+                    intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                        ?.let(model::leLinkReleased)
+                }
+                return
+            }
             if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
                 // Re-check the real adapter/permission state, not intent extras.
                 val ready = model.bluetoothReady
@@ -40,6 +50,7 @@ class RemoteService : Service() {
         radioReady = model.bluetoothReady
         model.connectionObserver = ::reconcileForeground
         val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
+        if (Build.VERSION.SDK_INT >= 33) filter.addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
         // Bluetooth system broadcasts can originate from a privileged app UID.
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(radioState, filter, Context.RECEIVER_EXPORTED)
         else registerReceiver(radioState, filter)

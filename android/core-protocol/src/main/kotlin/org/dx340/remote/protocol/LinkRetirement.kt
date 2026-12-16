@@ -8,13 +8,16 @@ class LinkRetirement<T : Any>(private val schedule: (Long, () -> Unit) -> (() ->
         // closes. An immediate reconnect after a missing write callback may
         // reclaim the same stalled channel. Ordinary returns have no delay.
         // The tested Pixel usually released the unclaimed link after ~4.1s.
-        // This is a bounded grace period, not a platform disconnect guarantee.
-        const val WRITE_TIMEOUT_QUIET_MS = 5_250L
+        // Use a bounded fallback if no matching link-down event is available.
+        const val WRITE_TIMEOUT_QUIET_MS = 7_500L
     }
     private class Entry<T>(val token: T, val close: (String) -> Unit, val writeTimedOut: Boolean) { var cancel: (() -> Unit)? = null }
     private var retiring: Entry<T>? = null
     private var waiting: (() -> Unit)? = null
-    private var quiet: Any? = null
+    private var quiet: Entry<T>? = null
+
+    val awaitingWriteRelease: Boolean
+        get() = quiet != null || retiring?.writeTimedOut == true
 
     fun contains(token: T) = retiring?.token === token
     fun whenIdle(action: () -> Unit) {
@@ -36,6 +39,22 @@ class LinkRetirement<T : Any>(private val schedule: (Long, () -> Unit) -> (() ->
         finish(entry, "disconnected")
         return true
     }
+    /** A matching physical link-down event can end a post-timeout wait early.
+     * It cannot close a client, queue an attempt or grant authorization. */
+    fun linkReleased(matches: (T) -> Boolean): Boolean {
+        val entry = quiet ?: return false
+        if (!matches(entry.token)) return false
+        resumeAfterClose(entry)
+        return true
+    }
+
+    private fun resumeAfterClose(entry: Entry<T>) {
+        if (quiet !== entry) return
+        quiet = null
+        entry.cancel?.invoke()
+        entry.cancel = null
+        drain()
+    }
     private fun finish(entry: Entry<T>, reason: String) {
         if (retiring !== entry) return
         // Invalidate first: cancellation or a late callback cannot retire a replacement.
@@ -47,15 +66,10 @@ class LinkRetirement<T : Any>(private val schedule: (Long, () -> Unit) -> (() ->
         }
         // Close now. Delay only the replacement, measuring from the actual
         // close even if disconnect() needed its entire callback deadline.
-        val ticket = Any()
-        quiet = ticket
+        quiet = entry
         try { entry.close(reason) } finally {
-            schedule(WRITE_TIMEOUT_QUIET_MS) {
-                if (quiet === ticket) {
-                    quiet = null
-                    drain()
-                }
-            }
+            val cancel = schedule(WRITE_TIMEOUT_QUIET_MS) { resumeAfterClose(entry) }
+            if (quiet === entry) entry.cancel = cancel else cancel()
         }
     }
     private fun drain() {

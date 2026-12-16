@@ -233,7 +233,9 @@ class BleCentral(private val context: Context, private val status: (String) -> U
     }.getOrDefault(false)
     private fun connectAttempt(device: BluetoothDevice, waiting: Boolean = false) {
         if (desired != device || gatt != null) return
-        if (waiting) {
+        if (retirement.awaitingWriteRelease) {
+            showRetry()
+        } else if (waiting) {
             phase(CentralPhase.WAITING)
             status("Reopen Companion if it stopped. Listening for your player for up to a minute.")
         } else { phase(CentralPhase.CONNECTING); status("Connecting…") }
@@ -268,6 +270,31 @@ class BleCentral(private val context: Context, private val status: (String) -> U
         val frames = Wire.frames(bytes, capacity, serial++ and 65535)
         writes.enqueue(frames, acknowledged, submitted); pump()
     }
+    /** Called on submission of the first frame of an otherwise idle GET_STATE.
+     * Moving to any subsequent frame cancels this shorter deadline. */
+    fun watchRefreshWrite(stillWaiting: () -> Boolean) {
+        val g = gatt ?: return
+        val generation = writeGeneration
+        if (!approvedLink || !writes.busy) return
+        main.postDelayed({
+            if (g === gatt && generation == writeGeneration && writes.busy && approvedLink &&
+                writes.pendingCount == 0 && stillWaiting()) {
+                android.util.Log.i("DX340RemoteClient", "STATE_WRITE_TIMEOUT: no write callback")
+                writeFailed()
+            }
+        }, 6_000L)
+    }
+
+    fun leLinkReleased(device: BluetoothDevice) {
+        if (retirement.linkReleased { it.device == device }) {
+            android.util.Log.i("DX340RemoteClient", "WRITE_TIMEOUT_LINK_RELEASED: matching LE disconnect")
+        }
+    }
+
+    private fun writeFailed() {
+        fail("Bluetooth write timed out; outcome unknown. Reconnecting without replay.", writeTimedOut = true)
+    }
+
     private fun pump() {
         val g = gatt ?: return; val c = rx ?: return
         if (procedures.busy || !established) return
@@ -275,9 +302,7 @@ class BleCentral(private val context: Context, private val status: (String) -> U
         check(procedures.begin(Operation.WRITE))
         val generation = ++writeGeneration
         main.postDelayed({
-            if (writes.busy && g == gatt && generation == writeGeneration) {
-                fail("Bluetooth write timed out; outcome unknown. Reconnecting without replay.", writeTimedOut = true)
-            }
+            if (writes.busy && g === gatt && generation == writeGeneration) writeFailed()
         }, 10_000L)
         val result = runCatching {
             if (android.os.Build.VERSION.SDK_INT >= 33) g.writeCharacteristic(c, frame, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
@@ -285,6 +310,13 @@ class BleCentral(private val context: Context, private val status: (String) -> U
         }.getOrDefault(-1)
         if (result != 0) fail("Could not queue command; reconnect") else writes.submitted()?.invoke()
     }
+    private fun showRetry() {
+        phase(CentralPhase.RETRYING)
+        status(if (retirement.awaitingWriteRelease)
+            "The player stopped responding. Remote will try again automatically. Music commands won’t repeat."
+        else "Keep Bluetooth on. Music commands won’t repeat.")
+    }
+
     private fun fail(reason: String, alreadyDisconnected: Boolean = false, writeTimedOut: Boolean = false) {
         val interrupted = interruptedSetup()
         clearLink(alreadyDisconnected, writeTimedOut)
@@ -296,9 +328,8 @@ class BleCentral(private val context: Context, private val status: (String) -> U
             status(if (device != null && recovery.saved) "Couldn’t reach the saved player. Check Bluetooth and phone control in Companion, then tap Connect." else interrupted ?: reason)
             return
         }
-        phase(CentralPhase.RETRYING)
+        showRetry()
         android.util.Log.i("DX340RemoteClient", "LINK_RECOVERY:$step")
-        status("Reconnecting to your player…")
         reconnect?.let(main::removeCallbacks)
         reconnect = Runnable {
             reconnect = null

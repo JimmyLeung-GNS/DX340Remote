@@ -225,6 +225,7 @@ class RemoteModel(private val context: Context) {
         // BleCentral clears the old link and invokes the same session cleanup used for a dropout.
         ble.disconnect()
     }
+    internal fun leLinkReleased(device: BluetoothDevice) = ble.leLinkReleased(device)
     internal fun bluetoothAvailabilityChanged() {
         // Adapter shutdown need not deliver a GATT connection-loss callback.
         if (!bluetoothAccess()) disconnect()
@@ -298,6 +299,12 @@ class RemoteModel(private val context: Context) {
         try {
             ble.send(request.toString().toByteArray(), submitted = {
                 journal.writeSubmitted(id)
+                if (type == "GET_STATE" && pending.size == 1) {
+                    ble.watchRefreshWrite {
+                        pending[id] == "GET_STATE" && stateCheck.stalledWrite(
+                            id, authorized && resumeOnOpen, otherPending = pending.size != 1)
+                    }
+                }
                 // Operation and random request ID only; no arguments or identities.
                 android.util.Log.i("DX340RemoteClient", "WRITE_SUBMITTED:$type:$id")
             }, acknowledged = { journal.writeAcknowledged(id); stateCheck.acknowledged(id) })

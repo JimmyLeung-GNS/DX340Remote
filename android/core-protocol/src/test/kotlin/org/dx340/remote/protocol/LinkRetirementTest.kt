@@ -51,17 +51,21 @@ class LinkRetirementTest {
         val state = LinkRetirement<Any>(timer::schedule)
         val link = Any()
         val events = mutableListOf<String>()
+        assertFalse(state.awaitingWriteRelease)
         state.retire(link, {}, { events += "close:$it" }, writeTimedOut = true)
+        assertTrue(state.awaitingWriteRelease)
         state.whenIdle { events += "connect" }
         assertEquals(listOf(2_000L), timer.delays)
         assertTrue(state.disconnected(link))
         assertEquals(listOf("close:disconnected"), events)
         assertFalse(state.contains(link))
+        assertTrue(state.awaitingWriteRelease)
         assertFalse(state.disconnected(link))
-        assertEquals(listOf(2_000L, 5_250L), timer.delays)
+        assertEquals(listOf(2_000L, 7_500L), timer.delays)
         timer.tasks[0]()
         assertEquals(1, events.size)
         timer.tasks[1]()
+        assertFalse(state.awaitingWriteRelease)
         timer.tasks[1]()
         assertEquals(listOf("close:disconnected", "connect"), events)
     }
@@ -109,10 +113,47 @@ class LinkRetirementTest {
         timer.tasks[1]()
         val second = Any()
         state.retire(second, {}, { events += "second" })
+        assertFalse(state.awaitingWriteRelease)
         state.whenIdle { events += "return" }
         assertTrue(state.disconnected(second))
         assertEquals(listOf("closed", "second", "return"), events)
-        assertEquals(listOf(2_000L, 5_250L, 2_000L), timer.delays)
+        assertEquals(listOf(2_000L, 7_500L, 2_000L), timer.delays)
+    }
+
+    @Test fun matchingLinkDownShortensOnlyTheWaitAfterClose() {
+        val timer = Timer()
+        val state = LinkRetirement<Any>(timer::schedule)
+        val old = Any()
+        val other = Any()
+        val events = mutableListOf<String>()
+        state.retire(old, {}, { events += "close" }, writeTimedOut = true)
+        state.whenIdle { events += "connect" }
+        assertFalse(state.linkReleased { it === old })
+        state.disconnected(old)
+        assertFalse(state.linkReleased { it === other })
+        assertEquals(listOf("close"), events)
+        assertTrue(state.linkReleased { it === old })
+        assertTrue(1 in timer.cancelled)
+        assertFalse(state.awaitingWriteRelease)
+        assertFalse(state.linkReleased { true })
+        timer.tasks[1]()
+        assertEquals(listOf("close", "connect"), events)
+    }
+
+    @Test fun cancellingDuringTheWaitCannotBeUndoneByLinkDownOrTimer() {
+        val timer = Timer()
+        val state = LinkRetirement<Any>(timer::schedule)
+        val old = Any()
+        state.retire(old, {}, {}, writeTimedOut = true)
+        state.disconnected(old)
+        state.whenIdle { fail("automatic connection was cancelled") }
+        state.cancelWaiting()
+        assertTrue(state.linkReleased { it === old })
+        var opened = false
+        state.whenIdle { opened = true }
+        assertTrue(opened)
+        timer.tasks[1]()
+        assertFalse(state.linkReleased { true })
     }
 
     @Test fun disconnectFailureReleasesImmediatelyAndCallbackIdentityIsExact() {

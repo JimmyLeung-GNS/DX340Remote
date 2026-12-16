@@ -22,6 +22,32 @@ class PlayerStateCheckTest {
         }
     }
 
+    @Test fun onlyASilentOutstandingReadCanUseTheShortWriteDeadline() {
+        assertFalse(check.stalledWrite("read", true, false))
+        check.begin("read")
+        assertFalse(check.stalledWrite("old", true, false))
+        assertFalse(check.stalledWrite("read", true, true))
+        assertFalse(check.stalledWrite("read", false, false))
+        assertTrue(check.stalledWrite("read", true, false))
+        check.acknowledged("read")
+        assertFalse(check.stalledWrite("read", true, false))
+        assertEquals(PlayerStateCheck.Outcome.RECOVER, check.expired("read", true, false))
+    }
+
+    @Test fun repliesReplacementAndCancellationPreventEarlyWriteTimeout() {
+        for (stateUpdate in listOf(true, false)) {
+            check.begin("before")
+            check.heardFromPlayer(stateUpdate)
+            assertFalse(check.stalledWrite("before", true, false))
+            check.clear()
+            check.begin("new")
+            assertFalse(check.stalledWrite("before", true, false))
+            assertTrue(check.stalledWrite("new", true, false))
+            check.clear("new")
+            assertFalse(check.stalledWrite("new", true, false))
+        }
+    }
+
     @Test fun lateCleanupOrAckCannotAffectANewRefresh() {
         check.begin("old"); check.acknowledged("old")
         check.clear()
