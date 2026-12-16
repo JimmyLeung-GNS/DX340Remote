@@ -58,7 +58,21 @@ void main() {
           expect(find.text(guidance), findsNothing);
           expect(tester.getTopLeft(find.text('Song 1')), rowPosition);
           await tester.tap(find.text('Song 1'));
+          remote.accept(
+            queueSnapshot(browse: browse, selectable: true)
+              ..['mutationPending'] = true,
+          );
           await tester.pumpAndSettle();
+          expect(find.byIcon(Icons.hourglass_top), findsOneWidget);
+          expect(tester.getTopLeft(find.text('Song 1')), rowPosition);
+          expect(remote.waitingForRow(queue: false, id: 'q1'), isFalse);
+          remote.accept(
+            queueSnapshot(browse: browse, selectable: true)
+              ..['queueRevision'] = 'queue-b'
+              ..['mutationPending'] = true,
+          );
+          await tester.pumpAndSettle();
+          expect(find.byIcon(Icons.hourglass_top), findsNothing);
           expect(bridge.calls.single.$2, {
             'type': 'PLAY_QUEUE_ITEM',
             'args': {'item': 'q1', 'revision': 'queue-a'},

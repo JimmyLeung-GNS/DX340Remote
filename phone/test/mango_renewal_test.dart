@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,6 +93,60 @@ void main() {
     expect(bridge.calls, isEmpty);
   });
 
+  test('a selection marker belongs to one operation and one page', () async {
+    for (final change in [
+      'source',
+      'revision',
+      'expired',
+      'done',
+      'lost',
+      'cancel',
+      'bridge',
+    ]) {
+      final bridge = FakeBridge();
+      final remote = Remote(bridge);
+      addTearDown(remote.dispose);
+      remote.accept(mango());
+      final first = objects(remote.library['items']).first;
+      final second = objects(remote.library['items'])[1];
+      Future<void> select(Json item) =>
+          remote.playItem(item, revision: 'frame-1', sourceScope: remote.scope);
+      bool marked(Json item) =>
+          remote.waitingForRow(queue: false, id: item['id']);
+      final hold = bridge.pending = Completer<dynamic>();
+      final action = select(first);
+      expect(marked(first), isTrue);
+      await select(second);
+      expect(marked(second), isFalse);
+      expect(bridge.calls, hasLength(1));
+      remote.accept(mango(pending: true));
+      hold.complete();
+      await action;
+      expect(marked(first), isTrue);
+      expect(remote.waitingForRow(queue: true, id: first['id']), isFalse);
+      final next = mango(pending: true);
+      switch (change) {
+        case 'source':
+          next['state']['sourceEpoch'] = 'b';
+        case 'revision':
+          next['library']['revision'] = 'other';
+        case 'expired':
+          next['library']['invalidated'] = true;
+        case 'done':
+          next['mutationPending'] = false;
+        case 'lost':
+          next['authorized'] = false;
+        case 'cancel':
+          await remote.cancelConnection();
+        case 'bridge':
+          next['bridgeVersion'] = 0;
+      }
+      remote.accept(next);
+      remote.accept(mango(pending: true));
+      expect(marked(first), isFalse, reason: change);
+    }
+  });
+
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
     for (final scale in [1.0, 2.5]) {
       Future<(FakeBridge, Remote)> start(WidgetTester tester, Json page) async {
@@ -114,6 +169,51 @@ void main() {
         return (bridge, remote);
       }
 
+      testWidgets(
+        '$platform $scale shows one acknowledgement on the chosen row until renewal',
+        (tester) async {
+          final (bridge, remote) = await start(tester, mango());
+          final row = find.text('Track 1');
+          await tester.ensureVisible(row);
+          await tester.pumpAndSettle();
+          final rect = tester.getRect(row);
+          final hold = bridge.pending = Completer<dynamic>();
+          await tester.tap(row);
+          remote.accept(
+            mango(pending: true)..['status'] = 'Waiting for source…',
+          );
+          hold.complete();
+          await tester.pumpAndSettle();
+          final marker = find.byIcon(Icons.hourglass_top);
+          expect(marker, findsOneWidget);
+          expect(
+            find.text(scale > 1.75 ? 'Working…' : 'Waiting for the player…'),
+            findsOneWidget,
+          );
+          expect(find.text('Waiting for source…'), findsNothing);
+          expect(find.textContaining('Keep the player awake'), findsNothing);
+          expect(tester.getRect(row), rect);
+          await tester.tap(row, warnIfMissed: false);
+          await tester.pumpAndSettle();
+          expect(bridge.calls.single.$2['args']['item'], 'mango-ui:1:1');
+          remote.accept(mango(frame: 2));
+          await tester.pumpAndSettle();
+          expect(marker, findsNothing);
+          expect(find.textContaining('Keep the player awake'), findsOneWidget);
+          expect(tester.getRect(row), rect);
+          final failure = mango(frame: 2);
+          failure['status'] =
+              'Mango didn’t confirm this track. Check what’s playing.';
+          failure['library']['invalidated'] = true;
+          remote.accept(failure);
+          await tester.pumpAndSettle();
+          expect(find.text(failure['status']), findsOneWidget);
+          expect(tester.getRect(row), rect);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
+          debugDefaultTargetPlatformOverride = null;
+        },
+      );
       testWidgets(
         '$platform $scale fresh IDs retain the scroll offset and retire a held tap',
         (tester) async {

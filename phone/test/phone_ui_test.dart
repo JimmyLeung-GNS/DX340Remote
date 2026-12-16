@@ -265,6 +265,63 @@ void main() {
       },
     );
     testWidgets(
+      '$platform an unavailable library explains the version and returns to Player without a source command',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        tester.view.physicalSize = const Size(375, 760);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final bridge = FakeBridge();
+        final remote = Remote(bridge);
+        await tester.pumpWidget(DX340App(remote: remote));
+        await tester.pumpAndSettle();
+        const reason =
+            'This Apple Music version hasn’t been verified for assisted browsing. Use Player for available controls.';
+        const reset = 'Library changed. Browse again or refresh Queue.';
+        final data = snapshot(
+          source: 'com.apple.android.music',
+          caps: {'canPlay': true, 'canBrowse': false, 'reason': reason},
+        )..['status'] = reset;
+        data['state'].addAll({'title': 'Paused track', 'playbackState': 2});
+        remote.accept(data);
+        await tester.pumpAndSettle();
+        expect(find.text(reset), findsNothing);
+        expect(find.text('Apple Music · Paused'), findsOneWidget);
+        bridge.calls.clear();
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        for (final scale in [1.0, 2.5]) {
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Library').last);
+          await tester.pumpAndSettle();
+          expect(find.text('Apple Music library unavailable'), findsOneWidget);
+          expect(find.text(reason), findsOneWidget);
+          expect(find.text(reset), findsNothing);
+          expect(find.text('Browse source library'), findsNothing);
+          final back = find.text('Back to Player');
+          await tester.scrollUntilVisible(
+            back,
+            160,
+            scrollable: find.descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(back.hitTestable(), findsOneWidget);
+          await tester.tap(back);
+          await tester.pumpAndSettle();
+          expect(find.text(reason), findsNothing);
+          expect(bridge.calls, isEmpty);
+          expect(tester.takeException(), isNull);
+        }
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+    testWidgets(
       '$platform elapsed clock freezes on suspend and adds no BLE polling',
       (tester) async {
         debugDefaultTargetPlatformOverride = platform;

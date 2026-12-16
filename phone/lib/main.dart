@@ -739,71 +739,98 @@ class _PhoneShellState extends State<PhoneShell>
     return null;
   }
 
-  List<Widget> library() => [
-    if (!remote.authorized) recovery('browse music on DX340'),
-    if (remote.libraryLoading)
-      const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(
-          child: CircularProgressIndicator.adaptive(
-            semanticsLabel: 'Loading library',
+  bool get libraryUnavailable =>
+      remote.authorized &&
+      !remote.can('canBrowse') &&
+      !remote.libraryLoading &&
+      !remote.libraryInvalidated &&
+      objects(remote.library['items']).isEmpty;
+
+  List<Widget> library() {
+    // There are no targets to keep still on an unsupported source. Give
+    // the reason the full list width and let larger text flow vertically.
+    if (libraryUnavailable) {
+      final source = remote.sourceName;
+      return [
+        label(
+          source.isEmpty
+              ? 'Library unavailable'
+              : '$source library unavailable',
+          heading: true,
+        ),
+        Semantics(liveRegion: true, child: label(browseHint!)),
+        if (remote.error case final error?) label(error),
+        const SizedBox(height: 16),
+        primaryAction('Back to Player', () => selectTab(0)),
+      ];
+    }
+    return [
+      if (!remote.authorized) recovery('browse music on DX340'),
+      if (remote.libraryLoading)
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(
+            child: CircularProgressIndicator.adaptive(
+              semanticsLabel: 'Loading library',
+            ),
           ),
         ),
-      ),
-    if (remote.authorized &&
-        remote.can('canBrowse') &&
-        !remote.libraryLoading &&
-        remote.library.isEmpty)
-      label(
-        remote.assisted
-            ? 'Tap Browse source library to open the music app on your player.'
-            : 'Tap Browse source library to see albums, artists and folders.',
-      ),
-    if (remote.canGoBack)
-      action(
-        'Back to parent',
-        perform(
+      if (remote.authorized &&
           remote.can('canBrowse') &&
-              !remote.libraryLoading &&
-              !remote.libraryInvalidated &&
-              !remote.busy &&
-              (!remote.assisted || remote.assistedReady),
-          remote.back,
+          !remote.libraryLoading &&
+          remote.library.isEmpty)
+        label(
+          remote.assisted
+              ? 'Tap Browse source library to open the music app on your player.'
+              : 'Tap Browse source library to see albums, artists and folders.',
         ),
-        icon: Icons.arrow_back,
-      ),
-    if (textValue(remote.library['title']).isNotEmpty)
-      label(textValue(remote.library['title']), heading: true),
-    for (final item in objects(remote.library['items']))
-      musicRow(item, queue: false),
-    if (remote.library.containsKey('items') &&
-        objects(remote.library['items']).isEmpty &&
-        !remote.libraryLoading)
-      label('No items were returned for this page.'),
-    if (!remote.assisted && remote.page > 0)
-      action(
-        'Previous page',
-        perform(
-          remote.can('canBrowse') &&
-              !remote.libraryLoading &&
-              !remote.libraryInvalidated &&
-              !remote.busy,
-          () => remote.more(remote.page - 1),
+      if (remote.canGoBack)
+        action(
+          'Back to parent',
+          perform(
+            remote.can('canBrowse') &&
+                !remote.libraryLoading &&
+                !remote.libraryInvalidated &&
+                !remote.busy &&
+                (!remote.assisted || remote.assistedReady),
+            remote.back,
+          ),
+          icon: Icons.arrow_back,
         ),
-      ),
-    if (remote.nextPage != null)
-      action(
-        remote.assisted ? 'Show more' : 'Next page',
-        perform(
-          remote.can('canBrowse') &&
-              !remote.libraryLoading &&
-              !remote.libraryInvalidated &&
-              !remote.busy &&
-              (!remote.assisted || remote.assistedReady),
-          () => remote.more(remote.nextPage!),
+      if (textValue(remote.library['title']).isNotEmpty)
+        label(textValue(remote.library['title']), heading: true),
+      for (final item in objects(remote.library['items']))
+        musicRow(item, queue: false),
+      if (remote.library.containsKey('items') &&
+          objects(remote.library['items']).isEmpty &&
+          !remote.libraryLoading)
+        label('No items were returned for this page.'),
+      if (!remote.assisted && remote.page > 0)
+        action(
+          'Previous page',
+          perform(
+            remote.can('canBrowse') &&
+                !remote.libraryLoading &&
+                !remote.libraryInvalidated &&
+                !remote.busy,
+            () => remote.more(remote.page - 1),
+          ),
         ),
-      ),
-  ];
+      if (remote.nextPage != null)
+        action(
+          remote.assisted ? 'Show more' : 'Next page',
+          perform(
+            remote.can('canBrowse') &&
+                !remote.libraryLoading &&
+                !remote.libraryInvalidated &&
+                !remote.busy &&
+                (!remote.assisted || remote.assistedReady),
+            () => remote.more(remote.nextPage!),
+          ),
+        ),
+    ];
+  }
+
   Widget musicRow(Json item, {required bool queue}) {
     final queueRevision = remote.queueRevision;
     final libraryRevision = textValue(remote.library['revision']);
@@ -856,13 +883,26 @@ class _PhoneShellState extends State<PhoneShell>
     final canSelect = queue
         ? remote.can('canPlayQueueItem')
         : remote.can('canPlayItem') && item['playable'] == true;
+    final waiting = remote.waitingForRow(
+      queue: queue,
+      id: textValue(item['id']),
+    );
     final icon = Icon(
-      assistedRoot && !remote.assistedReady
+      waiting
+          ? Icons.hourglass_top
+          : assistedRoot && !remote.assistedReady
           ? Icons.lock_outline
           : browsable
           ? Icons.folder_outlined
           : Icons.music_note,
-      semanticLabel: assistedRoot && !enabled
+      color: waiting
+          ? apple
+                ? _readableActionBlue.resolveFrom(context)
+                : Theme.of(context).colorScheme.primary
+          : null,
+      semanticLabel: waiting
+          ? 'Selection pending'
+          : assistedRoot && !enabled
           ? 'Unavailable'
           : browsable
           ? 'Browse'
@@ -875,7 +915,12 @@ class _PhoneShellState extends State<PhoneShell>
     final readOnly = queue && !canSelect && remote.authorized;
     final cupertinoRow = Row(
       children: [
-        Icon(icon.icon, size: 22, semanticLabel: icon.semanticLabel),
+        Icon(
+          icon.icon,
+          size: 22,
+          color: icon.color,
+          semanticLabel: icon.semanticLabel,
+        ),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
@@ -1060,7 +1105,7 @@ class _PhoneShellState extends State<PhoneShell>
       label(switch (phase) {
         'connected' =>
           remote.resumeOnOpen
-              ? 'Open Remote to reconnect. In Companion, choose Keep running in background. You can turn off the player screen.'
+              ? 'Press Back in Companion to leave phone control on. Open Remote to reconnect, even with the player screen off.'
               : 'Ready to control music. Audio stays on your player.',
         'searching' =>
           'Looking nearby for players running Companion. This takes about 10 seconds.',
@@ -1228,6 +1273,7 @@ class _PhoneShellState extends State<PhoneShell>
         status == 'Connected to player' ||
         status.startsWith('Library loaded.') ||
         status == 'Queue loaded.' ||
+        status == 'Library changed. Browse again or refresh Queue.' ||
         status == 'Loading library…' ||
         status == 'Player state refreshed.' ||
         status == 'Playback state confirmed by source.';
@@ -1252,38 +1298,51 @@ class _PhoneShellState extends State<PhoneShell>
     return '$source · $playback';
   }
 
-  Widget statusContent() => Semantics(
-    liveRegion: true,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_tab.value == 1 && remote.authorized && remote.libraryInvalidated)
-          Text(
-            MediaQuery.textScalerOf(context).scale(16) > 28
-                ? 'Expired. Browse again.'
-                : remote.libraryRecovery,
-          ),
-        if (remote.error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              remote.error!,
+  Widget statusContent() {
+    final compact = MediaQuery.textScalerOf(context).scale(16) > 28;
+    final expired =
+        _tab.value == 1 && remote.authorized && remote.libraryInvalidated;
+    final message = pageMessage;
+    // A failed selection may also expire its page. Preserve its specific
+    // failure instead of replacing it with generic expiry instructions.
+    final showRecovery =
+        expired &&
+        (message.isEmpty ||
+            message == 'Playback request sent.' ||
+            message == 'This page expired. Browse the library again.' ||
+            message == 'Waiting for source…');
+    // Keep one live announcement in the reserved space. Critical instructions
+    // replace routine tips while the player is responding or needs attention.
+    return Semantics(
+      liveRegion: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (remote.error case final error?)
+            Text(
+              error,
               style: TextStyle(
                 color: apple
                     ? CupertinoColors.systemRed.resolveFrom(context)
                     : Theme.of(context).colorScheme.error,
               ),
-            ),
-          ),
-        if (remote.busy) const Text('Waiting for the player…'),
-        if (pageMessage.isNotEmpty)
-          Text(pageMessage, style: Theme.of(context).textTheme.bodyMedium),
-        if (browseHint case final hint?) Text(hint),
-        if (readOnlyQueueHint case final hint?)
-          Padding(padding: const EdgeInsets.only(top: 4), child: Text(hint)),
-      ],
-    ),
-  );
+            )
+          else if (remote.busy)
+            Text(compact ? 'Working…' : 'Waiting for the player…')
+          else if (showRecovery)
+            Text(compact ? 'Expired. Browse again.' : remote.libraryRecovery)
+          else if (remote.assisted &&
+              !remote.assistedReady &&
+              browseHint != null)
+            Text(browseHint!)
+          else if (message.isNotEmpty)
+            Text(message, style: Theme.of(context).textTheme.bodyMedium)
+          else if (browseHint ?? readOnlyQueueHint case final hint?)
+            Text(hint),
+        ],
+      ),
+    );
+  }
 
   double get statusHeight {
     final style = Theme.of(context).textTheme.bodyMedium!;
@@ -1316,6 +1375,14 @@ class _PhoneShellState extends State<PhoneShell>
     builder: (context, bounds) {
       if (!remote.authorized) return content;
       final libraryTab = _tab.value == 1;
+      if (libraryTab && libraryUnavailable) {
+        return Column(
+          children: [
+            Expanded(child: content),
+            if (hasNowPlaying && bounds.maxHeight >= 320) browsingPlaybackBar(),
+          ],
+        );
+      }
       final scaledBody = MediaQuery.textScalerOf(context).scale(16);
       final shortLabel = scaledBody > 28;
       final compact =
@@ -1388,6 +1455,7 @@ class _PhoneShellState extends State<PhoneShell>
           textValue(remote.library['viewParent'] ?? remote.library['parent']),
           remote.page,
           remote.libraryLoading,
+          libraryUnavailable,
         ),
         2 => (
           'queue',

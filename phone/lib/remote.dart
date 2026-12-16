@@ -90,6 +90,21 @@ class Remote extends ChangeNotifier {
   bool get canRequestControl =>
       controlRequestAvailable && !authorized && !busy && !_dispatchingControl;
   bool _dispatchingMutation = false;
+
+  // A visual receipt for the accepted tap, never a request to send later.
+  ({bool queue, String revision, String id})? _selection;
+  bool waitingForRow({required bool queue, required String id}) =>
+      authorized &&
+      !_cancelling &&
+      busy &&
+      id.isNotEmpty &&
+      _selection ==
+          (
+            queue: queue,
+            revision: queue ? queueRevision : textValue(library['revision']),
+            id: id,
+          );
+
   bool _disposed = false;
   Json state = {}, library = {};
   List<Json> sources = [], queue = [], devices = [];
@@ -245,6 +260,18 @@ class Remote extends ChangeNotifier {
       queueRevision = textValue(data['queueRevision']);
       queuePage = object(data['queuePage']);
       _nativeQueueLoading = data['queueLoading'] == true;
+      final selection = _selection;
+      if (selection != null &&
+          (!mutationPending ||
+              !authorized ||
+              previousScope != scope ||
+              (selection.queue
+                  ? queueRevision != selection.revision
+                  : libraryInvalidated ||
+                        textValue(library['revision']) !=
+                            selection.revision))) {
+        _selection = null;
+      }
       if (previousScope != scope || (wasAuthorized && !authorized)) {
         _parents.clear();
       }
@@ -276,6 +303,7 @@ class Remote extends ChangeNotifier {
     connectionSetup = {...connectionSetup, 'phase': 'failed'};
     progress.invalidate();
     mutationPending = false;
+    _selection = null;
     _nativeQueueLoading = false;
     _parents.clear();
     error = issue is PlatformException
@@ -463,6 +491,7 @@ class Remote extends ChangeNotifier {
     _dispatchingConnection = false;
     _dispatchingControl = false;
     _cancelling = true;
+    _selection = null;
     controlRequestAvailable = false;
     connectionSetup = {...connectionSetup, 'phase': 'idle'};
     notifyListeners();
@@ -488,6 +517,14 @@ class Remote extends ChangeNotifier {
     if (mutation && busy) return false;
     if (mutation) {
       _dispatchingMutation = true;
+      _selection = null;
+      if (type == 'PLAY_ITEM' || type == 'PLAY_QUEUE_ITEM') {
+        _selection = (
+          queue: type == 'PLAY_QUEUE_ITEM',
+          revision: textValue(args['revision']),
+          id: textValue(args['item']),
+        );
+      }
       notifyListeners();
     }
     try {
@@ -495,6 +532,10 @@ class Remote extends ChangeNotifier {
     } finally {
       if (mutation) {
         _dispatchingMutation = false;
+        // The method reply can arrive before its event-channel snapshot.
+        // Hide the marker while idle. The next idle snapshot or new command
+        // retires its identity even if the player never starts this request.
+        if (error != null) _selection = null;
         if (!_disposed) notifyListeners();
       }
     }
@@ -656,6 +697,7 @@ class Remote extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _selection = null;
     _subscription?.cancel();
     super.dispose();
   }
