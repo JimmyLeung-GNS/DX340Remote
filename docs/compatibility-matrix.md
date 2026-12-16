@@ -1,5 +1,16 @@
 # Compatibility and acceptance matrix
 
+## 17 December 2026 · Music and Apple Music
+
+[Full trials](test-results/2026-12-17-street-library.md) · [Build-specific observations](test-results/2026-12-17-street-library.json). The 16 December baseline below predates the player’s Apple Music update.
+
+| Surface | Verified | Remaining limits |
+| --- | --- | --- |
+| Pixel 9a Android 17 and DX340 Android 13 | Saved reconnect from sleep, BLE library selection, direct Music listing with display off, repeat first-row Mango changes during playback, continuous lists | Accessory transition that produced 27 playback errors remains open. Ordinary process loss and explicit force-stop have different expectations. |
+| Mango 4.1.37 (240) | Internal storage / Music, folder navigation and selected FLAC playback. Public queue ordinal and the one-based to zero-based translation checked separately. | No equivalent guarantee for other versions, arbitrary file formats, or external storage. Local playback still uses a foreground app. |
+| Apple Music 7.1.0 (1635) | SD Card destination in Settings. Downloaded albums and playlists outside prior queues with DX340 offline. Phone-side cover reuse across restart, current-track lyrics and unavailable handling. | Native root denied. Needs optional assisted access, an unlocked player and recognized UI. Previews are limited to measured geometry. Other tracks, locales, full collection and listening quality remain unverified. |
+| iPhone, Watch, other players | Shared Android/iOS presentation tests exercise the library flow. | Physical acceptance remains open. Do not transfer Pixel trial counts to these devices. |
+
 ## 16 December 2026 · Low-interaction connection
 
 The owner resumed development. The [December results](test-results/2026-12-16-connection-recovery.md) and [build hashes and observed commands](test-results/2026-12-16-connection-recovery.json) describe this series. November acceptance counts remain tied to their original builds.

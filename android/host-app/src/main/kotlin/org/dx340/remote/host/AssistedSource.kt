@@ -27,7 +27,8 @@ internal enum class AssistedSource(
     }
 
     fun checkVersion(name: String?, build: Long): String? =
-        if (name == version && build == code) null else "UI_VERSION_UNVERIFIED"
+        if ((name == version && build == code) || (this == APPLE && name == "7.1.0" && build == 1635L)) null
+        else "UI_VERSION_UNVERIFIED"
 
     // After an app update the user must still be able to turn the option off.
     fun canToggle(enabled: Boolean, issue: String?) = enabled || issue == null

@@ -10,7 +10,7 @@ class MangoRenewalTest {
         fun frame(o: JSONObject): MangoRenewal.Frame {
             val ids = o.getJSONArray("ids")
             return MangoRenewal.Frame(o.getString("revision"), o.getString("parent"), o.getString("back"),
-                (0 until ids.length()).map { ids.getString(it) })
+                (0 until ids.length()).map { ids.getString(it) }, o.opt("previousId") as? String)
         }
         val cases = JSONArray(javaClass.getResource("/mango-renewal.json")!!.readText())
         for (i in 0 until cases.length()) {

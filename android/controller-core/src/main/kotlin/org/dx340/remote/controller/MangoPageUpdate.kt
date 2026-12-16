@@ -11,16 +11,18 @@ internal object MangoPageUpdate {
         val ids = renewal.optJSONArray("itemIds") ?: return false
         if (items.length() !in 1..50 || ids.length() != items.length()) return false
         val rows = (0 until items.length()).map { items.optJSONObject(it) ?: return false }
+        if (listOf(library, renewal).any { !it.isNull("previousId") && it.opt("previousId") !is String }) return false
         val old = MangoRenewal.Frame(library.optString("revision"), library.optString("parent"),
-            library.optString("backId"), rows.map { it.optString("id") })
+            library.optString("backId"), rows.map { it.optString("id") }, library.opt("previousId") as? String)
         val fresh = MangoRenewal.Frame(renewal.opt("revision") as? String ?: return false,
             renewal.opt("parent") as? String ?: return false, renewal.opt("backId") as? String ?: return false,
-            rows.indices.map { ids.opt(it) as? String ?: return false })
+            rows.indices.map { ids.opt(it) as? String ?: return false }, renewal.opt("previousId") as? String)
         if (!MangoRenewal.valid(source, renewal.opt("previousRevision") as? String ?: return false, old, fresh)) return false
         // Preserve one presentation scope while retiring every gesture's action identity.
         if (!library.has("viewRevision")) library.put("viewRevision", old.revision)
         if (!library.has("viewParent")) library.put("viewParent", old.parent)
         library.put("revision", fresh.revision).put("parent", fresh.parent).put("backId", fresh.back)
+        fresh.previousId?.let { library.put("previousId", it) }
         rows.forEachIndexed { n, item -> item.put("id", fresh.ids[n]) }
         return true
     }

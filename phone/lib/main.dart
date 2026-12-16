@@ -3,6 +3,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'remote.dart';
+import 'apple_library.dart';
+import 'lyrics_sheet.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,8 +50,11 @@ class _PhoneShellState extends State<PhoneShell>
   @override
   String get restorationId => 'phone_shell';
   @override
-  void restoreState(RestorationBucket? oldBucket, bool initialRestore) =>
-      registerForRestoration(_tab, 'tab');
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_tab, 'tab');
+    remote.restoreTab(_tab.value);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -60,7 +65,10 @@ class _PhoneShellState extends State<PhoneShell>
           .call('captureTab')
           .then((value) {
             final index = _tabs.indexWhere((tab) => tab.toLowerCase() == value);
-            if (mounted && index >= 0) setState(() => _tab.value = index);
+            if (mounted && index >= 0) {
+              remote.restoreTab(index);
+              setState(() => _tab.value = index);
+            }
           })
           .catchError((Object _) {});
     }
@@ -80,13 +88,17 @@ class _PhoneShellState extends State<PhoneShell>
     super.dispose();
   }
 
-  void setup() => setState(() => _tab.value = 3);
+  void setup() => selectTab(3);
   bool get hasNowPlaying =>
       remote.authorized && textValue(remote.state['title']).isNotEmpty;
 
   Widget playbackShortcut() {
     final playing = remote.state['playing'] == true;
-    final name = playing ? 'Pause' : 'Play';
+    final name = playing
+        ? 'Pause'
+        : remote.caps['restartCurrent'] == true
+        ? 'Restart'
+        : 'Play';
     final capability = playing ? 'canPause' : 'canPlay';
     final change = perform(
       remote.action(capability),
@@ -127,7 +139,7 @@ class _PhoneShellState extends State<PhoneShell>
           ),
       ],
     );
-    void open() => setState(() => _tab.value = 0);
+    void open() => selectTab(0);
     final metadata = Semantics(
       label: hasTrack
           ? 'Open Player, $title${artist.isEmpty ? '' : ', $artist'}'
@@ -164,6 +176,7 @@ class _PhoneShellState extends State<PhoneShell>
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Row(
           children: [
+            if (remote.appleLibrary) Cover(remote.artwork, size: 40),
             Expanded(child: metadata),
             const SizedBox(width: 8),
             if (hasTrack)
@@ -330,7 +343,11 @@ class _PhoneShellState extends State<PhoneShell>
   Widget transport() {
     final playing = remote.authorized && remote.state['playing'] == true;
     final capability = playing ? 'canPause' : 'canPlay';
-    final name = playing ? 'Pause' : 'Play';
+    final name = playing
+        ? 'Pause'
+        : remote.caps['restartCurrent'] == true
+        ? 'Restart'
+        : 'Play';
     final change = perform(
       remote.action(capability),
       () => remote.command('SET_PLAYING', {'playing': !playing}, capability),
@@ -494,6 +511,7 @@ class _PhoneShellState extends State<PhoneShell>
     final title = textValue(remote.state['title']);
     final artist = textValue(remote.state['artist']);
     final album = textValue(remote.state['album']);
+    final key = remote.lyricsKey;
     final level = remote.volume['current'];
     final verified =
         remote.can('canAdjustVolume') && remote.volume['verified'] == true;
@@ -531,7 +549,41 @@ class _PhoneShellState extends State<PhoneShell>
       const SizedBox(height: 8),
       if (remote.progress.durationMs != null) ElapsedTime(remote: remote),
       transport(),
-      if (remote.can('canSeek'))
+      if (remote.caps['restartCurrent'] == true)
+        label('Restart plays this song from the beginning.')
+      else if (!remote.can('canPlay') &&
+          remote.state['playing'] != true &&
+          remote.hasLibraryChoices &&
+          remote.can('canBrowse'))
+        action('Choose a song', () => selectTab(1), icon: Icons.library_music),
+      if (key.isNotEmpty)
+        Row(
+          children: [
+            if (remote.can('canSeek')) ...[
+              Expanded(
+                child: action(
+                  'Back 10 seconds',
+                  perform(remote.canSeekBackward, remote.seekBackward),
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: KeyedSubtree(
+                key: ValueKey(key),
+                child: action(
+                  'Lyrics',
+                  perform(
+                    remote.canOpenLyrics,
+                    () => showTrackLyrics(context, remote, key, apple),
+                  ),
+                  icon: Icons.lyrics_outlined,
+                ),
+              ),
+            ),
+          ],
+        )
+      else if (remote.can('canSeek'))
         action(
           'Back 10 seconds',
           perform(remote.canSeekBackward, remote.seekBackward),
@@ -638,7 +690,130 @@ class _PhoneShellState extends State<PhoneShell>
     ];
   }
 
+  Widget libraryChoices({required bool compact, required bool shortLabel}) {
+    final selected = remote.state['source'];
+    final enabled = !remote.busy && !remote.libraryLoading;
+    final colors = Theme.of(context).colorScheme;
+    final localName = remote.hasMusicFolder ? 'Music' : 'Mango';
+    Widget choice(String id, String title, IconData icon) {
+      final current = selected == id;
+      final callback = perform(
+        enabled && (!current || remote.can('canBrowse')),
+        () => remote.openLibrary(id),
+      );
+      final foreground = apple
+          ? (current
+                ? _readableActionBlue.resolveFrom(context)
+                : CupertinoColors.label.resolveFrom(context))
+          : (current ? colors.onSecondaryContainer : colors.onSurfaceVariant);
+      final fill = apple
+          ? (current
+                ? CupertinoColors.systemBackground.resolveFrom(context)
+                : Colors.transparent)
+          : (current ? colors.secondaryContainer : Colors.transparent);
+      final child = Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 20, color: foreground),
+          if (!compact && !shortLabel) ...[
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  color: foreground,
+                  fontWeight: current ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+      final radius = BorderRadius.circular(apple ? 9 : 26);
+      final button = Semantics(
+        label: title,
+        button: true,
+        selected: current,
+        enabled: callback != null,
+        onTap: callback,
+        excludeSemantics: true,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: fill, borderRadius: radius),
+          child: apple
+              ? CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: callback,
+                  child: child,
+                )
+              : TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: callback,
+                  child: child,
+                ),
+        ),
+      );
+      return compact
+          ? SizedBox(width: 48, child: button)
+          : Expanded(flex: id == Remote.appleMusic ? 6 : 5, child: button);
+    }
+
+    final choices = Container(
+      height: 54,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: apple
+            ? CupertinoColors.tertiarySystemFill.resolveFrom(context)
+            : colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(apple ? 12 : 30),
+      ),
+      child: Row(
+        mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          choice(Remote.mango, localName, Icons.folder_outlined),
+          choice(Remote.appleMusic, 'Apple Music', Icons.music_note_outlined),
+        ],
+      ),
+    );
+    if (compact) return choices;
+    final more = perform(
+      enabled && !remote.libraryInvalidated,
+      remote.mangoCategories,
+    );
+    return Row(
+      children: [
+        Expanded(child: choices),
+        if (selected == Remote.mango && remote.hasMusicFolder) ...[
+          const SizedBox(width: 6),
+          SizedBox.square(
+            dimension: 48,
+            child: apple
+                ? CupertinoButton(
+                    onPressed: more,
+                    padding: EdgeInsets.zero,
+                    child: const Icon(
+                      CupertinoIcons.ellipsis_circle,
+                      semanticLabel: 'Mango categories',
+                    ),
+                  )
+                : IconButton(
+                    onPressed: more,
+                    tooltip: 'Mango categories',
+                    icon: const Icon(Icons.more_horiz),
+                  ),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget libraryBrowseAction({bool compact = false, bool shortLabel = false}) {
+    if (remote.hasLibraryChoices) {
+      return libraryChoices(compact: compact, shortLabel: shortLabel);
+    }
     const title = 'Browse source library';
     final browse = perform(
       remote.can('canBrowse') && !remote.libraryLoading && !remote.busy,
@@ -731,6 +906,16 @@ class _PhoneShellState extends State<PhoneShell>
           ? remote.browseExplanation
           : 'Open the music app on your player, then refresh the player.';
     }
+    if (remote.musicPage && !remote.currentMusicReady) {
+      return remote.browseExplanation.isEmpty
+          ? 'Enable Mango browsing on the player to play a file.'
+          : remote.browseExplanation;
+    }
+    if (remote.assisted && remote.canWake && remote.assistedReady) {
+      return remote.state['source'] == Remote.appleMusic
+          ? 'Downloaded on your player'
+          : 'Mango folders and playlists';
+    }
     if (remote.assisted) {
       return remote.assistedReady || remote.browseExplanation.isEmpty
           ? 'Keep the player awake and unlocked for assisted browsing.'
@@ -746,7 +931,7 @@ class _PhoneShellState extends State<PhoneShell>
       !remote.libraryInvalidated &&
       objects(remote.library['items']).isEmpty;
 
-  List<Widget> library() {
+  List<Widget> libraryHeader() {
     // There are no targets to keep still on an unsupported source. Give
     // the reason the full list width and let larger text flow vertically.
     if (libraryUnavailable) {
@@ -766,7 +951,7 @@ class _PhoneShellState extends State<PhoneShell>
     }
     return [
       if (!remote.authorized) recovery('browse music on DX340'),
-      if (remote.libraryLoading)
+      if (remote.libraryLoading && !remote.appending)
         const Padding(
           padding: EdgeInsets.all(16),
           child: Center(
@@ -778,13 +963,21 @@ class _PhoneShellState extends State<PhoneShell>
       if (remote.authorized &&
           remote.can('canBrowse') &&
           !remote.libraryLoading &&
-          remote.library.isEmpty)
+          remote.library.isEmpty &&
+          (!remote.appleLibrary ||
+              (pageMessage.isEmpty && remote.error == null)))
         label(
           remote.assisted
-              ? 'Tap Browse source library to open the music app on your player.'
+              ? remote.hasLibraryChoices
+                    ? remote.appleLibrary
+                          ? 'Open a downloaded section above. Apple Music starts with Playlists.'
+                          : 'Tap Apple Music to open Downloaded on the player.'
+                    : 'Tap Browse source library to open the music app on your player.'
+              : remote.hasLibraryChoices
+              ? 'Choose a library above.'
               : 'Tap Browse source library to see albums, artists and folders.',
         ),
-      if (remote.canGoBack)
+      if (remote.canGoBack && !remote.showingRun)
         action(
           'Back to parent',
           perform(
@@ -797,10 +990,21 @@ class _PhoneShellState extends State<PhoneShell>
           ),
           icon: Icons.arrow_back,
         ),
-      if (textValue(remote.library['title']).isNotEmpty)
+      if (!remote.showingRun && textValue(remote.library['title']).isNotEmpty)
         label(textValue(remote.library['title']), heading: true),
-      for (final item in objects(remote.library['items']))
-        musicRow(item, queue: false),
+    ];
+  }
+
+  List<Widget> libraryFooter() {
+    if (libraryUnavailable) return [];
+    if (remote.showingRun) {
+      return [
+        if (remote.libraryRows.isEmpty) label('This folder is empty.'),
+        if (remote.appending || remote.listHasMore)
+          pageIndicator(remote.appending),
+      ];
+    }
+    return [
       if (remote.library.containsKey('items') &&
           objects(remote.library['items']).isEmpty &&
           !remote.libraryLoading)
@@ -831,7 +1035,8 @@ class _PhoneShellState extends State<PhoneShell>
     ];
   }
 
-  Widget musicRow(Json item, {required bool queue}) {
+  Widget musicRow(Json item, {required bool queue, required int index}) {
+    final run = queue ? null : remote.listIdentity;
     final queueRevision = remote.queueRevision;
     final libraryRevision = textValue(remote.library['revision']);
     final sourceScope = remote.scope;
@@ -849,13 +1054,17 @@ class _PhoneShellState extends State<PhoneShell>
         (!queue || !remote.queueLoading) &&
         (!assistedRoot || item['browsable'] == true) &&
         (browsable
-            ? remote.can('canBrowse') && !remote.libraryLoading
+            ? remote.can('canBrowse') &&
+                  (!remote.libraryLoading || remote.appending)
             : remote.can(queue ? 'canPlayQueueItem' : 'canPlayItem') &&
-                  (queue || item['playable'] == true));
+                  (queue ||
+                      (remote.currentMusicReady && item['playable'] == true)));
     final callback = perform(
       enabled,
       () => queue
           ? remote.playQueue(item, revision: queueRevision)
+          : run != null
+          ? remote.activateRow(run, index, item)
           : browsable
           ? remote.open(
               item,
@@ -871,10 +1080,19 @@ class _PhoneShellState extends State<PhoneShell>
     final title = Text(
       textValue(item['title']).isEmpty ? 'Untitled' : textValue(item['title']),
     );
-    final subtitle = assistedRoot
+    final routineLocal =
+        !queue &&
+        remote.musicPage &&
+        ((item['browsable'] == true && item['subtitle'] == 'Folder') ||
+            (item['playable'] == true && item['subtitle'] == 'Mango Player'));
+    final subtitle = routineLocal
+        ? ''
+        : assistedRoot
         ? remote.assistedReady
               ? item['browsable'] == true
-                    ? 'Keep the player awake and unlocked'
+                    ? remote.canWake
+                          ? 'Opens in Mango'
+                          : 'Keep the player awake and unlocked'
                     : 'Refresh the library to check access'
               : remote.browseExplanation.isNotEmpty
               ? remote.browseExplanation
@@ -882,11 +1100,12 @@ class _PhoneShellState extends State<PhoneShell>
         : textValue(item['subtitle']);
     final canSelect = queue
         ? remote.can('canPlayQueueItem')
-        : remote.can('canPlayItem') && item['playable'] == true;
-    final waiting = remote.waitingForRow(
-      queue: queue,
-      id: textValue(item['id']),
-    );
+        : remote.currentMusicReady &&
+              remote.can('canPlayItem') &&
+              item['playable'] == true;
+    final waiting = run != null
+        ? remote.rowPending(index)
+        : remote.waitingForRow(queue: queue, id: textValue(item['id']));
     final icon = Icon(
       waiting
           ? Icons.hourglass_top
@@ -955,8 +1174,9 @@ class _PhoneShellState extends State<PhoneShell>
       key: ValueKey((
         queue,
         sourceScope,
-        queue ? queueRevision : libraryRevision,
+        queue ? queueRevision : run ?? libraryRevision,
         item['id'],
+        index,
       )),
       children: [
         if (apple)
@@ -964,14 +1184,14 @@ class _PhoneShellState extends State<PhoneShell>
             Semantics(
               container: true,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: EdgeInsets.symmetric(vertical: run == null ? 16 : 12),
                 child: cupertinoRow,
               ),
             )
           else
             CupertinoButton(
               onPressed: callback,
-              padding: const EdgeInsets.symmetric(vertical: 16),
+              padding: EdgeInsets.symmetric(vertical: run == null ? 16 : 12),
               child: cupertinoRow,
             )
         else
@@ -988,14 +1208,15 @@ class _PhoneShellState extends State<PhoneShell>
                   )
                 : null,
             onTap: callback,
-            minVerticalPadding: 12,
+            minVerticalPadding: run == null ? 12 : 8,
+            minTileHeight: run == null ? null : (subtitle.isEmpty ? 52 : 64),
           ),
         const Divider(height: 1),
       ],
     );
   }
 
-  List<Widget> queueView() => [
+  List<Widget> queueHeader() => [
     if (!remote.authorized) recovery('view the playback queue'),
     if (remote.authorized && !remote.can('canReadQueue'))
       label('This source has not exposed a usable queue.'),
@@ -1008,7 +1229,7 @@ class _PhoneShellState extends State<PhoneShell>
         ),
         icon: Icons.refresh,
       ),
-    if (remote.queueLoading) label('Loading queue…'),
+    if (remote.queueLoading && !remote.appendingQueue) label('Loading queue…'),
     if (remote.authorized &&
         remote.can('canReadQueue') &&
         remote.queue.isEmpty &&
@@ -1022,7 +1243,13 @@ class _PhoneShellState extends State<PhoneShell>
       label(
         'Queue items ${remote.queueOffset + 1}–${remote.queueOffset + remote.queue.length} of ${remote.queueTotal}',
       ),
-    for (final item in remote.queue) musicRow(item, queue: true),
+  ];
+
+  List<Widget> queueFooter() => [
+    if (remote.can('continuousQueue') &&
+        remote.queueOffset == 0 &&
+        (remote.appendingQueue || remote.queueNextOffset != null))
+      pageIndicator(remote.appendingQueue),
     if (remote.queueOffset > 0)
       action(
         'Start of queue',
@@ -1031,7 +1258,8 @@ class _PhoneShellState extends State<PhoneShell>
           () => remote.readQueue(),
         ),
       ),
-    if (remote.queueNextOffset != null)
+    if (remote.queueNextOffset != null &&
+        (!remote.can('continuousQueue') || remote.queueOffset > 0))
       action(
         'Next queue page',
         perform(
@@ -1197,7 +1425,7 @@ class _PhoneShellState extends State<PhoneShell>
           perform(true, () => remote.invoke('appSettings')),
         ),
       if (phase == 'connected') ...[
-        primaryAction('Open Player', () => setState(() => _tab.value = 0)),
+        primaryAction('Open Player', () => selectTab(0)),
         action('Disconnect', perform(true, remote.cancelConnection)),
         label('Disconnect stops automatic reconnection. Music keeps playing.'),
       ],
@@ -1243,6 +1471,21 @@ class _PhoneShellState extends State<PhoneShell>
           label(
             'Includes recent connection states and request timings from this app session. Music titles, Bluetooth addresses and credentials are excluded.',
           ),
+          if (remote.covers.length > 0 ||
+              remote.coverNotice != null ||
+              remote.can('canReadCovers')) ...[
+            label('Apple Music covers', heading: true),
+            label(
+              'Small previews stay on this phone for offline use. Your phone may clear them to save space. Turn off previews in Companion to stop receiving new covers.',
+            ),
+            action(
+              'Clear saved covers',
+              perform(remote.covers.length > 0, remote.clearCovers),
+              icon: Icons.delete_outline,
+            ),
+            if (remote.coverNotice case final notice?)
+              Semantics(liveRegion: true, child: label(notice)),
+          ],
           if (remote.diagnosticsNotice != null)
             Semantics(
               liveRegion: true,
@@ -1280,7 +1523,10 @@ class _PhoneShellState extends State<PhoneShell>
     if (!routine) return status;
     if (_tab.value == 1) {
       if (remote.libraryInvalidated || browseHint != null) return '';
+      if (remote.appending) return 'Loading more…';
       if (remote.libraryLoading) return 'Loading $source…';
+      if (remote.musicPage) return 'Internal storage · Music';
+      if (remote.appleLibrary) return '';
       return remote.assisted
           ? '$source · Assisted browsing'
           : '$source · Library';
@@ -1327,6 +1573,10 @@ class _PhoneShellState extends State<PhoneShell>
                     : Theme.of(context).colorScheme.error,
               ),
             )
+          else if (_tab.value == 1 && remote.locating)
+            const Text('Finding your selection…')
+          else if (_tab.value == 1 && remote.listIssue != null)
+            Text(remote.listIssue!)
           else if (remote.busy)
             Text(compact ? 'Working…' : 'Waiting for the player…')
           else if (showRecovery)
@@ -1371,11 +1621,157 @@ class _PhoneShellState extends State<PhoneShell>
     ),
   );
 
+  Widget pageIndicator(bool loading) => SizedBox(
+    height: 54,
+    child: Center(
+      child: loading
+          ? const SizedBox.square(
+              dimension: 22,
+              child: CircularProgressIndicator.adaptive(
+                semanticsLabel: 'Loading more',
+              ),
+            )
+          : const Icon(
+              Icons.keyboard_arrow_down,
+              semanticLabel: 'Scroll for more',
+            ),
+    ),
+  );
+
+  // Observe only the music list, never the independently scrolling status area.
+  // After a deliberate browse, fill a short viewport. Beyond that read one
+  // segment at a time as the user nears the end. No timer polls the player.
+  bool _nearEndScheduled = false;
+  void checkNext(ScrollMetrics metrics, int tab) {
+    if (_nearEndScheduled ||
+        metrics.axis != Axis.vertical ||
+        metrics.extentAfter >
+            metrics.viewportDimension *
+                (metrics.pixels <= metrics.minScrollExtent ? 0.45 : 0.9)) {
+      return;
+    }
+    final identity = tab == 1 ? remote.listIdentity : remote.queueRevision;
+    final count = tab == 1 ? remote.libraryRows.length : remote.queue.length;
+    if (tab == 1 ? !remote.canExtendLibrary : !remote.canExtendQueue) return;
+    _nearEndScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _nearEndScheduled = false;
+      if (!mounted || _tab.value != tab) return;
+      if (tab == 1 &&
+          identity == remote.listIdentity &&
+          count == remote.libraryRows.length) {
+        unawaited(remote.extendLibrary());
+      }
+      if (tab == 2 &&
+          identity == remote.queueRevision &&
+          count == remote.queue.length) {
+        unawaited(remote.extendQueue());
+      }
+    });
+  }
+
+  Widget musicList(Object location) {
+    final tab = _tab.value;
+    final isQueue = tab == 2;
+    if (!isQueue && remote.appleLibrary && remote.showingRun) {
+      return AppleLibrary(
+        key: ValueKey(location),
+        remote: remote,
+        ios: apple,
+        location: location,
+        onNext: (metrics) => checkNext(metrics, 1),
+        footer: libraryFooter(),
+      );
+    }
+    final before = isQueue ? queueHeader() : libraryHeader();
+    final after = isQueue ? queueFooter() : libraryFooter();
+    final rows = isQueue ? remote.queue : remote.libraryRows;
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) {
+        if (n.depth == 0) checkNext(n.metrics, tab);
+        return false;
+      },
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (n.depth != 0) return false;
+          if (n is ScrollStartNotification && n.dragDetails != null ||
+              n is ScrollUpdateNotification && n.dragDetails != null ||
+              n is OverscrollNotification && n.dragDetails != null) {
+            remote.userScrolled(tab);
+          }
+          if (n is ScrollUpdateNotification ||
+              n is OverscrollNotification ||
+              n is ScrollEndNotification) {
+            checkNext(n.metrics, tab);
+          }
+          return false;
+        },
+        child: ListView.builder(
+          key: PageStorageKey(location),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            !isQueue && remote.showingRun ? 2 : 16,
+            20,
+            32,
+          ),
+          itemCount: before.length + rows.length + after.length,
+          itemBuilder: (context, i) {
+            if (i < before.length) return before[i];
+            final index = i - before.length;
+            if (index < rows.length) {
+              return musicRow(rows[index], queue: isQueue, index: index);
+            }
+            return after[index - rows.length];
+          },
+        ),
+      ),
+    );
+  }
+
+  // Keep the status row the same height when a message replaces the tabs.
+  // A retry always opens a category. It never repeats a song selection.
+  Widget sectionStatus(double height) {
+    final section = remote.recoverySection;
+    final scope = remote.scope;
+    final label = 'Reload $section';
+    final onTap = perform(
+      remote.action('canBrowse') &&
+          remote.assistedReady &&
+          !remote.libraryLoading,
+      () async {
+        if (scope == remote.scope && section == remote.recoverySection) {
+          await remote.openSection(section);
+        }
+      },
+    );
+    return Row(
+      children: [
+        Expanded(child: statusPanel(height)),
+        SizedBox.square(
+          key: ValueKey((scope, section, 'reload')),
+          dimension: 48,
+          child: apple
+              ? CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: onTap,
+                  child: Icon(CupertinoIcons.refresh, semanticLabel: label),
+                )
+              : IconButton(
+                  onPressed: onTap,
+                  tooltip: label,
+                  icon: const Icon(Icons.refresh),
+                ),
+        ),
+      ],
+    );
+  }
+
   Widget stableBrowsingContent(Widget content) => LayoutBuilder(
     builder: (context, bounds) {
       if (!remote.authorized) return content;
       final libraryTab = _tab.value == 1;
-      if (libraryTab && libraryUnavailable) {
+      if (libraryTab && libraryUnavailable && !remote.hasLibraryChoices) {
         return Column(
           children: [
             Expanded(child: content),
@@ -1389,7 +1785,26 @@ class _PhoneShellState extends State<PhoneShell>
           bounds.maxHeight < 320 ||
           (bounds.maxHeight < 490 && scaledBody > 25.6) ||
           (bounds.maxWidth < 360 && scaledBody > 45);
-      final height = statusHeight.clamp(0.0, bounds.maxHeight * 0.35);
+      final height =
+          (libraryTab && remote.hasLibraryChoices && scaledBody <= 20
+                  ? 42.0
+                  : statusHeight)
+              .clamp(0.0, bounds.maxHeight * 0.35);
+      final sections = libraryTab && remote.appleLibrary;
+      // In landscape the title bar and bottom navigation use much of the
+      // available space. The section icons fit beside the source switch.
+      final inlineSections =
+          compact && bounds.maxWidth >= (hasNowPlaying ? 386 : 338);
+      final showSections =
+          sections &&
+          !remote.libraryInvalidated &&
+          remote.error == null &&
+          !remote.locating &&
+          remote.listIssue == null &&
+          remote.assistedReady &&
+          (pageMessage.isEmpty ||
+              remote.libraryLoading ||
+              pageMessage == 'Playback request sent.');
       const toolbarKey = ValueKey('library-browse-toolbar');
       return Column(
         children: [
@@ -1403,7 +1818,14 @@ class _PhoneShellState extends State<PhoneShell>
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: statusPanel(height),
+                      child: showSections && inlineSections
+                          ? SizedBox(
+                              height: 48,
+                              child: AppleSections(remote: remote, ios: apple),
+                            )
+                          : sections && !showSections
+                          ? sectionStatus(height)
+                          : statusPanel(height),
                     ),
                   ),
                   if (hasNowPlaying) playbackShortcut(),
@@ -1425,9 +1847,23 @@ class _PhoneShellState extends State<PhoneShell>
               ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: statusPanel(height),
+              child: SizedBox(
+                height: sections ? 48 : height,
+                child: showSections
+                    ? AppleSections(remote: remote, ios: apple)
+                    : sections
+                    ? sectionStatus(48)
+                    : statusPanel(height),
+              ),
             ),
           ],
+          if (compact && sections && !inlineSections && bounds.maxHeight >= 174)
+            SizedBox(
+              height: 48,
+              child: showSections
+                  ? AppleSections(remote: remote, ios: apple)
+                  : null,
+            ),
           const Divider(height: 1),
           Expanded(child: content),
           if (!compact) browsingPlaybackBar(),
@@ -1441,9 +1877,30 @@ class _PhoneShellState extends State<PhoneShell>
     animation: remote,
     builder: (context, child) {
       final browsing = {1, 2}.contains(_tab.value);
+      final collection = _tab.value == 1 && remote.showingRun;
+      final heading = textValue(remote.library['title']);
+      final title = _tab.value == 0
+          ? (remote.hasSavedPlayer ? remote.savedPlayerName : 'DX340')
+          : collection && heading.isNotEmpty
+          ? heading
+          : _tabs[_tab.value];
+      final leading = collection && remote.canGoBack;
+      final goUp = perform(
+        remote.can('canBrowse') &&
+            !remote.libraryLoading &&
+            !remote.libraryInvalidated &&
+            !remote.busy &&
+            (!remote.assisted || remote.assistedReady),
+        remote.back,
+      );
       // A tab alone is not a browse location. Inheriting another folder's saved
       // offset can put a different song under a finger when a fast page arrives.
       final Object scrollContext = switch (_tab.value) {
+        1 when remote.showingRun => (
+          'collection',
+          remote.scope,
+          remote.listLocation,
+        ),
         1 => (
           'library',
           remote.authorized,
@@ -1472,18 +1929,13 @@ class _PhoneShellState extends State<PhoneShell>
       final position = remote.authorized || _tab.value == 3
           ? scrollContext
           : ('connection', _tab.value, remote.connectionPhase);
-      final content = ListView(
-        key: PageStorageKey(position),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        children: [
-          ...switch (_tab.value) {
-            1 => library(),
-            2 => queueView(),
-            3 => setupView(),
-            _ => player(),
-          },
-        ],
-      );
+      final content = browsing
+          ? musicList(position)
+          : ListView(
+              key: PageStorageKey(position),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+              children: _tab.value == 3 ? setupView() : player(),
+            );
       const icons = [
         Icons.play_circle_outline,
         Icons.library_music_outlined,
@@ -1503,13 +1955,17 @@ class _PhoneShellState extends State<PhoneShell>
           ),
           child: CupertinoPageScaffold(
             navigationBar: CupertinoNavigationBar(
-              middle: Text(
-                _tab.value == 0
-                    ? (remote.hasSavedPlayer ? remote.savedPlayerName : 'DX340')
-                    : _tabs[_tab.value],
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              leading: leading
+                  ? CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: goUp,
+                      child: const Icon(
+                        CupertinoIcons.back,
+                        semanticLabel: 'Back to parent',
+                      ),
+                    )
+                  : null,
+              middle: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
             child: SafeArea(
               bottom: false,
@@ -1546,12 +2002,24 @@ class _PhoneShellState extends State<PhoneShell>
       }
       return Scaffold(
         appBar: AppBar(
+          leading: leading
+              ? IconButton(
+                  onPressed: goUp,
+                  tooltip: 'Back to parent',
+                  icon: const Icon(Icons.arrow_back),
+                )
+              : null,
           title: Text(
-            _tab.value == 0
-                ? (remote.hasSavedPlayer ? remote.savedPlayerName : 'DX340')
-                : _tabs[_tab.value],
+            title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            style: collection && remote.appleLibrary
+                ? const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -0.6,
+                    fontSize: 25,
+                  )
+                : null,
           ),
         ),
         body: SafeArea(

@@ -116,6 +116,15 @@ Selecting a source changes the control target. When starting another source, fir
 
 ## 6 Playback and browsing adapters
 
+### December 2026 implementation and remaining gates
+
+Prioritize uninterrupted control when audio outputs change, followed by direct Music directories and low-interaction downloaded Apple Music. [Measured results](test-results/2026-12-17-street-library.md) cover these paths on the Pixel and DX340. A real Bluetooth audio accessory transition and a physical iPhone are still required. A successful GET_STATE alone cannot clear a playback failure.
+
+* Mango stays the playback app. List the read-only Internal storage / Music grant independently of the screen. Select a file only via a revalidated directory snapshot and a checked, fresh Mango row. Never resume an old command during an output transition.
+* Apple Music 7.1.0 (1635) requires the optional assisted path for these tests. Start at downloaded Playlists, retain Albums, Artists and Songs and keep display rows stable across fresh reads. A user action may wake an opted-in player. Avoid waking it on reconnect. Never change its download destination or accept an app dialog automatically.
+* Keep previews optional. Reuse the small, verified covers seen on the player in a bounded, player-specific phone cache and allow clearing it. Read exposed lyrics only when requested for the current track. Omit lyrics and cover data from connection reports. Revalidate firmware, version, locale, geometry, platform disclosures and distribution rights before expanding compatibility.
+* Preserve adapter boundaries. Another player needs its own capability checks for browsing, launch, identity, transport and output. Never assume the DX340 wake behavior or Mango ID mapping applies to another DAP.
+
 ### Apple Music adapter
 
 Phase one uses the existing Apple Music media session. Read metadata and send only supported transport commands. The controller must display explicit play or pause operations, not depend on a toggle that can be replayed incorrectly.

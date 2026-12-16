@@ -90,6 +90,7 @@ class RemoteModel(private val context: Context) {
         // BleCentral publishes the replacement phase synchronously after invalidation.
         // Never expose a "connected" snapshot with an already-cleared authorization.
         mangoStopped = false
+        cancelLyrics()
         abandonAssistedPage(); journal.abandon(); session.lost(); controlProposal.clear(); browseLocations.clear(); queueLocations.clear(); activeBrowseId = null; activeQueueId = null; status = "Disconnected. Cached lists may be stale; reconnect to control."
     }
     init {
@@ -111,7 +112,13 @@ class RemoteModel(private val context: Context) {
     /** Keep foreground ownership for a live link or bounded connection work only. */
     internal val needsConnectionService get() = bluetoothReady && (authorized ||
         connectionPhase in setOf("searching", "connecting", "retrying", "waiting", "approval", "busy", "switching"))
+    // Local cache partition only. Never include this identifier in BLE requests or reports.
+    private val coverScope: String? get() = if (!authorized) null else ble.connectedDevice?.address?.let {
+        java.security.MessageDigest.getInstance("SHA-256").digest("cover:$it".toByteArray())
+            .take(16).joinToString("") { b -> "%02x".format(b.toInt() and 255) }
+    }
     val connectionSetup: JSONObject get() = JSONObject()
+        .put("coverScope", coverScope)
         .put("phase", when { !supportsBle -> "unsupported"; !bluetoothAccess() -> "permission"; !bluetoothOn() -> "bluetoothOff"; authorized -> "connected"; canRequestControl -> "busy"; else -> connectionPhase })
         .put("savedName", connectionPreferences.getString("name", "Player"))
         .put("hasSavedPlayer", !connectionPreferences.getString("id", null).isNullOrEmpty())
@@ -267,6 +274,36 @@ class RemoteModel(private val context: Context) {
         status = "Requesting control on this phone…"
         send("REQUEST_CONTROL", JSONObject().put("ownershipRevision", revision), bootstrap = true)
     }
+    // A one-shot method reply keeps lyric text out of model snapshots, logs,
+    // notification state and disk. The shared screen drops it on dismissal.
+    private data class LyricsRequest(val id: String, val key: String, val reply: (JSONObject) -> Unit)
+    private var lyricsRequest: LyricsRequest? = null
+    fun readLyrics(key: String, reply: (JSONObject) -> Unit) {
+        if (!authorized || state.opt("lyricsKey") != key || !key.matches(Regex("[a-f0-9]{64}")))
+            return reply(JSONObject().put("code", "EXPIRED_ITEM"))
+        if (mutationPending || pending.values.any { it == "GET_LYRICS" || it == "BROWSE" })
+            return reply(JSONObject().put("code", "UI_BUSY"))
+        send("GET_LYRICS", JSONObject().put("key", key))
+        val id = pending.entries.singleOrNull { it.value == "GET_LYRICS" }?.key
+            ?: return reply(JSONObject().put("code", "SOURCE_NOT_READY"))
+        lyricsRequest = LyricsRequest(id, key, reply)
+    }
+    fun cancelLyrics() {
+        val request = lyricsRequest ?: return
+        lyricsRequest = null
+        request.reply(JSONObject().put("code", "EXPIRED_ITEM"))
+    }
+    private fun lyricsResult(id: String, data: JSONObject) {
+        val request = lyricsRequest?.takeIf { it.id == id } ?: return
+        lyricsRequest = null
+        val valid = authorized && state.opt("lyricsKey") == request.key
+        request.reply(when {
+            !valid -> JSONObject().put("code", "EXPIRED_ITEM")
+            data.has("code") -> JSONObject().put("code", data.optString("code"))
+            data.opt("key") == request.key -> data
+            else -> JSONObject().put("code", "LYRICS_UNAVAILABLE")
+        })
+    }
     fun send(type: String, args: JSONObject = JSONObject(), bootstrap: Boolean = false) {
         if (expireSetupIfNeeded()) return
         if (!bootstrap && !authorized) { status = "Reconnect and authorize before controlling playback."; update(); return }
@@ -277,8 +314,9 @@ class RemoteModel(private val context: Context) {
         if (type == "GET_STATE" && stateCheck.waiting) return
         if (pending.size >= 8) { status = "Wait for pending commands."; update(); return }
         val id = UUID.randomUUID().toString()
-        val renew = type == "PLAY_ITEM" && state.optString("source") == "com.ibasso.music" && assistedReady &&
-            library.optBoolean("uiAssisted") && args.optString("item").startsWith("mango-ui:")
+        val renew = type == "PLAY_ITEM" && assistedReady && library.optBoolean("uiAssisted") &&
+            AssistedPageUse.tracks(state.optString("source"), args.optString("item"), true,
+                args.optString("revision"), library.optString("revision"))
         val payload = if (renew) JSONObject(args.toString()).put("renewPage", true) else args
         val request = JSONObject().put("v", 1).put("id", id).put("type", type).put("hostEpoch", epoch)
             .put("source", state.optString("source")).put("sourceEpoch", state.optString("sourceEpoch")).put("args", payload)
@@ -322,6 +360,10 @@ class RemoteModel(private val context: Context) {
         main.postDelayed({
             if (pending.remove(id) == null) return@postDelayed
             journal.finish(id, "timeout")
+            if (type == "GET_LYRICS") {
+                lyricsResult(id, JSONObject().put("code", "SOURCE_TIMEOUT"))
+                update(); return@postDelayed
+            }
             if (bootstrap) { ble.handshakeFailed(); return@postDelayed }
             if (type == "GET_STATE") {
                 when (stateCheck.expired(id, authorized && resumeOnOpen, pending.isNotEmpty())) {
@@ -338,8 +380,13 @@ class RemoteModel(private val context: Context) {
             update()
         }, ReplyBudget.milliseconds(type, args.optString("item")))
     }
-    fun browse(parent: String? = null, page: Int = 0) = send("BROWSE", JSONObject().put("parent", parent ?: JSONObject.NULL).put("page", page)
-        .put("revision", if (parent == null) JSONObject.NULL else library.optString("revision", state.optString("sourceEpoch"))))
+    fun browse(parent: String? = null, page: Int = 0, section: String? = null, knownCovers: List<String>? = null) {
+        val args = JSONObject().put("parent", parent ?: JSONObject.NULL).put("page", page)
+            .put("revision", if (parent == null) JSONObject.NULL else library.optString("revision", state.optString("sourceEpoch")))
+        if (section != null) args.put("section", section)
+        if (knownCovers != null) args.put("knownCovers", JSONArray(knownCovers.take(96)))
+        send("BROWSE", args)
+    }
     private fun retireAssistedPage(id: String, renewal: JSONObject? = null) {
         if (!assistedPageUse.finish(id, state.optString("source"), state.optString("sourceEpoch"), library.optString("revision"))) return
         // Keep the rendered rows in place. Only a fresh, matching folder proof
@@ -387,6 +434,14 @@ class RemoteModel(private val context: Context) {
             if (type != "ACCEPTED" && reply.optString("hostEpoch") == epoch) {
                 val renew = type == "RESULT" && operation == "PLAY_ITEM" && data.optString("outcome") == "dispatched"
                 retireAssistedPage(id, if (renew) data.optJSONObject("renewal") else null)
+            }
+            if (operation == "GET_LYRICS") {
+                if (type != "ACCEPTED") {
+                    journal.markTerminalApplied(id)
+                    lyricsResult(id, data)
+                    update()
+                }
+                return
             }
             if (route == HostReplyDecision.HELLO) { journal.markTerminalApplied(id); journal.abandon("session_reset"); controlProposal.clear(); session.hello(reply.getString("hostEpoch")); authorize(); return }
             if (type == "ERROR" && operation == "HELLO") {
@@ -485,7 +540,7 @@ class RemoteModel(private val context: Context) {
             }
             if (data.optString("outcome") == "observed") status = "Playback state confirmed by source."
             val snapshot = JSONObject().put("state", state).put("sources", sources)
-                .put("library", if (library.optBoolean("loading")) JSONObject() else library).toString()
+                .put("library", if (library.optBoolean("loading") || library.optBoolean("uiAssisted")) JSONObject() else library).toString()
             if (snapshot.toByteArray().size <= 262144) runCatching { snapshotFile.writeText(snapshot) }
             journal.markTerminalApplied(id)
             update()
@@ -511,6 +566,7 @@ class RemoteModel(private val context: Context) {
     val assistedBrowsing get() = library.optBoolean("uiAssisted") || state.optJSONObject("capabilities")?.optString("browseMode") == "ui-assisted"
     val assistedReady get() = authorized && isAssistedReady(state)
     private fun applyState(new: JSONObject, notifyLibraryChange: Boolean = true) {
+        if (lyricsRequest?.key != new.opt("lyricsKey")) cancelLyrics()
         fun context(value: JSONObject) = BrowseContext(value.optString("source"), value.optString("sourceEpoch"),
             value.optJSONObject("capabilities")?.optString("browseMode") ?: "", isAssistedReady(value))
         val transition = BrowseContextTransition.evaluate(context(state), context(new),
@@ -541,12 +597,15 @@ class RemoteModel(private val context: Context) {
         "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY" -> "Play the selected source and verify its output volume in the DX340 companion."
         "UI_PERMISSION_REQUIRED" -> "On DX340, enable the selected player's optional browsing service in Accessibility settings."
         "UI_SCREEN_UNLOCK_REQUIRED" -> "Wake and unlock DX340 for assisted browsing."
+        "APPLE_REGION_NOTICE" -> "Apple Music has a region notice. Dismiss it on the player, then reload."
         "UI_UNEXPECTED_SCREEN" -> "Check the music app on your player. Close any dialogs or overlays, then browse again."
         "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_STORAGE_CONTEXT_REQUIRED" -> "Open the selected player's local/downloaded library on DX340, then refresh."
         "UI_VERSION_UNVERIFIED" -> "The selected player changed. Assisted browsing needs revalidation."
         "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED" -> "The player's screen changed or did not settle. Refresh the library before retrying."
         "UI_MODE_DISABLED" -> "On DX340, enable the selected player's optional browsing mode."
         "MANGO_PLAYBACK_STOPPED" -> MANGO_STOPPED_STATUS
+        "SOURCE_NOT_READY" -> "Choose a song in Library to start playback on the player."
+        "OUTPUT_CHANGED" -> "Audio output changed. Check the track before pressing Play."
         "MANGO_PLAYBACK_UNCONFIRMED" -> "Mango didn’t confirm this track. Check what’s playing."
         "STALE_LIBRARY", "EXPIRED_ITEM" -> "The library changed. Refresh before selecting a track."
         "UI_BUSY", "SOURCE_BUSY" -> "Wait for the current action to finish."

@@ -1,18 +1,18 @@
 package org.dx340.remote.host
 
 import android.accessibilityservice.AccessibilityService
-import android.app.KeyguardManager
 import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.PowerManager
 import android.os.storage.StorageManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import org.dx340.remote.sources.MangoBrowseBudget
+import org.dx340.remote.sources.MangoMusicPath
 import org.dx340.remote.sources.MangoStorageAvailability
 import org.dx340.remote.sources.RemovableStorageState
+import org.dx340.remote.sources.LibraryViewport
 import org.dx340.remote.sources.MangoUiModel
 import org.dx340.remote.sources.MangoPlaylistUiModel
 import org.dx340.remote.sources.ParsedMangoUi
@@ -47,7 +47,7 @@ class MangoAccessibilityService : AccessibilityService() {
     private var navigationTrace = JSONObject()
     private data class Tree(val window: Int, val nodes: List<UiNode>)
     private data class Action(val path: String, val kind: String, val title: String = "", val storage: String = "", val expiresAt: Long = Long.MAX_VALUE)
-    private data class Frame(val revision: String, val window: Int, val parsed: ParsedMangoUi?, val actions: Map<String, Action>, val page: Int = 0)
+    private data class Frame(val revision: String, val window: Int, val parsed: ParsedMangoUi?, val actions: Map<String, Action>, val page: Int = 0, val collection: String = UUID.randomUUID().toString())
     override fun onServiceConnected() { instance = this; notifyHost(true) }
     override fun onUnbind(intent: Intent?): Boolean { instance = null; cancelBrowse?.invoke("UI_PERMISSION_REQUIRED"); main.removeCallbacksAndMessages(null); last = null; notifyHost(true); return super.onUnbind(intent) }
     override fun onInterrupt() { last = null; cancelBrowse?.invoke("UI_ACTION_INTERRUPTED"); notifyHost(true) }
@@ -63,8 +63,8 @@ class MangoAccessibilityService : AccessibilityService() {
     }
     fun readiness(): String? {
         if (!getSharedPreferences("mango-ui", MODE_PRIVATE).getBoolean("enabled", false)) return "UI_MODE_DISABLED"
-        if (!getSystemService(PowerManager::class.java).isInteractive || getSystemService(KeyguardManager::class.java).isDeviceLocked) return "UI_SCREEN_UNLOCK_REQUIRED"
-        return AssistedSource.MANGO.installationIssue(this)
+        AssistedSource.MANGO.installationIssue(this)?.let { return it }
+        return if (LibraryWake.awake(this)) null else "UI_SCREEN_UNLOCK_REQUIRED"
     }
     fun hasForegroundWindow() = rootInActiveWindow?.packageName?.toString() == PACKAGE
     private fun windowStates() = windows.map { UiWindow(it.id, it.type, it.layer, it.isActive, it.isFocused) }
@@ -133,8 +133,11 @@ class MangoAccessibilityService : AccessibilityService() {
                 .put("subtitle", if (action.storage == "sd" && !sdAvailable) MangoStorageAvailability.UNAVAILABLE_HINT else "DX340 must stay awake and unlocked")
                 .put("browsable", action.storage != "sd" || sdAvailable).put("playable", false)) } })
     }
-    private fun result(current: Tree, storage: String, page: Int, end: Boolean = false): JSONObject {
+    private fun result(current: Tree, storage: String, page: Int, end: Boolean = false,
+                       continued: Frame? = null): JSONObject {
         val parsed = parse(current.nodes, storage)
+        if (continued != null) require(current.window == continued.window && storage == continued.parsed?.storage &&
+            parsed.title == continued.parsed.title) { "STALE_LIBRARY" }
         val revision = "$session:${current.window}:${++sequence}:${parsed.fingerprint}"
         val actions = linkedMapOf<String, Action>()
         parsed.rows.forEachIndexed { i, row -> actions["mango-ui:$session:$sequence:$i"] = Action(row.path, if (row.playable) "play" else if (row.browsable) "folder" else "disabled", row.title, storage) }
@@ -143,12 +146,19 @@ class MangoAccessibilityService : AccessibilityService() {
         actions[backId] = parsed.back?.let { Action(it, "back", labelAt(it), storage) } ?: Action("", "home")
         val scrollId = parsed.scroll?.let { "mango-ui:$session:$sequence:scroll" }
         if (scrollId != null) actions[scrollId] = Action(parsed.scroll!!, "scroll", storage = storage)
-        last = Frame(revision, current.window, parsed, actions, page)
+        val previous = parsed.previous?.let { path ->
+            "mango-ui:$session:$sequence:previous".also { actions[it] = Action(path, "previous", storage = storage) }
+        }
+        val collection = continued?.collection ?: UUID.randomUUID().toString()
+        last = Frame(revision, current.window, parsed, actions, page, collection)
         return JSONObject().put("uiAssisted", true).put("title", parsed.title).put("revision", revision).put("page", page)
+            .put("continuous", true).put("collectionId", collection).put("previousId", previous ?: JSONObject.NULL)
             .put("parent", scrollId ?: if (storage == MangoPlaylistUiModel.CONTEXT) SourceRegistry.MANGO_PLAYLIST_UI_ROOT else SourceRegistry.MANGO_UI_ROOT)
             .put("backId", if (storage == MangoPlaylistUiModel.CONTEXT && parsed.back == null) SourceRegistry.MANGO_NATIVE_ROOT else backId)
             .put("nextPage", if (!end && scrollId != null) page + 1 else JSONObject.NULL)
-            .put("items", JSONArray().apply { if (!end) parsed.rows.forEachIndexed { i, row -> put(JSONObject().put("id", "mango-ui:$session:$sequence:$i")
+            .put("atEnd", end)
+            .put("items", JSONArray().apply { parsed.rows.forEachIndexed { i, row -> put(JSONObject().put("id", "mango-ui:$session:$sequence:$i")
+                .put("rowKey", LibraryViewport.key(row)).put("position", row.index ?: JSONObject.NULL)
                 .put("title", row.title).put("subtitle", row.subtitle).put("playable", row.playable).put("browsable", row.browsable)) } })
     }
     private fun parse(nodes: List<UiNode>, storage: String) = if (storage == MangoPlaylistUiModel.CONTEXT) MangoPlaylistUiModel.parse(nodes) else MangoUiModel.parse(nodes, storage)
@@ -189,7 +199,12 @@ class MangoAccessibilityService : AccessibilityService() {
         require(allowed()) { "AUTHORIZATION_DENIED" }
         requireUnobscured(current.window)
         require(android.os.SystemClock.elapsedRealtime() <= action.expiresAt) { "UI_ACTION_TIMEOUT" }
-        check(live.performAction(if (action.kind == "scroll") AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_CLICK)) { "UI_ACTION_FAILED" }
+        val operation = when (action.kind) {
+            "scroll" -> AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+            "previous" -> AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+            else -> AccessibilityNodeInfo.ACTION_CLICK
+        }
+        check(live.performAction(operation)) { "UI_ACTION_FAILED" }
     }
     fun validatePlayable(item: String, revision: String): String? = try { validate(item, revision, "play"); null } catch (e: Exception) { e.message ?: "UI_UNEXPECTED_SCREEN" }
     /** Reload folder listings through Mango before file dispatch; its visible list can be cached after USB changes. */
@@ -253,6 +268,104 @@ class MangoAccessibilityService : AccessibilityService() {
             }
         } catch (e: Exception) { fail(e.message ?: "UI_UNEXPECTED_SCREEN") }
     }
+    /** The read-only Music tree supplies names. Only Mango may play the matched row. */
+    fun playMusic(path: List<String>, allowed: () -> Boolean, recheck: ((String?) -> Unit) -> Unit,
+                  done: (String?) -> Unit) {
+        if (busy) return done("UI_BUSY")
+        val walker = runCatching { MangoMusicPath(path) }.getOrElse { return done("EXPIRED_ITEM") }
+        val deadline = android.os.SystemClock.elapsedRealtime() + 22500
+        var finished = false
+        var window: Int? = null
+        val guarded = { !finished && allowed() && android.os.SystemClock.elapsedRealtime() <= deadline }
+        fun finish(issue: String?) {
+            if (finished) return
+            finished = true; busy = false; last = null; cancelBrowse = null
+            done(issue)
+        }
+        fun guard() {
+            require(android.os.SystemClock.elapsedRealtime() <= deadline) { "UI_ACTION_TIMEOUT" }
+            require(guarded()) { "AUTHORIZATION_DENIED" }
+            readiness()?.let { error(it) }
+        }
+        var previous = ""
+        var candidate = ""
+        var since = 0L
+        fun step() {
+            if (finished) return
+            try {
+                guard()
+                val current = tree(window)
+                val parsed = MangoUiModel.parse(current.nodes, "internal")
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (parsed.fingerprint == previous || parsed.fingerprint != candidate || now - since < 330) {
+                    if (parsed.fingerprint != candidate) { candidate = parsed.fingerprint; since = now }
+                    main.postDelayed({ step() }, 125)
+                    return
+                }
+                val next = walker.next(parsed)
+                val kind = when (next.kind) {
+                    MangoMusicPath.Kind.PLAY -> "play"
+                    MangoMusicPath.Kind.FOLDER -> "folder"
+                    MangoMusicPath.Kind.PARENT -> "back"
+                    MangoMusicPath.Kind.NEXT -> "scroll"
+                    MangoMusicPath.Kind.PREVIOUS -> "previous"
+                }
+                val action = Action(next.path, kind, next.name, "internal", deadline)
+                if (kind == "play") {
+                    // Re-query the document *after* navigation and before pausing a different
+                    // player. Re-read the complete viewport after handoff, before the only click.
+                    recheck { issue ->
+                        if (finished) return@recheck
+                        if (issue != null) { finish(issue); return@recheck }
+                        try {
+                            guard()
+                            val fresh = tree(current.window)
+                            require(MangoUiModel.parse(fresh.nodes, "internal").fingerprint == parsed.fingerprint) { "STALE_LIBRARY" }
+                            perform(fresh, action, guarded)
+                            finish(null)
+                        } catch (e: Exception) { finish(e.message ?: "UI_ACTION_FAILED") }
+                    }
+                } else {
+                    perform(current, action, guarded)
+                    previous = parsed.fingerprint
+                    main.postDelayed({ step() }, 190)
+                }
+            } catch (e: Exception) {
+                if (e.message in setOf("UI_TREE_CHANGED", "UI_UNEXPECTED_SCREEN", "UI_ACTIVE_PAGE_UNVERIFIED") &&
+                    guarded()) {
+                    candidate = ""; main.postDelayed({ step() }, 150)
+                } else finish(e.message ?: "UI_UNEXPECTED_SCREEN")
+            }
+        }
+        // When already in Music follow one checked parent crumb at a time
+        // to the common folder. Keep the stable read and final file checks.
+        val visible = runCatching {
+            guard()
+            val current = tree()
+            val page = MangoUiModel.parse(current.nodes, "internal")
+            current.window to page
+        }.getOrNull()
+        if (visible != null && walker.startAtVisibleFolder(visible.second)) {
+            last = null
+            window = visible.first
+            candidate = visible.second.fingerprint
+            since = android.os.SystemClock.elapsedRealtime()
+            busy = true
+            cancelBrowse = ::finish
+            main.postDelayed({ step() }, 335)
+            return
+        }
+        // Other folders use the guarded, package-specific storage navigation.
+        val home = home()
+        val internal = last!!.actions.entries.single { it.value.storage == "internal" }.key
+        browse(internal, 0, home.getString("revision"), guarded) { value, issue ->
+            if (issue != null || value == null) { finish(issue ?: "UI_UNEXPECTED_SCREEN"); return@browse }
+            window = last?.window ?: return@browse finish("STALE_LIBRARY")
+            busy = true
+            cancelBrowse = ::finish
+            step()
+        }
+    }
     fun validateFreshPlayable(item: String, revision: String, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
         prepareFreshPlay(item, revision, stillAuthorized) { _, _, issue -> done(issue) }
     }
@@ -314,7 +427,7 @@ class MangoAccessibilityService : AccessibilityService() {
                 cancelBrowse = null
                 if (visible != null) {
                     val fresh = runCatching {
-                        val freshFrame = result(visible, original.storage, frame.page)
+                        val freshFrame = result(visible, original.storage, frame.page, continued = frame)
                         val items = freshFrame.getJSONArray("items")
                         // Keep music metadata out of this acknowledgement. The
                         // ordered action IDs alone change for an identical page.
@@ -322,6 +435,7 @@ class MangoAccessibilityService : AccessibilityService() {
                             .put("revision", freshFrame.getString("revision"))
                             .put("parent", freshFrame.getString("parent"))
                             .put("backId", freshFrame.getString("backId"))
+                            .put("previousId", freshFrame.opt("previousId"))
                             .put("itemIds", JSONArray().apply {
                                 for (n in 0 until items.length()) put(items.getJSONObject(n).getString("id"))
                             })
@@ -488,6 +602,7 @@ class MangoAccessibilityService : AccessibilityService() {
                 } else finish(null, e.message ?: "UI_UNEXPECTED_SCREEN")
             }
         }
+        var continued: Frame? = null
         fun waitChanged(storage: String, before: String, endAllowed: Boolean) {
             if (finished) return
             try {
@@ -495,8 +610,8 @@ class MangoAccessibilityService : AccessibilityService() {
                 if (parsed.fingerprint != before) {
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (settled != parsed.fingerprint) { settled = parsed.fingerprint; since = now }
-                    else if (now - since >= 450) { guard(); finish(result(current, storage, page), null); return }
-                } else if (endAllowed && budget.remainingMs(android.os.SystemClock.elapsedRealtime()) <= 450) { finish(result(current, storage, page, true), null); return }
+                    else if (now - since >= 450) { guard(); finish(result(current, storage, page, continued = continued), null); return }
+                } else if (endAllowed && budget.remainingMs(android.os.SystemClock.elapsedRealtime()) <= 450) { guard(); finish(result(current, storage, page, true, continued), null); return }
                 else { settled = "" }
                 main.postDelayed({ waitChanged(storage, before, endAllowed) }, 150)
             } catch (e: Exception) {
@@ -513,7 +628,12 @@ class MangoAccessibilityService : AccessibilityService() {
             when (action.kind) {
                 "storage" -> openStorage(action.storage)
                 "home" -> finish(home(), null)
-                "folder", "back", "scroll" -> { val before = last!!.parsed!!.fingerprint; perform(current!!, action, stillAuthorized); main.postDelayed({ waitChanged(action.storage, before, action.kind == "scroll") }, 180) }
+                "folder", "back", "scroll", "previous" -> {
+                    if (action.kind == "scroll" || action.kind == "previous") continued = last
+                    val before = last!!.parsed!!.fingerprint
+                    perform(current!!, action, stillAuthorized)
+                    main.postDelayed({ waitChanged(action.storage, before, action.kind == "scroll") }, 180)
+                }
                 else -> finish(null, "UNSUPPORTED_CAPABILITY")
             }
         } catch (e: Exception) { finish(null, e.message ?: "UI_UNEXPECTED_SCREEN") }

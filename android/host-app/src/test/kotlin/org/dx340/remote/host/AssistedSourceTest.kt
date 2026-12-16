@@ -8,6 +8,9 @@ class AssistedSourceTest {
         val apple = AssistedSource.APPLE
         val mango = AssistedSource.MANGO
         assertNull(apple.checkVersion("6.5.3", 1599))
+        assertNull(apple.checkVersion("7.1.0", 1635))
+        assertEquals("UI_VERSION_UNVERIFIED", apple.checkVersion("6.5.3", 1635))
+        assertEquals("UI_VERSION_UNVERIFIED", apple.checkVersion("7.1.0", 1599))
         assertNull(mango.checkVersion("4.1.37", 240))
         assertEquals("UI_VERSION_UNVERIFIED", apple.checkVersion("7.0.3", 1626))
         for ((source, version, build) in listOf(Triple(apple, "6.5.3", 1599L), Triple(mango, "4.1.37", 240L))) {

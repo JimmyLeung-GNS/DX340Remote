@@ -1,0 +1,103 @@
+package org.dx340.remote.sources
+
+/** Geometry only for reading covers. No rectangle is ever used to issue an input.
+ * Restrict the old display-only screenshot API to the measured portrait layout,
+ * complete, visible frames and strict row/title pairs of Apple Music 7.1. */
+object ApplePlaylistLayout {
+    private const val PREFIX = "com.apple.android.music:id/"
+    data class Area(val x: Int, val y: Int, val right: Int, val bottom: Int) {
+        val width get() = right - x
+        val height get() = bottom - y
+        fun contains(r: Area) = x <= r.x && y <= r.y && right >= r.right && bottom >= r.bottom
+        fun overlaps(r: Area) = x < r.right && right > r.x && y < r.bottom && bottom > r.y
+    }
+    data class Crop(val index: Int, val area: Area, val side: Int)
+    const val HEADER = -1
+
+    // A visible top-of-playlist header on the measured 7.1 layout. Never
+    // sample the full-bleed album variant or any user name below the cover.
+    private fun header(nodes: List<UiNode>, list: UiNode, title: String, boxes: Map<String, Area>,
+                       blocked: List<Area>, floor: Int): Crop? {
+        if (list.id != PREFIX + "recycler_view") return null
+        if (list.className == "android.view.View" && list.count > 0) {
+            val art = nodes.singleOrNull { it.id == PREFIX + "collection_header_image_view" && it.parent == list.path &&
+                it.className == "android.view.View" && !it.clickable && it.enabled } ?: return null
+            val album = nodes.singleOrNull { it.id == PREFIX + "collection_header_title" &&
+                it.path.startsWith(list.path + ".") && it.className == "android.widget.TextView" &&
+                it.text == title && it.text.isNotBlank() } ?: return null
+            // The anonymous Compose ImageView names the exact album. Its
+            // parent fills a larger decorative area that must not be cropped.
+            val holder = nodes.singleOrNull { it.parent == art.path && it.id.isEmpty() &&
+                it.className == "android.view.View" && !it.clickable && it.text.isEmpty() && it.description.isEmpty() }
+                ?: return null
+            val image = nodes.singleOrNull { it.parent == holder.path && it.id.isEmpty() &&
+                it.className == "android.widget.ImageView" && !it.clickable && it.text.isEmpty() && it.description == title }
+                ?: return null
+            if (boxes[art.path] != Area(0, 268, 1080, 990) || boxes[album.path]?.y !in 1040..1130 ||
+                boxes[image.path] != Area(179, 268, 901, 990)) return null
+            val square = Area(186, 275, 894, 983)
+            if (square.bottom > floor || blocked.any { it.overlaps(square) } ||
+                nodes.any { it !== art && it !== holder && it !== image &&
+                    it.path.startsWith(list.path + ".") && boxes[it.path]?.overlaps(square) != false }) return null
+            return Crop(HEADER, square, 112)
+        }
+        if (list.className != "androidx.recyclerview.widget.RecyclerView" ||
+            nodes.singleOrNull { it.path == list.parent }?.id != PREFIX + "playlist_fragment_container") return null
+        val header = nodes.singleOrNull { it.parent == list.path && it.id == PREFIX + "collection_page_header" &&
+            it.className == "android.view.ViewGroup" && it.enabled } ?: return null
+        val label = nodes.singleOrNull { it.parent == header.path && it.id == PREFIX + "collection_header_title" &&
+            it.className == "android.widget.TextView" && it.text == title && it.text.isNotBlank() } ?: return null
+        val box = boxes[header.path] ?: return null
+        val text = boxes[label.path] ?: return null
+        if (box != Area(0, 210, 1080, 1382) || text != Area(42, 977, 1038, 1043)) return null
+        val cover = Area(196, 243, 884, 931)
+        if (cover.bottom > floor || blocked.any { it.overlaps(cover) } ||
+            nodes.any { it.path.startsWith(header.path + ".") && boxes[it.path]?.overlaps(cover) != false }) return null
+        return Crop(HEADER, cover, 112)
+    }
+
+    fun plan(nodes: List<UiNode>, rows: List<UiRow>, section: String, boxes: Map<String, Area>,
+             display: Area, blocked: List<Area>): List<Crop> {
+        if (display != Area(0, 0, 1080, 2160) || rows.size !in 1..50 || blocked.size > 64 ||
+            nodes.any { it.id == PREFIX + "player_controls" || it.id == PREFIX + "message" }) return emptyList()
+        val list = nodes.singleOrNull { it.id in setOf(PREFIX + "library_details_list", PREFIX + "recycler_view") }
+            ?: return emptyList()
+        val viewport = boxes[list.path] ?: return emptyList()
+        val ceiling = maxOf(viewport.y, 216)
+        val floor = minOf(1850, nodes.filter { it.id in setOf(PREFIX + "mini_player_content", PREFIX + "top_level_library_page") }
+            .mapNotNull { boxes[it.path]?.y }.minOrNull() ?: display.bottom)
+        val byPath = nodes.associateBy { it.path }
+        val top = header(nodes, list, section, boxes, blocked, floor)
+        val planned = rows.mapIndexedNotNull { index, row ->
+            val tile = byPath[row.path] ?: return@mapIndexedNotNull null
+            if (!tile.enabled || !tile.clickable || tile.parent != list.path) return@mapIndexedNotNull null
+            val box = boxes[row.path] ?: return@mapIndexedNotNull null
+            val title = nodes.singleOrNull { it.parent == row.path && it.className == "android.widget.TextView" &&
+                it.text.take(128) == row.title && it.text.isNotEmpty() } ?: return@mapIndexedNotNull null
+            val text = boxes[title.path] ?: return@mapIndexedNotNull null
+            if (!box.contains(text) || !viewport.contains(box) || !display.contains(box)) return@mapIndexedNotNull null
+            val square = when {
+                row.browsable && list.className == "android.widget.GridView" &&
+                    box.width in 475..479 && box.height in 614..622 && text.y - box.y in 484..492 &&
+                    text.x == box.x && title.id == PREFIX + "title" ->
+                    Area(box.x + 3, box.y + 3, box.right - 3, box.y + box.width - 3)
+                box.x != 0 || box.right != 1080 -> return@mapIndexedNotNull null
+                section == "Playlists" && row.browsable && tile.className == "android.view.ViewGroup" &&
+                    text.x == 252 && box.height in 209..233 && title.description == title.text ->
+                    Area(45, box.bottom - 187, 207, box.bottom - 25)
+                section == "Artists" && row.browsable && tile.className == "android.widget.LinearLayout" &&
+                    text.x == 210 && box.height in 146..150 ->
+                    Area(44, box.y + 13, 166, box.y + 135)
+                tile.id == PREFIX + "small_list_d_item" && text.x == 221 && box.height in 166..170 ->
+                    Area(55, box.y + 23, 177, box.y + 145)
+                tile.id == PREFIX + "collection_list_item" && text.x == 200 && box.height in 145..149 ->
+                    Area(44, box.y + 13, 166, box.y + 135)
+                else -> return@mapIndexedNotNull null
+            }
+            if (!box.contains(square) || square.y < ceiling || square.bottom > floor || square.overlaps(text) ||
+                blocked.any { it.overlaps(square) }) return@mapIndexedNotNull null
+            Crop(index, square, if (square.width >= 300) 112 else if (square.width >= 150) 84 else 54)
+        }
+        return (listOfNotNull(top) + planned).take(10)
+    }
+}

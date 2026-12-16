@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.widget.*
+import org.dx340.remote.sources.MusicFolder
 
 class MainActivity : Activity() {
     private lateinit var content: LinearLayout
@@ -49,7 +50,10 @@ class MainActivity : Activity() {
     private lateinit var browsingActions: LinearLayout
     private lateinit var browsingToggle: Button
     private lateinit var technical: TextView
+    private lateinit var musicAccess: Button
+    private lateinit var wakeOption: CheckBox
     private lateinit var appleMode: Button
+    private lateinit var appleCovers: CheckBox
     private lateinit var mangoMode: Button
     private lateinit var appleDetails: TextView
     private lateinit var mangoDetails: TextView
@@ -110,6 +114,31 @@ class MainActivity : Activity() {
         browsingSummary = label("")
         browsingToggle = button("Review browsing and local checks") { showBrowsing = !showBrowsing; refresh() }
         browsingActions = group()
+        musicAccess = button("Choose Music folder", browsingActions) {
+            if (MusicFolder.shared(this)) {
+                MusicFolder.disconnect(this)
+                HostService.instance?.sources?.externalStateChanged()
+                refresh()
+            } else {
+                try { startActivityForResult(MusicFolder.picker(), 343) }
+                catch (_: android.content.ActivityNotFoundException) {
+                    Toast.makeText(this, "No system folder picker on this player.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        label("Pick Internal storage → Music once. Your phone can browse it with the screen off. Companion keeps read access only.", parent = browsingActions)
+        wakeOption = CheckBox(this).apply {
+            text = "Let the phone wake this player for music"
+            minHeight = dp(48)
+            isChecked = LibraryWake.enabled(this@MainActivity)
+            setOnCheckedChangeListener { _, checked ->
+                LibraryWake.set(this@MainActivity, checked)
+                HostService.instance?.sources?.externalStateChanged()
+                refresh()
+            }
+        }
+        browsingActions.addView(wakeOption)
+        label("Opening Apple Music downloads or playing a local file can light the screen and dismiss a swipe screen. Secure locks still need you to unlock.", parent = browsingActions)
         browsingHelp = label("", parent = browsingActions)
         browsingAccess = button("Open Accessibility settings", browsingActions) { openBrowsingAccess() }
         label("Playback controls and Mango albums work independently of these options.", parent = browsingActions)
@@ -121,6 +150,17 @@ class MainActivity : Activity() {
             toggleBrowsing(AssistedSource.APPLE)
         }
         appleDetails = label("", parent = browsingActions)
+        appleCovers = CheckBox(this).apply {
+            text = "Show Apple Music cover previews on the phone"
+            minHeight = dp(48)
+            isChecked = AppleCovers.enabled(this@MainActivity)
+            setOnCheckedChangeListener { _, checked ->
+                AppleCovers.set(this@MainActivity, checked)
+                HostService.instance?.sources?.externalStateChanged()
+            }
+        }
+        browsingActions.addView(appleCovers)
+        label("While you browse, Companion temporarily captures the visible Apple Music screen to crop small covers. It sends only thumbnails to your approved phone and never saves the screen image.", parent = browsingActions)
         button("Open Apple Music", browsingActions) { packageManager.getLaunchIntentForPackage("com.apple.android.music")?.let { startActivity(it) } }
         button("Test Mango library on this DX340", browsingActions) { startActivity(Intent(this, BrowseTestActivity::class.java)) }
         button("Verify output volume on this DX340", browsingActions) { startActivity(Intent(this, VolumeCheckActivity::class.java)) }
@@ -334,6 +374,8 @@ class MainActivity : Activity() {
         if (showDiagnostics) technical.text = if (service == null) "Remote stopped." else service.status + "\n\n" + service.sources.diagnostic().toString(2)
     }
     private fun renderBrowsing() {
+        val shared = MusicFolder.shared(this)
+        musicAccess.text = if (shared) "Stop sharing the Music folder" else "Choose Music folder"
         val help = mutableListOf<String>()
         var canReviewAccess = false
         fun status(source: AssistedSource, bound: Boolean, button: Button,
@@ -350,11 +392,13 @@ class MainActivity : Activity() {
         }
         val mango = status(AssistedSource.MANGO,
             MangoAccessibilityService.instance != null, mangoMode, mangoDetails, "Mango",
-            "Folders and playlists need Accessibility access and an awake, unlocked player.")
+            "Mango needs Accessibility access to play a file or open its own playlists.")
         val apple = status(AssistedSource.APPLE,
             AppleMusicAccessibilityService.instance != null, appleMode, appleDetails, "Apple Music",
-            "Downloaded songs need Accessibility access and an awake, unlocked player. Apple Music manages downloads.")
-        browsingSummary.text = "Mango folders and playlists · $mango\nApple Music · $apple"
+            "Apple Music manages downloads. Accessibility opens a selected item or reads lyrics when requested.")
+        appleCovers.isEnabled = getSharedPreferences("apple-ui", MODE_PRIVATE).getBoolean("enabled", false) &&
+            appIssues[AssistedSource.APPLE] == null
+        browsingSummary.text = "Music folder · ${if (shared) "shared" else "not shared"}\nMango · $mango    Apple Music · $apple"
         browsingHelp.visibility = if (help.isEmpty()) View.GONE else View.VISIBLE
         browsingHelp.text = help.joinToString("\n")
         browsingAccess.visibility = if (canReviewAccess) View.VISIBLE else View.GONE
@@ -401,6 +445,12 @@ class MainActivity : Activity() {
     @Deprecated("Activity result API for dependency-free diagnostic app")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 343 && resultCode == RESULT_OK) {
+            val shared = data != null && MusicFolder.connect(this, data)
+            if (!shared) Toast.makeText(this, "Choose Music in internal storage.", Toast.LENGTH_LONG).show()
+            HostService.instance?.sources?.externalStateChanged()
+            refresh()
+        }
         if (requestCode == 342 && resultCode != RESULT_OK) enableAction = null
         if (requestCode == 341 && resultCode == RESULT_OK) data?.data?.let { uri -> contentResolver.openOutputStream(uri)?.use { it.write((HostService.instance?.diagnostic() ?: "{\"status\":\"stopped\"}").toByteArray()) } }
     }

@@ -28,6 +28,7 @@ class SourceCallbackGuard {
         owners.remove(lease.source)
         return true
     }
+    fun invalidate(source: String) { owners.remove(source) }
     fun invalidateAll() { owners.clear() }
     fun close() { closed = true; invalidateAll() }
 }

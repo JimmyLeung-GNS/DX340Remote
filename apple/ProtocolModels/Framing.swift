@@ -153,24 +153,30 @@ public struct AssistedPageUse {
     }
 }
 
-/// A fresh set of controls for identical visible Mango rows.
+/// A fresh set of controls for identical visible Mango or Apple Music rows.
 public enum MangoRenewal {
     public struct Frame {
         public let revision: String, parent: String, back: String, ids: [String]
-        public init(revision: String, parent: String, back: String, ids: [String]) {
+        public let previousId: String?
+        public init(revision: String, parent: String, back: String, ids: [String], previousId: String? = nil) {
+            self.previousId = previousId
             self.revision = revision; self.parent = parent; self.back = back; self.ids = ids
         }
     }
     public static func valid(source: String, previous: String, old: Frame, fresh: Frame) -> Bool {
-        guard source == "com.ibasso.music", previous == old.revision, old.revision != fresh.revision,
-              old.ids.count == fresh.ids.count,
-              (old.parent == "mango-ui:root") == (fresh.parent == "mango-ui:root") else { return false }
+        let apple = source == "com.apple.android.music"
+        let prefix = apple ? "ui:" : "mango-ui:"
+        let end = apple ? "ui:current" : "mango-ui:root"
+        guard apple || source == "com.ibasso.music", previous == old.revision, old.revision != fresh.revision,
+              old.ids.count == fresh.ids.count, (old.previousId == nil) == (fresh.previousId == nil),
+              (old.parent == end) == (fresh.parent == end) else { return false }
         func controls(_ frame: Frame) -> Set<String>? {
             guard !frame.revision.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   frame.revision.utf16.count <= 256, (1...50).contains(frame.ids.count) else { return nil }
-            let values = frame.ids + [frame.back] + (frame.parent == "mango-ui:root" ? [] : [frame.parent])
-            guard values.allSatisfy({ (10...128).contains($0.utf16.count) && $0.hasPrefix("mango-ui:") &&
-                $0 != "mango-ui:root" && $0 != "mango-ui:playlists" }) else { return nil }
+            var values = frame.ids + [frame.back] + (frame.parent == end ? [] : [frame.parent])
+            if let previous = frame.previousId { values.append(previous) }
+            guard values.allSatisfy({ (10...128).contains($0.utf16.count) && $0.hasPrefix(prefix) &&
+                $0 != end && $0 != "mango-ui:playlists" }) else { return nil }
             let unique = Set(values)
             return unique.count == values.count ? unique : nil
         }
@@ -185,9 +191,12 @@ public enum MangoRenewal {
               library["invalidated"] as? Bool != true, var rows = library["items"] as? [[String: Any]],
               (1...50).contains(rows.count), let ids = renewal["itemIds"] as? [String], ids.count == rows.count,
               let previous = renewal["previousRevision"] as? String else { return nil }
+        for page in [library, renewal] {
+            if let token = page["previousId"], !(token is NSNull), !(token is String) { return nil }
+        }
         func frame(_ page: [String: Any], _ controls: [String]) -> Frame {
             Frame(revision: page["revision"] as? String ?? "", parent: page["parent"] as? String ?? "",
-                  back: page["backId"] as? String ?? "", ids: controls)
+                  back: page["backId"] as? String ?? "", ids: controls, previousId: page["previousId"] as? String)
         }
         let old = frame(library, rows.map { $0["id"] as? String ?? "" })
         let fresh = frame(renewal, ids)
@@ -198,6 +207,7 @@ public enum MangoRenewal {
         value["revision"] = fresh.revision
         value["parent"] = fresh.parent
         value["backId"] = fresh.back
+        value["previousId"] = fresh.previousId
         for index in rows.indices { rows[index]["id"] = ids[index] }
         value["items"] = rows
         return value
@@ -456,7 +466,7 @@ public final class RequestJournal {
          "evictedRequests": evictedRequests, "evictedConnections": evictedConnections,
          "requests": order.compactMap { entries[$0].map(snapshot) }, "connections": connections]
     }
-    private static let operations: Set<String> = ["HELLO", "AUTHORIZE", "REQUEST_CONTROL", "GET_STATE", "GET_QUEUE", "GET_ARTWORK", "GET_CAPABILITIES", "LIST_SOURCES", "SUBSCRIBE_STATE", "SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME", "BROWSE", "SEARCH", "SET_SHUFFLE", "SET_REPEAT"]
+    private static let operations: Set<String> = ["HELLO", "AUTHORIZE", "REQUEST_CONTROL", "GET_STATE", "GET_QUEUE", "GET_ARTWORK", "GET_LYRICS", "GET_CAPABILITIES", "LIST_SOURCES", "SUBSCRIBE_STATE", "SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME", "BROWSE", "SEARCH", "SET_SHUFFLE", "SET_REPEAT"]
     // Wire source IDs are package names. Export only these fixed categories.
     private static func sourceCategory(_ source: String) -> String {
         switch source {
@@ -466,7 +476,7 @@ public final class RequestJournal {
         default: return "other"
         }
     }
-    private static let errors: Set<String> = ["AUTHORIZATION_DENIED", "LOCAL_APPROVAL_REQUIRED", "CONTROLLER_BUSY", "STALE_HOST", "STALE_CONTROL", "CONTROL_REQUEST_USED", "STALE_SOURCE", "SOURCE_UNAVAILABLE", "SOURCE_NOT_READY", "SOURCE_BUSY", "UNSUPPORTED", "STALE_LIBRARY", "EXPIRED_ITEM", "STALE_QUEUE", "STALE_ARTWORK", "INVALID_REQUEST", "BAD_REQUEST", "MALFORMED_REQUEST", "PROTOCOL_MISMATCH", "STALE_VOLUME", "VOLUME_AT_BOUNDARY", "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY", "UI_PERMISSION_REQUIRED", "UI_SCREEN_UNLOCK_REQUIRED", "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_UNEXPECTED_SCREEN", "UI_STORAGE_CONTEXT_REQUIRED", "UI_VERSION_UNVERIFIED", "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED", "UI_MODE_DISABLED", "UI_BUSY", "RESPONSE_TOO_LARGE"]
+    private static let errors: Set<String> = ["AUTHORIZATION_DENIED", "LOCAL_APPROVAL_REQUIRED", "CONTROLLER_BUSY", "STALE_HOST", "STALE_CONTROL", "CONTROL_REQUEST_USED", "STALE_SOURCE", "SOURCE_UNAVAILABLE", "SOURCE_NOT_READY", "SOURCE_BUSY", "UNSUPPORTED", "STALE_LIBRARY", "EXPIRED_ITEM", "STALE_QUEUE", "STALE_ARTWORK", "INVALID_REQUEST", "BAD_REQUEST", "MALFORMED_REQUEST", "PROTOCOL_MISMATCH", "STALE_VOLUME", "VOLUME_AT_BOUNDARY", "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY", "UI_PERMISSION_REQUIRED", "UI_SCREEN_UNLOCK_REQUIRED", "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_UNEXPECTED_SCREEN", "UI_STORAGE_CONTEXT_REQUIRED", "UI_VERSION_UNVERIFIED", "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED", "UI_MODE_DISABLED", "UI_BUSY", "APPLE_REGION_NOTICE", "OUTPUT_CHANGED", "MANGO_PLAYBACK_STOPPED", "MANGO_PLAYBACK_UNCONFIRMED", "LYRICS_UNAVAILABLE", "MUSIC_FOLDER_UNAVAILABLE", "RESPONSE_TOO_LARGE"]
     private static let phases: Set<String> = ["idle", "preparing", "searching", "choosing", "connecting", "retrying", "waiting", "approval", "busy", "switching", "moved", "connected", "permission", "bluetoothOff", "unsupported", "failed"]
     private static let endings: Set<String> = ["timeout", "send_failed", "connection_lost", "session_reset"]
 }

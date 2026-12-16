@@ -1,5 +1,11 @@
 # Development handoff
 
+## 17 December 2026 · Active development
+
+Continue from `codex/source-recovery-checkpoint` on the same project. First read [current status](status.md), [setup and everyday use](connection-guide.md), [street and library results](test-results/2026-12-17-street-library.md) and [the APK and trial record](test-results/2026-12-17-street-library.json). Keep the 16 December background evidence and earlier failures. The older STOP was superseded. Do not require the user to check routine device state or listen to each song.
+
+The last test pair was host 54 and phone 23. Recheck the live package hashes, versions, Bluetooth, source state, output number, approvals, optional access and SD Card in Apple Music. The wired output was 36. Reconnection, reusable covers, on-demand lyrics and offline player selection passed in their documented scope. Preserve the original street failure. The highest priority remaining hardware test is a second Bluetooth audio device joining and leaving with Mango in both active and paused states. Record the status of the control link separately from audio focus and the actual player session. Next verify uninterrupted screen sleep, the physical iPhone and outstanding matrices. Never assume a hosted build proves radio behavior.
+
 ## 16 December 2026 · Active development
 
 The owner resumed development after the November switch. Continue on `codex/source-recovery-checkpoint` from the tip of the existing branch. Read [status](status.md), [the connection guide](connection-guide.md) and the [measured results](test-results/2026-12-16-connection-recovery.md) with their [structured records](test-results/2026-12-16-connection-recovery.json) before relying on the older transfer text. The November STOP and cable prompt have been superseded. Preserve every earlier failure with its original package and test conditions.

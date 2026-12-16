@@ -1,0 +1,311 @@
+part of 'remote.dart';
+
+/// One visible list. Only the most recent assisted viewport has live actions.
+/// Old rows retain their display identity, never authority to click an old ID.
+class _LibraryRun {
+  _LibraryRun(this.scope, this.frame)
+    : assisted = frame['uiAssisted'] == true,
+      parent = textValue(frame['requestedParent']),
+      startPage = frame['page'] as int,
+      rows = objects(frame['items']) {
+    _live = rows.toList();
+    _recordPositions(0, rows);
+    _exhausted = frame['nextPage'] == null;
+    fromBeginning = startPage == 0 && textValue(frame['previousId']).isEmpty;
+  }
+
+  late final bool fromBeginning;
+  final String scope;
+  final bool assisted;
+  final String parent;
+  final location = Object();
+  Object gesture = Object();
+  String get continuation =>
+      frame['musicFolder'] == true ? textValue(frame['parent']) : parent;
+  final int startPage;
+  final List<Json> rows;
+  Json frame;
+  int _start = 0;
+  late List<Json> _live;
+  final Map<int, int> _positions = {};
+  final Map<int, int> _at = {};
+  bool _exhausted = false;
+  bool expired = false;
+  int get end => _start + _live.length;
+  bool get hasMore => !_exhausted && !expired && frame['nextPage'] is int;
+  bool get canReturn => assisted && textValue(frame['previousId']).isNotEmpty;
+  int get page => frame['page'] as int;
+  Json? live(int index) => !assisted
+      ? rows[index]
+      : index >= _start && index < end
+      ? _live[index - _start]
+      : null;
+  int directionTo(int index) => index < _start ? -1 : 1;
+
+  static bool eligible(Json data) {
+    if (data['continuous'] != true ||
+        data['page'] is! int ||
+        textValue(data['revision']).isEmpty ||
+        data['items'] is! List ||
+        data['invalidated'] == true) {
+      return false;
+    }
+    final assisted = data['uiAssisted'] == true;
+    final items = objects(data['items']);
+    final page = data['page'] as int;
+    final more = data['nextPage'];
+    if (page < 0 ||
+        page > 10000 ||
+        items.length > 50 ||
+        more != null && (more is! int || more != page + 1 || items.isEmpty) ||
+        ((assisted || data['musicFolder'] == true) &&
+            textValue(data['collectionId']).isEmpty) ||
+        data['musicFolder'] == true && textValue(data['parent']).isEmpty ||
+        assisted && more != null && textValue(data['parent']).isEmpty) {
+      return false;
+    }
+    final ids = <String>{};
+    int? last;
+    for (final item in items) {
+      final id = textValue(item['id']);
+      if (id.isEmpty ||
+          !ids.add(id) ||
+          (assisted && textValue(item['rowKey']).isEmpty)) {
+        return false;
+      }
+      final p = item['position'];
+      if (p != null) {
+        if (p is! int || p < 0 || (last != null && p <= last)) return false;
+        last = p;
+      }
+    }
+    return true;
+  }
+
+  bool _sameCollection(Json next) =>
+      eligible(next) &&
+      frame['title'] == next['title'] &&
+      frame['appleSection'] == next['appleSection'] &&
+      frame['appleLayout'] == next['appleLayout'] &&
+      frame['collectionId'] == next['collectionId'] &&
+      frame['total'] == next['total'] &&
+      frame['musicFolder'] == next['musicFolder'] &&
+      assisted == (next['uiAssisted'] == true) &&
+      (assisted ||
+          (frame['revision'] == next['revision'] &&
+              frame['parent'] == next['parent'] &&
+              continuation == textValue(next['requestedParent'])));
+
+  static bool _matches(Json a, Json b) =>
+      a['rowKey'] == b['rowKey'] &&
+      a['title'] == b['title'] &&
+      a['subtitle'] == b['subtitle'] &&
+      a['browsable'] == b['browsable'] &&
+      a['playable'] == b['playable'];
+
+  bool sameFrame(Json next) {
+    if (next['revision'] != frame['revision'] ||
+        next['page'] != page ||
+        next['parent'] != frame['parent'] ||
+        next['requestedParent'] != frame['requestedParent'] ||
+        next['collectionId'] != frame['collectionId'] ||
+        next['total'] != frame['total'] ||
+        next['title'] != frame['title'] ||
+        next['appleSection'] != frame['appleSection'] ||
+        next['appleLayout'] != frame['appleLayout'] ||
+        next['musicFolder'] != frame['musicFolder'] ||
+        next['uiAssisted'] != frame['uiAssisted'] ||
+        next['backId'] != frame['backId'] ||
+        next['nextPage'] != frame['nextPage'] ||
+        next['previousId'] != frame['previousId'] ||
+        next['continuous'] != true) {
+      return false;
+    }
+    final items = objects(next['items']);
+    return items.length == _live.length &&
+        items.asMap().entries.every(
+          (e) =>
+              e.value['id'] == _live[e.key]['id'] &&
+              e.value['position'] == _live[e.key]['position'] &&
+              _matches(e.value, _live[e.key]),
+        );
+  }
+
+  // The native bridge binds a renewal to a single successful PLAY_ITEM.
+  // Recheck the ordered labels and keys before using the replacement IDs.
+  bool renew(Json next) {
+    if (!assisted ||
+        expired ||
+        !_sameCollection(next) ||
+        next['page'] != page ||
+        next['revision'] == frame['revision'] ||
+        next['viewRevision'] != (frame['viewRevision'] ?? frame['revision'])) {
+      return false;
+    }
+    final items = objects(next['items']);
+    if (items.length != _live.length ||
+        items.asMap().entries.any(
+          (e) =>
+              !_matches(_live[e.key], e.value) ||
+              _live[e.key]['position'] != e.value['position'],
+        )) {
+      return false;
+    }
+    gesture = Object();
+    frame = next;
+    _live = items;
+    return true;
+  }
+
+  void _recordPositions(int start, List<Json> items) {
+    for (var i = 0; i < items.length; ++i) {
+      final p = items[i]['position'];
+      if (p is int) {
+        _positions[p] = start + i;
+        _at[start + i] = p;
+      }
+    }
+  }
+
+  bool _agrees(int start, List<Json> items) {
+    if (start < 0 || start > rows.length) return false;
+    for (var i = 0; i < items.length; ++i) {
+      final index = start + i;
+      final p = items[i]['position'];
+      if (p is int &&
+          ((_at[index] != null && _at[index] != p) ||
+              (_positions[p] != null && _positions[p] != index))) {
+        return false;
+      }
+      if (index < rows.length && !_matches(rows[index], items[i])) return false;
+    }
+    return true;
+  }
+
+  /// Backward scroll distances can vary with collapsing headers. Match a whole
+  /// ordered viewport, or the exact intersection at an extending right edge.
+  /// Never identify a track by a title alone or collapse repeats inside a page.
+  int? _align(List<Json> items, bool forward) {
+    if (rows.isEmpty || items.isEmpty) return null;
+    final anchors = <int>{};
+    for (var i = 0; i < items.length; ++i) {
+      final p = items[i]['position'];
+      if (p is int && _positions[p] != null) anchors.add(_positions[p]! - i);
+    }
+    if (anchors.length > 1) return null;
+    final atFrontier = forward && end == rows.length;
+    if (anchors.length == 1) {
+      final start = anchors.single;
+      if (!_agrees(start, items) ||
+          (forward ? start < _start : start > _start) ||
+          (forward && start + items.length <= end) ||
+          (!forward && start == _start && start + items.length >= end)) {
+        return null;
+      }
+      return start;
+    }
+    // A known, increasing source position disambiguates identical tracks on
+    // either side of the boundary. Positions can skip non-music header rows.
+    if (atFrontier && items.first['position'] is int && _at[end - 1] != null) {
+      return (items.first['position'] as int) > _at[end - 1]! ? end : null;
+    }
+    final candidates = <int>[];
+    final lo = forward ? _start : (_start - 50).clamp(0, _start);
+    final hi = forward ? end.clamp(0, rows.length - 1) : _start;
+    for (var i = lo; i <= hi; ++i) {
+      if (!_agrees(i, items)) continue;
+      if (!atFrontier && i + items.length > rows.length) continue;
+      if (forward && i + items.length <= end) continue;
+      if (!forward && i == _start && i + items.length >= end) continue;
+      candidates.add(i);
+    }
+    if (candidates.length == 1) return candidates.single;
+    if (candidates.isEmpty && atFrontier) {
+      // If the edge contains the same first identity but the rest changed,
+      // appending the whole viewport could duplicate or misidentify that row.
+      if (_live.any((old) => _matches(old, items.first))) return null;
+      return end;
+    }
+    return null;
+  }
+
+  bool move(Json next, bool forward) {
+    if (expired ||
+        !_sameCollection(next) ||
+        next['page'] !=
+            (forward ? frame['nextPage'] : (page - 1).clamp(0, page))) {
+      return false;
+    }
+    if (assisted &&
+        (frame['revision'] == next['revision'] ||
+            next['requestedParent'] !=
+                frame[forward ? 'parent' : 'previousId'])) {
+      return false;
+    }
+    final items = objects(next['items']);
+    if (items.isEmpty) {
+      if (!forward || next['nextPage'] != null || assisted) return false;
+      _exhausted = true;
+      frame = next;
+      _live = items;
+      return true;
+    }
+    if (assisted && next['atEnd'] == true) {
+      if (!forward ||
+          end != rows.length ||
+          next['nextPage'] != null ||
+          _live.length != items.length ||
+          !_agrees(_start, items)) {
+        return false;
+      }
+      frame = next;
+      _live = items;
+      _exhausted = true;
+      return true;
+    }
+    final start = assisted ? _align(items, forward) : rows.length;
+    if (start == null || start + items.length > 10000) return false;
+    if (next['nextPage'] == null && start + items.length < rows.length) {
+      return false;
+    }
+    final total = frame['total'];
+    if (!assisted && total is int) {
+      final count = rows.length + items.length;
+      if (count > total || (next['nextPage'] == null) != (count == total)) {
+        return false;
+      }
+    }
+    if (!assisted) {
+      final existing = rows.map((row) => row['id']).toSet();
+      if (!forward || items.any((row) => existing.contains(row['id']))) {
+        return false;
+      }
+    }
+    final added = items.skip(rows.length - start).toList();
+    if (added.isNotEmpty && (!forward || _exhausted)) return false;
+    for (var i = 0; i < items.length && start + i < rows.length; i++) {
+      if (items[i]['thumbKey'] case final String key) {
+        rows[start + i]['thumbKey'] = key;
+      }
+    }
+    rows.addAll(added);
+    _start = start;
+    _live = items;
+    _recordPositions(start, items);
+    if (next['nextPage'] == null && end == rows.length) _exhausted = true;
+    frame = next;
+    return true;
+  }
+}
+
+class _PageRead {
+  _PageRead(this.run, this.forward);
+  final _LibraryRun run;
+  final bool forward;
+  final result = Completer<bool>();
+  Timer? deadline;
+  void finish(bool ok) {
+    deadline?.cancel();
+    if (!result.isCompleted) result.complete(ok);
+  }
+}

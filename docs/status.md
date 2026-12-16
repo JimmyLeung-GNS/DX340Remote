@@ -1,5 +1,15 @@
 # Implementation status
 
+## 17 December 2026 · Street recovery and phone libraries
+
+[Connection guide](connection-guide.md) · [Player and phone trials](test-results/2026-12-17-street-library.md) · [Structured evidence and APK hashes](test-results/2026-12-17-street-library.json)
+
+* **Installed and verified** on the DX340 (Android 13, Companion 0.1.0 host 54, APK `928360e9…`) and Pixel 9a (Android 17, shared Remote 0.2.0 phone 23, APK `8ee31239…`). Both sources paused on the wired output at 36. Wi-Fi and Bluetooth restored on both devices. Existing controller approvals were preserved. The older builds and volume below belong to earlier trials.
+* The original street report shows 27 Mango playback errors with successful state reads on the same connection. Recovery now follows audio-route and session changes and verifies a current Mango queue item before allowing a fresh restart. **Still unverified** with an actual Bluetooth audio accessory transition. Avoid replay or repeated taps.
+* The shared Music view reads Internal storage / Music while the player sleeps. Playback remains in Mango. The player can wake for approved assisted actions when explicitly enabled. Apple Music 7.1.0 (1635) was verified with SD Card selected. The phone opens downloaded Playlists, Artists, Albums and Songs, loads more on scroll, reuses verified cover previews after restart and reads available lyrics on demand. The Music read grant, optional browsing services, wake and Apple cover settings were enabled during testing.
+* **Latest pair** reconnected at 1.393 seconds with the display asleep. All 33 requests in that trial succeeded. Verified Apple selection outside the previous queue with the DX340 offline and switching Mango folders during playback. The Pixel remained online. No hearing or full collection claim.
+* Windows builds, lint, 405 JVM, 221 Flutter and 94 Python tests passed. Real accessory switching, physical iPhone and Watch, continuous uninterrupted sleep, other player versions and remaining reliability and audio criteria stay open.
+
 ## 16 December 2026 · Development resumed
 
 The owner resumed work after the November device transfer. Prioritize opening Remote on an approved phone while Companion is out of view. [Everyday use](connection-guide.md) · [Physical results and limits](test-results/2026-12-16-connection-recovery.md) · [Structured trials](test-results/2026-12-16-connection-recovery.json) · [Personal iPhone install](iphone-without-app-store.md)

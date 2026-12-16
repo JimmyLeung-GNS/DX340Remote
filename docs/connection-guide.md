@@ -31,9 +31,28 @@ If the window expires, reopen phone setup on the player and retry **Connect** if
 
 ## Browsing and playback
 
-Use Player, Library and Queue for the capabilities available from the chosen source. Optional Apple Music downloads and Mango folders/playlists browsing need the DX340 awake and unlocked. These options can stay enabled. For a dark player, use ordinary supported controls and the native Mango library. **Version not verified** means Companion cannot drive those app screens. Granting Accessibility access cannot fix a version mismatch. Apple Music 7.0.3 on the tested player is outside the previously verified 6.5.3 adapter. Leave downloads managed by Apple Music on SD Card.
+**Music** opens the folders under Internal storage → Music. **Apple Music** starts with the playlists downloaded on the player. Switch between them at the top of **Library**. The phone waits for the player to confirm the selected source. Choosing a source alone does not start a song.
+
+### One-time choices on the player
+
+Open **Companion → Manage browsing**. You can leave these options on and close the Companion window.
+
+1. Tap **Choose Music folder** and grant access to **Internal storage → Music**. Companion keeps read access only. Remote can now list these folders with the display off. The menu beside **Music** still opens Mango categories.
+2. Enable optional Mango browsing to play a WAV or FLAC through Mango. Enable optional Apple Music browsing for downloaded music. Use **Open Accessibility settings** to grant only the corresponding services. **Version not verified** means the installed version needs separate testing. The current Apple layout was checked on 7.1.0 (1635) in English.
+3. To play files or browse Apple Music without reaching for the DX340, choose **Let the phone wake this player for music**. A request may light the screen, dismiss a swipe-only screen and bring the music app forward. A secure lock or a prompt in the music app can still require you. Ordinary reconnection and listing the chosen Music folder do not need this.
+4. For images, choose **Show Apple Music cover previews on the phone**. On this DX340, Companion temporarily captures the visible screen, checks the Apple Music layout and sends small cover crops to the approved phone. It does not save a screen image. Leave this option off for text-only library browsing.
+
+### Browse once, reuse covers offline
+
+While Apple Music can load artwork, open **Library → Apple Music** and browse **Playlists**, **Artists**, **Albums** or **Songs**. Open the albums and playlists you use most. Remote saves the cover previews it receives automatically. The next time you browse that player, the phone can reuse them without internet. This is a cache of up to 512 previews. The phone may reclaim space, and covers that were hidden, unavailable or on an unrecognized layout can stay blank. Connecting to the internet alone does not scan the whole library. Use **Setup → Connection help → Clear saved covers** to remove the library previews. The current track picture comes separately from playback metadata.
+
+Scroll to see more. Supported lists load the next rows automatically. Apple Music search filters the rows loaded so far. Clear the filter to continue scrolling. In an album or playlist tap a track, or use **Play first song** when available. On an expired page, the reload icon reopens the section without playing anything. In **Player**, tap **Lyrics** for the current Apple Music song. Some songs have no available words or only an excerpt. Closing the sheet discards the text. Keep Apple Music downloads managed by Apple Music on **SD Card**.
+
+### When playback changes
 
 Select a song once. An hourglass marks the song while the player responds. Wait for the result before choosing a different song. If Library reports that a source is unavailable, tap **Back to Player** to use its available controls.
+
+After changing headphones, let the new output settle and tap **Play** once. On a supported stalled Mango session, **Restart** can start the current track from the beginning. If a song request was interrupted, check Player before trying again. You can save a report under **Setup → Connection help** without reconnecting or starting a song.
 
 If Mango shows a title but stops, its music index may point to an old file. When offered, use **Open local folders** and select the actual file once. If a page expires, browse again. A second track with the same title can be a different queue entry. Check Player first if you see a selection warning.
 

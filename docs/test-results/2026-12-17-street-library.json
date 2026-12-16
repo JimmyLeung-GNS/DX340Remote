@@ -1,0 +1,1111 @@
+{
+  "dateLocal": "2026-12-16/17 +0800",
+  "inventory": {
+    "player": "iBasso DX340 Android 13 API 33 eng.iBasso.20260812.181952",
+    "phone": "Pixel 9a Android 17 API 37 CP3A.261005.005",
+    "host": "0.1.0 (1)",
+    "remote": "Flutter 0.2.0 (2)",
+    "mango": "4.1.37 (240)",
+    "appleDuringTrials": "7.1.0 (1635)"
+  },
+  "apkSha256": {
+    "host": {
+      "28": "266ab621d67b31745da0133cc322974620ece6fafb8e02260a553eb375630586",
+      "32": "637a5dcc846543377429d93632f8a8355244850294829f1a1a74392bff725feb",
+      "36": "38c9c89b525ed96ed7e5f49a01ad031e674985e241440a2bd9a5c573d79181c0",
+      "40": "78fc831a84fb34384f04c275c6f4f0c28dcb76d8134d71851a449b04ab03b859",
+      "44": "d0a83e364e1d9983296692e3ae7c25afa54fff436ee0798e05d8af7a27363e5f",
+      "46": "e1a157a82974aefb761bd44120f20ad1ff6949a25689331347ff768a4bc11b39",
+      "49": "7c8a377660e10dc12be04e3ed53e883624d0052926e7ee790b2607c6bc786bcc",
+      "50": "c40747634796ca4beafdc1be8c0cbbeb220407cd6ffef7fc8d9d9105732650a8",
+      "51": "8fb862f4bc799856436ae6006a0a88643ff30dd66e0cf7bfe5eac6fe732c43ce",
+      "53": "ea74bb425fce8944848fb01d734ed46da6f133d61b565fa72c4227d9c8707d8a",
+      "54": "928360e9aaa7d3a9f25acd262922288bd5e43983de1aebc40872553f51d487b8",
+      "52": "d3eec001d6be704dc6be966f4bae78afe5f966e80a448902ab9ca677f844d2b5"
+    },
+    "phone": {
+      "street": "2fe90617d778c47526c71bb61022f818156a320bdb2d3572c1d449e6108331a1",
+      "17": "8db2b8dfa1f8af61156c97e584295b8936d1cd53d12e1e73c8aafa4b382b74aa",
+      "18": "84954ecb0fe5f80b738f8918215fadea0412addb6e6b42e6f2828208b04b2c29",
+      "19": "7de0b5cdb9f4904f5bb3fa3ca029cc7ce65e0bbcd5aa2f36b41fb204ea4a648a",
+      "20": "5145524e08e23d2437973403ad1f545676ff91170caf731dacb09cd3ee17522c",
+      "23": "8ee312399347d31bb4c015c7bfe04c5b4b8f70fc1f6df2c10b526e96463af96d",
+      "22": "75cec1b7e20582da7f772e17acf07083918256b53884f6b912e5c301b399b90e",
+      "21": "b813344cd4ed068df395ade06b5c93d949e8cd7b67edad724517848917b9da5e"
+    }
+  },
+  "streetBeforeChanges": {
+    "localCaptureSha256": "bec4c433f179714318751224b5d575042a4378845f747ad5476d78d35c99a395",
+    "phone": "street",
+    "events": [
+      {
+        "atMs": 0,
+        "phase": "idle"
+      },
+      {
+        "atMs": 12,
+        "phase": "connecting"
+      },
+      {
+        "atMs": 1493,
+        "phase": "connected"
+      }
+    ],
+    "requests": 105,
+    "evictedRequests": 0,
+    "evictedConnections": 0,
+    "errors": {
+      "SOURCE_NOT_READY": 27
+    },
+    "selectedRequests": [
+      {
+        "index": 63,
+        "operation": "PREVIOUS",
+        "source": "mango",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 104,
+        "result": "result",
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "index": 64,
+        "operation": "GET_STATE",
+        "source": "mango",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 255,
+        "result": "result",
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "index": 65,
+        "operation": "SET_PLAYING",
+        "source": "mango",
+        "acceptedAfterMs": 112,
+        "finishedAfterMs": 148,
+        "result": "error",
+        "hostOutcome": "none",
+        "error": "SOURCE_NOT_READY"
+      },
+      {
+        "index": 99,
+        "operation": "SET_PLAYING",
+        "source": "mango",
+        "acceptedAfterMs": 87,
+        "finishedAfterMs": 125,
+        "result": "error",
+        "hostOutcome": "none",
+        "error": "SOURCE_NOT_READY"
+      },
+      {
+        "index": 100,
+        "operation": "SET_PLAYING",
+        "source": "mango",
+        "acceptedAfterMs": 94,
+        "finishedAfterMs": 297,
+        "result": "result",
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "index": 101,
+        "operation": "SET_PLAYING",
+        "source": "mango",
+        "acceptedAfterMs": 91,
+        "finishedAfterMs": 423,
+        "result": "result",
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "phonePlayback": [
+    {
+      "trial": "p17-way1",
+      "host": "28",
+      "phone": "17",
+      "title": "OPENING VTR",
+      "source": "com.ibasso.music",
+      "playerPanelBeforeTap": "OFF",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "a3742210e572b6ccc6497292ed4993b2a7e370efa05b690ff3969db2116a7d67",
+      "pausedPositionMs": 9194
+    },
+    {
+      "trial": "p17-apple1",
+      "host": "28",
+      "phone": "17",
+      "title": "A・RA・SHI",
+      "source": "com.apple.android.music",
+      "playerPanelBeforeTap": "ON",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "da472d3257c4384fd1021e2671454ddfeb28afad168bd4a6ad7512f4d4ece761",
+      "pausedPositionMs": 11425
+    },
+    {
+      "trial": "p17-ap2-song",
+      "host": "28",
+      "phone": "17",
+      "title": "Kuchibirukara Romantica",
+      "source": "com.apple.android.music",
+      "playerPanelBeforeTap": "ON",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "85deef217d596676fd461873e7c10d0eb16dc378a5751f6ff6f4a979981df388",
+      "absentFromFullPrecedingQueueOfSize": 101,
+      "pausedPositionMs": 11340
+    },
+    {
+      "trial": "p18-long26",
+      "host": "32",
+      "phone": "18",
+      "title": "Eighth Wonder",
+      "source": "com.ibasso.music",
+      "playerPanelBeforeTap": "OFF",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "e534e07778e5164a04f19c718e7cff92773b62c4cbe28dbabfbbf6865b580829",
+      "pausedPositionMs": 9684
+    },
+    {
+      "trial": "p18song34",
+      "host": "32",
+      "phone": "18",
+      "title": "A・RA・SHI",
+      "source": "com.apple.android.music",
+      "playerPanelBeforeTap": "ON",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "055cbe25b5b6f300b40562e6dcf7d05be285c3b3a6983695c6d4a25a73a6d20b",
+      "absentFromFullPrecedingQueueOfSize": 20,
+      "pausedPositionMs": 11530
+    },
+    {
+      "trial": "p18adore",
+      "host": "32",
+      "phone": "18",
+      "title": "ADORE U",
+      "source": "com.apple.android.music",
+      "playerPanelBeforeTap": "ON",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "8254e7a5acabb889bcec88b311b67d3c93237d28081fd11f024507ac2b8788f5",
+      "pausedPositionMs": 11230
+    },
+    {
+      "trial": "p18x40Red",
+      "host": "40",
+      "phone": "18",
+      "title": "Red Soul",
+      "source": "com.apple.android.music",
+      "playerPanelBeforeTap": "OFF",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "77620c5993d1d07fe325fea37d18e1f78bf8764236b3829baa716f4a936f3492",
+      "pausedPositionMs": 11155
+    },
+    {
+      "trial": "p18x40PF",
+      "host": "40",
+      "phone": "18",
+      "title": "Paradise Paradise",
+      "source": "com.apple.android.music",
+      "playerPanelBeforeTap": "OFF",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "e8deda4097845770fa6864b3ab4ef86c124076fa3176d74fe4072a4fc9b3e47f",
+      "pausedPositionMs": 11302
+    },
+    {
+      "trial": "x40stay1",
+      "host": "40",
+      "phone": "18",
+      "title": "Friday Party",
+      "source": "com.apple.android.music",
+      "playerPanelBeforeTap": "OFF",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "3abacbfec028a00d86ea6e52bcb1fed36eccc65844ac1c317c6f585611f96507"
+    },
+    {
+      "trial": "x40stay2",
+      "host": "40",
+      "phone": "18",
+      "title": "Virgin F",
+      "source": "com.apple.android.music",
+      "playerPanelBeforeTap": "ON",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": true,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "924571fd85b5ecefc394d0bb44e600f12967d5e35ab5747d596e673985ec8664",
+      "pausedPositionMs": 11077
+    },
+    {
+      "trial": "p19r44sel",
+      "host": "44",
+      "phone": "19",
+      "title": "One Night Animal",
+      "source": "com.apple.android.music",
+      "playerPanelBeforeTap": "OFF",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "13935a1fb0337a03df9c3e73e5c60ecb1b96f12b7b71bbdb22ab7de819339856",
+      "absentFromFullPrecedingQueueOfSize": 19,
+      "pausedPositionMs": 12120
+    },
+    {
+      "trial": "p21first",
+      "host": "50",
+      "phone": "21",
+      "title": "One Night Animal",
+      "source": "com.apple.android.music",
+      "playerPanelBeforeTap": "OFF",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "9f1615a05a52a5422e03a731fe1dcc4ba1d6b7f64648c5aa66edeca8f9e25c4c",
+      "absentFromFullPrecedingQueueOfSize": 19,
+      "pausedPositionMs": 12327
+    },
+    {
+      "trial": "p21c52V",
+      "host": "52",
+      "phone": "21",
+      "title": "Virgin F",
+      "source": "com.apple.android.music",
+      "playerPanelBeforeTap": "OFF",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "6d3564955324108e4179bbf360e1821ae3d58e69ea874ae058170060f8f65613",
+      "absentFromFullPrecedingQueueOfSize": 101,
+      "pausedPositionMs": 11376
+    },
+    {
+      "trial": "p21c52g1",
+      "host": "52",
+      "phone": "21",
+      "title": "Intro -GOLD SYMPHONY-",
+      "source": "com.ibasso.music",
+      "playerPanelBeforeTap": "OFF",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "bf7d220812dcc94951363fe26f02daa6fdae35e65cf2afdd75c56d0044185464"
+    },
+    {
+      "trial": "p21c52w1",
+      "host": "52",
+      "phone": "21",
+      "title": "OPENING VTR",
+      "source": "com.ibasso.music",
+      "playerPanelBeforeTap": "ON",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": true,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "9c78b6cbc5806932ebd1b4fef37792a53a9710d51dcee2485b3bdc47498c113a",
+      "pausedPositionMs": 9995
+    },
+    {
+      "trial": "p21c53g1",
+      "host": "53",
+      "phone": "21",
+      "title": "Intro -GOLD SYMPHONY-",
+      "source": "com.ibasso.music",
+      "playerPanelBeforeTap": "OFF",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "c3f5550c7ced009bff9722e7133ea6d5b89338096c3c02844dd1e2ee9c163872"
+    },
+    {
+      "trial": "p21c53w1",
+      "host": "53",
+      "phone": "21",
+      "title": "OPENING VTR",
+      "source": "com.ibasso.music",
+      "playerPanelBeforeTap": "ON",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": true,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "56f42ae184cf58576c22805789205efd4d996ba51f97504568925607f8c24787",
+      "pausedPositionMs": 9515
+    },
+    {
+      "trial": "p23first",
+      "host": "54",
+      "phone": "23",
+      "title": "One Night Animal",
+      "source": "com.apple.android.music",
+      "playerPanelBeforeTap": "OFF",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "2d06e598f9c24bf33c25d0788b83894c357362567b20bd209cab9a79df56da2a",
+      "absentFromFullPrecedingQueueOfSize": 19,
+      "pausedPositionMs": 11743
+    },
+    {
+      "trial": "p23fg1",
+      "host": "54",
+      "phone": "23",
+      "title": "Intro -GOLD SYMPHONY-",
+      "source": "com.ibasso.music",
+      "playerPanelBeforeTap": "OFF",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": false,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "be9a64baefe2ab4155fce8397f293606beffe6dc51702ad258a8b2fd4b47b5a5"
+    },
+    {
+      "trial": "p23fw1",
+      "host": "54",
+      "phone": "23",
+      "title": "OPENING VTR",
+      "source": "com.ibasso.music",
+      "playerPanelBeforeTap": "ON",
+      "playerWifi": "off",
+      "phoneWifi": "1",
+      "fromActivePlayback": true,
+      "verified": "two foreground playing samples, headset 36",
+      "sampleSha256": "777ab13c0dd357017d7990fd6a593c5ea7ba9046f5a53a9d412054cf0ba9bdce",
+      "pausedPositionMs": 9835
+    }
+  ],
+  "lyrics": [
+    {
+      "trial": "p20lyV",
+      "host": "46",
+      "phone": "20",
+      "expected": "Virgin F",
+      "lines": [
+        78
+      ],
+      "bytes": [
+        2412
+      ],
+      "unavailable": false,
+      "close": true,
+      "duration": 10595
+    },
+    {
+      "trial": "p21miss",
+      "host": "50",
+      "phone": "21",
+      "expected": "One Night Animal",
+      "lines": [],
+      "bytes": [],
+      "unavailable": true,
+      "close": true,
+      "duration": 12327
+    },
+    {
+      "trial": "p21c52Ly",
+      "host": "52",
+      "phone": "21",
+      "expected": "Virgin F",
+      "lines": [
+        78
+      ],
+      "bytes": [
+        2412
+      ],
+      "unavailable": false,
+      "close": true,
+      "duration": 11376
+    },
+    {
+      "trial": "p23lyV",
+      "host": "54",
+      "phone": "23",
+      "expected": "Virgin F",
+      "lines": [
+        78
+      ],
+      "bytes": [
+        2412
+      ],
+      "unavailable": false,
+      "close": true,
+      "duration": 11376
+    }
+  ],
+  "coverTrials": [
+    {
+      "host": "52",
+      "phone": "21",
+      "launch": {
+        "trial": "p21coldreopen",
+        "restartedPhoneProcess": true,
+        "playerWifi": "off",
+        "playerDefaultNetwork": "none",
+        "connected": true,
+        "panelBeforeOpen": "OFF",
+        "panelAfterOpen": "OFF"
+      },
+      "measurements": [
+        {
+          "trial": "p21coldpldiag",
+          "known": 18,
+          "thumbnails": 0,
+          "references": 5,
+          "headerBytes": 0,
+          "status": "finished"
+        },
+        {
+          "trial": "p21coldAAAdiag",
+          "known": 18,
+          "thumbnails": 0,
+          "references": 9,
+          "headerBytes": 0,
+          "status": "finished"
+        },
+        {
+          "trial": "p21c52ald",
+          "known": 18,
+          "thumbnails": 0,
+          "references": 3,
+          "headerBytes": 0,
+          "status": "finished"
+        },
+        {
+          "trial": "p21c52detd",
+          "known": 18,
+          "status": "skipped"
+        }
+      ],
+      "comparisons": [
+        {
+          "trial": "p21cold-match",
+          "regions": [
+            [
+              17,
+              267,
+              63,
+              314
+            ],
+            [
+              17,
+              329,
+              63,
+              376
+            ],
+            [
+              17,
+              391,
+              63,
+              438
+            ],
+            [
+              17,
+              454,
+              63,
+              501
+            ],
+            [
+              17,
+              516,
+              63,
+              563
+            ],
+            [
+              17,
+              578,
+              63,
+              625
+            ]
+          ],
+          "exactPixelMatches": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "trial": "p21cold-al-match",
+          "regions": [
+            [
+              17,
+              262,
+              171,
+              414
+            ],
+            [
+              188,
+              262,
+              342,
+              414
+            ]
+          ],
+          "exactPixelMatches": [
+            true,
+            true
+          ]
+        },
+        {
+          "trial": "p21cold-aaa-match",
+          "regions": [
+            [
+              119,
+              212,
+              241,
+              333
+            ],
+            [
+              17,
+              443,
+              51,
+              477
+            ],
+            [
+              17,
+              494,
+              51,
+              529
+            ]
+          ],
+          "exactPixelMatches": [
+            false,
+            true,
+            true
+          ]
+        },
+        {
+          "trial": "p21cold-det-match",
+          "regions": [
+            [
+              119,
+              212,
+              241,
+              333
+            ]
+          ],
+          "exactPixelMatches": [
+            false
+          ]
+        }
+      ]
+    },
+    {
+      "host": "54",
+      "phone": "23",
+      "launch": {
+        "trial": "p23creopen",
+        "restartedPhoneProcess": true,
+        "playerWifi": "off",
+        "playerDefaultNetwork": "none",
+        "connected": true,
+        "panelBeforeOpen": "OFF",
+        "panelAfterOpen": "OFF"
+      },
+      "measurements": [
+        {
+          "trial": "p23wpldiag",
+          "known": 18,
+          "thumbnails": 0,
+          "references": 5,
+          "headerBytes": 0,
+          "status": "finished"
+        },
+        {
+          "trial": "p23waaadiag",
+          "known": 19,
+          "thumbnails": 0,
+          "references": 9,
+          "headerBytes": 0,
+          "status": "finished"
+        },
+        {
+          "trial": "p23wald",
+          "known": 19,
+          "thumbnails": 0,
+          "references": 3,
+          "headerBytes": 0,
+          "status": "finished"
+        },
+        {
+          "trial": "p23wdetd",
+          "known": 20,
+          "status": "skipped"
+        },
+        {
+          "trial": "p23cpldiag",
+          "known": 20,
+          "thumbnails": 0,
+          "references": 5,
+          "headerBytes": 0,
+          "status": "finished"
+        },
+        {
+          "trial": "p23caaadiag",
+          "known": 20,
+          "thumbnails": 0,
+          "references": 9,
+          "headerBytes": 0,
+          "status": "finished"
+        },
+        {
+          "trial": "p23cald",
+          "known": 20,
+          "thumbnails": 0,
+          "references": 3,
+          "headerBytes": 0,
+          "status": "finished"
+        },
+        {
+          "trial": "p23cdetd",
+          "known": 20,
+          "status": "skipped"
+        }
+      ],
+      "comparisons": [
+        {
+          "trial": "p23pl-match",
+          "regions": [
+            [
+              17,
+              267,
+              63,
+              314
+            ],
+            [
+              17,
+              329,
+              63,
+              376
+            ],
+            [
+              17,
+              391,
+              63,
+              438
+            ],
+            [
+              17,
+              454,
+              63,
+              501
+            ],
+            [
+              17,
+              516,
+              63,
+              563
+            ],
+            [
+              17,
+              578,
+              63,
+              625
+            ]
+          ],
+          "exactPixelMatches": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "trial": "p23aaa-match",
+          "regions": [
+            [
+              119,
+              212,
+              241,
+              333
+            ],
+            [
+              17,
+              443,
+              51,
+              477
+            ],
+            [
+              17,
+              494,
+              51,
+              529
+            ]
+          ],
+          "exactPixelMatches": [
+            false,
+            true,
+            true
+          ]
+        },
+        {
+          "trial": "p23al-match",
+          "regions": [
+            [
+              17,
+              262,
+              171,
+              414
+            ],
+            [
+              188,
+              262,
+              342,
+              414
+            ]
+          ],
+          "exactPixelMatches": [
+            true,
+            true
+          ]
+        },
+        {
+          "trial": "p23det-match",
+          "regions": [
+            [
+              119,
+              212,
+              241,
+              333
+            ]
+          ],
+          "exactPixelMatches": [
+            true
+          ]
+        },
+        {
+          "trial": "p23aaaRepeated-match",
+          "regions": [
+            [
+              119,
+              212,
+              241,
+              333
+            ],
+            [
+              17,
+              443,
+              51,
+              477
+            ],
+            [
+              17,
+              494,
+              51,
+              529
+            ]
+          ],
+          "exactPixelMatches": [
+            true,
+            true,
+            true
+          ]
+        }
+      ]
+    }
+  ],
+  "afterChanges": [
+    {
+      "localCaptureSha256": "6e93b7abfe3b420fac77fcfd55c3ef39877f1ffe3c8e27c04215046aeb41949b",
+      "phone": "21",
+      "events": [
+        {
+          "atMs": 1,
+          "phase": "idle"
+        },
+        {
+          "atMs": 15,
+          "phase": "connecting"
+        },
+        {
+          "atMs": 1720,
+          "phase": "connected"
+        }
+      ],
+      "requests": 27,
+      "evictedRequests": 0,
+      "evictedConnections": 0,
+      "errors": {},
+      "selectedRequests": [
+        {
+          "index": 12,
+          "operation": "PLAY_ITEM",
+          "source": "apple",
+          "acceptedAfterMs": 193,
+          "finishedAfterMs": 5068,
+          "result": "result",
+          "hostOutcome": "dispatched",
+          "error": null
+        },
+        {
+          "index": 14,
+          "operation": "SET_PLAYING",
+          "source": "apple",
+          "acceptedAfterMs": 136,
+          "finishedAfterMs": 575,
+          "result": "result",
+          "hostOutcome": "observed",
+          "error": null
+        },
+        {
+          "index": 15,
+          "operation": "GET_LYRICS",
+          "source": "apple",
+          "acceptedAfterMs": 149,
+          "finishedAfterMs": 4149,
+          "result": "result",
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "index": 20,
+          "operation": "PLAY_ITEM",
+          "source": "mango",
+          "acceptedAfterMs": 173,
+          "finishedAfterMs": 8754,
+          "result": "result",
+          "hostOutcome": "dispatched",
+          "error": null
+        },
+        {
+          "index": 24,
+          "operation": "PLAY_ITEM",
+          "source": "mango",
+          "acceptedAfterMs": 146,
+          "finishedAfterMs": 7753,
+          "result": "result",
+          "hostOutcome": "dispatched",
+          "error": null
+        },
+        {
+          "index": 26,
+          "operation": "SET_PLAYING",
+          "source": "mango",
+          "acceptedAfterMs": 181,
+          "finishedAfterMs": 521,
+          "result": "result",
+          "hostOutcome": "observed",
+          "error": null
+        }
+      ]
+    },
+    {
+      "localCaptureSha256": "b96fe125e64570aab5b97969160cecc5223c464cb59120bdab6da36c879828dd",
+      "phone": "21",
+      "events": [
+        {
+          "atMs": 1,
+          "phase": "idle"
+        },
+        {
+          "atMs": 15,
+          "phase": "connecting"
+        },
+        {
+          "atMs": 1720,
+          "phase": "connected"
+        },
+        {
+          "atMs": 835126,
+          "phase": "connecting"
+        },
+        {
+          "atMs": 838342,
+          "phase": "connected"
+        }
+      ],
+      "requests": 39,
+      "evictedRequests": 0,
+      "evictedConnections": 0,
+      "errors": {},
+      "selectedRequests": [
+        {
+          "index": 32,
+          "operation": "PLAY_ITEM",
+          "source": "mango",
+          "acceptedAfterMs": 126,
+          "finishedAfterMs": 6178,
+          "result": "result",
+          "hostOutcome": "dispatched",
+          "error": null
+        },
+        {
+          "index": 36,
+          "operation": "PLAY_ITEM",
+          "source": "mango",
+          "acceptedAfterMs": 161,
+          "finishedAfterMs": 4308,
+          "result": "result",
+          "hostOutcome": "dispatched",
+          "error": null
+        },
+        {
+          "index": 38,
+          "operation": "SET_PLAYING",
+          "source": "mango",
+          "acceptedAfterMs": 136,
+          "finishedAfterMs": 668,
+          "result": "result",
+          "hostOutcome": "observed",
+          "error": null
+        }
+      ]
+    },
+    {
+      "localCaptureSha256": "30586618968811fb27c96acfabfbecfd4569ea20c45631d51a5fec5f7c3b9aca",
+      "phone": "23",
+      "events": [
+        {
+          "atMs": 1,
+          "phase": "idle"
+        },
+        {
+          "atMs": 12,
+          "phase": "connecting"
+        },
+        {
+          "atMs": 1393,
+          "phase": "connected"
+        }
+      ],
+      "requests": 33,
+      "evictedRequests": 0,
+      "evictedConnections": 0,
+      "errors": {},
+      "selectedRequests": [
+        {
+          "index": 12,
+          "operation": "GET_LYRICS",
+          "source": "apple",
+          "acceptedAfterMs": 101,
+          "finishedAfterMs": 3757,
+          "result": "result",
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "index": 19,
+          "operation": "PLAY_ITEM",
+          "source": "apple",
+          "acceptedAfterMs": 51,
+          "finishedAfterMs": 2973,
+          "result": "result",
+          "hostOutcome": "dispatched",
+          "error": null
+        },
+        {
+          "index": 21,
+          "operation": "SET_PLAYING",
+          "source": "apple",
+          "acceptedAfterMs": 99,
+          "finishedAfterMs": 421,
+          "result": "result",
+          "hostOutcome": "observed",
+          "error": null
+        },
+        {
+          "index": 22,
+          "operation": "SELECT_SOURCE",
+          "source": "apple",
+          "acceptedAfterMs": null,
+          "finishedAfterMs": 268,
+          "result": "result",
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "index": 26,
+          "operation": "PLAY_ITEM",
+          "source": "mango",
+          "acceptedAfterMs": 101,
+          "finishedAfterMs": 8514,
+          "result": "result",
+          "hostOutcome": "dispatched",
+          "error": null
+        },
+        {
+          "index": 30,
+          "operation": "PLAY_ITEM",
+          "source": "mango",
+          "acceptedAfterMs": 104,
+          "finishedAfterMs": 4014,
+          "result": "result",
+          "hostOutcome": "dispatched",
+          "error": null
+        },
+        {
+          "index": 32,
+          "operation": "SET_PLAYING",
+          "source": "mango",
+          "acceptedAfterMs": 114,
+          "finishedAfterMs": 391,
+          "result": "result",
+          "hostOutcome": "observed",
+          "error": null
+        }
+      ]
+    }
+  ],
+  "unverified": [
+    "physical Bluetooth audio accessory handoff with Mango stalled",
+    "both devices offline for this series",
+    "headphone audibility and quality",
+    "physical iPhone and Watch",
+    "other players",
+    "complete downloads and full library coverage"
+  ],
+  "notice": {
+    "host": "54",
+    "phone": "23",
+    "localCheckMs": 68,
+    "code": "APPLE_REGION_NOTICE",
+    "sameDialogBeforeAndAfter": true,
+    "manualDismissalsAfterTest": 5,
+    "reload": "p23wpl"
+  },
+  "restored": {
+    "host": "54",
+    "phone": "23",
+    "bothWifiOn": true,
+    "bothBluetoothOn": true,
+    "unchangedControllerFileSinceHost28": true,
+    "audio": [
+      "headset(4)",
+      36
+    ],
+    "bothPaused": true
+  }
+}

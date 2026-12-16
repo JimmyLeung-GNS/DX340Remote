@@ -41,6 +41,7 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
             emit()
         }
         override fun onServiceDisconnected(name: ComponentName) {
+            model?.cancelLyrics()
             model?.observer = null; model = null; connectionService = null
             sink?.error("SERVICE_LOST", "Connection service stopped. Reopen the remote.", null)
         }
@@ -61,6 +62,10 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
                 }
                 if (call.method == "snapshot") { result.success(snapshot()); return@setMethodCallHandler }
                 if (call.method == "captureTab") { result.success(if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) intent.getStringExtra("captureTab") else null); return@setMethodCallHandler }
+                if (call.method == "coverCacheDirectory") {
+                    result.success(java.io.File(cacheDir, "DX340Covers").absolutePath)
+                    return@setMethodCallHandler
+                }
                 val remote = model ?: error("Bluetooth service is starting. Try again in a moment.")
                 when (call.method) {
                     "diagnostics" -> { result.success(remote.diagnostics()); return@setMethodCallHandler }
@@ -112,8 +117,15 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
                     "disconnect" -> checkNotNull(connectionService) { "Connection service is not available." }.stopConnection()
                     "authorize" -> { requireBluetoothPermission(); remote.authorize() }
                     "requestControl" -> { requireBluetoothPermission(); remote.requestControl() }
+                    "lyrics" -> {
+                        if (!visible) { result.success(null); return@setMethodCallHandler }
+                        remote.readLyrics(call.argument<String>("key").orEmpty()) { result.success(it.toString()) }
+                        return@setMethodCallHandler
+                    }
+                    "cancelLyrics" -> remote.cancelLyrics()
                     "resume" -> remote.refreshOnForeground()
-                    "browse" -> remote.browse(call.argument<String>("parent"), (call.argument<Number>("page")?.toInt() ?: 0).also { require(it in 0..100000) })
+                    "browse" -> remote.browse(call.argument<String>("parent"), (call.argument<Number>("page")?.toInt() ?: 0).also { require(it in 0..100000) },
+                        call.argument<String>("section"), call.argument<List<String>>("knownCovers"))
                     "send" -> {
                         val type = call.argument<String>("type") ?: error("Missing command.")
                         require(type in operations) { "Unsupported bridge command." }
@@ -171,7 +183,10 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
     }
     override fun onPause() {
         visible = false
-        if (connectionService?.onRadioReady === resumeSaved) model?.remoteVisibilityChanged(false)
+        if (connectionService?.onRadioReady === resumeSaved) {
+            model?.cancelLyrics()
+            model?.remoteVisibilityChanged(false)
+        }
         super.onPause()
     }
     override fun onDestroy() {

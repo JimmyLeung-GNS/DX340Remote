@@ -110,6 +110,11 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     var title: String { state["title"] as? String ?? "No track connected" }
     var artist: String { state["artist"] as? String ?? "" }
     func can(_ name: String) -> Bool { authorized && (state["capabilities"] as? [String: Any])?[name] as? Bool == true }
+    // Local cache partition only. Never include this identifier in BLE requests or reports.
+    private var coverScope: String {
+        guard authorized, let id = peripheral?.identifier.uuidString else { return "" }
+        return SHA256.hash(data: Data(("cover:" + id).utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
+    }
     var connectionSetup: [String: Any] {
         let phase: String
         if CBManager.authorization == .denied || CBManager.authorization == .restricted { phase = "permission" }
@@ -117,7 +122,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         else if authorized { phase = "connected" }
         else if canRequestControl { phase = "busy" }
         else { phase = connectionPhase }
-        return ["phase": phase, "savedName": UserDefaults.standard.string(forKey: "approvedPlayerName") ?? "Player",
+        return ["phase": phase, "coverScope": coverScope, "savedName": UserDefaults.standard.string(forKey: "approvedPlayerName") ?? "Player",
                 "hasSavedPlayer": approvedID != nil, "resumeOnOpen": resumeOnOpen]
     }
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
@@ -256,6 +261,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     private func clearConnection() {
         visibleWait = false
+        cancelLyrics()
         journal.abandon(); stopDiscovery(); cancelApprovalCheck(); cancelSetupDeadline()
         servicesInvalidated = false; connectionPhase = "idle"; abandonAssistedPage()
         connectionGeneration += 1
@@ -456,6 +462,42 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         beginSetupDeadline()
         send("HELLO", bootstrap: true)
     }
+    // Deliver directly to the requesting view, never through state restoration.
+    private struct LyricsRequest {
+        let id: String
+        let key: String
+        let reply: ([String: Any]) -> Void
+    }
+    @ObservationIgnored private var lyricsRequest: LyricsRequest?
+    func readLyrics(_ key: String, reply: @escaping ([String: Any]) -> Void) {
+        guard authorized, key == state["lyricsKey"] as? String,
+              key.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil else {
+            reply(["code": "EXPIRED_ITEM"]); return
+        }
+        guard !mutationPending, !pending.values.contains("GET_LYRICS"), !pending.values.contains("BROWSE") else {
+            reply(["code": "UI_BUSY"]); return
+        }
+        send("GET_LYRICS", args: ["key": key])
+        guard let id = pending.first(where: { $0.value == "GET_LYRICS" })?.key else {
+            reply(["code": "SOURCE_NOT_READY"]); return
+        }
+        lyricsRequest = LyricsRequest(id: id, key: key, reply: reply)
+    }
+    func cancelLyrics() {
+        guard let request = lyricsRequest else { return }
+        lyricsRequest = nil
+        request.reply(["code": "EXPIRED_ITEM"])
+    }
+    private func lyricsResult(_ id: String, _ data: [String: Any]) {
+        guard let request = lyricsRequest, id == request.id else { return }
+        lyricsRequest = nil
+        guard authorized, state["lyricsKey"] as? String == request.key else {
+            request.reply(["code": "EXPIRED_ITEM"]); return
+        }
+        if let code = data["code"] as? String { request.reply(["code": code]) }
+        else if data["key"] as? String == request.key { request.reply(data) }
+        else { request.reply(["code": "LYRICS_UNAVAILABLE"]) }
+    }
     func send(_ type: String, args: [String: Any] = [:], bootstrap: Bool = false) {
         if expireSetupIfNeeded() { return }
         guard let p = peripheral, let _ = rx, p.state == .connected, bootstrap || authorized else { status = "Connect and authorize before controlling playback."; return }
@@ -467,8 +509,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         guard !mutations.contains(type) || !mutationPending else { status = "Wait for the current playback action to finish."; return }
         let id = UUID().uuidString
         var payload = args
-        if type == "PLAY_ITEM", state["source"] as? String == "com.ibasso.music", assistedReady,
-           library["uiAssisted"] as? Bool == true, (args["item"] as? String)?.hasPrefix("mango-ui:") == true {
+        if type == "PLAY_ITEM", assistedReady, library["uiAssisted"] as? Bool == true,
+           AssistedPageUse.tracks(source: state["source"] as? String ?? "", item: args["item"] as? String ?? "",
+                assisted: true, requestedRevision: args["revision"] as? String ?? "", pageRevision: library["revision"] as? String ?? "") {
             payload["renewPage"] = true
         }
         let request: [String: Any] = ["v": 1, "id": id, "type": type, "hostEpoch": hostEpoch, "source": state["source"] ?? "", "sourceEpoch": state["sourceEpoch"] ?? "", "args": payload]
@@ -497,6 +540,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 try? await Task.sleep(for: .milliseconds(replyBudget), clock: .continuous)
                 guard !Task.isCancelled, pending.removeValue(forKey: id) != nil else { return }
                 journal.finish(id: id, reason: "timeout")
+                if type == "GET_LYRICS" {
+                    lyricsResult(id, ["code": "SOURCE_TIMEOUT"]); return
+                }
                 if bootstrap { recover(p, reason: "Approval check interrupted. Tap Connect to try again."); return }
                 if type == "GET_STATE" {
                     switch stateCheck.expired(id, approvedLink: authorized && resumeOnOpen && wantsConnection,
@@ -567,8 +613,12 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             finishRecovery("The player couldn’t confirm control. Connect again.")
         }
     }
-    func browse(parent: String? = nil, page: Int = 0) {
-        send("BROWSE", args: ["parent": parent.map { $0 as Any } ?? NSNull(), "page": page, "revision": parent == nil ? NSNull() : (library["revision"] ?? state["sourceEpoch"] ?? "")])
+    func browse(parent: String? = nil, page: Int = 0, section: String? = nil, knownCovers: [String]? = nil) {
+        var args: [String: Any] = ["parent": parent.map { $0 as Any } ?? NSNull(), "page": page,
+                                   "revision": parent == nil ? NSNull() : (library["revision"] ?? state["sourceEpoch"] ?? "")]
+        if let section { args["section"] = section }
+        if let knownCovers { args["knownCovers"] = Array(knownCovers.prefix(96)) }
+        send("BROWSE", args: args)
     }
     private func abandonAssistedPage() {
         // A pending browse has no cached page to retain after its request dies.
@@ -624,6 +674,13 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if type != "ACCEPTED", reply["hostEpoch"] as? String == hostEpoch {
             let renew = type == "RESULT" && operation == "PLAY_ITEM" && data["outcome"] as? String == "dispatched"
             retireAssistedPage(id, renewal: renew ? data["renewal"] as? [String: Any] : nil)
+        }
+        if operation == "GET_LYRICS" {
+            if type != "ACCEPTED" {
+                journal.markTerminalApplied(id: id)
+                lyricsResult(id, data)
+            }
+            return
         }
         if route == .hello { journal.markTerminalApplied(id: id); controlProposal.clear(); hostEpoch = reply["hostEpoch"] as? String ?? ""; authorize(); return }
         if type == "ERROR", operation == "HELLO" {
@@ -722,11 +779,12 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             send("GET_STATE")
         }
         if data["outcome"] as? String == "observed" { status = "Playback state confirmed by source." }
-        let cachedLibrary: [String: Any] = library["loading"] as? Bool == true ? [:] : library
+        let cachedLibrary: [String: Any] = (library["loading"] as? Bool == true || library["uiAssisted"] as? Bool == true) ? [:] : library
         if let snapshot = try? JSONSerialization.data(withJSONObject: ["state": state, "sources": sources, "library": cachedLibrary]), snapshot.count <= 262144 { try? snapshot.write(to: snapshotURL(), options: .atomic) }
         journal.markTerminalApplied(id: id)
     }
     private func applyState(_ new: [String: Any], notifyLibraryChange: Bool = true) {
+        if lyricsRequest?.key != (new["lyricsKey"] as? String) { cancelLyrics() }
         func context(_ value: [String: Any]) -> BrowseContext {
             BrowseContext(source: value["source"] as? String ?? "", epoch: value["sourceEpoch"] as? String ?? "",
                           mode: (value["capabilities"] as? [String: Any])?["browseMode"] as? String ?? "", assistedReady: isAssistedReady(value))
@@ -759,12 +817,15 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         case "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY": return "Play the selected source and verify its output volume in the DX340 companion."
         case "UI_PERMISSION_REQUIRED": return "On DX340, enable the selected player's optional browsing service in Accessibility settings."
         case "UI_SCREEN_UNLOCK_REQUIRED": return "Wake and unlock DX340 for assisted browsing."
+        case "APPLE_REGION_NOTICE": return "Apple Music has a region notice. Dismiss it on the player, then reload."
         case "UI_UNEXPECTED_SCREEN": return "Check the music app on your player. Close any dialogs or overlays, then browse again."
         case "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_STORAGE_CONTEXT_REQUIRED": return "Open the selected player's local/downloaded library on DX340, then refresh."
         case "UI_VERSION_UNVERIFIED": return "The selected player changed. Assisted browsing needs revalidation."
         case "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED": return "The player's screen changed or did not settle. Refresh the library before retrying."
         case "UI_MODE_DISABLED": return "On DX340, enable the selected player's optional browsing mode."
         case "MANGO_PLAYBACK_STOPPED": return Self.mangoStoppedStatus
+        case "SOURCE_NOT_READY": return "Choose a song in Library to start playback on the player."
+        case "OUTPUT_CHANGED": return "Audio output changed. Check the track before pressing Play."
         case "MANGO_PLAYBACK_UNCONFIRMED": return "Mango didn’t confirm this track. Check what’s playing."
         case "STALE_LIBRARY", "EXPIRED_ITEM": return "The library changed. Refresh before selecting a track."
         case "UI_BUSY", "SOURCE_BUSY": return "Wait for the current action to finish."

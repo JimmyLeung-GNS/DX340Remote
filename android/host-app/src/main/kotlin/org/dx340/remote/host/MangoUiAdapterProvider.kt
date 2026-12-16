@@ -15,19 +15,35 @@ class MangoUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
         val bound = service ?: return unboundIssue()
         return bound.readiness()
     }
-    override val ready get() = issue() == null
+    override val wakeEnabled get() = enabled && service != null && LibraryWake.permitted(context)
+    override val ready get() = issue().let { it == null || (it == "UI_SCREEN_UNLOCK_REQUIRED" && wakeEnabled) }
+    override fun prepareScreen(stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
+        val bound = service ?: return done(unboundIssue())
+        val problem = issue()
+        if (problem != null && problem != "UI_SCREEN_UNLOCK_REQUIRED") return done(problem)
+        LibraryWake.prepare(bound, { enabled && service === bound && stillAuthorized() }, done)
+    }
     override val explanation: String get() {
         val problem = issue()
+        if ((problem == null || problem == "UI_SCREEN_UNLOCK_REQUIRED") && wakeEnabled)
+            return "The player can wake for this request."
         return source.phoneHint(problem, problem == "UI_PERMISSION_REQUIRED" && source.hasAccess(context))
     }
     override fun browse(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {
-        if (!enabled) done(null, "UI_MODE_DISABLED")
-        else service?.browse(parent, page, revision, stillAuthorized, done) ?: done(null, unboundIssue())
+        prepareScreen(stillAuthorized) { issue ->
+            if (issue != null) done(null, issue)
+            else service?.browse(parent, page, revision, stillAuthorized, done) ?: done(null, unboundIssue())
+        }
     }
     override fun validatePlayable(item: String, revision: String): String? {
         if (!enabled) return "UI_MODE_DISABLED"
         val bound = service ?: return unboundIssue()
         return bound.validatePlayable(item, revision)
+    }
+    override fun playMusic(path: List<String>, stillAuthorized: () -> Boolean,
+                           recheck: ((String?) -> Unit) -> Unit, done: (String?) -> Unit) {
+        if (!enabled) done("UI_MODE_DISABLED")
+        else service?.playMusic(path, stillAuthorized, recheck, done) ?: done(unboundIssue())
     }
     override fun playAndRefresh(item: String, revision: String, stillAuthorized: () -> Boolean,
                                 refresh: (JSONObject) -> Unit, done: (String?) -> Unit) {

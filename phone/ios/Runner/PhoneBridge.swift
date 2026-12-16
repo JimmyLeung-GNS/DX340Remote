@@ -98,6 +98,9 @@ import CoreBluetooth
         let args = call.arguments as? [String: Any] ?? [:]
         switch call.method {
         case "snapshot": result(snapshot()); return
+        case "coverCacheDirectory":
+            result(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("DX340Covers").path)
+            return
         case "diagnostics":
             do { result(String(decoding: try remote.diagnostics(), as: UTF8.self)) }
             catch { result(FlutterError(code: "REPORT_READ", message: "Could not read the connection report.", details: nil)) }
@@ -126,11 +129,19 @@ import CoreBluetooth
         case "disconnect": remote.disconnect()
         case "authorize": remote.authorize()
         case "requestControl": remote.requestControl()
+        case "lyrics":
+            remote.readLyrics(args["key"] as? String ?? "") { data in
+                guard let encoded = try? JSONSerialization.data(withJSONObject: data) else { result(nil); return }
+                result(String(decoding: encoded, as: UTF8.self))
+            }
+            return
+        case "cancelLyrics": remote.cancelLyrics()
         case "resume": remote.refreshOnForeground()
         case "browse":
             let page = (args["page"] as? NSNumber)?.intValue ?? 0
             guard (0...100000).contains(page) else { result(FlutterError(code: "BAD_PAGE", message: "Invalid page.", details: nil)); return }
-            remote.browse(parent: args["parent"] as? String, page: page)
+            remote.browse(parent: args["parent"] as? String, page: page, section: args["section"] as? String,
+                          knownCovers: args["knownCovers"] as? [String])
         case "send":
             guard let type = args["type"] as? String, operations.contains(type) else {
                 result(FlutterError(code: "BAD_COMMAND", message: "Unsupported bridge command.", details: nil)); return

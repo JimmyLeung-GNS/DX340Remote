@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'playback_progress.dart';
+import 'cover_store.dart';
+
+part 'continuous_library.dart';
 
 typedef Json = Map<String, dynamic>;
 Json object(dynamic value) =>
@@ -31,6 +34,216 @@ class Remote extends ChangeNotifier {
   Remote(this.bridge, {PlaybackProgress? progress})
     : progress = progress ?? PlaybackProgress();
   final RemoteBridge bridge;
+
+  String get lyricsKey {
+    final key = textValue(state['lyricsKey']);
+    return _foreground &&
+            appleLibrary &&
+            can('canBrowse') &&
+            RegExp(r'^[0-9a-f]{64}$').hasMatch(key)
+        ? key
+        : '';
+  }
+
+  Object? _lyricRequest;
+  String? _lyricTrack;
+  Json? _lyrics;
+  Json? get lyrics => _lyricTrack == lyricsKey ? _lyrics : null;
+  bool get fetchingLyrics => _lyricRequest != null && _lyrics == null;
+  bool get canOpenLyrics =>
+      lyricsKey.isNotEmpty && !busy && !libraryLoading && _lyricRequest == null;
+  void dismissLyrics({bool notify = true}) {
+    if (_lyricRequest == null) return;
+    if (fetchingLyrics) {
+      unawaited(
+        bridge.call('cancelLyrics').then<void>((_) {}, onError: (_) {}),
+      );
+    }
+    _lyricRequest = null;
+    _lyricTrack = null;
+    _lyrics = null;
+    if (notify && !_disposed) notifyListeners();
+  }
+
+  Future<void> requestLyrics(String key) async {
+    if (_disposed || !canOpenLyrics || key != lyricsKey || _tab != 0) return;
+    final ticket = Object();
+    _lyricRequest = ticket;
+    _lyricTrack = key;
+    notifyListeners();
+    try {
+      final raw = await bridge
+          .call('lyrics', {'key': key})
+          .timeout(const Duration(seconds: 14));
+      if (_disposed || ticket != _lyricRequest || lyricsKey != key) return;
+      final data = object(
+        raw is String && raw.length < 65536 ? jsonDecode(raw) : raw,
+      );
+      final text = textValue(data['text']);
+      final credits = textValue(data['credits']);
+      if (data['key'] == key &&
+          text.trim().isNotEmpty &&
+          utf8.encode(text).length <= 18000 &&
+          credits.length <= 512 &&
+          data['excerpt'] is bool &&
+          !data.containsKey('code')) {
+        _lyrics = {
+          'text': text,
+          'credits': credits,
+          'excerpt': data['excerpt'],
+        };
+      } else {
+        _lyrics = {'code': textValue(data['code'])};
+      }
+    } catch (_) {
+      if (_disposed || ticket != _lyricRequest || lyricsKey != key) return;
+      _lyrics = {'code': 'SOURCE_TIMEOUT'};
+    }
+    notifyListeners();
+  }
+
+  late final covers = CoverStore(
+    () async => await bridge.call('coverCacheDirectory') as String?,
+  );
+  String? _thumbRevision;
+  String? _lastClear;
+  String? get coverNotice => _lastClear;
+  bool get appleLibrary =>
+      authorized && state['source'] == appleMusic && can('appleSections');
+  static const appleSections = ['Playlists', 'Artists', 'Albums', 'Songs'];
+  String get appleSection => textValue(library['appleSection']);
+  String _lastSection = 'Playlists';
+  String get recoverySection =>
+      appleSections.contains(appleSection) ? appleSection : _lastSection;
+  String get appleLayout => textValue(library['appleLayout']);
+  String get _coverScope => authorized && !_cancelling
+      ? textValue(connectionSetup['coverScope'])
+      : '';
+  bool get _previews =>
+      appleLibrary && can('canReadCovers') && _coverScope.isNotEmpty;
+  Uint8List? _rowCover(String slot, String key, {bool header = false}) {
+    if (!_previews) return null;
+    if (header || key.isEmpty) {
+      final detail = covers.lookup(
+        _coverScope,
+        '',
+        slot: covers.detailSlot(_coverScope, slot, key),
+      );
+      if (detail != null) return detail;
+    }
+    return covers.lookup(_coverScope, key, slot: slot);
+  }
+
+  Uint8List? thumbnail(Json row) =>
+      _rowCover(CoverStore.slot(appleSection, row), textValue(row['thumbKey']));
+  bool get expectCollectionCover =>
+      _previews &&
+      _collectionCover != null &&
+      _collectionCover!['title'] == library['title'] &&
+      (textValue(_collectionCover!['thumbKey']).isNotEmpty ||
+          textValue(_collectionCover!['headerKey']).isNotEmpty);
+  bool get fromBeginning => _run?.fromBeginning == true;
+  Uint8List? get collectionCover {
+    if (!_previews ||
+        _collectionCover == null ||
+        appleLayout != 'tracks' ||
+        appleSection.isNotEmpty ||
+        _collectionCover!['title'] != library['title']) {
+      return null;
+    }
+    final live = textValue(_collectionCover!['headerKey']);
+    if (live.isNotEmpty) return covers.lookup(_coverScope, live);
+    return _rowCover(
+      textValue(_collectionCover!['slot']),
+      textValue(_collectionCover!['thumbKey']),
+      header: true,
+    );
+  }
+
+  Json? _collectionCover;
+
+  void _readCovers(Json frame) {
+    if (!_previews ||
+        frame['uiAssisted'] != true ||
+        !can('canBrowse') ||
+        frame['invalidated'] == true ||
+        frame['loading'] == true ||
+        (frame.containsKey('scopeSource') &&
+            frame['scopeSource'] != appleMusic) ||
+        (frame.containsKey('scopeEpoch') &&
+            frame['scopeEpoch'] != state['sourceEpoch'])) {
+      return;
+    }
+    final revision = textValue(frame['revision']);
+    if (revision.isEmpty || revision == _thumbRevision) return;
+    _thumbRevision = revision;
+    final section = textValue(frame['appleSection']);
+    for (final row in objects(frame['items']).take(50)) {
+      covers.accept(
+        _coverScope,
+        textValue(row['thumbKey']),
+        textValue(row['thumb']),
+        slot: CoverStore.slot(section, row),
+      );
+    }
+    final key = textValue(frame['thumbKey']);
+    if (key.isNotEmpty && section.isEmpty && frame['appleLayout'] == 'tracks') {
+      final hit = _collectionCover?['title'] == frame['title'];
+      final slot = hit ? textValue(_collectionCover?['slot']) : '';
+      final thumb = hit ? textValue(_collectionCover?['thumbKey']) : '';
+      covers.accept(
+        _coverScope,
+        key,
+        textValue(frame['thumb']),
+        slot: covers.detailSlot(_coverScope, slot, thumb),
+      );
+      _collectionCover = {
+        'title': frame['title'],
+        'thumbKey': thumb,
+        'headerKey': key,
+        'slot': slot,
+      };
+    }
+  }
+
+  Future<void> clearCovers() async {
+    _lastClear = null;
+    _collectionCover = null;
+    try {
+      await covers.clear();
+      _lastClear = 'Saved library covers cleared.';
+    } catch (_) {
+      _lastClear = 'Couldn’t clear all saved covers.';
+    }
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<bool> _requestBrowse(Json args) {
+    if (!_previews) return invoke('browse', args);
+    return invoke('browse', {
+      ...args,
+      'knownCovers': covers.known(_coverScope),
+    });
+  }
+
+  Future<void> openSection(String section) async {
+    if (!appleLibrary ||
+        !_foreground ||
+        _tab != 1 ||
+        !appleSections.contains(section) ||
+        !can('canBrowse') ||
+        busy ||
+        libraryLoading) {
+      return;
+    }
+    _parents.clear();
+    _collectionCover = null;
+    _lastSection = section;
+    await _browse({'section': section});
+  }
+
+  Future<void> _openingPage() =>
+      appleLibrary && _tab == 1 ? openSection('Playlists') : root();
   final PlaybackProgress progress;
   StreamSubscription<dynamic>? _subscription;
   String status = 'Preparing Bluetooth remote…';
@@ -112,17 +325,462 @@ class Remote extends ChangeNotifier {
   Json queuePage = {};
   bool _nativeQueueLoading = false;
   bool _dispatchingQueue = false;
-  bool get queueLoading => _nativeQueueLoading || _dispatchingQueue;
+  bool get queueLoading =>
+      _nativeQueueLoading || _dispatchingQueue || _queueRead != null;
+  bool get appendingQueue => _queueRead != null;
   int get queueOffset => queuePage['offset'] is int ? queuePage['offset'] : 0;
   int? get queueNextOffset =>
       queuePage['nextOffset'] is int ? queuePage['nextOffset'] : null;
   int? get queueTotal => queuePage['total'] is int ? queuePage['total'] : null;
   Uint8List? artwork;
-  final List<String> _parents = [];
+  final List<(String?, int)> _parents = [];
+  static const mango = 'com.ibasso.music';
+  static const appleMusic = 'com.apple.android.music';
+  String? _opening;
+  Timer? _openTimer;
+  int _openGeneration = 0;
+  bool get hasLibraryChoices =>
+      authorized &&
+      [mango, appleMusic].every(
+        (id) => sources.any(
+          (source) => source['id'] == id && source['installed'] != false,
+        ),
+      ) &&
+      (caps.containsKey('canBrowseMusicFolder') ||
+          sources.any(
+            (source) => object(
+              source['capabilities'],
+            ).containsKey('canBrowseMusicFolder'),
+          ));
+  bool get hasMusicFolder => state['source'] == mango
+      ? can('canBrowseMusicFolder')
+      : sources.any(
+          (source) =>
+              source['id'] == mango &&
+              object(source['capabilities'])['canBrowseMusicFolder'] == true,
+        );
+  bool get musicPage => library['musicFolder'] == true;
+  bool get currentMusicReady => !musicPage || can('canPlayMusicFile');
+  bool get canWake => can('canWakeForLibrary');
+
+  void cancelLibrarySwitch() {
+    _openTimer?.cancel();
+    _openTimer = null;
+    _opening = null;
+    _openGeneration++;
+  }
+
+  // Only an explicit source button can open another app. Wait for the selected
+  // source and its actual capabilities, never a timer or a restored snapshot.
+  Future<void> openLibrary(String target) async {
+    if (!hasLibraryChoices ||
+        busy ||
+        libraryLoading ||
+        !{mango, appleMusic}.contains(target)) {
+      return;
+    }
+    if (state['source'] == target) {
+      await _openingPage();
+      return;
+    }
+    final ticket = ++_openGeneration;
+    _opening = target;
+    _openTimer = Timer(const Duration(seconds: 9), () {
+      if (_disposed || ticket != _openGeneration) return;
+      cancelLibrarySwitch();
+      error = 'The player did not confirm the library switch.';
+      notifyListeners();
+    });
+    notifyListeners();
+    final sent = await invoke('send', {
+      'type': 'SELECT_SOURCE',
+      'args': {'source': target},
+    });
+    if (_disposed || ticket != _openGeneration) return;
+    if (!sent) {
+      cancelLibrarySwitch();
+      notifyListeners();
+    }
+  }
+
+  void _checkLibrarySwitch() {
+    final target = _opening;
+    if (target == null) return;
+    if (!authorized || _cancelling) {
+      cancelLibrarySwitch();
+      return;
+    }
+    if (state['source'] != target || mutationPending) return;
+    cancelLibrarySwitch();
+    if (can('canBrowse') && !libraryLoading && !busy) unawaited(_openingPage());
+  }
+
+  Future<void> mangoCategories() async {
+    if (!hasLibraryChoices ||
+        state['source'] != mango ||
+        !hasMusicFolder ||
+        !can('canBrowse') ||
+        libraryInvalidated ||
+        busy ||
+        libraryLoading) {
+      return;
+    }
+    _parents.clear();
+    await _browse({'parent': 'mango-native:root'});
+  }
+
   String get scope =>
       '${state['source']}:${state['sourceEpoch']}:${caps['browseMode']}';
   Json get caps => object(state['capabilities']);
-  bool get busy => mutationPending || _dispatchingMutation || _cancelling;
+  _LibraryRun? _run;
+  _PageRead? _reading;
+  int _tab = 0;
+  bool _foreground = true;
+  bool _libraryIntent = false;
+  bool _queueIntent = false;
+  Object? _finding;
+  int? _target;
+  Timer? _findTimeout;
+  final _findAge = Stopwatch();
+  String? listIssue;
+  bool get locating => _finding != null;
+  bool get appending => _reading != null;
+  bool get showingRun => _run != null;
+  int? get locatingIndex => _target;
+  Object? get listIdentity => _run?.gesture;
+  Object? get listLocation => _run?.location;
+  bool get listHasMore => _run?.hasMore ?? false;
+  List<Json> get libraryRows => _run?.rows ?? objects(library['items']);
+  bool get automaticLibrary =>
+      _foreground &&
+      _tab == 1 &&
+      _libraryIntent &&
+      _run != null &&
+      !libraryInvalidated &&
+      authorized;
+  bool get automaticQueue =>
+      _foreground &&
+      _tab == 2 &&
+      _queueIntent &&
+      can('continuousQueue') &&
+      queueOffset == 0 &&
+      queueRevision.isNotEmpty;
+  bool get canExtendLibrary =>
+      automaticLibrary &&
+      !busy &&
+      !libraryLoading &&
+      _run!.hasMore &&
+      can('canBrowse') &&
+      (!assisted || assistedReady);
+  bool get canExtendQueue =>
+      automaticQueue &&
+      !busy &&
+      !queueLoading &&
+      can('canReadQueue') &&
+      queueNextOffset != null &&
+      queueNextOffset == queue.length &&
+      queueNextOffset! > 0;
+
+  void _cancelFind() {
+    _findTimeout?.cancel();
+    _findTimeout = null;
+    _findAge.stop();
+    _finding = null;
+    _target = null;
+  }
+
+  void _clearList() {
+    _cancelFind();
+    _reading?.finish(false);
+    _reading = null;
+    _run = null;
+    listIssue = null;
+  }
+
+  void _expireList() {
+    _run?.expired = true;
+    _reading?.finish(false);
+    _reading = null;
+    _cancelFind();
+    _libraryIntent = false;
+    listIssue = null;
+  }
+
+  void _acceptLibrary(Json next) {
+    final run = _run;
+    final read = _reading;
+    if (!authorized || _cancelling || (run != null && run.scope != scope)) {
+      _clearList();
+      library = next['loading'] == true ? {} : next;
+      return;
+    }
+    if (run != null) {
+      if (!can('canBrowse') ||
+          (run.assisted && !assistedReady) ||
+          (run.frame['musicFolder'] == true && !hasMusicFolder)) {
+        _expireList();
+        return;
+      }
+      if (read != null && next['loading'] == true) return;
+      if (run.sameFrame(next)) {
+        if (next['invalidated'] == true) _expireList();
+        library = next;
+        return;
+      }
+      if (read != null) {
+        if (!identical(read.run, run) || !run.move(next, read.forward)) {
+          _expireList();
+          return;
+        }
+        library = next;
+        _reading = null;
+        read.finish(true);
+        return;
+      }
+      if (run.renew(next)) {
+        library = next;
+        return;
+      }
+      if (run.expired && next.isEmpty) return;
+      _clearList();
+    }
+    library = next;
+    if (_LibraryRun.eligible(next)) _run = _LibraryRun(scope, next);
+  }
+
+  Future<bool> _moveList(_LibraryRun run, {required bool forward}) async {
+    if (_disposed ||
+        !_foreground ||
+        _tab != 1 ||
+        !identical(run, _run) ||
+        _reading != null ||
+        run.expired ||
+        !can('canBrowse') ||
+        mutationPending ||
+        _dispatchingMutation ||
+        (run.assisted && !assistedReady) ||
+        (forward ? nextPage == null : !run.canReturn)) {
+      return false;
+    }
+    final read = _PageRead(run, forward);
+    _reading = read;
+    final parent = run.assisted
+        ? library[forward ? 'parent' : 'previousId']
+        : run.continuation.isEmpty
+        ? null
+        : run.continuation;
+    final number = forward ? nextPage! : (page - 1).clamp(0, page);
+    read.deadline = Timer(const Duration(seconds: 13), () {
+      if (!identical(_reading, read)) return;
+      _expireList();
+      notifyListeners();
+    });
+    notifyListeners();
+    final ok = await _requestBrowse({'parent': parent, 'page': number});
+    if (!ok && identical(_reading, read)) {
+      _expireList();
+      notifyListeners();
+    }
+    return read.result.future;
+  }
+
+  Future<void> extendLibrary() async {
+    if (!canExtendLibrary) return;
+    final run = _run!;
+    final count = run.rows.length;
+    final visited = <(int, int)>{};
+    // Tapping an earlier row can rewind the source arbitrarily far. Walk
+    // back to the frontier without requiring a new scroll notification for
+    // each viewport whose rows are already rendered.
+    while (identical(run, _run) &&
+        canExtendLibrary &&
+        run.rows.length == count) {
+      if (!visited.add((run._start, run.end)) ||
+          !await _moveList(run, forward: true)) {
+        return;
+      }
+    }
+  }
+
+  // Scrolling can change the live source controls during a tap. Walk by
+  // read-only BROWSE requests to the tapped row, then dispatch exactly once
+  // using the newly verified current frame. Losing the tab, foreground,
+  // authorization, source, capability or gesture deadline cancels the tap.
+  Future<void> activateRow(Object identity, int index, Json item) async {
+    final run = _run;
+    if (run == null ||
+        !identical(run.gesture, identity) ||
+        busy ||
+        run.expired ||
+        _disposed ||
+        !_foreground ||
+        _tab != 1 ||
+        index < 0 ||
+        index >= run.rows.length ||
+        !identical(run.rows[index], item)) {
+      return;
+    }
+    final folder = item['browsable'] == true;
+    final ticket = Object();
+    _finding = ticket;
+    _target = index;
+    _findAge
+      ..reset()
+      ..start();
+    const budget = Duration(seconds: 25);
+    bool current() =>
+        !_disposed &&
+        identical(ticket, _finding) &&
+        identical(identity, run.gesture) &&
+        _foreground &&
+        _tab == 1 &&
+        _findAge.elapsed < budget &&
+        identical(_run, run) &&
+        scope == run.scope &&
+        !libraryInvalidated &&
+        !mutationPending &&
+        !_dispatchingMutation &&
+        can('canBrowse') &&
+        (!run.assisted || assistedReady) &&
+        (folder ||
+            (can('canPlayItem') &&
+                currentMusicReady &&
+                item['playable'] == true));
+    void stop() {
+      if (!identical(ticket, _finding)) return;
+      _cancelFind();
+      listIssue =
+          'Couldn’t verify this row. Tap it again or reopen the library.';
+      if (!_disposed) notifyListeners();
+    }
+
+    _findTimeout = Timer(budget, stop);
+    listIssue = null;
+    if (appending || run.live(index) == null) notifyListeners();
+    try {
+      if (_reading case final pending?) {
+        if (!await pending.result.future) return;
+      }
+      final visited = <(int, int)>{};
+      while (current() && run.live(index) == null) {
+        if (!visited.add((run._start, run.end)) ||
+            !await _moveList(run, forward: run.directionTo(index) > 0)) {
+          return;
+        }
+      }
+      if (!current()) return;
+      final fresh = run.live(index);
+      if (fresh == null ||
+          !_LibraryRun._matches(item, fresh) ||
+          textValue(fresh['id']).isEmpty) {
+        return;
+      }
+      final revision = textValue(library['revision']);
+      _cancelFind();
+      if (folder) {
+        // Copy display metadata only after the fresh source control matched.
+        await open(
+          {
+            ...fresh,
+            if (fresh['thumbKey'] == null) 'thumbKey': item['thumbKey'],
+            if (fresh['position'] == null) 'position': item['position'],
+          },
+          revision: revision,
+          sourceScope: scope,
+        );
+      } else {
+        await playItem(fresh, revision: revision, sourceScope: scope);
+      }
+    } finally {
+      stop();
+    }
+  }
+
+  bool rowPending(int index) {
+    if (_target == index) return true;
+    final row = _run?.live(index);
+    return row != null && waitingForRow(queue: false, id: textValue(row['id']));
+  }
+
+  int? _queueRead;
+  Timer? _queueTimeout;
+  void _finishQueueRead() {
+    _queueRead = null;
+    _queueTimeout?.cancel();
+    _queueTimeout = null;
+  }
+
+  void _acceptQueue(Json data, bool reset) {
+    final next = objects(data['queue']);
+    final revision = textValue(data['queueRevision']);
+    final meta = object(data['queuePage']);
+    final offset = meta['offset'];
+    _nativeQueueLoading = data['queueLoading'] == true;
+    if (!reset &&
+        authorized &&
+        can('continuousQueue') &&
+        queueOffset == 0 &&
+        revision.isNotEmpty &&
+        revision == queueRevision &&
+        meta['total'] == queueTotal &&
+        offset is int &&
+        offset > 0 &&
+        next.isNotEmpty) {
+      if (offset == _queueRead &&
+          offset == queue.length &&
+          !_nativeQueueLoading &&
+          queueTotal != null &&
+          offset + next.length <= queueTotal! &&
+          (meta['nextOffset'] == null
+              ? offset + next.length == queueTotal!
+              : offset + next.length == meta['nextOffset'])) {
+        queue = [...queue, ...next];
+        queuePage = {...meta, 'offset': 0};
+        _finishQueueRead();
+        return;
+      }
+      if (offset + next.length == queue.length &&
+          next.asMap().entries.every(
+            (e) =>
+                e.value['id'] == queue[offset + e.key]['id'] &&
+                e.value['title'] == queue[offset + e.key]['title'],
+          )) {
+        return;
+      }
+    }
+    if (reset ||
+        revision != queueRevision ||
+        !_nativeQueueLoading && offset != 0) {
+      _finishQueueRead();
+    }
+    queue = next;
+    queueRevision = revision;
+    queuePage = meta;
+  }
+
+  Future<void> extendQueue() async {
+    if (!canExtendQueue) return;
+    final offset = queueNextOffset!;
+    _queueRead = offset;
+    _queueTimeout = Timer(const Duration(seconds: 13), () {
+      if (_disposed || _queueRead != offset) return;
+      _finishQueueRead();
+      _queueIntent = false;
+      notifyListeners();
+    });
+    if (!await _readQueue(offset, extending: true) && _queueRead == offset) {
+      _finishQueueRead();
+      _queueIntent = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  bool get busy =>
+      locating ||
+      _opening != null ||
+      mutationPending ||
+      _dispatchingMutation ||
+      _cancelling;
   bool can(String capability) =>
       authorized && !_cancelling && caps[capability] == true;
   bool action(String capability) => can(capability) && !busy;
@@ -182,8 +840,10 @@ class Remote extends ChangeNotifier {
   String get browseExplanation =>
       textValue(caps['uiBrowseReason'] ?? caps['reason']);
   bool _dispatchingBrowse = false;
-  bool get libraryLoading => _dispatchingBrowse || library['loading'] == true;
-  bool get libraryInvalidated => library['invalidated'] == true;
+  bool get libraryLoading =>
+      _dispatchingBrowse || appending || library['loading'] == true;
+  bool get libraryInvalidated =>
+      _run?.expired == true || library['invalidated'] == true;
   bool _mangoStopped = false;
   bool get offerLocalFolders =>
       _mangoStopped &&
@@ -204,8 +864,15 @@ class Remote extends ChangeNotifier {
     await _browse({'parent': 'mango-ui:root'});
   }
 
-  String get libraryRecovery =>
-      libraryInvalidated ? 'Page expired. Tap Browse source library.' : '';
+  String get libraryRecovery => libraryInvalidated && hasLibraryChoices
+      ? (state['source'] == appleMusic
+            ? appleLibrary
+                  ? 'Page expired. Reload $recoverySection.'
+                  : 'Reopen Apple Music for fresh tracks.'
+            : 'Reopen Music for fresh tracks.')
+      : libraryInvalidated
+      ? 'Page expired. Tap Browse source library.'
+      : '';
   String? get currentParent => textValue(library['requestedParent']).isEmpty
       ? null
       : textValue(library['requestedParent']);
@@ -216,6 +883,13 @@ class Remote extends ChangeNotifier {
       library['nextPage'] is num ? (library['nextPage'] as num).toInt() : null;
 
   Future<void> start() async {
+    if (bridge is NativeBridge) {
+      unawaited(
+        covers.start().then((_) {
+          if (!_disposed && covers.length > 0) notifyListeners();
+        }),
+      );
+    }
     final before = _nativeEvents;
     _subscription = bridge.events.listen(
       accept,
@@ -240,6 +914,7 @@ class Remote extends ChangeNotifier {
         throw const FormatException('Incompatible native bridge');
       }
       final previousScope = scope;
+      final previousPlayer = _coverScope;
       final wasAuthorized = authorized;
       state = object(data['state']);
       authorized = data['authorized'] == true;
@@ -252,14 +927,37 @@ class Remote extends ChangeNotifier {
       status = data['status'];
       sources = objects(data['sources']);
       devices = objects(data['devices']);
-      library = object(data['library']);
+      final reset = previousScope != scope || !authorized || _cancelling;
+      if (reset || previousPlayer != _coverScope) _lastSection = 'Playlists';
+      if (reset) {
+        _clearList();
+        _finishQueueRead();
+        if (!authorized || _cancelling) _libraryIntent = false;
+        _queueIntent = false;
+      }
+      if (reset || _lyricTrack != lyricsKey) dismissLyrics(notify: false);
       _mangoStopped = data['mangoStopped'] == true;
-      // A lost/restored connection cannot retain a live loading operation.
-      if (!authorized && library['loading'] == true) library = {};
-      queue = objects(data['queue']);
-      queueRevision = textValue(data['queueRevision']);
-      queuePage = object(data['queuePage']);
-      _nativeQueueLoading = data['queueLoading'] == true;
+      if (reset || previousPlayer != _coverScope || !can('canReadCovers')) {
+        _thumbRevision = null;
+        _collectionCover = null;
+      }
+      final nextLibrary = object(data['library']);
+      _readCovers(nextLibrary);
+      nextLibrary.remove('thumb');
+      if (nextLibrary['items'] is List) {
+        nextLibrary['items'] = objects(nextLibrary['items'])
+          ..forEach((row) => row.remove('thumb'));
+      }
+      _acceptLibrary(nextLibrary);
+      _acceptQueue(data, reset);
+      if (locating &&
+          (mutationPending ||
+              !can('canBrowse') ||
+              libraryInvalidated ||
+              (assisted && !assistedReady) ||
+              !currentMusicReady)) {
+        _cancelFind();
+      }
       final selection = _selection;
       if (selection != null &&
           (!mutationPending ||
@@ -276,10 +974,15 @@ class Remote extends ChangeNotifier {
         _parents.clear();
       }
       final encoded = textValue(data['artworkBase64']);
-      artwork = encoded.isEmpty || encoded.length > 65536
-          ? null
-          : base64Decode(encoded);
+      try {
+        artwork = !authorized || encoded.isEmpty || encoded.length > 65536
+            ? null
+            : base64Decode(encoded);
+      } on FormatException {
+        artwork = null;
+      }
       error = null;
+      _checkLibrarySwitch();
       progress.accept(
         state: state,
         sampleId: textValue(data['stateSampleId']),
@@ -295,6 +998,11 @@ class Remote extends ChangeNotifier {
   void _bridgeFailed(Object issue) {
     if (_disposed) return;
     _nativeEvents++;
+    cancelLibrarySwitch();
+    _clearList();
+    _finishQueueRead();
+    _libraryIntent = _queueIntent = false;
+    dismissLyrics(notify: false);
     authorized = false;
     controlRequestAvailable = false;
     _connectionGeneration++;
@@ -384,6 +1092,13 @@ class Remote extends ChangeNotifier {
   }
 
   void setForeground(bool value) {
+    _foreground = value;
+    if (!value) {
+      dismissLyrics(notify: false);
+      _cancelFind();
+      cancelLibrarySwitch();
+      _libraryIntent = _queueIntent = false;
+    }
     progress.setForeground(value);
     if (!_disposed) notifyListeners();
   }
@@ -490,6 +1205,10 @@ class Remote extends ChangeNotifier {
     _connectionGeneration++;
     _dispatchingConnection = false;
     _dispatchingControl = false;
+    cancelLibrarySwitch();
+    _clearList();
+    _finishQueueRead();
+    _libraryIntent = _queueIntent = false;
     _cancelling = true;
     _selection = null;
     controlRequestAvailable = false;
@@ -541,12 +1260,33 @@ class Remote extends ChangeNotifier {
     }
   }
 
-  /// One deliberate tab tap may read an empty native view. Never launch an
-  /// assisted source, replay a browse on reconnect, or replace an open page.
+  /// Sync navigation after restoration without replaying an action.
+  void restoreTab(int index) {
+    if (_tab == index || index < 0 || index > 3) return;
+    dismissLyrics(notify: false);
+    _cancelFind();
+    cancelLibrarySwitch();
+    _libraryIntent = _queueIntent = false;
+    _tab = index;
+  }
+
+  /// A deliberate tab tap may open the selected library. Assisted Apple
+  /// requires the player's explicit wake option and section support.
   Future<void> enterTab(int index) async {
-    if (!authorized || busy) return;
-    if (index == 1 && library.isEmpty && caps['browseMode'] == 'direct') {
-      await root();
+    if (_tab != index) {
+      dismissLyrics(notify: false);
+      _cancelFind();
+      _libraryIntent = _queueIntent = false;
+      _tab = index;
+    }
+    if (index != 1) cancelLibrarySwitch();
+    if (index == 2 && authorized) _queueIntent = true;
+    if (!authorized || busy || !_foreground) return;
+    if (index == 1 &&
+        library.isEmpty &&
+        (caps['browseMode'] == 'direct' ||
+            (appleLibrary && canWake && assistedReady))) {
+      await _openingPage();
     } else if (index == 2 &&
         queue.isEmpty &&
         queuePage.isEmpty &&
@@ -555,12 +1295,23 @@ class Remote extends ChangeNotifier {
     }
   }
 
+  // A real scroll can resume loading after the app returns. Restoring a tab
+  // or receiving a connection snapshot alone cannot open an assisted source.
+  void userScrolled(int tab) {
+    if (!_foreground || _tab != tab || !authorized || _cancelling) return;
+    if (tab == 1 && !libraryInvalidated) _libraryIntent = true;
+    if (tab == 2) _queueIntent = true;
+  }
+
   Future<bool> _browse([Json args = const {}]) async {
     if (_dispatchingBrowse) return false;
+    if (_run != null) library = {};
+    _clearList();
+    _libraryIntent = _foreground && _tab == 1;
     _dispatchingBrowse = true;
     notifyListeners();
     try {
-      return await invoke('browse', args);
+      return await _requestBrowse(args);
     } finally {
       _dispatchingBrowse = false;
       if (!_disposed) notifyListeners();
@@ -570,6 +1321,7 @@ class Remote extends ChangeNotifier {
   Future<void> root() async {
     if (!can('canBrowse') || libraryLoading || busy) return;
     _parents.clear();
+    _collectionCover = null;
     await _browse();
   }
 
@@ -586,17 +1338,32 @@ class Remote extends ChangeNotifier {
     if (revision != null &&
         (sourceScope != scope ||
             revision != textValue(library['revision']) ||
-            !objects(library['items']).any(
-              (current) =>
-                  current['id'] == id &&
-                  current['title'] == item['title'] &&
-                  current['browsable'] == true,
-            ))) {
+            !(_run != null && !_run!.assisted
+                    ? _run!.rows
+                    : objects(library['items']))
+                .any(
+                  (current) =>
+                      current['id'] == id &&
+                      current['title'] == item['title'] &&
+                      current['browsable'] == true,
+                ))) {
       return;
     }
     if ((assisted || item['uiAssisted'] == true) && !assistedReady) return;
     if (!assisted && item['uiAssisted'] != true) {
-      _parents.add(currentParent ?? '');
+      final run = _run;
+      _parents.add(
+        run == null
+            ? (currentParent, page)
+            : (run.parent.isEmpty ? null : run.parent, run.startPage),
+      );
+    }
+    if (appleLibrary) {
+      _collectionCover = {
+        'title': item['title'],
+        'thumbKey': item['thumbKey'],
+        'slot': CoverStore.slot(appleSection, item),
+      };
     }
     await _browse({'parent': id});
   }
@@ -610,10 +1377,14 @@ class Remote extends ChangeNotifier {
         (assisted && !assistedReady)) {
       return;
     }
-    final parent = assisted
-        ? textValue(library['backId'])
+    _collectionCover = null;
+    final (parent, previousPage) = assisted
+        ? (textValue(library['backId']), 0)
         : _parents.removeLast();
-    await _browse({'parent': parent.isEmpty ? null : parent});
+    await _browse({
+      'parent': parent == null || parent.isEmpty ? null : parent,
+      if (previousPage > 0) 'page': previousPage,
+    });
   }
 
   Future<void> more(int page) async {
@@ -637,16 +1408,20 @@ class Remote extends ChangeNotifier {
     required String sourceScope,
   }) async {
     if (libraryLoading ||
+        !currentMusicReady ||
         libraryInvalidated ||
         revision.isEmpty ||
         revision != textValue(library['revision']) ||
         sourceScope != scope ||
-        !objects(library['items']).any(
-          (current) =>
-              current['id'] == item['id'] &&
-              current['title'] == item['title'] &&
-              current['playable'] == true,
-        ) ||
+        !(_run != null && !_run!.assisted
+                ? _run!.rows
+                : objects(library['items']))
+            .any(
+              (current) =>
+                  current['id'] == item['id'] &&
+                  current['title'] == item['title'] &&
+                  current['playable'] == true,
+            ) ||
         item['playable'] != true ||
         ((assisted || item['uiAssisted'] == true) && !assistedReady)) {
       return;
@@ -673,14 +1448,18 @@ class Remote extends ChangeNotifier {
     }, 'canPlayQueueItem');
   }
 
-  Future<bool> readQueue([int offset = 0]) async {
+  Future<bool> readQueue([int offset = 0]) => _readQueue(offset);
+  Future<bool> _readQueue(int offset, {bool extending = false}) async {
     if (!can('canReadQueue') ||
         busy ||
-        queueLoading ||
+        _nativeQueueLoading ||
+        _dispatchingQueue ||
+        (!extending && _queueRead != null) ||
         offset < 0 ||
         (offset != 0 && (offset != queueNextOffset || queueRevision.isEmpty))) {
       return false;
     }
+    if (!extending && _foreground && _tab == 2) _queueIntent = true;
     _dispatchingQueue = true;
     notifyListeners();
     try {
@@ -696,6 +1475,10 @@ class Remote extends ChangeNotifier {
 
   @override
   void dispose() {
+    dismissLyrics(notify: false);
+    cancelLibrarySwitch();
+    _clearList();
+    _finishQueueRead();
     _disposed = true;
     _selection = null;
     _subscription?.cancel();

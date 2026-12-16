@@ -1,0 +1,274 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:crypto/crypto.dart';
+
+/// Only small, verified JPEGs. The cache contains no titles, commands, URIs,
+/// raw Bluetooth identifiers, directory paths or transcripts. The OS may evict it.
+class CoverStore {
+  CoverStore(this.directory, {this.limit = 512}) : assert(limit > 0);
+  final Future<String?> Function() directory;
+  final int limit;
+  static final _scope = RegExp(r'^[a-f0-9]{32}$');
+  static final _hash = RegExp(r'^[a-f0-9]{64}$');
+  static final _name = RegExp(
+    r'^([a-f0-9]{32}-[a-f0-9]{64})-([a-f0-9]{64})\.jpg$',
+  );
+  static final _legacy = RegExp(r'^[a-f0-9]{64}\.jpg$');
+  final _items = <String, ({String hash, Uint8List bytes})>{};
+  Directory? _disk;
+  Future<void>? _started;
+  Future<void> _writes = Future.value();
+  int _generation = 0;
+  int get length => _items.length;
+
+  // Use only identities from the same installed player and top-level section.
+  // A changed position or a different full source label misses on purpose.
+  static String slot(String section, Map<String, dynamic> row) {
+    final key = row['rowKey'];
+    final p = row['position'];
+    if (!const {'Playlists', 'Artists', 'Albums', 'Songs'}.contains(section) ||
+        key is! String ||
+        !_scope.hasMatch(key) ||
+        p is! int ||
+        p < 0) {
+      return '';
+    }
+    return sha256.convert(utf8.encode('$section:$p:$key')).toString();
+  }
+
+  // A list thumbnail and the larger header are encoded differently. Keep
+  // both so that scrolling the list again doesn't evict the detail image.
+  // A changed list image must not inherit an old header, even at the same
+  // position with the same title. Empty keys are common on clipped rows.
+  String detailSlot(String scope, String slot, String thumbnailKey) {
+    if (!_scope.hasMatch(scope) || !_hash.hasMatch(slot)) return '';
+    final key = thumbnailKey.isEmpty
+        ? _items['$scope-$slot']?.hash ?? ''
+        : thumbnailKey;
+    if (key.isNotEmpty && !_hash.hasMatch(key)) return '';
+    return sha256.convert(utf8.encode('detail:$slot:$key')).toString();
+  }
+
+  Uint8List? lookup(String scope, String key, {String slot = ''}) {
+    if (!_scope.hasMatch(scope)) return null;
+    if (key.isEmpty) {
+      return _hash.hasMatch(slot) ? _items['$scope-$slot']?.bytes : null;
+    }
+    if (!_hash.hasMatch(key)) return null;
+    final hit = _items['$scope-$key'];
+    if (hit != null && hit.hash == key) return hit.bytes;
+    for (final e in _items.entries) {
+      if (e.value.hash == key && e.key.startsWith('$scope-')) {
+        return e.value.bytes;
+      }
+    }
+    return null;
+  }
+
+  // Prefixes save BLE bandwidth. The actual lookup requires the full hash.
+  List<String> known(String scope) => !_scope.hasMatch(scope)
+      ? []
+      : _items.entries
+            .toList()
+            .reversed
+            .where((e) => e.key.startsWith('$scope-'))
+            .map((e) => e.value.hash.substring(0, 16))
+            .toSet()
+            .take(96)
+            .toList();
+
+  // The companion emits baseline JPEG, 1 or 3 components. Check the dimensions
+  // before asking a mobile decoder to allocate memory, even on a cache hit.
+  static bool _valid(String key, Uint8List b) {
+    if (!_hash.hasMatch(key) ||
+        b.length < 24 ||
+        b.length > 4096 ||
+        b[0] != 0xff ||
+        b[1] != 0xd8 ||
+        b[b.length - 2] != 0xff ||
+        b.last != 0xd9 ||
+        sha256.convert(b).toString() != key) {
+      return false;
+    }
+    int word(int i) => (b[i] << 8) | b[i + 1];
+    var start = false;
+    for (int i = 2; i + 4 <= b.length - 2;) {
+      if (b[i] != 0xff) return false;
+      final marker = b[i + 1];
+      final size = word(i + 2);
+      if (size < 2 || i + 2 + size > b.length - 2) return false;
+      if (marker == 0xc0) {
+        if (start || size < 11 || b[i + 4] != 8) return false;
+        final height = word(i + 5), width = word(i + 7), channels = b[i + 9];
+        if (width < 1 ||
+            width > 128 ||
+            height != width ||
+            (channels != 1 && channels != 3) ||
+            size != 8 + 3 * channels) {
+          return false;
+        }
+        start = true;
+      } else if (marker == 0xda) {
+        return start && size >= 8 && i + 2 + size < b.length - 2;
+      } else if (marker != 0xdb &&
+          marker != 0xc4 &&
+          marker != 0xdd &&
+          marker != 0xfe &&
+          (marker < 0xe0 || marker > 0xef)) {
+        return false;
+      }
+      i += size + 2;
+    }
+    return false;
+  }
+
+  Future<void> start() => _started ??= _restore(_generation);
+  Future<void> _restore(int generation) async {
+    try {
+      final path = await directory();
+      if (path == null || path.isEmpty) return;
+      final dir = await Directory(path).create(recursive: true);
+      _disk = dir;
+      final files = await _files(dir);
+      files.sort((a, b) => b.$2.compareTo(a.$2));
+      final restored = <String, ({String hash, Uint8List bytes})>{};
+      for (final (file, _) in files) {
+        if (_generation != generation) return;
+        final match = _name.firstMatch(file.uri.pathSegments.last);
+        try {
+          if (match == null ||
+              restored.containsKey(match[1]) ||
+              restored.length >= limit ||
+              await file.length() > 4096) {
+            if (_generation == generation) await file.delete();
+            continue;
+          }
+          final bytes = await file.readAsBytes();
+          if (_generation != generation) return;
+          final key = match[2]!;
+          if (!_valid(key, bytes)) {
+            await file.delete();
+            continue;
+          }
+          restored[match[1]!] = (hash: key, bytes: bytes);
+        } on FileSystemException {
+          continue;
+        }
+      }
+      if (_generation != generation) return;
+      // Do not let a slow directory read replace a new cover or change its age.
+      final fresh = Map.of(_items);
+      _items.clear();
+      final stale = <File>[];
+      for (final id in restored.keys.toList().reversed) {
+        final value = restored[id]!;
+        if (fresh.containsKey(id)) {
+          if (fresh[id]!.hash != value.hash) {
+            stale.add(_file(dir, id, value.hash));
+          }
+        } else {
+          _items[id] = value;
+        }
+      }
+      _items.addAll(fresh);
+      while (_items.length > limit) {
+        final id = _items.keys.first;
+        stale.add(_file(dir, id, _items.remove(id)!.hash));
+      }
+      for (final file in stale) {
+        if (_generation != generation) break;
+        await _deleteIfPresent(file);
+      }
+    } catch (_) {
+      // Missing native support or a storage problem leaves a memory cache.
+    }
+  }
+
+  File _file(Directory dir, String id, String hash) =>
+      File.fromUri(dir.uri.resolve('$id-$hash.jpg'));
+
+  Future<void> _deleteIfPresent(File file) async {
+    if (await file.exists()) await file.delete();
+  }
+
+  Future<List<(File, DateTime)>> _files(Directory dir) async {
+    final files = <(File, DateTime)>[];
+    await for (final file in dir.list(followLinks: false)) {
+      if (file is! File) continue;
+      final name = file.uri.pathSegments.last;
+      if (!_name.hasMatch(name) && !_legacy.hasMatch(name)) continue;
+      final stat = await file.stat();
+      if (stat.type == FileSystemEntityType.file) {
+        files.add((file, stat.modified));
+      }
+    }
+    return files;
+  }
+
+  void accept(String scope, String key, String encoded, {String slot = ''}) {
+    if (!_scope.hasMatch(scope) || !_hash.hasMatch(key)) return;
+    final id = '$scope-${_hash.hasMatch(slot) ? slot : key}';
+    final current = _items[id];
+    if (current != null && current.hash == key) {
+      _items.remove(id);
+      _items[id] = current;
+      return;
+    }
+    var bytes = lookup(scope, key);
+    if (bytes == null) {
+      if (encoded.isEmpty || encoded.length > 5500) return;
+      try {
+        bytes = base64Decode(encoded);
+      } on FormatException {
+        return;
+      }
+      if (!_valid(key, bytes)) return;
+    }
+    _items.remove(id);
+    _items[id] = (hash: key, bytes: bytes);
+    final obsolete = <(String, String)>[
+      if (current != null) (id, current.hash),
+    ];
+    if (_items.length > limit) {
+      final old = _items.keys.first;
+      obsolete.add((old, _items.remove(old)!.hash));
+    }
+    final generation = _generation;
+    _writes = _writes.then((_) async {
+      try {
+        await start();
+        final dir = _disk;
+        if (generation != _generation || dir == null) return;
+        for (final (stale, hash) in obsolete) {
+          await _deleteIfPresent(_file(dir, stale, hash));
+        }
+        final entry = _items[id];
+        if (generation == _generation && entry?.hash == key) {
+          await _file(dir, id, key).writeAsBytes(entry!.bytes);
+        }
+      } catch (_) {
+        // Disk errors must never make a music action fail.
+      }
+    });
+  }
+
+  Future<void> get settled => _writes;
+  Future<void> clear() {
+    // Begin restoration with the previous generation even before first use.
+    final ready = start();
+    _generation++;
+    _items.clear();
+    final task = _writes.then((_) async {
+      await ready;
+      final dir = _disk;
+      if (dir == null) return;
+      for (final (file, _) in await _files(dir)) {
+        await _deleteIfPresent(file);
+      }
+    });
+    // Report a failed clear to the caller while keeping future saves usable.
+    _writes = task.catchError((Object _) {});
+    return task;
+  }
+}

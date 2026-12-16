@@ -10,7 +10,7 @@ import org.json.JSONObject
 
 /** Public STREAM_MUSIC API only; output labels are explicitly confirmed by a listener. */
 class AndroidOutputVolume(context: Context, handler: Handler, sourceKey: () -> String,
-    sourceReady: () -> Boolean, changed: () -> Unit) {
+    sourceReady: () -> Boolean, changed: () -> Unit, private val routeChanged: () -> Unit) {
     private val audio = context.getSystemService(AudioManager::class.java)
     val control = OutputVolume({
         val inventory = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { "${it.id}:${it.type}:${it.address}" }.sorted().joinToString("|")
@@ -20,8 +20,12 @@ class AndroidOutputVolume(context: Context, handler: Handler, sourceKey: () -> S
     }, { value -> audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0) },
         { delay, task -> handler.postDelayed(task, delay) }, changed)
     private val devices = object : AudioDeviceCallback() {
-        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = control.reset()
-        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = control.reset()
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = update(addedDevices)
+        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = update(removedDevices)
+        private fun update(devices: Array<out AudioDeviceInfo>) {
+            control.reset()
+            if (devices.any { it.isSink }) routeChanged()
+        }
     }
     init { audio.registerAudioDeviceCallback(devices, handler) }
     fun state(): JSONObject {

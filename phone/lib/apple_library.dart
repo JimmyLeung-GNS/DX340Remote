@@ -1,0 +1,563 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'remote.dart';
+
+/// Only opens a specific section in the player's Downloaded library. These
+/// buttons never start catalog searches or change the user's downloads.
+class AppleSections extends StatelessWidget {
+  const AppleSections({super.key, required this.remote, required this.ios});
+  final Remote remote;
+  final bool ios;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final accent = ios
+        ? CupertinoTheme.of(context).primaryColor
+        : colors.primary;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final compact =
+            box.maxWidth < 330 ||
+            MediaQuery.textScalerOf(context).scale(14) > 16;
+        const icons = [
+          Icons.queue_music,
+          Icons.person_outline,
+          Icons.album_outlined,
+          Icons.music_note_outlined,
+        ];
+        Widget tab(int i) {
+          final name = Remote.appleSections[i];
+          final selected = name == remote.appleSection;
+          final enabled =
+              !remote.busy && !remote.libraryLoading && remote.can('canBrowse');
+          final tap = enabled ? () => remote.openSection(name) : null;
+          final color = selected ? accent : colors.onSurfaceVariant;
+          final label = compact
+              ? Icon(icons[i], color: color, size: 23)
+              : Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 14,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                );
+          return Expanded(
+            child: Semantics(
+              label: name,
+              button: true,
+              selected: selected,
+              enabled: enabled,
+              excludeSemantics: true,
+              onTap: tap,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: selected ? accent : Colors.transparent,
+                      width: 2.5,
+                    ),
+                  ),
+                ),
+                child: ios
+                    ? CupertinoButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: tap,
+                        child: label,
+                      )
+                    : TextButton(
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        onPressed: tap,
+                        child: label,
+                      ),
+              ),
+            ),
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < Remote.appleSections.length; i++) tab(i),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Covers are display-only. A missing or rejected thumbnail can never hide a row
+/// or change its action. Titles and actions always come from the live source.
+class Cover extends StatelessWidget {
+  const Cover(
+    this.bytes, {
+    super.key,
+    required this.size,
+    this.round = false,
+    this.icon = Icons.music_note_rounded,
+  });
+  final Uint8List? bytes;
+  final double size;
+  final bool round;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final fallback = ColoredBox(
+      color: colors.surfaceContainerHighest,
+      child: Center(
+        child: Icon(
+          icon,
+          size: (size * .5).clamp(16, 48),
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+    );
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(
+            round
+                ? size / 2
+                : size < 70
+                ? 6
+                : 10,
+          ),
+          child: bytes == null
+              ? fallback
+              : Image.memory(
+                  bytes!,
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (context, error, trace) => fallback,
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class AppleLibrary extends StatefulWidget {
+  const AppleLibrary({
+    super.key,
+    required this.remote,
+    required this.ios,
+    required this.location,
+    required this.onNext,
+    required this.footer,
+  });
+  final Remote remote;
+  final bool ios;
+  final Object location;
+  final ValueChanged<ScrollMetrics> onNext;
+  final List<Widget> footer;
+  @override
+  State<AppleLibrary> createState() => _AppleLibraryState();
+}
+
+class _AppleLibraryState extends State<AppleLibrary> {
+  Remote get remote => widget.remote;
+  final _search = TextEditingController();
+  String _query = '';
+  bool get _albums => remote.appleLayout == 'albums';
+  bool get _artists => remote.appleLayout == 'artists';
+  bool get _tracks => remote.appleLayout == 'tracks';
+  bool get _playlists => remote.appleLayout == 'playlists';
+  bool get _detail => remote.appleSection.isEmpty && _tracks;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _filter(String value) {
+    final next = value.trim().toLowerCase();
+    if (next != _query) setState(() => _query = next);
+  }
+
+  Widget _field() {
+    final section = remote.appleSection;
+    final title = section.isEmpty ? 'Search this list' : 'Search in $section';
+    if (widget.ios) {
+      return CupertinoSearchTextField(
+        controller: _search,
+        onChanged: _filter,
+        placeholder: title,
+        onSubmitted: (_) => FocusScope.of(context).unfocus(),
+      );
+    }
+    return TextField(
+      controller: _search,
+      onChanged: _filter,
+      textInputAction: TextInputAction.search,
+      autocorrect: false,
+      enableSuggestions: false,
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+        prefixIcon: const Icon(Icons.search),
+        hintText: title,
+        contentPadding: const EdgeInsets.symmetric(
+          vertical: 12,
+          horizontal: 12,
+        ),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Clear search',
+                icon: const Icon(Icons.cancel_outlined),
+                onPressed: () {
+                  _search.clear();
+                  _filter('');
+                },
+              ),
+        border: OutlineInputBorder(
+          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    );
+  }
+
+  VoidCallback? _select(int i) {
+    final identity = remote.listIdentity;
+    final row = remote.libraryRows[i];
+    if (identity == null ||
+        remote.busy ||
+        remote.libraryInvalidated ||
+        !remote.assistedReady ||
+        !remote.can('canBrowse') ||
+        (row['browsable'] != true &&
+            !(row['playable'] == true && remote.can('canPlayItem')))) {
+      return null;
+    }
+    return () {
+      FocusScope.of(context).unfocus();
+      remote.activateRow(identity, i, row);
+    };
+  }
+
+  Widget _collection() {
+    final title = textValue(remote.library['title']);
+    final cover = remote.collectionCover;
+    final first = remote.libraryRows.firstOrNull;
+    final canStart = first?['playable'] == true && remote.fromBeginning;
+    final play = canStart ? _select(0) : null;
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        const SizedBox(height: 10),
+        if (cover != null || remote.expectCollectionCover) ...[
+          Cover(cover, size: 144),
+          const SizedBox(height: 14),
+        ],
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        if (canStart) ...[
+          const SizedBox(height: 10),
+          KeyedSubtree(
+            key: ValueKey((remote.listIdentity, 'playFirst')),
+            child: widget.ios
+                ? CupertinoButton.filled(
+                    onPressed: play,
+                    padding: const EdgeInsets.symmetric(horizontal: 38),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(CupertinoIcons.play_fill, size: 19),
+                        SizedBox(width: 6),
+                        Flexible(child: Text('Play first song')),
+                      ],
+                    ),
+                  )
+                : FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.onSurface,
+                      foregroundColor: colors.surface,
+                      minimumSize: const Size(148, 48),
+                    ),
+                    onPressed: play,
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('Play first song'),
+                  ),
+          ),
+        ],
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  Widget _row(int i, {double? gridWidth}) {
+    final entry = remote.libraryRows[i];
+    final title = textValue(entry['title']);
+    final subtitle = textValue(entry['subtitle']);
+    final onTap = _select(i);
+    final pending = remote.rowPending(i);
+    final colors = Theme.of(context).colorScheme;
+    final accent = widget.ios
+        ? CupertinoTheme.of(context).primaryColor
+        : colors.primary;
+    final grid = gridWidth != null;
+    final number = entry['trackNumber'];
+    final numbered = remote.library['albumTracks'] == true && _detail;
+    final cover = numbered
+        ? SizedBox.square(
+            dimension: 43,
+            child: Center(
+              child: number is int && number > 0 && number <= 10000
+                  ? FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '$number',
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : Icon(
+                      Icons.music_note_rounded,
+                      size: 19,
+                      color: colors.onSurfaceVariant,
+                    ),
+            ),
+          )
+        : Cover(
+            remote.thumbnail(entry),
+            size:
+                gridWidth ??
+                (_playlists
+                    ? 56
+                    : _artists
+                    ? 48
+                    : 43),
+            round: _artists,
+            icon: _playlists
+                ? Icons.queue_music
+                : _artists
+                ? Icons.person
+                : Icons.music_note_rounded,
+          );
+    final detail = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title.isEmpty ? 'Untitled' : title,
+          maxLines: grid ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: grid ? 15 : 16,
+            color: pending ? accent : colors.onSurface,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        if (subtitle.isNotEmpty)
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
+          ),
+      ],
+    );
+    final wait = SizedBox.square(
+      dimension: 19,
+      child: CircularProgressIndicator.adaptive(
+        strokeWidth: 2,
+        backgroundColor: colors.surfaceContainerLow,
+      ),
+    );
+    final content = grid
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                alignment: Alignment.center,
+                children: [cover, if (pending) wait],
+              ),
+              const SizedBox(height: 6),
+              detail,
+            ],
+          )
+        : Row(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: cover,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  child: detail,
+                ),
+              ),
+              if (pending) ...[
+                const SizedBox(width: 6),
+                wait,
+              ] else if (entry['browsable'] == true && !_playlists && !_artists)
+                Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+            ],
+          );
+    final label = [
+      if (numbered && number is int && number > 0 && number <= 10000)
+        'Track $number',
+      title,
+      if (subtitle.isNotEmpty) subtitle,
+      if (pending) 'Selection pending',
+    ].join(', ');
+    return Semantics(
+      key: ValueKey((remote.listIdentity, i)),
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: widget.ios
+          ? CupertinoButton(
+              onPressed: onTap,
+              padding: EdgeInsets.zero,
+              child: content,
+            )
+          : InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(8),
+              child: content,
+            ),
+    );
+  }
+
+  bool _matches(Json item) =>
+      textValue(item['title']).toLowerCase().contains(_query) ||
+      textValue(item['subtitle']).toLowerCase().contains(_query);
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = remote.libraryRows;
+    final filtered = _query.isNotEmpty;
+    final indices = filtered
+        ? [
+            for (var i = 0; i < rows.length; i++)
+              if (_matches(rows[i])) i,
+          ]
+        : null;
+    int index(int i) => indices == null ? i : indices[i];
+    final count = indices?.length ?? rows.length;
+    final showDetail = _detail && !filtered;
+    final showSearch = !_detail;
+    final header = [
+      if (showDetail) _collection(),
+      if (showSearch)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12, top: 6),
+          child: _field(),
+        ),
+      if (filtered) ...[
+        if (remote.listHasMore)
+          Text(
+            'Searching ${rows.length} loaded items. Clear search to browse further.',
+          ),
+        if (count == 0)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 18),
+            child: Text('No matching items.'),
+          ),
+      ],
+    ];
+    final footer = filtered ? const <Widget>[] : widget.footer;
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) {
+        if (n.depth == 0 && !filtered) widget.onNext(n.metrics);
+        return false;
+      },
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (n.depth != 0 || filtered) return false;
+          if (n is ScrollUpdateNotification && n.dragDetails != null ||
+              n is ScrollStartNotification && n.dragDetails != null ||
+              n is OverscrollNotification && n.dragDetails != null) {
+            remote.userScrolled(1);
+          }
+          if (n is ScrollUpdateNotification ||
+              n is OverscrollNotification ||
+              n is ScrollEndNotification) {
+            widget.onNext(n.metrics);
+          }
+          return false;
+        },
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            const gap = 14.0;
+            final width = bounds.maxWidth - 36;
+            final grid =
+                _albums &&
+                width >= 260 &&
+                MediaQuery.textScalerOf(context).scale(16) <= 26;
+            final columns = grid
+                ? ((width + gap) / 175).floor().clamp(2, 5)
+                : 1;
+            final side = (width - gap * (columns - 1)) / columns;
+            final length = (count / columns).ceil();
+            return ListView.builder(
+              key: PageStorageKey((widget.location, filtered)),
+              physics: const AlwaysScrollableScrollPhysics(),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(18, 6, 18, 32),
+              itemCount: header.length + length + footer.length,
+              itemBuilder: (context, n) {
+                if (n < header.length) return header[n];
+                final k = n - header.length;
+                if (k >= length) return footer[k - length];
+                if (grid) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var j = 0; j < columns; j++) ...[
+                          if (j != 0) const SizedBox(width: gap),
+                          SizedBox(
+                            width: side,
+                            child: k * columns + j < count
+                                ? _row(index(k * columns + j), gridWidth: side)
+                                : null,
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                }
+                return Column(
+                  children: [
+                    _row(index(k)),
+                    Divider(
+                      height: 1,
+                      thickness: 0.5,
+                      indent: _playlists
+                          ? 70
+                          : _artists
+                          ? 62
+                          : 57,
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

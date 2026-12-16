@@ -1,0 +1,74 @@
+package org.dx340.remote.sources
+
+import org.dx340.remote.sources.ApplePlaylistLayout.Area
+import org.dx340.remote.sources.ApplePlaylistLayout.Crop
+import org.junit.Assert.*
+import org.junit.Test
+
+class ApplePlaylistLayoutTest {
+    private val prefix = "com.apple.android.music:id/"
+    private val display = Area(0, 0, 1080, 2160)
+    private val list = UiNode("0.1", "0", prefix + "library_details_list",
+        className = "androidx.recyclerview.widget.RecyclerView")
+    private val tile = UiNode("0.1.0", "0.1", className = "android.view.ViewGroup", clickable = true)
+    private val title = UiNode("0.1.0.0", "0.1.0", text = "Mix", description = "Mix", className = "android.widget.TextView")
+    private val row = UiRow(tile.path, "Mix", playable = false, browsable = true)
+    private val nodes = listOf(list, tile, title)
+    private val boxes = mapOf(list.path to display, tile.path to Area(0, 391, 1080, 603),
+        title.path to Area(252, 443, 1030, 506))
+    private fun plan(tree: List<UiNode> = nodes, bounds: Map<String, Area> = boxes,
+                     screen: Area = display, blocked: List<Area> = emptyList(), name: String = "Playlists") =
+        ApplePlaylistLayout.plan(tree, listOf(row), name, bounds, screen, blocked)
+
+    @Test fun cropExcludesTextAndTouchesOnlyVerifiedRow() {
+        assertEquals(Crop(0, Area(45, 416, 207, 578), 84), plan().single())
+        assertEquals(plan(), plan(blocked = listOf(Area(207, 417, 600, 500))))
+        assertTrue(plan(blocked = listOf(Area(206, 417, 600, 500))).isEmpty())
+        assertTrue(plan(nodes + list.copy(path = "0.2")).isEmpty())
+        assertTrue(plan(nodes + UiNode("0.5", "0", prefix + "player_controls")).isEmpty())
+        assertTrue(plan(nodes + UiNode("0.5", "0", prefix + "message")).isEmpty())
+        assertTrue(plan(nodes + UiNode("0.5", "0", prefix + "mini_player_content"),
+            boxes + ("0.5" to Area(0, 450, 1080, 600))).isEmpty())
+        assertTrue(plan(screen = Area(0, 0, 2160, 1080)).isEmpty())
+        assertTrue(plan(bounds = boxes - title.path).isEmpty())
+        assertTrue(plan(nodes.dropLast(1) + title.copy(description = "")).isEmpty())
+        assertTrue(plan(nodes.dropLast(1) + title.copy(text = "Other")).isEmpty())
+        assertTrue(plan(listOf(list, tile.copy(enabled = false), title)).isEmpty())
+        assertTrue(plan(bounds = boxes + (tile.path to Area(0, 330, 1080, 603))).isEmpty())
+    }
+    @Test fun gridDoesNotIncludeToolbarOrPartialTiles() {
+        val tree = listOf(list.copy(className = "android.widget.GridView"), tile, title.copy(id = prefix + "title"))
+        val bounds = boxes + mapOf(tile.path to Area(42, 400, 519, 1018),
+            title.path to Area(42, 888, 519, 948))
+        assertEquals(Crop(0, Area(45, 403, 516, 874), 112), plan(tree, bounds, name = "Albums").single())
+        assertTrue(plan(tree, bounds + (title.path to Area(42, 667, 519, 725)), name = "Albums").isEmpty())
+        assertTrue(plan(tree, bounds + (tile.path to Area(42, 398, 414, 1018)), name = "Albums").isEmpty())
+    }
+    @Test fun playlistHeaderCannotIncludeAccountTextOrAnOverlay() {
+        val container = UiNode("0", null, prefix + "playlist_fragment_container")
+        val tree = listOf(container, list.copy(id = prefix + "recycler_view"),
+            tile.copy(id = prefix + "collection_page_header"), title.copy(id = prefix + "collection_header_title"))
+        val bounds = boxes + mapOf(tile.path to Area(0, 210, 1080, 1382),
+            title.path to Area(42, 977, 1038, 1043))
+        assertEquals(Crop(-1, Area(196, 243, 884, 931), 112), plan(tree, bounds, name = "Mix").single())
+        assertTrue(plan(tree, bounds, name = "Another").isEmpty())
+        assertTrue(plan(tree.drop(1), bounds, name = "Mix").isEmpty())
+        assertTrue(plan(tree + UiNode("0.1.0.1", tile.path, prefix + "collection_header_artist"),
+            bounds + ("0.1.0.1" to Area(145, 852, 601, 947)), name = "Mix").isEmpty())
+        assertTrue(plan(tree, bounds, blocked = listOf(Area(220, 244, 380, 300)), name = "Mix").isEmpty())
+    }
+    @Test fun rejectFullBleedAlbumUnderTextAndUnknownSurfaces() {
+        val tree = listOf(list.copy(id = prefix + "recycler_view", className = "android.view.View", count = 14),
+            tile.copy(id = prefix + "collection_header_image_view", className = "android.view.View", clickable = false),
+            title.copy(id = prefix + "collection_header_title", path = "0.1.1.0", parent = "0.1.1"),
+            UiNode("0.1.0.0", tile.path, className = "android.view.View"),
+            UiNode("0.1.0.0.0", "0.1.0.0", className = "android.widget.ImageView", description = "Mix"))
+        val bounds = mapOf(list.path to display, tile.path to Area(0, 268, 1080, 990),
+            "0.1.1.0" to Area(53, 1048, 1027, 1191), "0.1.0.0.0" to Area(179, 268, 901, 990))
+        assertTrue(plan(tree.dropLast(1), bounds, name = "Mix").isEmpty())
+        assertTrue(plan(tree.dropLast(1) + tree.last().copy(description = "Other"), bounds, name = "Mix").isEmpty())
+        assertEquals(Crop(-1, Area(186, 275, 894, 983), 112), plan(tree, bounds, name = "Mix").single())
+        assertTrue(plan(tree, bounds + (tile.path to Area(0, 37, 1080, 1477)), name = "Mix").isEmpty())
+        assertTrue(plan(tree, bounds - "0.1.1.0", name = "Mix").isEmpty())
+    }
+}

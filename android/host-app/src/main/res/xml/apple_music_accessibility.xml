@@ -1,8 +1,9 @@
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagReportViewIds"
+    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
+    android:canTakeScreenshot="true"
     android:canRetrieveWindowContent="true"
-    android:notificationTimeout="500"
+    android:notificationTimeout="120"
     android:packageNames="com.apple.android.music"
     android:description="@string/apple_accessibility_description" />

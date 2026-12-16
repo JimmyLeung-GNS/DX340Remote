@@ -188,6 +188,15 @@ class DebugUiProbeReceiver : BroadcastReceiver() {
                 // Exact first-stage production validator, without preparePlayback or play.
                 val issue = service.validatePlayable(item, revision)
                 finish(JSONObject().put("validationOnly", true).put("dispatchedPlayback", false), issue)
+            } else if (operation == "CHECK_LYRICS") {
+                val key = intent.getStringExtra("key") ?: sources.state().getString("lyricsKey")
+                sources.lyrics(key, ::stillActive) { text, issue ->
+                    finish(JSONObject().put("bytes", text?.optString("text")?.toByteArray()?.size ?: 0)
+                        .put("lines", text?.optString("text")?.lines()?.size ?: 0)
+                        .put("credits", text?.has("credits") == true)
+                        .put("excerpt", text?.opt("excerpt"))
+                        .put("matches", text != null && text.opt("key") == key), issue)
+                }
             } else if (operation == "GET_STATE") {
                 finish(sources.state(), null)
             } else if (operation == "GET_QUEUE") {
@@ -195,6 +204,10 @@ class DebugUiProbeReceiver : BroadcastReceiver() {
                 if (intent.hasExtra("offset")) args.put("offset", intent.getIntExtra("offset", -1))
                 intent.getStringExtra("revision")?.let { args.put("revision", it) }
                 finish(sources.queueState(args), null)
+            } else if (operation == "CHECK_MANGO_CURRENT") {
+                requirePausedSources()
+                require(sources.selected == "com.ibasso.music") { "INVALID_SOURCE" }
+                finish(sources.mangoResumeDiagnostic(), null)
             } else if (operation == "CHECK_APPLE_QUEUE_BASELINE") {
                 val candidate = intent.getStringExtra("candidate") ?: error("INVALID_ARGUMENT")
                 require(sources.selected == "com.apple.android.music") { "INVALID_SOURCE" }
@@ -233,7 +246,8 @@ class DebugUiProbeReceiver : BroadcastReceiver() {
                 // receipt must never rebroadcast a possibly dispatched playback command.
                 releasePending()
             } else if (operation == "BROWSE") {
-                sources.browse(intent.getStringExtra("parent"), intent.getIntExtra("page", 0), intent.getStringExtra("revision"), ::finish)
+                sources.browseAuthorized(intent.getStringExtra("parent"), intent.getIntExtra("page", 0), intent.getStringExtra("revision"),
+                    ::stillActive, if (intent.getBooleanExtra("covers", false)) emptySet() else null, ::finish)
             } else finish(null, "UNSUPPORTED_OPERATION")
         } catch (e: Exception) { finish(null, e.message ?: "DEBUG_PROBE_FAILED") }
     }

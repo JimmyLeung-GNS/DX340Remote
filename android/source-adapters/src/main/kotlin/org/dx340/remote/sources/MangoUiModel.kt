@@ -2,7 +2,7 @@ package org.dx340.remote.sources
 
 import java.security.MessageDigest
 
-data class ParsedMangoUi(val title: String, val storage: String, val rows: List<UiRow>, val back: String?, val root: String?, val scroll: String?, val fingerprint: String)
+data class ParsedMangoUi(val title: String, val storage: String, val rows: List<UiRow>, val back: String?, val root: String?, val scroll: String?, val fingerprint: String, val previous: String? = null)
 
 /** Mango4.1.37/code240 semantic folder model. Cached ancestor pages are deliberately excluded. */
 object MangoUiModel {
@@ -91,6 +91,6 @@ object MangoUiModel {
         val scroll = list?.takeIf { it.forward }?.path
         val signature = "$storage\u0000$title\u0000${rows.joinToString("\u0000") { "${it.path}:${it.title}:${it.playable}:${it.browsable}" }}:$back:$root:$scroll"
         val hash = MessageDigest.getInstance("SHA-256").digest(signature.toByteArray()).joinToString("") { "%02x".format(it.toInt() and 255) }
-        return ParsedMangoUi(title, storage, rows, back, root, scroll, hash)
+        return ParsedMangoUi(title, storage, rows, back, root, scroll, hash, list?.takeIf { it.backward }?.path)
     }
 }

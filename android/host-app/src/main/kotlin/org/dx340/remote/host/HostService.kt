@@ -319,7 +319,7 @@ class HostService : Service() {
             runCatching { device.bondState == BluetoothDevice.BOND_BONDED }.getOrDefault(false)
         if ((requiredLease == null || authorization.isCurrent(requiredLease)) && ReplyAccess.maySend(type, bonded,
                 approved.contains(device.address), authenticated == device && authorization.current(device.address) != null)) {
-            ble.send(device, safeResult.toByteArray(Charsets.UTF_8), request.optString("type") in listOf("GET_ARTWORK", "BROWSE", "GET_QUEUE"))
+            ble.send(device, safeResult.toByteArray(Charsets.UTF_8), request.optString("type") in listOf("GET_ARTWORK", "GET_LYRICS", "BROWSE", "GET_QUEUE"))
         }
         return safeResult
     }
@@ -439,11 +439,41 @@ class HostService : Service() {
                     when (op) {
                         "BROWSE" -> {
                             respond("ACCEPTED")
-                            sources.browseAuthorized(if (args.isNull("parent")) null else args.optString("parent").takeIf { it.isNotEmpty() }, args.optInt("page", 0), if (args.isNull("revision")) null else args.optString("revision"), { authorization.isCurrent(requestLease) && authenticated == device && approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED }) { data, error ->
+                            val covers = args.optJSONArray("knownCovers")?.let { known ->
+                                require(known.length() <= 96) { "INVALID_ARGUMENT" }
+                                (0 until known.length()).map { known.getString(it).also { key ->
+                                    require(key.matches(Regex("[a-f0-9]{16}"))) { "INVALID_ARGUMENT" }
+                                } }.toSet()
+                            }
+                            val parent = when {
+                                !args.isNull("section") -> {
+                                    require(args.isNull("parent") && sources.selected == AppleMusicAccessibilityService.PACKAGE &&
+                                        args.opt("section") in setOf("Playlists", "Artists", "Albums", "Songs")) { "INVALID_ARGUMENT" }
+                                    "apple-downloads:" + args.getString("section")
+                                }
+                                args.isNull("parent") -> null
+                                else -> args.optString("parent").takeIf { it.isNotEmpty() }
+                            }
+                            sources.browseAuthorized(parent, args.optInt("page", 0), if (args.isNull("revision")) null else args.optString("revision"), { authorization.isCurrent(requestLease) && authenticated == device && approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED }, covers) { data, error ->
                                 val value = respond(if (error == null) "RESULT" else "ERROR", data ?: JSONObject().put("code", error)); ledger.finish(id, value)
                             }
                         }
                         "GET_QUEUE" -> result(sources.queueState(args))
+                        "GET_LYRICS" -> {
+                            val key = args.opt("key") as? String ?: error("INVALID_ARGUMENT")
+                            require(key.matches(Regex("[a-f0-9]{64}"))) { "INVALID_ARGUMENT" }
+                            respond("ACCEPTED")
+                            sources.lyrics(key, {
+                                authorization.isCurrent(requestLease) && authenticated == device &&
+                                    approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED
+                            }) { data, error ->
+                                if (error == null && data != null) respond("RESULT", data)
+                                else respond("ERROR", JSONObject().put("code", error ?: "LYRICS_UNAVAILABLE"))
+                                // A panel read is single-use. Duplicate IDs cannot reopen
+                                // the player, retain lyric text or display the old track.
+                                ledger.finish(id, encodeReply(request, "ERROR", JSONObject().put("code", "EXPIRED_ITEM")))
+                            }
+                        }
                         "GET_ARTWORK" -> result(sources.getArtwork(args.getString("key")))
                         "PLAY_ITEM" -> {
                             respond("ACCEPTED")
@@ -466,7 +496,7 @@ class HostService : Service() {
                         "SET_PLAYING" -> {
                             respond("ACCEPTED")
                             sources.setPlaying(args.getBoolean("playing"), stillAuthorized = { authorization.isCurrent(requestLease) && authenticated == device && approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED }) { error ->
-                                val value = respond(if (error == null) "RESULT" else "ERROR", if (error == null) JSONObject().put("outcome", "observed").put("state", sources.state()) else JSONObject().put("code", error))
+                                val value = respond(if (error == null) "RESULT" else "ERROR", if (error == null) JSONObject().put("outcome", "observed").put("state", sources.state()) else JSONObject().put("code", error).put("state", sources.state()))
                                 ledger.finish(id, value); releaseGate()
                             }
                         }
@@ -510,6 +540,7 @@ class HostService : Service() {
         main.removeCallbacksAndMessages(null)
         unregisterReceiver(bonds)
         ble.stop()
+        LibraryWake.cancel()
         sources.close()
         instance = null
         observer?.invoke()

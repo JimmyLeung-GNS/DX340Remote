@@ -18,6 +18,24 @@ class ApplePostDispatchTest {
         val localized = dialog().map { if (it.text.isNotEmpty()) it.copy(text = "Localized source message") else it }
         assertEquals("UI_UNEXPECTED_SCREEN", AppleUiModel.postDispatchFailure(localized))
     }
+    @Test fun titlelessRegionNoticeStopsWithoutSelectingAnyAction() {
+        val message = UiNode("0.0", "0", "com.apple.android.music:id/message",
+            "This item is not currently available in your country or region.",
+            className = "android.widget.TextView", clickable = true)
+        val button = UiNode("0.1", "0", text = "OK", className = "android.widget.Button", clickable = true)
+        val root = UiNode("0", null, className = "android.widget.FrameLayout")
+        val dialog = listOf(root, message, button)
+        assertEquals("APPLE_REGION_NOTICE", AppleUiModel.postDispatchFailure(dialog))
+        assertEquals("APPLE_REGION_NOTICE", assertThrows(IllegalArgumentException::class.java) {
+            AppleUiModel.parse(dialog, true)
+        }.message)
+        for (other in listOf(button.copy(text = "Accept"), button.copy(enabled = false),
+            button.copy(parent = "2"), button.copy(clickable = false))) {
+            assertNull(AppleUiModel.postDispatchFailure(listOf(root, message, other)))
+        }
+        assertNull(AppleUiModel.postDispatchFailure(listOf(root, message.copy(text = "Are you sure?"), button)))
+        assertNull(AppleUiModel.postDispatchFailure(dialog + button.copy(path = "0.2", text = "Cancel")))
+    }
     @Test fun normalLibraryRowsOrUnrelatedMessagesAreNotSourceErrorDialogs() {
         val nodes = dialog()
         val tab = UiNode("0.9", "0", "com.apple.android.music:id/action_library", description = "Library", selected = true)
@@ -32,10 +50,11 @@ class ApplePostDispatchTest {
         var issue: String? = null
         var sampleIssue: String? = null
         var samples = 0
+        var lostReads = 0
         val callbacks = mutableListOf<Pair<Long, () -> Unit>>()
         val results = mutableListOf<String?>()
         val check = UiPostDispatchCheck({ clock }, { delay, task -> callbacks.add(clock + delay to task) },
-            { issue }, { samples++; sampleIssue }, { results.add(it) })
+            { issue }, { samples++; if (lostReads-- > 0) error("UI_TREE_CHANGED"); sampleIssue }, { results.add(it) })
         fun tick(at: Long? = null): () -> Unit {
             val (due, task) = callbacks.removeAt(0)
             clock = at ?: due; task(); return task
@@ -46,6 +65,21 @@ class ApplePostDispatchTest {
         val late = h.tick(); h.sampleIssue = null; late(); h.check.cancel("STALE_LIBRARY")
         assertEquals(listOf("UI_UNEXPECTED_SCREEN"), h.results); assertEquals(1, h.samples)
         assertTrue(h.callbacks.isEmpty())
+    }
+    @Test fun oneMissingAndroidTreeCanOnlyRepeatAReadBeforeTheOriginalDeadline() {
+        val soon = Harness(); soon.lostReads = 1; soon.check.start(); soon.tick()
+        soon.sampleIssue = "UI_UNEXPECTED_SCREEN"; soon.tick()
+        assertEquals(listOf("UI_UNEXPECTED_SCREEN"), soon.results)
+        val ok = Harness(); ok.lostReads = 2; ok.check.start(); repeat(8) { ok.tick() }
+        assertEquals(listOf<String?>(null), ok.results); assertEquals(1200L, ok.clock)
+        val late = Harness(); late.lostReads = 1; late.check.start(); late.tick(); late.tick(1300)
+        assertEquals(listOf("UI_TREE_CHANGED"), late.results)
+        val lost = Harness(); lost.lostReads = 3; lost.check.start(); repeat(3) { lost.tick() }
+        assertEquals(listOf("UI_TREE_CHANGED"), lost.results)
+        assertTrue(lost.callbacks.isEmpty())
+        val denied = Harness(); denied.lostReads = 1; denied.check.start(); denied.tick()
+        denied.issue = "AUTHORIZATION_DENIED"; denied.tick()
+        assertEquals(1, denied.samples); assertEquals(listOf("AUTHORIZATION_DENIED"), denied.results)
     }
     @Test fun cleanWindowFinishesAtOriginalBoundWithDispatchOnlyResult() {
         val h = Harness(); h.check.start()

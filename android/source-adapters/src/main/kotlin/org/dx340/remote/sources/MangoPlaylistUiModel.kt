@@ -80,7 +80,7 @@ object MangoPlaylistUiModel {
             // Require the whole direct list row; an inner menu/title button is never a track action.
             require(action.path == row.path) { "UI_UNEXPECTED_SCREEN" }
             val artist = if (detail) artists.single().text else "Existing playlist"
-            position to UiRow(row.path, name.text, artist, playable = detail, browsable = !detail)
+            position to UiRow(row.path, name.text, artist, playable = detail, browsable = !detail, index = position)
         }.sortedBy { it.first }
         require(indexed.size <= 50 && indexed.map { it.first }.distinct().size == indexed.size && indexed.map { it.second.path }.distinct().size == indexed.size) { "UI_UNEXPECTED_SCREEN" }
         require(observedPositions.distinct().size == observedPositions.size && (visibleRows.isEmpty() || indexed.isNotEmpty())) { "UI_UNEXPECTED_SCREEN" }
@@ -100,6 +100,6 @@ object MangoPlaylistUiModel {
             }
         }
         val hash = MessageDigest.getInstance("SHA-256").digest(bytes.toByteArray()).joinToString("") { "%02x".format(it.toInt() and 255) }
-        return ParsedMangoUi(title, CONTEXT, indexed.map { it.second }, if (detail) back.path else null, if (detail) back.path else null, scroll, hash)
+        return ParsedMangoUi(title, CONTEXT, indexed.map { it.second }, if (detail) back.path else null, if (detail) back.path else null, scroll, hash, list.takeIf { it.backward }?.path)
     }
 }
