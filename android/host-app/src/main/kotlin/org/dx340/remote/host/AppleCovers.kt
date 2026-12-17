@@ -64,23 +64,22 @@ internal object AppleCovers {
                         result = "finished"
                         val items = data.getJSONArray("items")
                         val included = mutableSetOf<String>()
-                        var room = minOf(10500, 51000 - data.toString().toByteArray().size)
+                        val albums = if (data.optString("appleLayout") == "albums") plan.size else 0
+                        val budget = ApplePreviewBudget(data.toString().toByteArray().size, albums)
                         for (crop in plan) {
-                            if (room < 200) break
+                            if (budget.full) break
                             val a = crop.area
                             val part = Bitmap.createBitmap(hardware, a.x, a.y, a.width, a.height)
-                            val jpeg = try { encode(part, crop.side) } finally { part.recycle() } ?: continue
+                            val (jpeg, base64) = try { encode(part, crop.side, budget) } finally { part.recycle() } ?: continue
                             val hash = MessageDigest.getInstance("SHA-256").digest(jpeg).joinToString("") { "%02x".format(it.toInt() and 255) }
                             val keyOnly = hash.take(16) in known || hash in included
-                            val encoded = if (keyOnly) "" else Base64.encodeToString(jpeg, Base64.NO_WRAP)
-                            if (encoded.length + 150 > room) continue
+                            if (!budget.reserve(if (keyOnly) "" else base64)) continue
                             val row = if (crop.index == ApplePlaylistLayout.HEADER) data else items.getJSONObject(crop.index)
                             row.put("thumbKey", hash)
                             if (!keyOnly) {
-                                row.put("thumb", encoded)
+                                row.put("thumb", base64)
                                 included += hash
                             }
-                            room -= encoded.length + 150
                         }
                     } finally { hardware.recycle() }
                 } catch (_: Exception) {
@@ -98,7 +97,7 @@ internal object AppleCovers {
         } catch (_: Exception) { finish("unavailable") }
     }
 
-    private fun encode(part: Bitmap, side: Int): ByteArray? {
+    private fun encode(part: Bitmap, side: Int, budget: ApplePreviewBudget): Pair<ByteArray, String>? {
         val pixels = part.copy(Bitmap.Config.ARGB_8888, false) ?: return null
         try {
             // Reject solid placeholders without encoding them. Test the interior
@@ -111,7 +110,7 @@ internal object AppleCovers {
             // A detailed photo can exceed a small budget even at quality 12.
             // A smaller image at a useful quality is preferable to a blank row.
             val sizes = when {
-                side > 100 -> intArrayOf(side, 88, 68)
+                side > 100 -> intArrayOf(side, 88, 68, 54)
                 side >= 80 -> intArrayOf(side, 64, 48)
                 else -> intArrayOf(side, 42, 32, 24)
             }
@@ -121,8 +120,11 @@ internal object AppleCovers {
                 try {
                     for (quality in intArrayOf(70, 43, 25, 16)) {
                         out.reset()
-                        if (small.compress(Bitmap.CompressFormat.JPEG, quality, out) && out.size() in 1..limit)
-                            return out.toByteArray()
+                        if (small.compress(Bitmap.CompressFormat.JPEG, quality, out) && out.size() in 1..limit) {
+                            val jpeg = out.toByteArray()
+                            val base64 = Base64.encodeToString(jpeg, Base64.NO_WRAP)
+                            if (budget.fitsImage(base64)) return jpeg to base64
+                        }
                     }
                 } finally { if (small !== pixels) small.recycle() }
             }
