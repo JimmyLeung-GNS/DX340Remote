@@ -41,6 +41,58 @@ void main() {
   });
   tearDown(() async => dir.delete(recursive: true));
 
+  test('a full cache restores only the last 512 verified covers', () async {
+    // Use the production limits. Fill more pages than the phone can keep
+    // and let each batch reach disk before the next one replaces its slots.
+    final c = CoverStore(() async => dir.path);
+    await c.start();
+    for (var page = 0; page < 160; page++) {
+      final first = page * 4;
+      for (var i = first; i < first + 4; i++) {
+        _add(c, i);
+      }
+      c.rememberPage(player, 'Albums', page, [
+        for (var i = first; i < first + 4; i++) _hash(i),
+      ]);
+      if (page % 8 == 7) await c.settled;
+    }
+    await c.settled;
+    expect(c.savedCount, 512);
+    expect(
+      dir.listSync().where((f) => f.path.endsWith('.jpg')),
+      hasLength(512),
+    );
+    expect(jsonDecode(await index.readAsString()), hasLength(128));
+
+    final next = CoverStore(() async => dir.path);
+    await next.start();
+    expect(next.savedCount, 512);
+    for (var i = 0; i < 640; i++) {
+      final hit = next.lookup(player, _hash(i));
+      expect(hit == null ? null : digest(hit), i < 128 ? null : _hash(i));
+    }
+    for (var page = 32; page < 160; page++) {
+      final hints = next.known(player, group: 'Albums', page: page);
+      expect(hints, hasLength(96));
+      expect(hints.take(4), [for (var j = 0; j < 4; j++) _short(4 * page + j)]);
+    }
+    expect(next.known(other, group: 'Albums', page: 159), isEmpty);
+    expect(next.lookup(other, _hash(639)), isNull);
+    // Touch one retained cover offline. Adding another player's cover
+    // should keep this one and never share either image across players.
+    next.accept(player, _hash(128), '');
+    _add(next, 640, scope: other);
+    await next.settled;
+    final last = CoverStore(() async => dir.path);
+    await last.start();
+    expect(last.savedCount, 512);
+    expect(last.lookup(player, _hash(128)), variant(128));
+    expect(last.lookup(player, _hash(640)), isNull);
+    expect(last.lookup(other, _hash(640)), variant(640));
+    await last.clear();
+    expect(dir.listSync(), isEmpty);
+  });
+
   test(
     'more than 96 previews survive restart and the requested section has priority',
     () async {

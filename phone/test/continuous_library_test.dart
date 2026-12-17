@@ -448,6 +448,79 @@ void main() {
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
     testWidgets(
+      '$platform keeps the first Music file under the finger across playback updates',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        tester.view.physicalSize = const Size(370, 760);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final b = FakeBridge();
+        final r = Remote(b);
+        await tester.pumpWidget(DX340App(remote: r));
+        await tester.pumpAndSettle();
+        Json folder(String title, {bool pending = false}) {
+          final value = page(
+            library: local(0, parent: 'music:folder:2', count: 15),
+            pending: pending,
+          );
+          value['state'].addAll({
+            'title': title,
+            'artist': title.isEmpty ? '' : 'Test artist',
+            'playing': title.isNotEmpty,
+            'playbackState': title.isNotEmpty ? 3 : 1,
+          });
+          return value;
+        }
+
+        r.accept(folder('Previous album'));
+        await tester.tap(find.text('Library').last);
+        await tester.pumpAndSettle();
+        b.calls.clear();
+        final first = find.text('0.flac');
+        final second = find.text('1.flac');
+        final firstBounds = tester.getRect(first);
+        final secondBounds = tester.getRect(second);
+        void checkPositions() {
+          expect(tester.getRect(first), firstBounds);
+          expect(tester.getRect(second), secondBounds);
+        }
+
+        // A source can briefly clear the current title during an audio change.
+        final touch = await tester.startGesture(firstBounds.center);
+        r.accept(folder(''));
+        await tester.pump();
+        checkPositions();
+        r.accept(folder('Previous album'));
+        await tester.pump();
+        checkPositions();
+        await touch.up();
+        r.accept(folder('Previous album', pending: true));
+        await tester.pump();
+        checkPositions();
+        expect(r.rowPending(0), isTrue);
+        await tester.tapAt(secondBounds.center);
+        await tester.pump();
+        expect(b.calls.single.$1, 'send');
+        expect(b.calls.single.$2, {
+          'type': 'PLAY_ITEM',
+          'args': {'item': 'mango-ui:music:0', 'revision': 'epoch'},
+        });
+        r.accept(folder('First track'));
+        await tester.pumpAndSettle();
+        checkPositions();
+        expect(b.calls, hasLength(1));
+        await tester.tap(second);
+        await tester.pumpAndSettle();
+        expect(b.calls, hasLength(2));
+        expect(b.calls.last.$2['args']['item'], 'mango-ui:music:1');
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
       '$platform fills the list, appends without moving rows and never needs Show more',
       (tester) async {
         debugDefaultTargetPlatformOverride = platform;

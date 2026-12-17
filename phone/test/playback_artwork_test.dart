@@ -152,6 +152,83 @@ void main() {
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
     testWidgets(
+      '$platform keeps album rows still and accepts only one tap per renewal',
+      (t) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        t.view.physicalSize = const Size(412, 915);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        final bridge = FakeBridge();
+        final r = Remote(bridge);
+        await t.pumpWidget(DX340App(remote: r));
+        await t.pumpAndSettle();
+        r.accept(apple(frame: frame(section: 'Albums', hasCover: true)));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Library').last);
+        await t.pumpAndSettle();
+        await open(r, select: false);
+        await t.pumpAndSettle();
+        bridge.calls.clear();
+
+        Finder row(int i) => find.byKey(ValueKey((r.listIdentity, i)));
+        final location = r.listLocation;
+        final bounds = [for (int i = 0; i < 3; i++) t.getRect(row(i))];
+        void checkRows() {
+          expect(r.listLocation, same(location));
+          expect(r.collectionCover, jpg);
+          for (int i = 0; i < bounds.length; i++) {
+            expect(t.getRect(row(i)), bounds[i]);
+          }
+        }
+
+        String revision = 'before';
+        Json album() {
+          final next = frame(section: '', revision: revision)
+            ..['requestedParent'] = 'ui:a:0'
+            ..['albumTracks'] = true;
+          if (revision != 'before') next['viewRevision'] = 'before';
+          return next;
+        }
+
+        for (final (step, i) in [1, 0, 1, 0, 1].indexed) {
+          final oldIdentity = r.listIdentity;
+          await t.tap(row(i));
+          final pending = apple(frame: album())..['mutationPending'] = true;
+          r.accept(pending);
+          await t.pump();
+          expect(r.rowPending(i), isTrue);
+          checkRows();
+          await t.tapAt(bounds[1 - i].center);
+          await t.pump();
+          expect(bridge.calls.single.$1, 'send');
+          expect(bridge.calls.single.$2, {
+            'type': 'PLAY_ITEM',
+            'args': {'item': 'ui:$revision:$i', 'revision': revision},
+          });
+          bridge.calls.clear();
+          revision = 'after-$step';
+          final next = playback()..['library'] = album();
+          next['state']['title'] = 'Track $i';
+          r.accept(next);
+          await t.pumpAndSettle();
+          expect(r.listIdentity, isNot(same(oldIdentity)));
+          expect(r.artwork, jpg);
+          checkRows();
+          next['artworkBase64'] = base64Encode(full);
+          r.accept(next);
+          await t.pumpAndSettle();
+          expect(r.artwork, full);
+          checkRows();
+          expect(bridge.calls, isEmpty);
+        }
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
       '$platform uses the same size mini player while a larger picture loads',
       (t) async {
         debugDefaultTargetPlatformOverride = platform;

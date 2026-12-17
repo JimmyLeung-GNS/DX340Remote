@@ -17,7 +17,7 @@ Once phone control is ready, press **Home** or **Back**, or choose **Keep runnin
 | You chose **Stop phone control** in the player notification or **Stop Bluetooth remote** in Advanced | Choose **Enable phone control** on the player. Stopping is remembered across launches. |
 | The player rebooted | Open Companion once. For future restarts there is an optional **Resume phone control after restarting the player** checkbox under **Manage permissions and startup**. Its boot behavior depends on firmware and still needs physical testing. |
 
-None of these steps needs a new pairing window for an approved, bonded phone. Recovery discards pending commands. Check the current track before trying an interrupted action again.
+None of these steps needs a new pairing window for an approved, bonded phone. Recovery discards pending commands. Check the current track before trying an interrupted action again. If another approved phone changed the music app, check **Player → Music app** as well.
 
 ## First setup
 
@@ -31,7 +31,7 @@ If the window expires, reopen phone setup on the player and retry **Connect** if
 
 ## Browsing and playback
 
-**Music** opens the folders under Internal storage → Music. **Apple Music** starts with the playlists downloaded on the player. Switch between them at the top of **Library**. The phone waits for the player to confirm the selected source. Choosing a source alone does not start a song.
+**Music** opens the folders under Internal storage → Music. If Library remembers the last folder you visited, tap **Music** at the top again to return to the folder list. **Apple Music** starts with the playlists downloaded on the player. Switch between them at the top of **Library**. The phone waits for the player to confirm the selected source. Companion remembers the music app you last chose from an approved phone. If Companion restarts, it tries that app first if it is still available. Choosing an app or reconnecting does not start a song.
 
 ### One-time choices on the player
 
@@ -44,15 +44,24 @@ Open **Companion → Manage browsing**. You can leave these options on and close
 
 ### Browse once, reuse covers offline
 
-While Apple Music can load artwork, open **Library → Apple Music** and browse **Playlists**, **Artists**, **Albums** or **Songs**. Open the albums and playlists you use most. Remote saves the cover previews it receives automatically. The next time you browse that player, the phone can reuse them without internet. This is a cache of up to 512 previews. The phone may reclaim space, and covers that were hidden, unavailable or on an unrecognized layout can stay blank. Connecting to the internet alone does not scan the whole library. Use **Setup → Connection help → Clear saved covers** to remove the library previews. The current track picture comes separately from playback metadata.
+1. **While the player is online**, open **Library → Apple Music** on the phone. Browse Playlists, Artists, Albums or Songs. The phone saves the small previews it receives over Bluetooth. The phone itself can stay offline.
+2. **To save more without scrolling**, tap **Save covers** in the top bar of an open Apple Music section. On a small screen, use the download icon. This action appears when previews are enabled and the section has more pages. Remote reads up to four more pages of that section, including a page already loading. Stay in Library. Tap **Stop** to finish after the current read. The app does not open each album, download songs or start playback. Several items can share a picture. The number shown at the end is the total on this phone.
+3. **For a blank tile**, open the album or playlist while the player is online. Give Apple Music a moment to show the artwork, then return to the list. Remote can use the larger image to fill the tile. Unseen, hidden or unrecognized pictures can stay blank. Internet access alone does not scan the whole library.
+4. **Check the count** in **Setup → Apple Music covers**. The number counts distinct saved previews on this phone across players. Two sizes of the same cover can count separately. Temporary previews are excluded. If a save failed, free some space and browse that page again. The phone can save a matching preview it still has in memory. **Cover options → Clear saved covers → Clear** removes library previews for all players on this phone. Music stays on the player. To stop receiving new images, turn off previews in Companion.
 
-Scroll to see more. Supported lists load the next rows automatically. Apple Music search filters the rows loaded so far. Clear the filter to continue scrolling. In an album or playlist tap a track, or use **Play first song** when available. On an expired page, the reload icon reopens the section without playing anything. In **Player**, tap **Lyrics** for the current Apple Music song. Some songs have no available words or only an excerpt. Closing the sheet discards the text. Keep Apple Music downloads managed by Apple Music on **SD Card**.
+When you are out, browse the same player over Bluetooth. Remote reuses a saved preview when it can identify the same item. On the first visit after an update, the player may send some pictures again. On later visits the phone tells the player which pictures it already has for that page. The list and playback commands still come from the player. The phone keeps up to 512 preview entries and may remove them to free space. After you select a song in an album, Remote can show its saved cover while it waits for the matching track picture. It keeps up to 100 track pictures separately. **Clear saved covers** clears library previews only.
+
+Scroll to see more. Supported lists load the next rows automatically. After saving covers, tap the item you want once. **Finding your selection…** means the phone is checking the current row on the player. After loading several more pages, finding an earlier song can take 15 seconds or longer. If the library has changed, reopen the section and choose the item again. You can tap another section once while more tracks load. If you see **Opening Albums…**, Remote is finishing the current read before it switches. If you leave Library or lose the connection, the switch is canceled.
+
+Apple Music search filters the rows loaded so far. Clear the filter to continue scrolling. In an album or playlist tap a track, or use **Play first song** when available. On an expired page, the reload icon reopens the section without playing anything. In **Player**, tap **Lyrics** for the current Apple Music song. Some songs have no available words or only an excerpt. Closing the sheet discards the text. Keep Apple Music downloads managed by Apple Music on **SD Card**.
 
 ### When playback changes
 
-Select a song once. An hourglass marks the song while the player responds. Wait for the result before choosing a different song. If Library reports that a source is unavailable, tap **Back to Player** to use its available controls.
+Tap the song once. A progress indicator marks your choice while the player responds. During that time, tapping another row does nothing. To change songs, wait for the indicator to clear and tap the song you want. If Library reports that a source is unavailable, tap **Back to Player** to use its available controls.
 
-After changing headphones, let the new output settle and tap **Play** once. On a supported stalled Mango session, **Restart** can start the current track from the beginning. If a song request was interrupted, check Player before trying again. You can save a report under **Setup → Connection help** without reconnecting or starting a song.
+**After changing headphones**, allow a moment for the output to settle. Check the volume number for the new output. The DX340 can remember a different number for each route. Open **Player** on your phone. If playback has continued, leave it playing. If paused, tap **Play** once. When Mango stops and resets the position, tap **Restart** once to start that track from the beginning. It can take about three seconds to confirm. In [the DX340 tests](test-results/2026-12-17-bluetooth-output.md), this worked with the screen off and without Refresh.
+
+If a song request was interrupted, check Player before trying again. You can save a report under **Setup → Connection help** without reconnecting or starting a song.
 
 If Mango shows a title but stops, its music index may point to an old file. When offered, use **Open local folders** and select the actual file once. If a page expires, browse again. A second track with the same title can be a different queue entry. Check Player first if you see a selection warning.
 
@@ -60,7 +69,7 @@ If Mango folders say **browsing isn’t running**, open **Companion → Manage b
 
 If Queue says **Read-only queue**, choose tracks from **Library**. Some sources only allow the queue to be displayed. Those entries stay disabled.
 
-If browsing asks you to close a dialog, check the music app on the player, handle its prompt locally, then browse again from the phone. The remote leaves source-app prompts for you to decide.
+If Remote reports an Apple Music region notice, check the notice on the player and handle it there. Then use the reload icon in Library. The app never accepts a music-service prompt on your behalf.
 
 Mango can keep an old SD-folder listing. A fresh SD-root browse may briefly switch the player through Internal Storage and back to reload it. If an old folder was removed, browse again after the error. Remote leaves that choice to you.
 

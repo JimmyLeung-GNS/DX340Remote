@@ -1,0 +1,8244 @@
+{
+  "dateLocal": "2026-12-17 +0800",
+  "builds": {
+    "host": {
+      "63": "7a1aac92766e1f1a2a6729e54800f642c1329b805ca9df2b833f09036f16db78",
+      "62": "9ede13679521742324ab7799fcf981cf2c9622391c7b25f6fb2ee6456fa15737",
+      "61": "897bb983c15f5032545b3a1f5344c47decccf47b2cbeb92b13049c252cef6c0c",
+      "57": "be0865a63f6f2334ce82de0960b67657b0e147b69e23d96060bb9ead7e9a7d24",
+      "58": "173f4cdacf565b702121ecdf4f0400904ae3754db11ea3c8c9569fe6c0fe9ace",
+      "59": "4f8f77100d2c7253472abea04cd1d5a729d62a85578cf1cabf5743b02265a77d",
+      "60": "3c375b5307f7b647c0184198eb4f83811ee211d3ac620845b744df3c6f80fa6c"
+    },
+    "phone": {
+      "30": "04b5bd4548e015ce4805ea5a426875c942c8d3f918e8ecf710cd65843ac33d9a",
+      "29": "88267f161ea88e89648540a67b632b996ac2d05bc5acb89aaf69a09bcc428286",
+      "28": "946c462c589c007d6adfbbb21377ec800d79c454ac4fb6635205c5a41cb14f64",
+      "27": "a50e6c0a6efa1f602134dec4fe72cb385c80148bea68042fea378ae2e8e0b7be",
+      "23": "8ee312399347d31bb4c015c7bfe04c5b4b8f70fc1f6df2c10b526e96463af96d",
+      "24": "52d2d7c2eeb5064239dc4b3a395cc5a81087a06ebdcc316a15c1307a0deb6664",
+      "25": "43d3c1528b030736205e24922f28ef7d5861a9820573a7200aa34cd4c0beba4c",
+      "26": "e4ec8e13cd8c741448a162b204ea0acfc747577175d493d0d3c0635f87336feb"
+    }
+  },
+  "inventory": {
+    "player": "iBasso DX340 Android 13 API 33 eng.iBasso.20260812.181952",
+    "phone": "Pixel 9a Android 17 API 37 CP3A.261005.005",
+    "host": "0.1.0 (1)",
+    "remote": "Flutter 0.2.0 (2)",
+    "mango": "4.1.37 (240)",
+    "appleDuringTrials": "7.1.0 (1635)"
+  },
+  "androidInternetPermission": false,
+  "playbackStates": {
+    "1": "stopped",
+    "2": "paused",
+    "3": "playing"
+  },
+  "albumTrial": {
+    "host": "57",
+    "phone": "23",
+    "albumHeaders": [
+      {
+        "title": "AAA 10th Anniversary Best",
+        "bytes": 1922,
+        "side": 112
+      },
+      {
+        "title": "AAA 15th Anniversary All Time Best -thanx AAA lot-",
+        "bytes": 2276,
+        "side": 112
+      }
+    ],
+    "beforeDetailMatches": [
+      true,
+      true,
+      false,
+      true
+    ],
+    "afterRestartMatches": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "sameDetail": true,
+    "offlineLastFrame": {
+      "known": 22,
+      "planned": 3,
+      "thumbnails": 0,
+      "references": 3
+    },
+    "reopen": {
+      "newPhoneProcess": true,
+      "playerDefaultNetwork": false,
+      "playerDisplayRemainedOffAtConnection": true,
+      "playerWifiRestored": true
+    },
+    "selection": {
+      "track": "Getchuuu!",
+      "previousQueueSize": 101,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel on"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        11743,
+        0,
+        0,
+        11061
+      ],
+      "mangoPausedAtMs": 5993
+    },
+    "session": {
+      "requests": 12,
+      "errors": 0,
+      "lastConnectedAtMs": 1802,
+      "evicted": 0
+    },
+    "lastRequests": [
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 100,
+        "finishedAfterMs": 4412,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 241,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 95,
+        "finishedAfterMs": 421,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "playerRecovery": {
+    "host": "58",
+    "phone": "23",
+    "sourceRestoration": [
+      {
+        "app": "Apple Music",
+        "trigger": "debug process loss",
+        "restored": true,
+        "displayWake": false,
+        "sessionPositionsChanged": false,
+        "controllerWrites": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "serviceMs": 2016,
+        "connectedMs": 2719
+      },
+      {
+        "app": "Mango",
+        "trigger": "debug process loss",
+        "restored": true,
+        "displayWake": false,
+        "sessionPositionsChanged": false,
+        "controllerWrites": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "serviceMs": 5157,
+        "connectedMs": 6188
+      },
+      {
+        "app": "Apple Music",
+        "trigger": "same APK replacement",
+        "restored": true,
+        "displayWake": false,
+        "sessionPositionsChanged": false,
+        "controllerWrites": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "installMs": 500,
+        "connectMs": 2047
+      }
+    ],
+    "appleToWindows": {
+      "openedUTC": "2026-12-16T21:43:26.2026725+00:00",
+      "disposedUTC": "2026-12-16T21:43:44.3145723+00:00",
+      "appleTrack": "Getchuuu!",
+      "mangoTrack": "MAGIC",
+      "unchangedPlayerWake": true,
+      "singleGattLink": true,
+      "frames": [
+        {
+          "when": "start",
+          "route": [
+            "headset(4)",
+            36
+          ],
+          "apple": [
+            2,
+            11061
+          ],
+          "mango": [
+            2,
+            5993
+          ],
+          "displayedAction": "Play"
+        },
+        {
+          "when": "connected",
+          "route": [
+            "bt_a2dp(80)",
+            50
+          ],
+          "apple": [
+            2,
+            11061
+          ],
+          "mango": [
+            2,
+            5993
+          ],
+          "displayedAction": "Play"
+        },
+        {
+          "when": "a2dp",
+          "route": [
+            "bt_a2dp(80)",
+            50
+          ],
+          "apple": [
+            3,
+            11714
+          ],
+          "mango": [
+            2,
+            5993
+          ],
+          "displayedAction": "Pause"
+        },
+        {
+          "when": "back",
+          "route": [
+            "headset(4)",
+            36
+          ],
+          "apple": [
+            2,
+            21721
+          ],
+          "mango": [
+            1,
+            0
+          ],
+          "displayedAction": "Play"
+        },
+        {
+          "when": "again",
+          "route": [
+            "headset(4)",
+            36
+          ],
+          "apple": [
+            2,
+            21721
+          ],
+          "mango": [
+            1,
+            0
+          ],
+          "displayedAction": "Play"
+        },
+        {
+          "when": "recovered",
+          "route": [
+            "headset(4)",
+            36
+          ],
+          "apple": [
+            3,
+            22420
+          ],
+          "mango": [
+            1,
+            0
+          ],
+          "displayedAction": "Pause"
+        },
+        {
+          "when": "end",
+          "route": [
+            "headset(4)",
+            36
+          ],
+          "apple": [
+            2,
+            29463
+          ],
+          "mango": [
+            1,
+            0
+          ],
+          "displayedAction": "Play"
+        },
+        {
+          "when": "resel",
+          "route": [
+            "headset(4)",
+            36
+          ],
+          "apple": [
+            2,
+            29463
+          ],
+          "mango": [
+            1,
+            0
+          ],
+          "displayedAction": "Restart"
+        },
+        {
+          "when": "resplay",
+          "route": [
+            "headset(4)",
+            36
+          ],
+          "apple": [
+            2,
+            29463
+          ],
+          "mango": [
+            3,
+            0
+          ],
+          "displayedAction": "Pause"
+        },
+        {
+          "when": "respause",
+          "route": [
+            "headset(4)",
+            36
+          ],
+          "apple": [
+            2,
+            29463
+          ],
+          "mango": [
+            2,
+            6895
+          ],
+          "displayedAction": "Play"
+        }
+      ],
+      "windowsMeter": {
+        "samples": 47,
+        "overThreshold": 47,
+        "threshold": 0.001,
+        "peak": 0.4425,
+        "includesOtherSystemAudio": true
+      },
+      "failedGuard": "The test expected inactive Mango to remain paused. It stopped at zero on disconnect. Checked again before a new manual Play.",
+      "lastSix": [
+        {
+          "source": "apple",
+          "operation": "SET_PLAYING",
+          "acceptedAfterMs": 158,
+          "finishedAfterMs": 766,
+          "hostOutcome": "observed",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "SET_PLAYING",
+          "acceptedAfterMs": 103,
+          "finishedAfterMs": 504,
+          "hostOutcome": "observed",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "SET_PLAYING",
+          "acceptedAfterMs": 144,
+          "finishedAfterMs": 444,
+          "hostOutcome": "observed",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "SELECT_SOURCE",
+          "acceptedAfterMs": null,
+          "finishedAfterMs": 431,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "mango",
+          "operation": "SET_PLAYING",
+          "acceptedAfterMs": 98,
+          "finishedAfterMs": 3241,
+          "hostOutcome": "observed",
+          "error": null
+        },
+        {
+          "source": "mango",
+          "operation": "SET_PLAYING",
+          "acceptedAfterMs": 107,
+          "finishedAfterMs": 452,
+          "hostOutcome": "observed",
+          "error": null
+        }
+      ]
+    },
+    "report": {
+      "requests": 29,
+      "errors": 0,
+      "lastConnectedAtMs": 614441,
+      "evicted": 0
+    }
+  },
+  "incompleteHold": {
+    "host": "58",
+    "phone": "23",
+    "outcome": "failed observer, Pixel USB offline",
+    "requestedSeconds": 1810,
+    "elapsedSeconds": 199.003,
+    "observedSpanSeconds": 165.76,
+    "samples": 6,
+    "observationComplete": false
+  },
+  "sleepTrial": {
+    "host": "58",
+    "phone": "23",
+    "window": "USB powered, both displays off, Companion window closed, phone behind Home",
+    "statesAndSleepMarkersUnchanged": true,
+    "spanSeconds": 1829.938,
+    "samples": 62,
+    "startedUTC": "2026-12-16T21:54:26.753354+00:00",
+    "lastUTC": "2026-12-16T22:24:56.728577+00:00",
+    "readRetries": 0,
+    "sameProcesses": true,
+    "sameServiceEpoch": true,
+    "serverConnectionsPerSample": 1,
+    "foregroundServicesPerSample": 2,
+    "applePausedMs": 29463,
+    "mangoStateAndMs": [
+      [
+        2,
+        6895
+      ],
+      [
+        3,
+        7598
+      ],
+      [
+        2,
+        13040
+      ]
+    ],
+    "wiredVolume": 36,
+    "phoneWritesDuringHold": [],
+    "requestsBefore": 29,
+    "reportAfter": {
+      "requests": 32,
+      "errors": 0,
+      "lastConnectedAtMs": 614441,
+      "evicted": 0
+    },
+    "afterReturn": [
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 404,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 97,
+        "finishedAfterMs": 555,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 106,
+        "finishedAfterMs": 421,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "commits": {
+    "host58Phone24": "4d2b2f1b7955815398fc7a4b32cd570a405655ff",
+    "phone25": "08e454e81a2bd7556787ffad1338fa1c4540e30d",
+    "phone26": "14d5dd7bd891b9b7646b51cd6dd6c00d09d390db",
+    "host59": "eac8b00f1154509b3c8e5ff53e8985d6c025939a",
+    "host60": "2f8aa20d8c70b9bbe8a4194272aee37d6b06453a",
+    "phone27": "9e8aeab9f8a0fedd133514c38c8f88d586d35f76",
+    "phone28": "6a12cf8f60a7394c83cb115ba79ea53071824fcc",
+    "phone29": "caa1bc99e5024f4a7e430b5c423707f4963abd14",
+    "phone30": "e840ba74e66e51a542c11354e782ac2b6b794b17",
+    "host61": "6ea44111a080e6dc2755414daa91229e7beea430",
+    "host62": "c77fe50bcb6ef7eaf093c4ea2ee98d236ccd41d9",
+    "host63": "1c7e44769640c50260ada321bde32a521fa1a4ec"
+  },
+  "playerOffline": {
+    "host": "58",
+    "phone": "24",
+    "savedDistinctPreviews": 22,
+    "clearEnabled": true,
+    "clearInvoked": false,
+    "temporaryWarning": false,
+    "sameAccessAndPausedStateAfterUpdate": true,
+    "albumGridMatches": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "detailMatches": true,
+    "albumFrame": {
+      "known": 22,
+      "planned": 3,
+      "thumbnails": 0,
+      "references": 3
+    },
+    "reopen": {
+      "newPhoneProcess": true,
+      "playerDefaultNetwork": false,
+      "playerDisplayRemainedOffAtConnection": true,
+      "playerWifiRestored": true
+    },
+    "selection": {
+      "track": "Virgin F",
+      "previousQueueSize": 24,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel on"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        29463,
+        0,
+        0,
+        11225
+      ],
+      "mangoPausedAtMs": 13040
+    },
+    "report": {
+      "requests": 14,
+      "errors": 0,
+      "lastConnectedAtMs": 1321,
+      "evicted": 0
+    },
+    "lastRequests": [
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 154,
+        "finishedAfterMs": 5315,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 582,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 81,
+        "finishedAfterMs": 522,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_LYRICS",
+        "acceptedAfterMs": 120,
+        "finishedAfterMs": 4120,
+        "hostOutcome": "none",
+        "error": null
+      }
+    ],
+    "lyrics": {
+      "titleMatched": true,
+      "lines": 78,
+      "bytes": 2412,
+      "closeEnabled": true,
+      "pausedMs": 11225,
+      "bodyStored": false
+    },
+    "appleDownloadSetting": "SD Card"
+  },
+  "navigationProblem": {
+    "host": "58",
+    "phone": "24",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "playlist"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": true,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "playlistFrame": {
+      "known": 22,
+      "planned": 5,
+      "thumbnails": 0,
+      "references": 5
+    },
+    "trackFrame": {
+      "known": 22,
+      "planned": 9,
+      "thumbnails": 0,
+      "references": 9
+    },
+    "playlistMatches": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "headerThenTracksVsOnline": [
+      false,
+      true,
+      true
+    ],
+    "headerThenTracksVsPreviousOffline": [
+      true,
+      true,
+      true
+    ],
+    "control": "Albums",
+    "disabledDuringContinuation": true,
+    "sameAppearanceAfterEnabling": true,
+    "actionAttempted": false,
+    "report": {
+      "requests": 7,
+      "errors": 0,
+      "lastConnectedAtMs": 1119,
+      "evicted": 0
+    }
+  },
+  "incompleteNavigation": {
+    "host": "58",
+    "phone": "25",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "playlist"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": true,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "observer": "First capture before tracks appeared. Later playlist visible. No Albums tap.",
+    "report": {
+      "requests": 7,
+      "errors": 0,
+      "lastConnectedAtMs": 1179,
+      "evicted": 0
+    }
+  },
+  "navigationCorrected": {
+    "host": "58",
+    "phone": "25",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "playlist"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": true,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "control": "Albums",
+    "tapCount": 1,
+    "tapWindowAfterPreviousWriteMs": [
+      2788,
+      2878
+    ],
+    "previousBrowseCompletedMs": 4444,
+    "nextBrowseAfterCompletionMs": 25,
+    "nextBrowseDurationMs": 4560,
+    "onScreen": "Opening Albums…",
+    "skippedSelection": {
+      "alreadyInPriorQueue": true,
+      "name": "Blood on Fire",
+      "size": 19
+    },
+    "report": {
+      "requests": 12,
+      "errors": 0,
+      "lastConnectedAtMs": 1339,
+      "evicted": 0
+    },
+    "albumGridMatches": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "detailMatches": true,
+    "albumFrame": {
+      "known": 22,
+      "planned": 3,
+      "thumbnails": 0,
+      "references": 3
+    }
+  },
+  "offlineApple": {
+    "host": "58",
+    "phone": "25",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "playlistMatches": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "albumGridMatches": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "detailMatches": true,
+    "albumFrame": {
+      "known": 22,
+      "planned": 3,
+      "thumbnails": 0,
+      "references": 3
+    },
+    "savedDistinctPreviews": 22,
+    "clearEnabled": true,
+    "clearInvoked": false,
+    "temporaryWarning": false,
+    "sameAccessAndPausedStateAfterUpdate": true,
+    "selection": {
+      "track": "Kuchibirukararomanchika",
+      "previousQueueSize": 19,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel off"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        11225,
+        0,
+        0,
+        10874
+      ],
+      "mangoPausedAtMs": 13040
+    },
+    "report": {
+      "requests": 12,
+      "errors": 0,
+      "lastConnectedAtMs": 1160,
+      "evicted": 0
+    },
+    "lastRequests": [
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 170,
+        "finishedAfterMs": 4717,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 570,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 130,
+        "finishedAfterMs": 572,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "offlineMango": {
+    "host": "58",
+    "phone": "25",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "observations": [
+      {
+        "requested": "01. Intro -GOLD SYMPHONY-.flac",
+        "matchedTitle": "Intro -GOLD SYMPHONY-",
+        "panelBefore": "OFF",
+        "states": [
+          2,
+          3,
+          3
+        ],
+        "reportedMs": [
+          13040,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      },
+      {
+        "requested": "01. OPENING VTR.flac",
+        "matchedTitle": "OPENING VTR",
+        "panelBefore": "ON",
+        "states": [
+          3,
+          3,
+          3
+        ],
+        "reportedMs": [
+          0,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      }
+    ],
+    "wiredVolume": 36,
+    "applePausedAtMs": 10874,
+    "mangoPausedAtMs": 9995,
+    "report": {
+      "requests": 15,
+      "errors": 0,
+      "lastConnectedAtMs": 1133,
+      "evicted": 0
+    },
+    "lastRequests": [
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 130,
+        "finishedAfterMs": 8329,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 578,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 121,
+        "finishedAfterMs": 419,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 124,
+        "finishedAfterMs": 1101,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 123,
+        "finishedAfterMs": 4081,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 381,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 158,
+        "finishedAfterMs": 645,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "sleepTrial25": {
+    "host": "58",
+    "phone": "25",
+    "window": "USB powered, both displays off, Companion window closed, phone behind Home",
+    "statesAndSleepMarkersUnchanged": true,
+    "spanSeconds": 1830.062,
+    "samples": 62,
+    "startedUTC": "2026-12-16T22:56:04.909788+00:00",
+    "lastUTC": "2026-12-16T23:26:34.965403+00:00",
+    "readRetries": 0,
+    "sameProcesses": true,
+    "sameServiceEpoch": true,
+    "serverConnectionsPerSample": 1,
+    "foregroundServicesPerSample": 2,
+    "applePausedMs": 10874,
+    "mangoStateAndMs": [
+      [
+        2,
+        9995
+      ],
+      [
+        3,
+        10358
+      ],
+      [
+        2,
+        15800
+      ]
+    ],
+    "wiredVolume": 36,
+    "phoneWritesDuringHold": [],
+    "requestsBefore": 15,
+    "reportAfter": {
+      "requests": 18,
+      "errors": 0,
+      "lastConnectedAtMs": 1133,
+      "evicted": 0
+    },
+    "afterReturn": [
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 399,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 173,
+        "finishedAfterMs": 617,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 139,
+        "finishedAfterMs": 483,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "online26": {
+    "host": "58",
+    "phone": "26",
+    "phoneUpgradedInPlace": true,
+    "playerUnchangedAndAsleepThroughUpdate": true,
+    "clearAvailable": true,
+    "clearInvoked": false,
+    "visibleOnSetup": true,
+    "savedOnOpen": 22,
+    "savedAfterScroll": 27,
+    "firstFrame": {
+      "known": 22,
+      "planned": 5,
+      "thumbnails": 0,
+      "references": 5
+    },
+    "scrollFrame": {
+      "known": 22,
+      "planned": 5,
+      "thumbnails": 5,
+      "references": 5
+    },
+    "report": {
+      "requests": 6,
+      "errors": 0,
+      "lastConnectedAtMs": 1090,
+      "evicted": 0
+    }
+  },
+  "offline26": {
+    "host": "58",
+    "phone": "26",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "playlist",
+        "beforePlay",
+        "afterPlay",
+        "afterLyrics"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "freshPhoneProcess": true,
+    "firstFrame": {
+      "known": 27,
+      "planned": 5,
+      "thumbnails": 0,
+      "references": 5
+    },
+    "scrollFrame": {
+      "known": 27,
+      "planned": 5,
+      "thumbnails": 0,
+      "references": 5
+    },
+    "firstViewMatches": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "scrolledInteriorSide": 132,
+    "scrolledMatches": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "savedAfterRestart": 27,
+    "albumGridMatches": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "detailMatches": true,
+    "albumFrame": {
+      "known": 27,
+      "planned": 3,
+      "thumbnails": 0,
+      "references": 3
+    },
+    "selection": {
+      "track": "Virgin F",
+      "previousQueueSize": 23,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel off"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        10874,
+        0,
+        0,
+        10933
+      ],
+      "mangoPausedAtMs": 15800
+    },
+    "lyrics": {
+      "titleMatched": true,
+      "lines": 78,
+      "bytes": 2412,
+      "closeEnabled": true,
+      "pausedMs": 10933,
+      "bodyStored": false
+    },
+    "report": {
+      "requests": 14,
+      "errors": 0,
+      "lastConnectedAtMs": 1135,
+      "evicted": 0
+    },
+    "lastRequests": [
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 153,
+        "finishedAfterMs": 4834,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 585,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 124,
+        "finishedAfterMs": 514,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_LYRICS",
+        "acceptedAfterMs": 92,
+        "finishedAfterMs": 4438,
+        "hostOutcome": "none",
+        "error": null
+      }
+    ]
+  },
+  "offlineMango26": {
+    "host": "58",
+    "phone": "26",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "observations": [
+      {
+        "requested": "01. Intro -GOLD SYMPHONY-.flac",
+        "matchedTitle": "Intro -GOLD SYMPHONY-",
+        "panelBefore": "OFF",
+        "states": [
+          2,
+          3,
+          3
+        ],
+        "reportedMs": [
+          15800,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      },
+      {
+        "requested": "01. OPENING VTR.flac",
+        "matchedTitle": "OPENING VTR",
+        "panelBefore": "ON",
+        "states": [
+          3,
+          3,
+          3
+        ],
+        "reportedMs": [
+          0,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      }
+    ],
+    "wiredVolume": 36,
+    "applePausedAtMs": 10933,
+    "mangoPausedAtMs": 9995,
+    "report": {
+      "requests": 15,
+      "errors": 0,
+      "lastConnectedAtMs": 1080,
+      "evicted": 0
+    },
+    "lastRequests": [
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 167,
+        "finishedAfterMs": 8167,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 432,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 159,
+        "finishedAfterMs": 504,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 138,
+        "finishedAfterMs": 1164,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 107,
+        "finishedAfterMs": 4160,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 482,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 171,
+        "finishedAfterMs": 612,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "continuedOnline26": {
+    "host": "58",
+    "phone": "26",
+    "distinctPlaylistLabels": 31,
+    "distinctAlbumLabels": 16,
+    "saved": 39,
+    "bothSessionsUnchanged": true,
+    "previousRequests": 15,
+    "additional": [
+      "SELECT_SOURCE",
+      "BROWSE",
+      "BROWSE",
+      "BROWSE",
+      "BROWSE",
+      "BROWSE",
+      "BROWSE",
+      "BROWSE",
+      "BROWSE",
+      "BROWSE"
+    ],
+    "report": {
+      "requests": 25,
+      "errors": 0,
+      "lastConnectedAtMs": 1080,
+      "evicted": 0
+    }
+  },
+  "hostUpdates": [
+    {
+      "host": "59",
+      "phone": "26",
+      "unchangedApprovedControllers": true,
+      "samePhoneProcess": true,
+      "hostProcessAndEpochChanged": true,
+      "bothSessionsPausedAndUnchanged": true,
+      "unchangedSleepMarkers": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE"
+      ]
+    },
+    {
+      "host": "60",
+      "phone": "26",
+      "unchangedApprovedControllers": true,
+      "samePhoneProcess": true,
+      "hostProcessAndEpochChanged": true,
+      "bothSessionsPausedAndUnchanged": true,
+      "unchangedSleepMarkers": true,
+      "phoneWrites": [
+        "HELLO",
+        "AUTHORIZE"
+      ]
+    }
+  ],
+  "directAlbumPages": {
+    "source": "DX340 local adapter, downloaded Albums, no known previews",
+    "same24PositionsLabelsAndKeys": true,
+    "verifiedJpegs": true,
+    "runs": [
+      {
+        "host": "58",
+        "total": 9,
+        "pages": [
+          {
+            "labels": 4,
+            "planned": 2,
+            "jpegCount": 2,
+            "sides": [
+              112,
+              112
+            ],
+            "bytes": [
+              1962,
+              2183
+            ]
+          },
+          {
+            "labels": 4,
+            "planned": 3,
+            "jpegCount": 3,
+            "sides": [
+              112,
+              112,
+              112
+            ],
+            "bytes": [
+              2075,
+              2221,
+              2101
+            ]
+          },
+          {
+            "labels": 6,
+            "planned": 1,
+            "jpegCount": 1,
+            "sides": [
+              112
+            ],
+            "bytes": [
+              2167
+            ]
+          },
+          {
+            "labels": 4,
+            "planned": 2,
+            "jpegCount": 2,
+            "sides": [
+              112,
+              112
+            ],
+            "bytes": [
+              2264,
+              2191
+            ]
+          },
+          {
+            "labels": 6,
+            "planned": 1,
+            "jpegCount": 1,
+            "sides": [
+              88
+            ],
+            "bytes": [
+              2175
+            ]
+          }
+        ]
+      },
+      {
+        "host": "59",
+        "total": 12,
+        "pages": [
+          {
+            "labels": 4,
+            "planned": 2,
+            "jpegCount": 2,
+            "sides": [
+              112,
+              112
+            ],
+            "bytes": [
+              1962,
+              2183
+            ]
+          },
+          {
+            "labels": 4,
+            "planned": 4,
+            "jpegCount": 3,
+            "sides": [
+              112,
+              112,
+              112
+            ],
+            "bytes": [
+              2075,
+              2221,
+              2101
+            ]
+          },
+          {
+            "labels": 6,
+            "planned": 2,
+            "jpegCount": 2,
+            "sides": [
+              112,
+              112
+            ],
+            "bytes": [
+              2167,
+              2171
+            ]
+          },
+          {
+            "labels": 4,
+            "planned": 4,
+            "jpegCount": 3,
+            "sides": [
+              112,
+              112,
+              88
+            ],
+            "bytes": [
+              2264,
+              2191,
+              1995
+            ]
+          },
+          {
+            "labels": 6,
+            "planned": 2,
+            "jpegCount": 2,
+            "sides": [
+              88,
+              88
+            ],
+            "bytes": [
+              2175,
+              1981
+            ]
+          }
+        ]
+      },
+      {
+        "host": "60",
+        "total": 14,
+        "pages": [
+          {
+            "labels": 4,
+            "planned": 2,
+            "jpegCount": 2,
+            "sides": [
+              112,
+              112
+            ],
+            "bytes": [
+              1962,
+              2183
+            ],
+            "estimatedPreviewBytes": 6075
+          },
+          {
+            "labels": 4,
+            "planned": 4,
+            "jpegCount": 4,
+            "sides": [
+              112,
+              88,
+              68,
+              88
+            ],
+            "bytes": [
+              1758,
+              1591,
+              1781,
+              1590
+            ],
+            "estimatedPreviewBytes": 9947
+          },
+          {
+            "labels": 6,
+            "planned": 2,
+            "jpegCount": 2,
+            "sides": [
+              112,
+              112
+            ],
+            "bytes": [
+              2167,
+              2171
+            ],
+            "estimatedPreviewBytes": 6266
+          },
+          {
+            "labels": 4,
+            "planned": 4,
+            "jpegCount": 4,
+            "sides": [
+              68,
+              112,
+              68,
+              68
+            ],
+            "bytes": [
+              1734,
+              1729,
+              1631,
+              1572
+            ],
+            "estimatedPreviewBytes": 9774
+          },
+          {
+            "labels": 6,
+            "planned": 2,
+            "jpegCount": 2,
+            "sides": [
+              88,
+              88
+            ],
+            "bytes": [
+              2175,
+              1981
+            ],
+            "estimatedPreviewBytes": 6088
+          }
+        ]
+      }
+    ]
+  },
+  "reopenAlbums": {
+    "host": "60",
+    "phone": "26",
+    "online": {
+      "report": {
+        "requests": 10,
+        "errors": 0,
+        "lastConnectedAtMs": 2017,
+        "evicted": 0
+      },
+      "saved": 47,
+      "linkedWithDisplayOff": true,
+      "bothPausedUnchanged": true
+    },
+    "offline": {
+      "report": {
+        "requests": 10,
+        "errors": 0,
+        "lastConnectedAtMs": 1156,
+        "evicted": 0
+      },
+      "networks": {
+        "displayOffWhenLinked": true,
+        "bothDefaultNetworksBeforeAndAfter": true,
+        "bluetoothOnBoth": true,
+        "bothWifiOffAndNoDefaultAt": [
+          "offline",
+          "linked",
+          "viewed"
+        ],
+        "sessionsUnchangedAtLink": true,
+        "sessionsUnchangedAtEnd": true,
+        "pixelSim": "ABSENT,NOT_READY",
+        "pixelMobileDataPreference": 1,
+        "strictCellularOff": false
+      },
+      "freshPhoneProcess": true,
+      "saved": 47,
+      "lastFrameKnown": 47,
+      "lastFrameReferenceRange": [
+        2,
+        4
+      ],
+      "lastFramesWithoutNewBytes": 9
+    },
+    "labelsPerVisit": 24,
+    "sampledViewsPerVisit": 9,
+    "swipesPerVisit": 8,
+    "comparedSide": 428,
+    "measurableInteriors": 22,
+    "pictures": 16,
+    "placeholders": 6,
+    "exactPictures": 8,
+    "maximumChannelDelta": 7,
+    "highestMeanAbsoluteChannelDelta": 0.8239402
+  },
+  "albumDetails": {
+    "host": "60",
+    "phone": "26",
+    "visitsWithDefaultNetwork": {
+      "openedAlbums": 6,
+      "counts": [
+        49,
+        53
+      ],
+      "firstTwo": {
+        "previousRequests": 10,
+        "additional": [
+          "BROWSE",
+          "BROWSE",
+          "BROWSE",
+          "BROWSE",
+          "BROWSE",
+          "BROWSE",
+          "BROWSE"
+        ],
+        "report": {
+          "requests": 17,
+          "errors": 0,
+          "lastConnectedAtMs": 1156,
+          "evicted": 0
+        }
+      },
+      "remainingFour": {
+        "requests": 23,
+        "errors": 0,
+        "lastConnectedAtMs": 1103,
+        "evicted": 0
+      }
+    },
+    "offlineReopen": {
+      "freshPhoneProcess": true,
+      "networks": {
+        "displayOffWhenLinked": true,
+        "bothDefaultNetworksBeforeAndAfter": true,
+        "bluetoothOnBoth": true,
+        "bothWifiOffAndNoDefaultAt": [
+          "offline",
+          "linked",
+          "viewed"
+        ],
+        "sessionsUnchangedAtLink": true,
+        "sessionsUnchangedAtEnd": true,
+        "pixelSim": "ABSENT,NOT_READY",
+        "pixelMobileDataPreference": 1,
+        "strictCellularOff": false
+      },
+      "report": {
+        "requests": 10,
+        "errors": 0,
+        "lastConnectedAtMs": 1077,
+        "evicted": 0
+      },
+      "saved": 53,
+      "lastFrameKnown": 53,
+      "lastFramesWithoutNewBytes": 9,
+      "labels": 24,
+      "measurableInteriors": 22,
+      "pictures": 22,
+      "newlyFilled": 6,
+      "distinctRenderedInteriors": 22,
+      "existingExactlyEqual": 8,
+      "maxDifferenceExisting": 7,
+      "highestMeanAbsoluteChannelDelta": 0.7260587
+    }
+  },
+  "offlineAlbumPlayback": {
+    "earlierSelection": {
+      "host": "60",
+      "phone": "26",
+      "networks": {
+        "displayOffWhenLinked": true,
+        "bothDefaultNetworksBeforeAndAfter": true,
+        "bluetoothOnBoth": true,
+        "bothWifiOffAndNoDefaultAt": [
+          "offline",
+          "linked",
+          "beforePlay",
+          "afterPlay"
+        ],
+        "sessionsUnchangedAtLink": true,
+        "sessionsUnchangedAtEnd": false,
+        "pixelSim": "ABSENT,NOT_READY",
+        "pixelMobileDataPreference": 1,
+        "strictCellularOff": false
+      },
+      "selection": {
+        "track": "No Way Back",
+        "previousQueueSize": 19,
+        "outsidePreviousQueue": true,
+        "requestedFromDisplayOff": true,
+        "wifi": [
+          "DX340 off",
+          "Pixel off"
+        ],
+        "volume": 36,
+        "appleStates": [
+          2,
+          3,
+          3,
+          2
+        ],
+        "appleSessionMs": [
+          10933,
+          0,
+          0,
+          11350
+        ],
+        "mangoPausedAtMs": 9995
+      },
+      "report": {
+        "requests": 13,
+        "errors": 0,
+        "lastConnectedAtMs": 1096,
+        "evicted": 0
+      },
+      "lastRequests": [
+        {
+          "source": "apple",
+          "operation": "PLAY_ITEM",
+          "acceptedAfterMs": 134,
+          "finishedAfterMs": 4619,
+          "hostOutcome": "dispatched",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "GET_STATE",
+          "acceptedAfterMs": null,
+          "finishedAfterMs": 586,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "GET_ARTWORK",
+          "acceptedAfterMs": null,
+          "finishedAfterMs": 5443,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "SET_PLAYING",
+          "acceptedAfterMs": 134,
+          "finishedAfterMs": 568,
+          "hostOutcome": "observed",
+          "error": null
+        }
+      ],
+      "timeFromFirstImageWriteMs": 5436
+    },
+    "updatedSelection": {
+      "host": "60",
+      "phone": "27",
+      "networks": {
+        "displayOffWhenLinked": true,
+        "bothDefaultNetworksBeforeAndAfter": true,
+        "bluetoothOnBoth": true,
+        "bothWifiOffAndNoDefaultAt": [
+          "offline",
+          "linked",
+          "beforePlay",
+          "afterPlay"
+        ],
+        "sessionsUnchangedAtLink": true,
+        "sessionsUnchangedAtEnd": false,
+        "pixelSim": "ABSENT,NOT_READY",
+        "pixelMobileDataPreference": 1,
+        "strictCellularOff": false
+      },
+      "selection": {
+        "track": "Lil' Infinity",
+        "previousQueueSize": 25,
+        "outsidePreviousQueue": true,
+        "requestedFromDisplayOff": true,
+        "wifi": [
+          "DX340 off",
+          "Pixel off"
+        ],
+        "volume": 36,
+        "appleStates": [
+          2,
+          3,
+          3,
+          2
+        ],
+        "appleSessionMs": [
+          11350,
+          0,
+          0,
+          16591
+        ],
+        "mangoPausedAtMs": 10155
+      },
+      "report": {
+        "requests": 15,
+        "errors": 0,
+        "lastConnectedAtMs": 1167,
+        "evicted": 0
+      },
+      "lastRequests": [
+        {
+          "source": "apple",
+          "operation": "PLAY_ITEM",
+          "acceptedAfterMs": 156,
+          "finishedAfterMs": 4397,
+          "hostOutcome": "dispatched",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "GET_STATE",
+          "acceptedAfterMs": null,
+          "finishedAfterMs": 585,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "GET_ARTWORK",
+          "acceptedAfterMs": null,
+          "finishedAfterMs": 4668,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "SET_PLAYING",
+          "acceptedAfterMs": 125,
+          "finishedAfterMs": 567,
+          "hostOutcome": "observed",
+          "error": null
+        }
+      ],
+      "timeFromFirstImageWriteMs": 4660
+    },
+    "miniPlayer": {
+      "crop": [
+        48,
+        2020,
+        140,
+        2114
+      ],
+      "earlierPlayingNoteColors": 72,
+      "captureWindowsSecondsFromFirstImageWrite": [
+        [
+          0.661,
+          1.815
+        ],
+        [
+          2.222,
+          3.368
+        ],
+        [
+          3.77,
+          4.874
+        ],
+        [
+          5.26,
+          6.381
+        ],
+        [
+          6.473,
+          7.698
+        ]
+      ],
+      "measuredColors": [
+        6809,
+        6809,
+        6809,
+        5988,
+        5988
+      ],
+      "entirelyBefore": [
+        0,
+        1
+      ],
+      "entirelyAfter": [
+        3,
+        4
+      ],
+      "identicalBefore": true,
+      "identicalAfter": true,
+      "pictureChangedOnDelivery": true
+    }
+  },
+  "interruptedMango60": {
+    "host": "60",
+    "phone": "26",
+    "step": "first Mango selection",
+    "outcome": "failed USB observer before first full sample, local Pause fallback",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "endPausedMs": {
+      "mango": 2538,
+      "apple": 11350
+    },
+    "report": {
+      "requests": 10,
+      "errors": 0,
+      "lastConnectedAtMs": 1166,
+      "evicted": 0
+    },
+    "lastRequests": [
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 138,
+        "finishedAfterMs": 8482,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 431,
+        "hostOutcome": "none",
+        "error": null
+      }
+    ]
+  },
+  "phoneUpdate27": {
+    "host": "60",
+    "phone": "27",
+    "upgradedInPlace": true,
+    "hostAndSleepMarkersUnchanged": true,
+    "saved": 53,
+    "report": {
+      "requests": 3,
+      "errors": 0,
+      "lastConnectedAtMs": 1159,
+      "evicted": 0
+    }
+  },
+  "offlineMango60": {
+    "host": "60",
+    "phone": "26",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "observations": [
+      {
+        "requested": "01. Intro -GOLD SYMPHONY-.flac",
+        "matchedTitle": "Intro -GOLD SYMPHONY-",
+        "panelBefore": "OFF",
+        "states": [
+          2,
+          3,
+          3
+        ],
+        "reportedMs": [
+          2538,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      },
+      {
+        "requested": "01. OPENING VTR.flac",
+        "matchedTitle": "OPENING VTR",
+        "panelBefore": "ON",
+        "states": [
+          3,
+          3,
+          3
+        ],
+        "reportedMs": [
+          0,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      }
+    ],
+    "wiredVolume": 36,
+    "applePausedAtMs": 11350,
+    "mangoPausedAtMs": 10155,
+    "report": {
+      "requests": 15,
+      "errors": 0,
+      "lastConnectedAtMs": 1230,
+      "evicted": 0
+    },
+    "lastRequests": [
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 139,
+        "finishedAfterMs": 8288,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 434,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 207,
+        "finishedAfterMs": 548,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 130,
+        "finishedAfterMs": 1208,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 128,
+        "finishedAfterMs": 4035,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 530,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 159,
+        "finishedAfterMs": 546,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "restart27": {
+    "host": "60",
+    "phone": "27",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "viewed"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": true,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "report": {
+      "requests": 10,
+      "errors": 0,
+      "lastConnectedAtMs": 1139,
+      "evicted": 0
+    },
+    "requestsForPlayingArtwork": 0,
+    "identicalPlayingPictureCrop": [
+      67,
+      543,
+      328,
+      803
+    ],
+    "freshPhoneProcess": true,
+    "labels": 24,
+    "measuredInteriors": 22,
+    "pictures": 22,
+    "comparedWith": "albumDetails.offlineReopen",
+    "exactMatches": 6,
+    "maxDifference": 7,
+    "highestMeanAbsoluteChannelDelta": 0.7015496,
+    "maxAlignmentOffset": 0,
+    "lastFramesWithoutNewImages": 9,
+    "known": 53,
+    "saved": 53
+  },
+  "offlineMango27": {
+    "host": "60",
+    "phone": "27",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "observations": [
+      {
+        "requested": "01. Intro -GOLD SYMPHONY-.flac",
+        "matchedTitle": "Intro -GOLD SYMPHONY-",
+        "panelBefore": "OFF",
+        "states": [
+          2,
+          3,
+          3
+        ],
+        "reportedMs": [
+          10155,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      },
+      {
+        "requested": "01. OPENING VTR.flac",
+        "matchedTitle": "OPENING VTR",
+        "panelBefore": "ON",
+        "states": [
+          3,
+          3,
+          3
+        ],
+        "reportedMs": [
+          0,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      }
+    ],
+    "wiredVolume": 36,
+    "applePausedAtMs": 16591,
+    "mangoPausedAtMs": 9675,
+    "report": {
+      "requests": 15,
+      "errors": 0,
+      "lastConnectedAtMs": 1125,
+      "evicted": 0
+    },
+    "lastRequests": [
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 161,
+        "finishedAfterMs": 8311,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 484,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 163,
+        "finishedAfterMs": 458,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 127,
+        "finishedAfterMs": 1057,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 169,
+        "finishedAfterMs": 4027,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 532,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 137,
+        "finishedAfterMs": 480,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "sleepTrial27": {
+    "host": "60",
+    "phone": "27",
+    "window": "USB powered, both displays off, Companion window closed, phone behind Home",
+    "statesAndSleepMarkersUnchanged": true,
+    "spanSeconds": 1830.078,
+    "samples": 62,
+    "startedUTC": "2026-12-17T00:54:25.776309+00:00",
+    "lastUTC": "2026-12-17T01:24:55.881946+00:00",
+    "readRetries": 0,
+    "sameProcesses": true,
+    "sameServiceEpoch": true,
+    "serverConnectionsPerSample": 1,
+    "foregroundServicesPerSample": 2,
+    "applePausedMs": 16591,
+    "mangoStateAndMs": [
+      [
+        2,
+        9675
+      ],
+      [
+        3,
+        10022
+      ],
+      [
+        2,
+        15624
+      ]
+    ],
+    "wiredVolume": 36,
+    "phoneWritesDuringHold": [],
+    "requestsBefore": 15,
+    "reportAfter": {
+      "requests": 18,
+      "errors": 0,
+      "lastConnectedAtMs": 1125,
+      "evicted": 0
+    },
+    "afterReturn": [
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 391,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 141,
+        "finishedAfterMs": 585,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 152,
+        "finishedAfterMs": 543,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "phoneUpdate28": {
+    "host": "60",
+    "phone": "28",
+    "upgradedInPlace": true,
+    "hostAndSleepMarkersUnchanged": true,
+    "saved": 53,
+    "report": {
+      "requests": 3,
+      "errors": 0,
+      "lastConnectedAtMs": 1199,
+      "evicted": 0
+    },
+    "operations": [
+      "HELLO",
+      "AUTHORIZE",
+      "GET_STATE"
+    ]
+  },
+  "saveMore": {
+    "host": "60",
+    "phone": "28",
+    "section": "Artists",
+    "beforeVisit": 53,
+    "online": {
+      "totalSaved": 83,
+      "progressSeen": [
+        "page 1/4",
+        "page 2/4",
+        "page 3/4",
+        "page 4/4"
+      ],
+      "pageRequests": 4,
+      "secondsFromLogMarker": [
+        2.292,
+        6.873,
+        11.458,
+        16.091
+      ],
+      "stopGestureBeganAtSeconds": null,
+      "firstRequestToLastReplyMs": 18217,
+      "unchangedSessions": true,
+      "lastFrame": {
+        "known": 77,
+        "planned": 6,
+        "thumbnails": 6,
+        "references": 6
+      },
+      "networks": {
+        "bothOnline": true
+      },
+      "report": {
+        "requests": 11,
+        "errors": 0,
+        "lastConnectedAtMs": 1199,
+        "evicted": 0
+      },
+      "reads": [
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 420,
+          "finishedAfterMs": 4566,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 422,
+          "finishedAfterMs": 4571,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 469,
+          "finishedAfterMs": 4617,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 370,
+          "finishedAfterMs": 4418,
+          "hostOutcome": "none",
+          "error": null
+        }
+      ]
+    },
+    "offlineNewProcess": {
+      "totalSaved": 85,
+      "progressSeen": [
+        "page 1/4",
+        "page 2/4",
+        "page 4/4"
+      ],
+      "pageRequests": 4,
+      "secondsFromLogMarker": [
+        2.282,
+        5.577,
+        8.694,
+        11.671
+      ],
+      "stopGestureBeganAtSeconds": null,
+      "firstRequestToLastReplyMs": 12296,
+      "unchangedSessions": true,
+      "lastFrame": {
+        "known": 85,
+        "planned": 6,
+        "thumbnails": 0,
+        "references": 6
+      },
+      "networks": {
+        "displayOffWhenLinked": true,
+        "bothDefaultNetworksBeforeAndAfter": true,
+        "bluetoothOnBoth": true,
+        "bothWifiOffAndNoDefaultAt": [
+          "offline",
+          "linked",
+          "before",
+          "viewed"
+        ],
+        "sessionsUnchangedAtLink": true,
+        "sessionsUnchangedAtEnd": true,
+        "pixelSim": "ABSENT,NOT_READY",
+        "pixelMobileDataPreference": 1,
+        "strictCellularOff": false
+      },
+      "report": {
+        "requests": 9,
+        "errors": 0,
+        "lastConnectedAtMs": 1116,
+        "evicted": 0
+      },
+      "reads": [
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 590,
+          "finishedAfterMs": 3275,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 466,
+          "finishedAfterMs": 3101,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 522,
+          "finishedAfterMs": 2962,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 467,
+          "finishedAfterMs": 2909,
+          "hostOutcome": "none",
+          "error": null
+        }
+      ]
+    },
+    "offlineStopNewProcess": {
+      "totalSaved": 85,
+      "progressSeen": [
+        "page 1/4"
+      ],
+      "pageRequests": 2,
+      "secondsFromLogMarker": [
+        2.364,
+        5.369
+      ],
+      "stopGestureBeganAtSeconds": 5.973,
+      "firstRequestToLastReplyMs": 6013,
+      "unchangedSessions": true,
+      "lastFrame": {
+        "known": 85,
+        "planned": 7,
+        "thumbnails": 0,
+        "references": 7
+      },
+      "networks": {
+        "displayOffWhenLinked": true,
+        "bothDefaultNetworksBeforeAndAfter": true,
+        "bluetoothOnBoth": true,
+        "bothWifiOffAndNoDefaultAt": [
+          "offline",
+          "linked",
+          "before",
+          "viewed"
+        ],
+        "sessionsUnchangedAtLink": true,
+        "sessionsUnchangedAtEnd": true,
+        "pixelSim": "ABSENT,NOT_READY",
+        "pixelMobileDataPreference": 1,
+        "strictCellularOff": false
+      },
+      "report": {
+        "requests": 7,
+        "errors": 0,
+        "lastConnectedAtMs": 1165,
+        "evicted": 0
+      },
+      "reads": [
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 647,
+          "finishedAfterMs": 2990,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 519,
+          "finishedAfterMs": 3006,
+          "hostOutcome": "none",
+          "error": null
+        }
+      ]
+    },
+    "sample": {
+      "fullyVisibleRows": 25,
+      "interiorSidePixels": 108,
+      "placeholderVariants": 8,
+      "onlinePictures": 18,
+      "offlinePictures": 19,
+      "exactMatches": 9,
+      "maxDifference": 126,
+      "highestMeanAbsoluteChannelDelta": 2.8717135,
+      "maxAlignmentOffset": 1
+    }
+  },
+  "pauseDuringCover": {
+    "host": "60",
+    "phone": "28",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "report": {
+      "requests": 13,
+      "errors": 0,
+      "lastConnectedAtMs": 1122,
+      "evicted": 0
+    },
+    "operations": [
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 134,
+        "finishedAfterMs": 4912,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 633,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_ARTWORK",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 5689,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 147,
+        "finishedAfterMs": 589,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "source": "Apple Music",
+    "track": "Magic",
+    "priorQueueLength": 10,
+    "outsideEntirePriorQueue": true,
+    "displayOffBeforeSelection": true,
+    "states": [
+      2,
+      3,
+      2
+    ],
+    "playingAndPausedMs": [
+      0,
+      5790
+    ],
+    "mangoHeldPausedMs": 15624,
+    "volume": 36,
+    "touchBracketAfterFirstImageWriteMs": [
+      3065,
+      3171
+    ],
+    "pauseStartedDuringImageAfterWriteMs": 3146,
+    "pauseFinishedBeforeImageByMs": 1949
+  },
+  "offlineMango28": {
+    "host": "60",
+    "phone": "28",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "observations": [
+      {
+        "requested": "01. Intro -GOLD SYMPHONY-.flac",
+        "matchedTitle": "Intro -GOLD SYMPHONY-",
+        "panelBefore": "OFF",
+        "states": [
+          2,
+          3,
+          3
+        ],
+        "reportedMs": [
+          15624,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      },
+      {
+        "requested": "01. OPENING VTR.flac",
+        "matchedTitle": "OPENING VTR",
+        "panelBefore": "ON",
+        "states": [
+          3,
+          3,
+          3
+        ],
+        "reportedMs": [
+          0,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      }
+    ],
+    "wiredVolume": 36,
+    "applePausedAtMs": 5790,
+    "mangoPausedAtMs": 9675,
+    "report": {
+      "requests": 15,
+      "errors": 0,
+      "lastConnectedAtMs": 1124,
+      "evicted": 0
+    },
+    "lastRequests": [
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 137,
+        "finishedAfterMs": 8035,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 434,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 147,
+        "finishedAfterMs": 442,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 168,
+        "finishedAfterMs": 1095,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 133,
+        "finishedAfterMs": 3747,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 533,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 145,
+        "finishedAfterMs": 540,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "route28": {
+    "host": "60",
+    "phone": "28",
+    "track": "OPENING VTR",
+    "applePausedAtMs": 5790,
+    "displayAsleepAndMarkersUnchanged": true,
+    "singleServerLink": true,
+    "unchangedAppProcesses": true,
+    "samePhoneSession": true,
+    "previousRequests": 15,
+    "additional": [
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 126,
+        "finishedAfterMs": 618,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 143,
+        "finishedAfterMs": 3166,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 114,
+        "finishedAfterMs": 507,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "report": {
+      "requests": 18,
+      "errors": 0,
+      "lastConnectedAtMs": 1124,
+      "evicted": 0
+    },
+    "frames": [
+      {
+        "at": "start",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          2,
+          9675
+        ],
+        "displayedAction": "Play"
+      },
+      {
+        "at": "wired",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          3,
+          10022
+        ],
+        "displayedAction": "Pause"
+      },
+      {
+        "at": "connected",
+        "route": [
+          "bt_a2dp(80)",
+          50
+        ],
+        "mango": [
+          3,
+          10022
+        ],
+        "displayedAction": "Pause"
+      },
+      {
+        "at": "back",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          1,
+          0
+        ],
+        "displayedAction": "Restart"
+      },
+      {
+        "at": "recovered",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          3,
+          0
+        ],
+        "displayedAction": "Pause"
+      },
+      {
+        "at": "end",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          2,
+          6153
+        ],
+        "displayedAction": "Play"
+      }
+    ],
+    "sampleSecondsToPlayingAfterRestart": 2.39,
+    "openedUTC": "2026-12-17T01:39:29.5077541+00:00",
+    "disposedUTC": "2026-12-17T01:39:40.3863585+00:00",
+    "systemMeter": {
+      "unchangedWindowsLevelAndMute": true,
+      "positive": 47,
+      "readings": 47,
+      "beforePositive": 0,
+      "afterPositive": 0
+    }
+  },
+  "onlinePlayerOnly": {
+    "host": "60",
+    "phone": "28",
+    "networks": {
+      "onlyPlayerOnWifi": true,
+      "pixelMobileDataPreference": 1,
+      "pixelSim": "ABSENT,NOT_READY",
+      "noDefaultOnPhone": true,
+      "restoredBoth": true,
+      "bluetoothBoth": true
+    },
+    "beforeVisit": 85,
+    "saved": 90,
+    "section": "Playlists",
+    "pages": 4,
+    "sameSessions": true,
+    "unchangedBounds": "[47,966][1033,1152]",
+    "lastFrame": {
+      "known": 85,
+      "planned": 5,
+      "thumbnails": 5,
+      "references": 5
+    },
+    "matchedPlaylistCrops": 6,
+    "report": {
+      "requests": 28,
+      "errors": 0,
+      "lastConnectedAtMs": 1124,
+      "evicted": 0
+    },
+    "requestsBefore": 18,
+    "reads": [
+      {
+        "source": "mango",
+        "operation": "SELECT_SOURCE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 449,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 425,
+        "finishedAfterMs": 5596,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 486,
+        "finishedAfterMs": 2873,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 634,
+        "finishedAfterMs": 2687,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 519,
+        "finishedAfterMs": 2568,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 624,
+        "finishedAfterMs": 2820,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 470,
+        "finishedAfterMs": 4422,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 527,
+        "finishedAfterMs": 2624,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 511,
+        "finishedAfterMs": 2510,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 517,
+        "finishedAfterMs": 2564,
+        "hostOutcome": "none",
+        "error": null
+      }
+    ],
+    "saveDurationMs": 12536,
+    "subsequentTap": "observer left during row lookup after seeing a disabled reload control, no opening claimed",
+    "lookupRequestsBeforeLeaving": 3
+  },
+  "topAfterSave28": {
+    "host": "60",
+    "phone": "28",
+    "saved": 90,
+    "section": "Playlists",
+    "pages": 4,
+    "sameSessions": true,
+    "unchangedBounds": "[47,966][1033,1152]",
+    "lastFrame": {
+      "known": 90,
+      "planned": 5,
+      "thumbnails": 0,
+      "references": 5
+    },
+    "matchedPlaylistCrops": 6,
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "before",
+        "viewed"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": true,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "freshPhoneProcess": true,
+    "report": {
+      "requests": 15,
+      "errors": 0,
+      "lastConnectedAtMs": 1161,
+      "evicted": 0
+    },
+    "requests": [
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 487,
+        "finishedAfterMs": 4968,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 496,
+        "finishedAfterMs": 3078,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 592,
+        "finishedAfterMs": 2838,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 517,
+        "finishedAfterMs": 2711,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 475,
+        "finishedAfterMs": 2669,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 519,
+        "finishedAfterMs": 2712,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 534,
+        "finishedAfterMs": 2632,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 522,
+        "finishedAfterMs": 2424,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 573,
+        "finishedAfterMs": 2566,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 523,
+        "finishedAfterMs": 2865,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 519,
+        "finishedAfterMs": 3006,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 519,
+        "finishedAfterMs": 3645,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 528,
+        "finishedAfterMs": 4087,
+        "hostOutcome": "none",
+        "error": null
+      }
+    ],
+    "saveDurationMs": 10978,
+    "followingTap": {
+      "title": "AAA",
+      "firstTrack": "One Night Animal",
+      "browseCount": 7,
+      "includingAutomaticReadMs": 21350,
+      "beforeAutomaticReadMs": 17211,
+      "noPlayOrRefresh": true
+    }
+  },
+  "localReopenHost60": {
+    "Playlists": {
+      "firstRows": 8,
+      "forwardPages": 4,
+      "newCollectionAndControls": true,
+      "allRowKeysPositionsAndLabelsMatch": true,
+      "reopenLocalMs": 2144
+    },
+    "Artists": {
+      "firstRows": 11,
+      "forwardPages": 4,
+      "newCollectionAndControls": true,
+      "allRowKeysPositionsAndLabelsMatch": true,
+      "reopenLocalMs": 2101
+    },
+    "Albums": {
+      "firstRows": 4,
+      "forwardPages": 4,
+      "newCollectionAndControls": true,
+      "allRowKeysPositionsAndLabelsMatch": true,
+      "reopenLocalMs": 1988
+    },
+    "Songs": {
+      "firstRows": 8,
+      "forwardPages": 4,
+      "newCollectionAndControls": true,
+      "allRowKeysPositionsAndLabelsMatch": true,
+      "reopenLocalMs": 2435
+    }
+  },
+  "phoneUpdate29": {
+    "host": "60",
+    "phone": "29",
+    "upgradedInPlace": true,
+    "hostAndSleepMarkersUnchanged": true,
+    "saved": 90,
+    "report": {
+      "requests": 3,
+      "errors": 0,
+      "lastConnectedAtMs": 1248,
+      "evicted": 0
+    }
+  },
+  "topAfterSave29": {
+    "host": "60",
+    "phone": "29",
+    "saved": 90,
+    "section": "Playlists",
+    "pages": 4,
+    "sameSessions": true,
+    "unchangedBounds": "[47,966][1033,1152]",
+    "lastFrame": {
+      "known": 90,
+      "planned": 5,
+      "thumbnails": 0,
+      "references": 5
+    },
+    "matchedPlaylistCrops": 6,
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "before",
+        "viewed"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": true,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "freshPhoneProcess": true,
+    "report": {
+      "requests": 11,
+      "errors": 0,
+      "lastConnectedAtMs": 1117,
+      "evicted": 0
+    },
+    "requests": [
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 511,
+        "finishedAfterMs": 4850,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 540,
+        "finishedAfterMs": 3024,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 641,
+        "finishedAfterMs": 2738,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 567,
+        "finishedAfterMs": 2563,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 535,
+        "finishedAfterMs": 2584,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 521,
+        "finishedAfterMs": 2617,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 153,
+        "finishedAfterMs": 2777,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 510,
+        "finishedAfterMs": 4072,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 534,
+        "finishedAfterMs": 4094,
+        "hostOutcome": "none",
+        "error": null
+      }
+    ],
+    "saveDurationMs": 10538,
+    "followingTap": {
+      "title": "AAA",
+      "firstTrack": "One Night Animal",
+      "browseCount": 3,
+      "includingAutomaticReadMs": 11018,
+      "beforeAutomaticReadMs": 6875,
+      "noPlayOrRefresh": true
+    },
+    "matchedTrackLabelsAndBounds": 5,
+    "identicalHeaderInterior": [
+      367,
+      647,
+      712,
+      993
+    ],
+    "identicalSongCrops": 2,
+    "firstResponseDifferenceMs": 10336
+  },
+  "album29": {
+    "host": "60",
+    "phone": "29",
+    "freshPhoneProcess": true,
+    "section": "Albums",
+    "unchangedRowBounds": "[47,1480][522,1983]",
+    "pageRequests": 4,
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "before",
+        "saved",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "selection": {
+      "track": "Blood on Fire",
+      "previousQueueSize": 22,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel off"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        5790,
+        0,
+        0,
+        12389
+      ],
+      "mangoPausedAtMs": 6153
+    },
+    "report": {
+      "requests": 17,
+      "errors": 0,
+      "lastConnectedAtMs": 1114,
+      "evicted": 0
+    },
+    "requests": [
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 505,
+        "finishedAfterMs": 6304,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 492,
+        "finishedAfterMs": 2594,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 506,
+        "finishedAfterMs": 2998,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 551,
+        "finishedAfterMs": 2746,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 567,
+        "finishedAfterMs": 2469,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 524,
+        "finishedAfterMs": 2519,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 473,
+        "finishedAfterMs": 2278,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 469,
+        "finishedAfterMs": 2367,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 164,
+        "finishedAfterMs": 2843,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 458,
+        "finishedAfterMs": 2604,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 537,
+        "finishedAfterMs": 2493,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 150,
+        "finishedAfterMs": 3660,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 76,
+        "finishedAfterMs": 2857,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 391,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 144,
+        "finishedAfterMs": 634,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "saveLastFrame": {
+      "known": 90,
+      "planned": 2,
+      "thumbnails": 0,
+      "references": 2
+    },
+    "saved": 90,
+    "lookupAndFolderMs": 5472,
+    "saveSpanMs": 9682,
+    "requestsForPlayingArtwork": 0,
+    "sameAlbumInteriorBeforeAndDuring": [
+      367,
+      647,
+      712,
+      993
+    ]
+  },
+  "topSong29": {
+    "host": "60",
+    "phone": "29",
+    "freshPhoneProcess": true,
+    "section": "Songs",
+    "unchangedRowBounds": "[47,779][1033,934]",
+    "pageRequests": 4,
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "before",
+        "saved",
+        "beforePlay",
+        "afterPlay",
+        "lyricsBefore",
+        "lyricsAfter"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "selection": {
+      "track": "A・RA・SHI",
+      "previousQueueSize": 27,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel off"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        12389,
+        0,
+        0,
+        11694
+      ],
+      "mangoPausedAtMs": 6153
+    },
+    "report": {
+      "requests": 19,
+      "errors": 1,
+      "lastConnectedAtMs": 1116,
+      "evicted": 0
+    },
+    "requests": [
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 502,
+        "finishedAfterMs": 6499,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 492,
+        "finishedAfterMs": 2689,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 507,
+        "finishedAfterMs": 5191,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 476,
+        "finishedAfterMs": 5698,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 582,
+        "finishedAfterMs": 5164,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 473,
+        "finishedAfterMs": 5256,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 465,
+        "finishedAfterMs": 5049,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 516,
+        "finishedAfterMs": 5049,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 140,
+        "finishedAfterMs": 4043,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 76,
+        "finishedAfterMs": 2808,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 71,
+        "finishedAfterMs": 2269,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 82,
+        "finishedAfterMs": 2427,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 80,
+        "finishedAfterMs": 2423,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 130,
+        "finishedAfterMs": 3055,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 587,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 163,
+        "finishedAfterMs": 555,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_LYRICS",
+        "acceptedAfterMs": 173,
+        "finishedAfterMs": 8657,
+        "hostOutcome": "none",
+        "error": "LYRICS_UNAVAILABLE"
+      }
+    ],
+    "saveLastFrame": {
+      "known": 96,
+      "planned": 7,
+      "thumbnails": 5,
+      "references": 7
+    },
+    "saved": 123,
+    "savedBefore": 90,
+    "saveSpanMs": 20569,
+    "lookupThroughPlayItemMs": 17104,
+    "lookupOnlyMs": 14036,
+    "lookupRequests": 5,
+    "playRequests": 1,
+    "offlineLyrics": {
+      "track": "A・RA・SHI",
+      "titleChecked": true,
+      "closed": true,
+      "available": false,
+      "observedLines": 0,
+      "observedBytes": 0,
+      "bodyStored": false
+    },
+    "onlineRetest": {
+      "bothOnline": true,
+      "unchangedPausedPositions": true,
+      "sameSession": true,
+      "lyrics": {
+        "track": "A・RA・SHI",
+        "titleChecked": true,
+        "closed": true,
+        "available": false,
+        "observedLines": 0,
+        "observedBytes": 0,
+        "bodyStored": false
+      },
+      "report": {
+        "requests": 20,
+        "errors": 2,
+        "lastConnectedAtMs": 1116,
+        "evicted": 0
+      },
+      "added": [
+        {
+          "source": "apple",
+          "operation": "GET_LYRICS",
+          "acceptedAfterMs": 174,
+          "finishedAfterMs": 8904,
+          "hostOutcome": "none",
+          "error": "LYRICS_UNAVAILABLE"
+        }
+      ]
+    }
+  },
+  "lyrics29": {
+    "host": "60",
+    "phone": "29",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay",
+        "afterPlay",
+        "lyricsBefore",
+        "lyricsAfter"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "freshPhoneProcess": true,
+    "report": {
+      "requests": 13,
+      "errors": 0,
+      "lastConnectedAtMs": 1156,
+      "evicted": 0
+    },
+    "selection": {
+      "track": "Virgin F",
+      "previousQueueSize": 101,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel off"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        11694,
+        0,
+        0,
+        11130
+      ],
+      "mangoPausedAtMs": 6153
+    },
+    "samePositionsAfterLyrics": true,
+    "lyrics": {
+      "track": "Virgin F",
+      "titleChecked": true,
+      "closed": true,
+      "available": true,
+      "observedLines": 78,
+      "observedBytes": 2412,
+      "bodyStored": false
+    },
+    "saved": 123,
+    "lastRequests": [
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 130,
+        "finishedAfterMs": 5441,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 586,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 149,
+        "finishedAfterMs": 640,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_LYRICS",
+        "acceptedAfterMs": 138,
+        "finishedAfterMs": 4482,
+        "hostOutcome": "none",
+        "error": null
+      }
+    ]
+  },
+  "offlineMango29": {
+    "host": "60",
+    "phone": "29",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "observations": [
+      {
+        "requested": "01. Intro -GOLD SYMPHONY-.flac",
+        "matchedTitle": "Intro -GOLD SYMPHONY-",
+        "panelBefore": "OFF",
+        "states": [
+          2,
+          3,
+          3
+        ],
+        "reportedMs": [
+          6153,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      },
+      {
+        "requested": "01. OPENING VTR.flac",
+        "matchedTitle": "OPENING VTR",
+        "panelBefore": "ON",
+        "states": [
+          3,
+          3,
+          3
+        ],
+        "reportedMs": [
+          0,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      }
+    ],
+    "wiredVolume": 36,
+    "applePausedAtMs": 11130,
+    "mangoPausedAtMs": 9835,
+    "report": {
+      "requests": 15,
+      "errors": 0,
+      "lastConnectedAtMs": 1065,
+      "evicted": 0
+    },
+    "lastRequests": [
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 150,
+        "finishedAfterMs": 8153,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 529,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 130,
+        "finishedAfterMs": 426,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 158,
+        "finishedAfterMs": 1039,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 128,
+        "finishedAfterMs": 3642,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 335,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 100,
+        "finishedAfterMs": 442,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "route29": {
+    "host": "60",
+    "phone": "29",
+    "track": "OPENING VTR",
+    "applePausedAtMs": 11130,
+    "displayAsleepAndMarkersUnchanged": true,
+    "singleServerLink": true,
+    "unchangedAppProcesses": true,
+    "samePhoneSession": true,
+    "previousRequests": 15,
+    "additional": [
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 135,
+        "finishedAfterMs": 529,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 126,
+        "finishedAfterMs": 3053,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 133,
+        "finishedAfterMs": 476,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "report": {
+      "requests": 18,
+      "errors": 0,
+      "lastConnectedAtMs": 1065,
+      "evicted": 0
+    },
+    "frames": [
+      {
+        "at": "start",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          2,
+          9835
+        ],
+        "displayedAction": "Play"
+      },
+      {
+        "at": "wired",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          3,
+          10190
+        ],
+        "displayedAction": "Pause"
+      },
+      {
+        "at": "connected",
+        "route": [
+          "bt_a2dp(80)",
+          50
+        ],
+        "mango": [
+          3,
+          10190
+        ],
+        "displayedAction": "Pause"
+      },
+      {
+        "at": "back",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          1,
+          0
+        ],
+        "displayedAction": "Restart"
+      },
+      {
+        "at": "recovered",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          3,
+          0
+        ],
+        "displayedAction": "Pause"
+      },
+      {
+        "at": "end",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          2,
+          4872
+        ],
+        "displayedAction": "Play"
+      }
+    ],
+    "sampleSecondsToPlayingAfterRestart": 2.02,
+    "openedUTC": "2026-12-17T02:24:43.2187249+00:00",
+    "disposedUTC": "2026-12-17T02:24:53.6468045+00:00",
+    "systemMeter": {
+      "unchangedWindowsLevelAndMute": true,
+      "positive": 47,
+      "readings": 47,
+      "beforePositive": 0,
+      "afterPositive": 0
+    }
+  },
+  "sleepTrial29": {
+    "host": "60",
+    "phone": "29",
+    "window": "USB powered, both displays off, Companion window closed, phone behind Home",
+    "statesAndSleepMarkersUnchanged": true,
+    "spanSeconds": 1829.75,
+    "samples": 62,
+    "startedUTC": "2026-12-17T02:26:15.477765+00:00",
+    "lastUTC": "2026-12-17T02:56:45.427589+00:00",
+    "readRetries": 0,
+    "sameProcesses": true,
+    "sameServiceEpoch": true,
+    "serverConnectionsPerSample": 1,
+    "foregroundServicesPerSample": 2,
+    "applePausedMs": 11130,
+    "mangoStateAndMs": [
+      [
+        2,
+        4872
+      ],
+      [
+        3,
+        5222
+      ],
+      [
+        2,
+        10664
+      ]
+    ],
+    "wiredVolume": 36,
+    "phoneWritesDuringHold": [],
+    "requestsBefore": 18,
+    "reportAfter": {
+      "requests": 21,
+      "errors": 0,
+      "lastConnectedAtMs": 1065,
+      "evicted": 0
+    },
+    "afterReturn": [
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 464,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 155,
+        "finishedAfterMs": 694,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 135,
+        "finishedAfterMs": 480,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "repeatPlaylists29": [
+    {
+      "host": "60",
+      "phone": "29",
+      "screenOffAtConnection": true,
+      "freshPhoneProcess": true,
+      "networks": {
+        "displayOffWhenLinked": true,
+        "bothDefaultNetworksBeforeAndAfter": true,
+        "bluetoothOnBoth": true,
+        "bothWifiOffAndNoDefaultAt": [
+          "offline",
+          "linked",
+          "before",
+          "viewed"
+        ],
+        "sessionsUnchangedAtLink": true,
+        "sessionsUnchangedAtEnd": true,
+        "pixelSim": "ABSENT,NOT_READY",
+        "pixelMobileDataPreference": 1,
+        "strictCellularOff": false
+      },
+      "unchangedPausedSessions": true,
+      "section": "Playlists",
+      "savedAtEnd": 123,
+      "matchingVisibleCropsAtStart": 6,
+      "matchingVisibleCropsAtEnd": 6,
+      "afterAutomaticLoad": {
+        "known": 96,
+        "planned": 5,
+        "thumbnails": 5,
+        "references": 5
+      },
+      "afterSaving": {
+        "known": 96,
+        "planned": 5,
+        "thumbnails": 0,
+        "references": 5
+      },
+      "report": {
+        "requests": 9,
+        "errors": 0,
+        "lastConnectedAtMs": 1148,
+        "evicted": 0
+      },
+      "throughAutomaticLoadMs": 11476,
+      "fourPageSaveMs": 14797,
+      "added": [
+        {
+          "source": "mango",
+          "operation": "SELECT_SOURCE",
+          "acceptedAfterMs": null,
+          "finishedAfterMs": 415,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 459,
+          "finishedAfterMs": 7041,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 537,
+          "finishedAfterMs": 4390,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 607,
+          "finishedAfterMs": 4170,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 518,
+          "finishedAfterMs": 3883,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 466,
+          "finishedAfterMs": 4274,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 463,
+          "finishedAfterMs": 2416,
+          "hostOutcome": "none",
+          "error": null
+        }
+      ]
+    },
+    {
+      "host": "60",
+      "phone": "29",
+      "screenOffAtConnection": true,
+      "freshPhoneProcess": true,
+      "networks": {
+        "displayOffWhenLinked": true,
+        "bothDefaultNetworksBeforeAndAfter": true,
+        "bluetoothOnBoth": true,
+        "bothWifiOffAndNoDefaultAt": [
+          "offline",
+          "linked",
+          "before",
+          "viewed"
+        ],
+        "sessionsUnchangedAtLink": true,
+        "sessionsUnchangedAtEnd": true,
+        "pixelSim": "ABSENT,NOT_READY",
+        "pixelMobileDataPreference": 1,
+        "strictCellularOff": false
+      },
+      "unchangedPausedSessions": true,
+      "section": "Playlists",
+      "savedAtEnd": 123,
+      "matchingVisibleCropsAtStart": 6,
+      "matchingVisibleCropsAtEnd": 6,
+      "afterAutomaticLoad": {
+        "known": 96,
+        "planned": 5,
+        "thumbnails": 5,
+        "references": 5
+      },
+      "afterSaving": {
+        "known": 96,
+        "planned": 5,
+        "thumbnails": 0,
+        "references": 5
+      },
+      "report": {
+        "requests": 8,
+        "errors": 0,
+        "lastConnectedAtMs": 1250,
+        "evicted": 0
+      },
+      "throughAutomaticLoadMs": 11246,
+      "fourPageSaveMs": 15300,
+      "added": [
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 568,
+          "finishedAfterMs": 6668,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 580,
+          "finishedAfterMs": 4530,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 624,
+          "finishedAfterMs": 4332,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 468,
+          "finishedAfterMs": 3983,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 513,
+          "finishedAfterMs": 4225,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 516,
+          "finishedAfterMs": 2710,
+          "hostOutcome": "none",
+          "error": null
+        }
+      ]
+    }
+  ],
+  "phoneUpdate30": {
+    "host": "60",
+    "phone": "30",
+    "upgradedInPlace": true,
+    "hostAndSleepMarkersUnchanged": true,
+    "saved": 123,
+    "observer": "A Pixel ADB settings read failed during follow-up. Device returned and the independent check matched.",
+    "report": {
+      "requests": 3,
+      "errors": 0,
+      "lastConnectedAtMs": 1229,
+      "evicted": 0
+    },
+    "operations": [
+      "HELLO",
+      "AUTHORIZE",
+      "GET_STATE"
+    ]
+  },
+  "repeatPlaylists30": [
+    {
+      "host": "60",
+      "phone": "30",
+      "screenOffAtConnection": true,
+      "freshPhoneProcess": true,
+      "networks": {
+        "displayOffWhenLinked": true,
+        "bothDefaultNetworksBeforeAndAfter": true,
+        "bluetoothOnBoth": true,
+        "bothWifiOffAndNoDefaultAt": [
+          "offline",
+          "linked",
+          "before",
+          "viewed"
+        ],
+        "sessionsUnchangedAtLink": true,
+        "sessionsUnchangedAtEnd": true,
+        "pixelSim": "ABSENT,NOT_READY",
+        "pixelMobileDataPreference": 1,
+        "strictCellularOff": false
+      },
+      "unchangedPausedSessions": true,
+      "section": "Playlists",
+      "savedAtEnd": 123,
+      "matchingVisibleCropsAtStart": 6,
+      "matchingVisibleCropsAtEnd": 6,
+      "afterAutomaticLoad": {
+        "known": 96,
+        "planned": 5,
+        "thumbnails": 5,
+        "references": 5
+      },
+      "afterSaving": {
+        "known": 96,
+        "planned": 5,
+        "thumbnails": 0,
+        "references": 5
+      },
+      "report": {
+        "requests": 8,
+        "errors": 0,
+        "lastConnectedAtMs": 1170,
+        "evicted": 0
+      },
+      "throughAutomaticLoadMs": 11484,
+      "fourPageSaveMs": 15272,
+      "added": [
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 564,
+          "finishedAfterMs": 6809,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 493,
+          "finishedAfterMs": 4638,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 594,
+          "finishedAfterMs": 4352,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 515,
+          "finishedAfterMs": 3834,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 563,
+          "finishedAfterMs": 4369,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 463,
+          "finishedAfterMs": 2660,
+          "hostOutcome": "none",
+          "error": null
+        }
+      ]
+    },
+    {
+      "host": "60",
+      "phone": "30",
+      "screenOffAtConnection": true,
+      "freshPhoneProcess": true,
+      "networks": {
+        "displayOffWhenLinked": true,
+        "bothDefaultNetworksBeforeAndAfter": true,
+        "bluetoothOnBoth": true,
+        "bothWifiOffAndNoDefaultAt": [
+          "offline",
+          "linked",
+          "before",
+          "viewed"
+        ],
+        "sessionsUnchangedAtLink": true,
+        "sessionsUnchangedAtEnd": true,
+        "pixelSim": "ABSENT,NOT_READY",
+        "pixelMobileDataPreference": 1,
+        "strictCellularOff": false
+      },
+      "unchangedPausedSessions": true,
+      "section": "Playlists",
+      "savedAtEnd": 123,
+      "matchingVisibleCropsAtStart": 6,
+      "matchingVisibleCropsAtEnd": 6,
+      "afterAutomaticLoad": {
+        "known": 96,
+        "planned": 5,
+        "thumbnails": 0,
+        "references": 5
+      },
+      "afterSaving": {
+        "known": 96,
+        "planned": 5,
+        "thumbnails": 0,
+        "references": 5
+      },
+      "report": {
+        "requests": 8,
+        "errors": 0,
+        "lastConnectedAtMs": 1078,
+        "evicted": 0
+      },
+      "throughAutomaticLoadMs": 8055,
+      "fourPageSaveMs": 10366,
+      "added": [
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 596,
+          "finishedAfterMs": 5177,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 480,
+          "finishedAfterMs": 2821,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 516,
+          "finishedAfterMs": 2613,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 470,
+          "finishedAfterMs": 2564,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 475,
+          "finishedAfterMs": 2377,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 570,
+          "finishedAfterMs": 2763,
+          "hostOutcome": "none",
+          "error": null
+        }
+      ]
+    },
+    {
+      "host": "60",
+      "phone": "30",
+      "screenOffAtConnection": true,
+      "freshPhoneProcess": true,
+      "networks": {
+        "displayOffWhenLinked": true,
+        "bothDefaultNetworksBeforeAndAfter": true,
+        "bluetoothOnBoth": true,
+        "bothWifiOffAndNoDefaultAt": [
+          "offline",
+          "linked",
+          "before",
+          "viewed"
+        ],
+        "sessionsUnchangedAtLink": true,
+        "sessionsUnchangedAtEnd": true,
+        "pixelSim": "ABSENT,NOT_READY",
+        "pixelMobileDataPreference": 1,
+        "strictCellularOff": false
+      },
+      "unchangedPausedSessions": true,
+      "section": "Playlists",
+      "savedAtEnd": 123,
+      "matchingVisibleCropsAtStart": 6,
+      "matchingVisibleCropsAtEnd": 6,
+      "afterAutomaticLoad": {
+        "known": 96,
+        "planned": 5,
+        "thumbnails": 0,
+        "references": 5
+      },
+      "afterSaving": {
+        "known": 96,
+        "planned": 5,
+        "thumbnails": 0,
+        "references": 5
+      },
+      "report": {
+        "requests": 8,
+        "errors": 0,
+        "lastConnectedAtMs": 1105,
+        "evicted": 0
+      },
+      "throughAutomaticLoadMs": 8048,
+      "fourPageSaveMs": 10980,
+      "added": [
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 684,
+          "finishedAfterMs": 5316,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 528,
+          "finishedAfterMs": 2675,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 595,
+          "finishedAfterMs": 2886,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 521,
+          "finishedAfterMs": 2715,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 522,
+          "finishedAfterMs": 2569,
+          "hostOutcome": "none",
+          "error": null
+        },
+        {
+          "source": "apple",
+          "operation": "BROWSE",
+          "acceptedAfterMs": 519,
+          "finishedAfterMs": 2762,
+          "hostOutcome": "none",
+          "error": null
+        }
+      ]
+    }
+  ],
+  "album30": {
+    "host": "60",
+    "phone": "30",
+    "freshPhoneProcess": true,
+    "section": "Albums",
+    "unchangedRowBounds": "[47,1480][522,1983]",
+    "pageRequests": 4,
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "before",
+        "saved",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "selection": {
+      "track": "Harikeenriri, Bosutonmari",
+      "previousQueueSize": 19,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel off"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        11130,
+        0,
+        0,
+        12510
+      ],
+      "mangoPausedAtMs": 10664
+    },
+    "report": {
+      "requests": 17,
+      "errors": 0,
+      "lastConnectedAtMs": 1131,
+      "evicted": 0
+    },
+    "requests": [
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 612,
+        "finishedAfterMs": 4900,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 582,
+        "finishedAfterMs": 2728,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 588,
+        "finishedAfterMs": 4344,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 585,
+        "finishedAfterMs": 4486,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 545,
+        "finishedAfterMs": 3812,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 477,
+        "finishedAfterMs": 4332,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 516,
+        "finishedAfterMs": 3445,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 468,
+        "finishedAfterMs": 3493,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 116,
+        "finishedAfterMs": 2557,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 463,
+        "finishedAfterMs": 2462,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 539,
+        "finishedAfterMs": 2639,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 137,
+        "finishedAfterMs": 3255,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 87,
+        "finishedAfterMs": 2722,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 391,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 98,
+        "finishedAfterMs": 536,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "saveLastFrame": {
+      "known": 96,
+      "planned": 2,
+      "thumbnails": 2,
+      "references": 2
+    },
+    "lookupAndFolderMs": 5041,
+    "saveSpanMs": 15127,
+    "requestsForPlayingArtwork": 0,
+    "sameAlbumInteriorBeforeAndDuring": [
+      367,
+      647,
+      712,
+      993
+    ],
+    "saved": 123,
+    "renewal": "failed after playback",
+    "reason": "redraw",
+    "matchedSource": true,
+    "controlsDisabled": true
+  },
+  "offlineMango30": {
+    "host": "60",
+    "phone": "30",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "observations": [
+      {
+        "requested": "01. Intro -GOLD SYMPHONY-.flac",
+        "matchedTitle": "Intro -GOLD SYMPHONY-",
+        "panelBefore": "OFF",
+        "states": [
+          2,
+          3,
+          3
+        ],
+        "reportedMs": [
+          10664,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      },
+      {
+        "requested": "01. OPENING VTR.flac",
+        "matchedTitle": "OPENING VTR",
+        "panelBefore": "ON",
+        "states": [
+          3,
+          3,
+          3
+        ],
+        "reportedMs": [
+          0,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      }
+    ],
+    "wiredVolume": 36,
+    "applePausedAtMs": 12510,
+    "mangoPausedAtMs": 10155,
+    "report": {
+      "requests": 15,
+      "errors": 0,
+      "lastConnectedAtMs": 1156,
+      "evicted": 0
+    },
+    "lastRequests": [
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 119,
+        "finishedAfterMs": 7973,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 481,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 143,
+        "finishedAfterMs": 439,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 125,
+        "finishedAfterMs": 1101,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 128,
+        "finishedAfterMs": 4131,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 387,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 106,
+        "finishedAfterMs": 450,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "upgrade61": {
+    "host": "61",
+    "phone": "30",
+    "fromHost": "60",
+    "upgradedInPlace": true,
+    "unchangedSleepMarkersAndPlayback": true,
+    "savedMusicSource": "Mango",
+    "samePhoneProcess": true,
+    "companionRestarted": true,
+    "fromConnectingMs": 3704,
+    "report": {
+      "requests": 17,
+      "errors": 0,
+      "lastConnectedAtMs": 381657,
+      "evicted": 0
+    },
+    "added": [
+      {
+        "source": "mango",
+        "operation": "HELLO",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 240,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "AUTHORIZE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 1656,
+        "hostOutcome": "none",
+        "error": null
+      }
+    ]
+  },
+  "virgin61": {
+    "host": "61",
+    "phone": "30",
+    "freshPhoneProcess": true,
+    "section": "Albums",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "before",
+        "saved",
+        "beforePlay",
+        "afterPlay",
+        "p1afterPlay",
+        "p2afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "first": {
+      "track": "Virgin F",
+      "previousQueueSize": 26,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel off"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        12510,
+        0,
+        0,
+        12619
+      ],
+      "mangoPausedAtMs": 10155
+    },
+    "followedWithoutReload": [
+      {
+        "track": "Virgin F",
+        "sessionMs": [
+          12510,
+          0,
+          0,
+          12619
+        ],
+        "startScreenOff": true,
+        "activeOnSource": true,
+        "postClickActions": "published",
+        "matchingRowBounds": true,
+        "matchingCover": true,
+        "layoutRedraws": 0
+      },
+      {
+        "track": "Paradise Paradise",
+        "sessionMs": [
+          12619,
+          0,
+          0,
+          11117
+        ],
+        "startScreenOff": true,
+        "activeOnSource": true,
+        "postClickActions": "published",
+        "matchingRowBounds": true,
+        "matchingCover": true,
+        "layoutRedraws": 0
+      },
+      {
+        "track": "Kuchibirukara Romantica",
+        "sessionMs": [
+          11117,
+          0,
+          0,
+          11257
+        ],
+        "startScreenOff": true,
+        "activeOnSource": true,
+        "postClickActions": "published",
+        "matchingRowBounds": true,
+        "matchingCover": true,
+        "layoutRedraws": 0
+      }
+    ],
+    "firstThreeRows": [
+      "[47,1367][1033,1520]",
+      "[47,1520][1033,1672]",
+      "[47,1672][1033,1824]"
+    ],
+    "headerInterior": [
+      367,
+      647,
+      712,
+      993
+    ],
+    "report": {
+      "requests": 24,
+      "errors": 0,
+      "lastConnectedAtMs": 2180,
+      "evicted": 0
+    },
+    "requests": [
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 210,
+        "finishedAfterMs": 1618,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SELECT_SOURCE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 733,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 715,
+        "finishedAfterMs": 6273,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 540,
+        "finishedAfterMs": 2684,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 572,
+        "finishedAfterMs": 3501,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 525,
+        "finishedAfterMs": 2767,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 549,
+        "finishedAfterMs": 2456,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 517,
+        "finishedAfterMs": 2665,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 518,
+        "finishedAfterMs": 2420,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 526,
+        "finishedAfterMs": 2523,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 144,
+        "finishedAfterMs": 2778,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 527,
+        "finishedAfterMs": 2524,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 547,
+        "finishedAfterMs": 2695,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 128,
+        "finishedAfterMs": 5198,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 586,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 134,
+        "finishedAfterMs": 620,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 141,
+        "finishedAfterMs": 5211,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 589,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 137,
+        "finishedAfterMs": 626,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 154,
+        "finishedAfterMs": 5026,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 586,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 140,
+        "finishedAfterMs": 583,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "saved": 123,
+    "addedArtworkReads": 0,
+    "fourMorePagesMs": 10108,
+    "topAndOpenMs": 5308,
+    "lastSample": {
+      "known": 96,
+      "planned": 2,
+      "thumbnails": 0,
+      "references": 2
+    },
+    "readsAfterOpening": 1
+  },
+  "secondSelection61": {
+    "host": "61",
+    "phone": "30",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "before",
+        "saved",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "selection": {
+      "track": "Harikeenriri, Bosutonmari",
+      "previousQueueSize": 21,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel off"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        11257,
+        0,
+        0,
+        12617
+      ],
+      "mangoPausedAtMs": 10155
+    },
+    "sameAlbumImage": true,
+    "afterPause": "published after one redraw",
+    "followUp": {
+      "track": "Blood on Fire",
+      "result": "STALE_LIBRARY",
+      "disabled": true,
+      "sessionsUnchanged": true,
+      "sameWindowAndTitle": true,
+      "sameRowContents": 5,
+      "collectionSize": 29,
+      "albumLayerBefore": "0.3",
+      "albumLayerNow": "0.1"
+    },
+    "report": {
+      "requests": 18,
+      "errors": 1,
+      "lastConnectedAtMs": 1095,
+      "evicted": 0
+    },
+    "requests": [
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 604,
+        "finishedAfterMs": 6843,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 504,
+        "finishedAfterMs": 3091,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 541,
+        "finishedAfterMs": 3520,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 601,
+        "finishedAfterMs": 2697,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 512,
+        "finishedAfterMs": 2466,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 517,
+        "finishedAfterMs": 2665,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 519,
+        "finishedAfterMs": 2617,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 521,
+        "finishedAfterMs": 2274,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 147,
+        "finishedAfterMs": 2539,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 624,
+        "finishedAfterMs": 2767,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 542,
+        "finishedAfterMs": 2543,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 157,
+        "finishedAfterMs": 3425,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 86,
+        "finishedAfterMs": 3107,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 391,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 134,
+        "finishedAfterMs": 577,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 133,
+        "finishedAfterMs": 1450,
+        "hostOutcome": "none",
+        "error": "STALE_LIBRARY"
+      }
+    ]
+  },
+  "albumLayer61": {
+    "host": "61",
+    "phone": "30",
+    "track": "Harikeenriri, Bosutonmari",
+    "states": [
+      2,
+      3,
+      2
+    ],
+    "ms": [
+      12617,
+      12617,
+      22567
+    ],
+    "sameWindow": true,
+    "albumLayers": [
+      "0.1",
+      "0.3",
+      "0.3",
+      "0.1"
+    ],
+    "onlyChangedTrackChild": "number 2 hidden during playback",
+    "changedOrder": "mini-player between gradient and song list",
+    "added": [
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 161,
+        "finishedAfterMs": 747,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 100,
+        "finishedAfterMs": 541,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "upgrade62": {
+    "host": "62",
+    "phone": "30",
+    "fromHost": "61",
+    "upgradedInPlace": true,
+    "unchangedSleepMarkersAndPlayback": true,
+    "savedMusicSource": "Apple Music",
+    "samePhoneProcess": true,
+    "companionRestarted": true,
+    "fromConnectingMs": 3118,
+    "cumulativeReport": {
+      "requests": 22,
+      "errors": 1,
+      "lastConnectedAtMs": 604199,
+      "evicted": 0
+    },
+    "earlierErrors": 1,
+    "added": [
+      {
+        "source": "apple",
+        "operation": "HELLO",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 238,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "AUTHORIZE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 1708,
+        "hostOutcome": "none",
+        "error": null
+      }
+    ]
+  },
+  "virgin62": {
+    "host": "62",
+    "phone": "30",
+    "freshPhoneProcess": true,
+    "section": "Albums",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "before",
+        "saved",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "first": {
+      "track": "Virgin F",
+      "previousQueueSize": 26,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel off"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        22567,
+        0,
+        0,
+        12628
+      ],
+      "mangoPausedAtMs": 10155
+    },
+    "followedWithoutReload": [
+      {
+        "track": "Virgin F",
+        "sessionMs": [
+          22567,
+          0,
+          0,
+          12628
+        ],
+        "startScreenOff": true,
+        "activeOnSource": true,
+        "postClickActions": "published",
+        "matchingRowBounds": true,
+        "matchingCover": true,
+        "layoutRedraws": 0
+      }
+    ],
+    "firstThreeRows": [
+      "[47,1367][1033,1520]",
+      "[47,1520][1033,1672]",
+      "[47,1672][1033,1824]"
+    ],
+    "headerInterior": [
+      367,
+      647,
+      712,
+      993
+    ],
+    "report": {
+      "requests": 16,
+      "errors": 0,
+      "lastConnectedAtMs": 1953,
+      "evicted": 0
+    },
+    "requests": [
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 628,
+        "finishedAfterMs": 6915,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 538,
+        "finishedAfterMs": 2781,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 573,
+        "finishedAfterMs": 3355,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 532,
+        "finishedAfterMs": 2582,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 500,
+        "finishedAfterMs": 2549,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 517,
+        "finishedAfterMs": 2472,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 562,
+        "finishedAfterMs": 2612,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 570,
+        "finishedAfterMs": 2424,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 146,
+        "finishedAfterMs": 2631,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 576,
+        "finishedAfterMs": 2475,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 549,
+        "finishedAfterMs": 2935,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 169,
+        "finishedAfterMs": 5282,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 634,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 139,
+        "finishedAfterMs": 628,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "saved": 123,
+    "addedArtworkReads": 0,
+    "fourMorePagesMs": 10106,
+    "topAndOpenMs": 5112,
+    "lastSample": {
+      "known": 96,
+      "planned": 2,
+      "thumbnails": 0,
+      "references": 2
+    },
+    "readsAfterOpening": 1
+  },
+  "switch62": {
+    "host": "62",
+    "phone": "30",
+    "freshPhoneProcess": true,
+    "section": "Albums",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "before",
+        "saved",
+        "beforePlay",
+        "afterPlay",
+        "p1afterPlay",
+        "p2afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "first": {
+      "track": "Harikeenriri, Bosutonmari",
+      "previousQueueSize": 19,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel off"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        12628,
+        0,
+        0,
+        12884
+      ],
+      "mangoPausedAtMs": 10155
+    },
+    "followedWithoutReload": [
+      {
+        "track": "Harikeenriri, Bosutonmari",
+        "sessionMs": [
+          12628,
+          0,
+          0,
+          12884
+        ],
+        "startScreenOff": true,
+        "activeOnSource": true,
+        "postClickActions": "published",
+        "matchingRowBounds": true,
+        "matchingCover": true,
+        "layoutRedraws": 0
+      },
+      {
+        "track": "Blood on Fire",
+        "sessionMs": [
+          12884,
+          0,
+          0,
+          11195
+        ],
+        "startScreenOff": true,
+        "activeOnSource": true,
+        "postClickActions": "published",
+        "matchingRowBounds": true,
+        "matchingCover": true,
+        "layoutRedraws": 0
+      },
+      {
+        "track": "Harikeenriri, Bosutonmari",
+        "sessionMs": [
+          11195,
+          0,
+          0,
+          10934
+        ],
+        "startScreenOff": true,
+        "activeOnSource": true,
+        "postClickActions": "redraw",
+        "matchingRowBounds": true,
+        "matchingCover": true,
+        "layoutRedraws": 0
+      }
+    ],
+    "firstThreeRows": [
+      "[47,1304][1033,1457]",
+      "[47,1457][1033,1609]",
+      "[47,1609][1033,1761]"
+    ],
+    "headerInterior": [
+      367,
+      647,
+      712,
+      993
+    ],
+    "report": {
+      "requests": 23,
+      "errors": 0,
+      "lastConnectedAtMs": 1187,
+      "evicted": 0
+    },
+    "requests": [
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 578,
+        "finishedAfterMs": 6379,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 535,
+        "finishedAfterMs": 3169,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 564,
+        "finishedAfterMs": 3396,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 474,
+        "finishedAfterMs": 2476,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 600,
+        "finishedAfterMs": 2602,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 567,
+        "finishedAfterMs": 2715,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 523,
+        "finishedAfterMs": 2474,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 521,
+        "finishedAfterMs": 2568,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 143,
+        "finishedAfterMs": 2627,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 525,
+        "finishedAfterMs": 2669,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 543,
+        "finishedAfterMs": 2790,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 168,
+        "finishedAfterMs": 3483,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 89,
+        "finishedAfterMs": 3162,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 389,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 72,
+        "finishedAfterMs": 517,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 150,
+        "finishedAfterMs": 4194,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 583,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 158,
+        "finishedAfterMs": 649,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 159,
+        "finishedAfterMs": 4207,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 580,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 150,
+        "finishedAfterMs": 545,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "saved": 123,
+    "addedArtworkReads": 0,
+    "fourMorePagesMs": 10402,
+    "topAndOpenMs": 5305,
+    "lastSample": {
+      "known": 96,
+      "planned": 2,
+      "thumbnails": 0,
+      "references": 2
+    },
+    "readsAfterOpening": 2
+  },
+  "upgrade63": {
+    "host": "63",
+    "phone": "30",
+    "fromHost": "62",
+    "upgradedInPlace": true,
+    "unchangedSleepMarkersAndPlayback": true,
+    "savedMusicSource": "Apple Music",
+    "samePhoneProcess": true,
+    "companionRestarted": true,
+    "fromConnectingMs": 3068,
+    "cumulativeReport": {
+      "requests": 25,
+      "errors": 0,
+      "lastConnectedAtMs": 566013,
+      "evicted": 0
+    },
+    "added": [
+      {
+        "source": "apple",
+        "operation": "HELLO",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 337,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "AUTHORIZE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 1609,
+        "hostOutcome": "none",
+        "error": null
+      }
+    ]
+  },
+  "virgin63": {
+    "host": "63",
+    "phone": "30",
+    "freshPhoneProcess": true,
+    "section": "Albums",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "before",
+        "saved",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "first": {
+      "track": "Virgin F",
+      "previousQueueSize": 26,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel off"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        10934,
+        0,
+        0,
+        12765
+      ],
+      "mangoPausedAtMs": 10155
+    },
+    "followedWithoutReload": [
+      {
+        "track": "Virgin F",
+        "sessionMs": [
+          10934,
+          0,
+          0,
+          12765
+        ],
+        "startScreenOff": true,
+        "activeOnSource": true,
+        "postClickActions": "published",
+        "matchingRowBounds": true,
+        "matchingCover": true,
+        "layoutRedraws": 0,
+        "layout": "112"
+      }
+    ],
+    "firstThreeRows": [
+      "[47,1367][1033,1520]",
+      "[47,1520][1033,1672]",
+      "[47,1672][1033,1824]"
+    ],
+    "headerInterior": [
+      367,
+      647,
+      712,
+      993
+    ],
+    "report": {
+      "requests": 12,
+      "errors": 0,
+      "lastConnectedAtMs": 1975,
+      "evicted": 0
+    },
+    "requests": [
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 697,
+        "finishedAfterMs": 6886,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 485,
+        "finishedAfterMs": 2728,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 553,
+        "finishedAfterMs": 3629,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 533,
+        "finishedAfterMs": 2729,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 124,
+        "finishedAfterMs": 2128,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 514,
+        "finishedAfterMs": 2658,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 589,
+        "finishedAfterMs": 3028,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 124,
+        "finishedAfterMs": 5241,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 588,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 84,
+        "finishedAfterMs": 572,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "saved": 123,
+    "addedArtworkReads": 0
+  },
+  "lyrics63": {
+    "host": "63",
+    "phone": "30",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "lyricsBefore",
+        "lyricsAfter"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": true,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "freshPhoneProcess": true,
+    "report": {
+      "requests": 3,
+      "errors": 0,
+      "lastConnectedAtMs": 1192,
+      "evicted": 0
+    },
+    "samePositionsAfterLyrics": true,
+    "lyrics": {
+      "track": "Virgin F",
+      "titleChecked": true,
+      "closed": true,
+      "available": true,
+      "observedLines": 78,
+      "observedBytes": 2412,
+      "bodyStored": false
+    },
+    "saved": 123,
+    "lastRequests": [
+      {
+        "source": "apple",
+        "operation": "GET_LYRICS",
+        "acceptedAfterMs": 162,
+        "finishedAfterMs": 4650,
+        "hostOutcome": "none",
+        "error": null
+      }
+    ]
+  },
+  "switch63": {
+    "host": "63",
+    "phone": "30",
+    "freshPhoneProcess": true,
+    "section": "Albums",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "before",
+        "saved",
+        "beforePlay",
+        "afterPlay",
+        "p1afterPlay",
+        "p2afterPlay",
+        "p3afterPlay",
+        "p4afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "first": {
+      "track": "Harikeenriri, Bosutonmari",
+      "previousQueueSize": 19,
+      "outsidePreviousQueue": true,
+      "requestedFromDisplayOff": true,
+      "wifi": [
+        "DX340 off",
+        "Pixel off"
+      ],
+      "volume": 36,
+      "appleStates": [
+        2,
+        3,
+        3,
+        2
+      ],
+      "appleSessionMs": [
+        12765,
+        0,
+        0,
+        12227
+      ],
+      "mangoPausedAtMs": 10155
+    },
+    "followedWithoutReload": [
+      {
+        "track": "Harikeenriri, Bosutonmari",
+        "sessionMs": [
+          12765,
+          0,
+          0,
+          12227
+        ],
+        "startScreenOff": true,
+        "activeOnSource": true,
+        "postClickActions": "published",
+        "matchingRowBounds": true,
+        "matchingCover": true,
+        "layoutRedraws": 0,
+        "layout": "113"
+      },
+      {
+        "track": "Blood on Fire",
+        "sessionMs": [
+          12227,
+          0,
+          0,
+          11285
+        ],
+        "startScreenOff": true,
+        "activeOnSource": true,
+        "postClickActions": "published",
+        "matchingRowBounds": true,
+        "matchingCover": true,
+        "layoutRedraws": 0,
+        "layout": "112"
+      },
+      {
+        "track": "Harikeenriri, Bosutonmari",
+        "sessionMs": [
+          11285,
+          0,
+          0,
+          11125
+        ],
+        "startScreenOff": true,
+        "activeOnSource": true,
+        "postClickActions": "published",
+        "matchingRowBounds": true,
+        "matchingCover": true,
+        "layoutRedraws": 0,
+        "layout": "113"
+      },
+      {
+        "track": "Blood on Fire",
+        "sessionMs": [
+          11125,
+          0,
+          0,
+          11339
+        ],
+        "startScreenOff": true,
+        "activeOnSource": true,
+        "postClickActions": "published",
+        "matchingRowBounds": true,
+        "matchingCover": true,
+        "layoutRedraws": 0,
+        "layout": "112"
+      },
+      {
+        "track": "Harikeenriri, Bosutonmari",
+        "sessionMs": [
+          11339,
+          0,
+          0,
+          11076
+        ],
+        "startScreenOff": true,
+        "activeOnSource": true,
+        "postClickActions": "published",
+        "matchingRowBounds": true,
+        "matchingCover": true,
+        "layoutRedraws": 0,
+        "layout": "113"
+      }
+    ],
+    "firstThreeRows": [
+      "[47,1304][1033,1457]",
+      "[47,1457][1033,1609]",
+      "[47,1609][1033,1761]"
+    ],
+    "headerInterior": [
+      367,
+      647,
+      712,
+      993
+    ],
+    "report": {
+      "requests": 29,
+      "errors": 0,
+      "lastConnectedAtMs": 1204,
+      "evicted": 0
+    },
+    "requests": [
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 582,
+        "finishedAfterMs": 6333,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 532,
+        "finishedAfterMs": 2829,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 530,
+        "finishedAfterMs": 3506,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 547,
+        "finishedAfterMs": 2637,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 560,
+        "finishedAfterMs": 2608,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 473,
+        "finishedAfterMs": 2671,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 467,
+        "finishedAfterMs": 2467,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 521,
+        "finishedAfterMs": 2571,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 150,
+        "finishedAfterMs": 2883,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 518,
+        "finishedAfterMs": 2809,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 541,
+        "finishedAfterMs": 2739,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 127,
+        "finishedAfterMs": 3494,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 137,
+        "finishedAfterMs": 3307,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 437,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 149,
+        "finishedAfterMs": 540,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 162,
+        "finishedAfterMs": 4208,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 582,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 123,
+        "finishedAfterMs": 516,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 156,
+        "finishedAfterMs": 4302,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 582,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 135,
+        "finishedAfterMs": 526,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 128,
+        "finishedAfterMs": 4223,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 585,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 146,
+        "finishedAfterMs": 635,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 129,
+        "finishedAfterMs": 4322,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 585,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 134,
+        "finishedAfterMs": 529,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "saved": 123,
+    "addedArtworkReads": 0,
+    "fourMorePagesMs": 10362,
+    "topAndOpenMs": 5707,
+    "lastSample": {
+      "known": 96,
+      "planned": 2,
+      "thumbnails": 0,
+      "references": 2
+    },
+    "readsAfterOpening": 2
+  },
+  "offlineMango63": {
+    "host": "63",
+    "phone": "30",
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "observations": [
+      {
+        "requested": "01. Intro -GOLD SYMPHONY-.flac",
+        "matchedTitle": "Intro -GOLD SYMPHONY-",
+        "panelBefore": "OFF",
+        "states": [
+          2,
+          3,
+          3
+        ],
+        "reportedMs": [
+          10155,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      },
+      {
+        "requested": "01. OPENING VTR.flac",
+        "matchedTitle": "OPENING VTR",
+        "panelBefore": "ON",
+        "states": [
+          3,
+          3,
+          3
+        ],
+        "reportedMs": [
+          0,
+          0,
+          0
+        ],
+        "firstRowBoundsBeforeAndPlaying": [
+          "[53,580][1028,719]",
+          "[53,580][1028,719]"
+        ]
+      }
+    ],
+    "wiredVolume": 36,
+    "applePausedAtMs": 11076,
+    "mangoPausedAtMs": 9835,
+    "report": {
+      "requests": 15,
+      "errors": 0,
+      "lastConnectedAtMs": 1092,
+      "evicted": 0
+    },
+    "lastRequests": [
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 125,
+        "finishedAfterMs": 8711,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 482,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 95,
+        "finishedAfterMs": 390,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 169,
+        "finishedAfterMs": 1096,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 120,
+        "finishedAfterMs": 4077,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 384,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 179,
+        "finishedAfterMs": 574,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "route63": {
+    "host": "63",
+    "phone": "30",
+    "track": "OPENING VTR",
+    "applePausedAtMs": 11076,
+    "displayAsleepAndMarkersUnchanged": true,
+    "singleServerLink": true,
+    "unchangedAppProcesses": true,
+    "samePhoneSession": true,
+    "previousRequests": 15,
+    "additional": [
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 168,
+        "finishedAfterMs": 610,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 122,
+        "finishedAfterMs": 3098,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 121,
+        "finishedAfterMs": 563,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "report": {
+      "requests": 18,
+      "errors": 0,
+      "lastConnectedAtMs": 1092,
+      "evicted": 0
+    },
+    "frames": [
+      {
+        "at": "start",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          2,
+          9835
+        ],
+        "displayedAction": "Play"
+      },
+      {
+        "at": "wired",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          3,
+          10190
+        ],
+        "displayedAction": "Pause"
+      },
+      {
+        "at": "connected",
+        "route": [
+          "bt_a2dp(80)",
+          50
+        ],
+        "mango": [
+          3,
+          10190
+        ],
+        "displayedAction": "Pause"
+      },
+      {
+        "at": "back",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          1,
+          0
+        ],
+        "displayedAction": "Restart"
+      },
+      {
+        "at": "recovered",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          3,
+          0
+        ],
+        "displayedAction": "Pause"
+      },
+      {
+        "at": "end",
+        "route": [
+          "headset(4)",
+          36
+        ],
+        "mango": [
+          2,
+          5993
+        ],
+        "displayedAction": "Play"
+      }
+    ],
+    "sampleSecondsToPlayingAfterRestart": 2.36,
+    "openedUTC": "2026-12-17T04:28:46.5067785+00:00",
+    "disposedUTC": "2026-12-17T04:28:57.6232412+00:00",
+    "systemMeter": {
+      "unchangedWindowsLevelAndMute": true,
+      "positive": 46,
+      "readings": 46,
+      "beforePositive": 0,
+      "afterPositive": 0
+    }
+  },
+  "sleepTrial63": {
+    "host": "63",
+    "phone": "30",
+    "window": "USB powered, both displays off, Companion window closed, phone behind Home",
+    "statesAndSleepMarkersUnchanged": true,
+    "spanSeconds": 1830.047,
+    "samples": 62,
+    "startedUTC": "2026-12-17T04:30:06.862099+00:00",
+    "lastUTC": "2026-12-17T05:00:36.970520+00:00",
+    "readRetries": 0,
+    "sameProcesses": true,
+    "sameServiceEpoch": true,
+    "serverConnectionsPerSample": 1,
+    "foregroundServicesPerSample": 2,
+    "applePausedMs": 11076,
+    "mangoStateAndMs": [
+      [
+        2,
+        5993
+      ],
+      [
+        3,
+        6350
+      ],
+      [
+        2,
+        11952
+      ]
+    ],
+    "wiredVolume": 36,
+    "phoneWritesDuringHold": [],
+    "requestsBefore": 18,
+    "reportAfter": {
+      "requests": 21,
+      "errors": 0,
+      "lastConnectedAtMs": 1092,
+      "evicted": 0
+    },
+    "afterReturn": [
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 440,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 124,
+        "finishedAfterMs": 617,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 164,
+        "finishedAfterMs": 557,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ]
+  },
+  "restoredMusic63": {
+    "host": "63",
+    "phone": "30",
+    "outcome": "Observer expected the Music root and stopped on the restored WAY OF GLORY folder before selection",
+    "sessionsUnchanged": true,
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": true,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    }
+  },
+  "fastMango63": {
+    "host": "63",
+    "phone": "30",
+    "freshPhoneProcess": true,
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay",
+        "during",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "report": {
+      "requests": 12,
+      "errors": 0,
+      "lastConnectedAtMs": 1166,
+      "evicted": 0
+    },
+    "displayedVolume": 36,
+    "stages": [
+      {
+        "requested": "01. Intro -GOLD SYMPHONY-.flac",
+        "additionalTap": "02. CALL.flac",
+        "matched": "Intro -GOLD SYMPHONY-",
+        "firstRequestAfterSubmitMs": {
+          "accepted": 130,
+          "extraTapWindow": [
+            435,
+            556
+          ],
+          "finished": 5110
+        },
+        "requestMs": 5114,
+        "onePlayItem": true,
+        "startingState": 2,
+        "activeStates": [
+          3,
+          3
+        ],
+        "activePositions": [
+          0,
+          0
+        ],
+        "displayOnBefore": false,
+        "fourRowsUnchanged": true,
+        "rowBounds": [
+          "[53,580][1028,719]",
+          "[53,719][1028,858]",
+          "[53,858][1028,997]",
+          "[53,997][1028,1136]"
+        ],
+        "pendingTextBoundsUnchanged": true,
+        "pendingTextMaskChangedPixels": [
+          7,
+          6,
+          6,
+          2
+        ]
+      },
+      {
+        "requested": "01. OPENING VTR.flac",
+        "additionalTap": "02. MAGIC.flac",
+        "matched": "OPENING VTR",
+        "firstRequestAfterSubmitMs": {
+          "accepted": 147,
+          "extraTapWindow": [
+            420,
+            540
+          ],
+          "finished": 3951
+        },
+        "requestMs": 3955,
+        "onePlayItem": true,
+        "startingState": 3,
+        "activeStates": [
+          3,
+          3
+        ],
+        "activePositions": [
+          0,
+          0
+        ],
+        "displayOnBefore": true,
+        "fourRowsUnchanged": true,
+        "rowBounds": [
+          "[53,580][1028,719]",
+          "[53,719][1028,858]",
+          "[53,858][1028,997]",
+          "[53,997][1028,1136]"
+        ],
+        "pendingTextBoundsUnchanged": true,
+        "pendingTextMaskChangedPixels": [
+          5,
+          4,
+          4,
+          8
+        ]
+      }
+    ],
+    "requests": [
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 172,
+        "finishedAfterMs": 952,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 151,
+        "finishedAfterMs": 445,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 133,
+        "finishedAfterMs": 1060,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 134,
+        "finishedAfterMs": 5114,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 383,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 169,
+        "finishedAfterMs": 464,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 157,
+        "finishedAfterMs": 1085,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 151,
+        "finishedAfterMs": 3955,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 581,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 140,
+        "finishedAfterMs": 533,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "otherPausedMs": 11076,
+    "pausePositionMs": 10635,
+    "saved": 123
+  },
+  "audioWait63": {
+    "host": "63",
+    "phone": "30",
+    "phoneProcessAbsent": true,
+    "samplesSinceConnectedBaselineSeconds": [
+      7.343,
+      28.875
+    ],
+    "serverLinks": [
+      1,
+      0
+    ],
+    "stateAndPowerMarkersUnchanged": true,
+    "receiverOpened": false
+  },
+  "coldMangoAudio63": {
+    "host": "63",
+    "phone": "30",
+    "track": "OPENING VTR",
+    "openedUTC": "2026-12-17T05:06:38.9472012+00:00",
+    "disposedUTC": "2026-12-17T05:07:15.4904949+00:00",
+    "displayAsleepAndMarkersUnchanged": true,
+    "sameHostAndEpoch": true,
+    "phoneStoppedWhenAudioConnected": true,
+    "phoneRestartedWhilePaired": true,
+    "phoneInBackgroundAndDisplayOffOnAudioDisconnect": true,
+    "states": [
+      {
+        "stage": "absent",
+        "output": [
+          "headset(4)",
+          36
+        ],
+        "stateAndMs": [
+          2,
+          10635
+        ],
+        "otherStateAndMs": [
+          2,
+          11076
+        ],
+        "phoneRunning": false,
+        "controlConnections": 0,
+        "displayedAction": null
+      },
+      {
+        "stage": "paired",
+        "output": [
+          "bt_a2dp(80)",
+          50
+        ],
+        "stateAndMs": [
+          2,
+          10635
+        ],
+        "otherStateAndMs": [
+          2,
+          11076
+        ],
+        "phoneRunning": false,
+        "controlConnections": 0,
+        "displayedAction": null
+      },
+      {
+        "stage": "cold",
+        "output": [
+          "bt_a2dp(80)",
+          50
+        ],
+        "stateAndMs": [
+          2,
+          10635
+        ],
+        "otherStateAndMs": [
+          2,
+          11076
+        ],
+        "phoneRunning": true,
+        "controlConnections": 1,
+        "displayedAction": "Play"
+      },
+      {
+        "stage": "live",
+        "output": [
+          "bt_a2dp(80)",
+          50
+        ],
+        "stateAndMs": [
+          3,
+          10982
+        ],
+        "otherStateAndMs": [
+          2,
+          11076
+        ],
+        "phoneRunning": true,
+        "controlConnections": 1,
+        "displayedAction": "Pause",
+        "tap": "Play",
+        "observedSeconds": 0.86
+      },
+      {
+        "stage": "home",
+        "output": [
+          "headset(4)",
+          36
+        ],
+        "stateAndMs": [
+          1,
+          0
+        ],
+        "otherStateAndMs": [
+          2,
+          11076
+        ],
+        "phoneRunning": true,
+        "controlConnections": 1,
+        "displayedAction": null
+      },
+      {
+        "stage": "back",
+        "output": [
+          "headset(4)",
+          36
+        ],
+        "stateAndMs": [
+          1,
+          0
+        ],
+        "otherStateAndMs": [
+          2,
+          11076
+        ],
+        "phoneRunning": true,
+        "controlConnections": 1,
+        "displayedAction": "Restart"
+      },
+      {
+        "stage": "recovered",
+        "output": [
+          "headset(4)",
+          36
+        ],
+        "stateAndMs": [
+          3,
+          0
+        ],
+        "otherStateAndMs": [
+          2,
+          11076
+        ],
+        "phoneRunning": true,
+        "controlConnections": 1,
+        "displayedAction": "Pause",
+        "tap": "Restart",
+        "observedSeconds": 2.062
+      },
+      {
+        "stage": "end",
+        "output": [
+          "headset(4)",
+          36
+        ],
+        "stateAndMs": [
+          2,
+          7273
+        ],
+        "otherStateAndMs": [
+          2,
+          11076
+        ],
+        "phoneRunning": true,
+        "controlConnections": 1,
+        "displayedAction": "Play",
+        "tap": "Pause",
+        "observedSeconds": 0.734
+      }
+    ],
+    "report": {
+      "requests": 6,
+      "errors": 0,
+      "lastConnectedAtMs": 1406,
+      "evicted": 0
+    },
+    "requests": [
+      {
+        "source": "mango",
+        "operation": "HELLO",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 115,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "AUTHORIZE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 957,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 103,
+        "finishedAfterMs": 675,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 268,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 94,
+        "finishedAfterMs": 2953,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 97,
+        "finishedAfterMs": 330,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "windowsMeter": {
+      "unchangedVolumeAndMute": true,
+      "positive": 47,
+      "readings": 47,
+      "beforePositive": 0,
+      "afterPositive": 0
+    },
+    "observerNote": "The sleeping phone had no resumed activity. The observer stopped on grep exit 1 and resumed on the same processes and link without replaying Play."
+  },
+  "fastApple63": {
+    "host": "63",
+    "phone": "30",
+    "freshPhoneProcess": true,
+    "networks": {
+      "displayOffWhenLinked": true,
+      "bothDefaultNetworksBeforeAndAfter": true,
+      "bluetoothOnBoth": true,
+      "bothWifiOffAndNoDefaultAt": [
+        "offline",
+        "linked",
+        "beforePlay",
+        "during",
+        "afterPlay"
+      ],
+      "sessionsUnchangedAtLink": true,
+      "sessionsUnchangedAtEnd": false,
+      "pixelSim": "ABSENT,NOT_READY",
+      "pixelMobileDataPreference": 1,
+      "strictCellularOff": false
+    },
+    "report": {
+      "requests": 17,
+      "errors": 0,
+      "lastConnectedAtMs": 490,
+      "evicted": 0
+    },
+    "displayedVolume": 36,
+    "stages": [
+      {
+        "requested": "Track 3, Virgin F",
+        "additionalTap": "Track 4, Red Soul",
+        "matched": "Virgin F",
+        "firstRequestAfterSubmitMs": {
+          "accepted": 85,
+          "extraTapWindow": [
+            446,
+            551
+          ],
+          "finished": 4466
+        },
+        "requestMs": 4469,
+        "onePlayItem": true,
+        "startingState": 2,
+        "activeStates": [
+          3,
+          3
+        ],
+        "activePositions": [
+          0,
+          0
+        ],
+        "displayOnBefore": false,
+        "fourRowsUnchanged": true,
+        "rowBounds": [
+          "[47,1367][1033,1520]",
+          "[47,1520][1033,1672]",
+          "[47,1672][1033,1824]",
+          "[47,1824][1033,1976]"
+        ],
+        "checkedAlbumInterior": [
+          367,
+          647,
+          712,
+          993
+        ],
+        "matchingCover": true,
+        "renewal": "published",
+        "layout": "112",
+        "redraws": 0,
+        "pendingTextBoundsUnchanged": true,
+        "pendingTextMaskChangedPixels": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "requested": "Track 1, Kuchibirukara Romantica",
+        "additionalTap": "Track 2, Paradise Paradise",
+        "matched": "Kuchibirukara Romantica",
+        "firstRequestAfterSubmitMs": {
+          "accepted": 106,
+          "extraTapWindow": [
+            433,
+            583
+          ],
+          "finished": 4151
+        },
+        "requestMs": 4154,
+        "onePlayItem": true,
+        "startingState": 3,
+        "activeStates": [
+          3,
+          3
+        ],
+        "activePositions": [
+          0,
+          0
+        ],
+        "displayOnBefore": true,
+        "fourRowsUnchanged": true,
+        "rowBounds": [
+          "[47,1367][1033,1520]",
+          "[47,1520][1033,1672]",
+          "[47,1672][1033,1824]",
+          "[47,1824][1033,1976]"
+        ],
+        "checkedAlbumInterior": [
+          367,
+          647,
+          712,
+          993
+        ],
+        "matchingCover": true,
+        "renewal": "published",
+        "layout": "222",
+        "redraws": 0,
+        "pendingTextBoundsUnchanged": true,
+        "pendingTextMaskChangedPixels": [
+          4,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "requested": "Track 2, Paradise Paradise",
+        "additionalTap": "Track 3, Virgin F",
+        "matched": "Paradise Paradise",
+        "firstRequestAfterSubmitMs": {
+          "accepted": 95,
+          "extraTapWindow": [
+            407,
+            537
+          ],
+          "finished": 3334
+        },
+        "requestMs": 3337,
+        "onePlayItem": true,
+        "startingState": 3,
+        "activeStates": [
+          3,
+          3
+        ],
+        "activePositions": [
+          0,
+          0
+        ],
+        "displayOnBefore": true,
+        "fourRowsUnchanged": true,
+        "rowBounds": [
+          "[47,1367][1033,1520]",
+          "[47,1520][1033,1672]",
+          "[47,1672][1033,1824]",
+          "[47,1824][1033,1976]"
+        ],
+        "checkedAlbumInterior": [
+          367,
+          647,
+          712,
+          993
+        ],
+        "matchingCover": true,
+        "renewal": "published",
+        "layout": "222",
+        "redraws": 0,
+        "pendingTextBoundsUnchanged": true,
+        "pendingTextMaskChangedPixels": [
+          0,
+          2,
+          0,
+          0
+        ]
+      }
+    ],
+    "requests": [
+      {
+        "source": "mango",
+        "operation": "SELECT_SOURCE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 201,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 275,
+        "finishedAfterMs": 5066,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 260,
+        "finishedAfterMs": 2507,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 346,
+        "finishedAfterMs": 2922,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 256,
+        "finishedAfterMs": 2218,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 106,
+        "finishedAfterMs": 1931,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 267,
+        "finishedAfterMs": 2104,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "BROWSE",
+        "acceptedAfterMs": 299,
+        "finishedAfterMs": 1754,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 88,
+        "finishedAfterMs": 4469,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 248,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 109,
+        "finishedAfterMs": 4154,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 220,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "PLAY_ITEM",
+        "acceptedAfterMs": 98,
+        "finishedAfterMs": 3337,
+        "hostOutcome": "dispatched",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 256,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 69,
+        "finishedAfterMs": 354,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "otherPausedMs": 7273,
+    "pausePositionMs": 12208,
+    "saved": 123,
+    "firstOutsideQueue": true,
+    "previousQueueSize": 26
+  },
+  "coldAppleAudio63": {
+    "host": "63",
+    "phone": "30",
+    "track": "Paradise Paradise",
+    "openedUTC": "2026-12-17T05:14:35.0957972+00:00",
+    "disposedUTC": "2026-12-17T05:15:11.3516496+00:00",
+    "displayAsleepAndMarkersUnchanged": true,
+    "sameHostAndEpoch": true,
+    "phoneStoppedWhenAudioConnected": true,
+    "phoneRestartedWhilePaired": true,
+    "phoneInBackgroundAndDisplayOffOnAudioDisconnect": true,
+    "states": [
+      {
+        "stage": "absent",
+        "output": [
+          "headset(4)",
+          36
+        ],
+        "stateAndMs": [
+          2,
+          12208
+        ],
+        "otherStateAndMs": [
+          2,
+          7273
+        ],
+        "phoneRunning": false,
+        "controlConnections": 0,
+        "displayedAction": null
+      },
+      {
+        "stage": "paired",
+        "output": [
+          "bt_a2dp(80)",
+          50
+        ],
+        "stateAndMs": [
+          2,
+          12208
+        ],
+        "otherStateAndMs": [
+          2,
+          7273
+        ],
+        "phoneRunning": false,
+        "controlConnections": 0,
+        "displayedAction": null
+      },
+      {
+        "stage": "cold",
+        "output": [
+          "bt_a2dp(80)",
+          50
+        ],
+        "stateAndMs": [
+          2,
+          12208
+        ],
+        "otherStateAndMs": [
+          2,
+          7273
+        ],
+        "phoneRunning": true,
+        "controlConnections": 1,
+        "displayedAction": "Play"
+      },
+      {
+        "stage": "live",
+        "output": [
+          "bt_a2dp(80)",
+          50
+        ],
+        "stateAndMs": [
+          3,
+          12902
+        ],
+        "otherStateAndMs": [
+          2,
+          7273
+        ],
+        "phoneRunning": true,
+        "controlConnections": 1,
+        "displayedAction": "Pause",
+        "tap": "Play",
+        "observedSeconds": 0.828
+      },
+      {
+        "stage": "home",
+        "output": [
+          "headset(4)",
+          36
+        ],
+        "stateAndMs": [
+          2,
+          29309
+        ],
+        "otherStateAndMs": [
+          1,
+          0
+        ],
+        "phoneRunning": true,
+        "controlConnections": 1,
+        "displayedAction": null
+      },
+      {
+        "stage": "back",
+        "output": [
+          "headset(4)",
+          36
+        ],
+        "stateAndMs": [
+          2,
+          29309
+        ],
+        "otherStateAndMs": [
+          1,
+          0
+        ],
+        "phoneRunning": true,
+        "controlConnections": 1,
+        "displayedAction": "Play"
+      },
+      {
+        "stage": "recovered",
+        "output": [
+          "headset(4)",
+          36
+        ],
+        "stateAndMs": [
+          3,
+          30006
+        ],
+        "otherStateAndMs": [
+          1,
+          0
+        ],
+        "phoneRunning": true,
+        "controlConnections": 1,
+        "displayedAction": "Pause",
+        "tap": "Play",
+        "observedSeconds": 0.828
+      },
+      {
+        "stage": "end",
+        "output": [
+          "headset(4)",
+          36
+        ],
+        "stateAndMs": [
+          2,
+          38720
+        ],
+        "otherStateAndMs": [
+          1,
+          0
+        ],
+        "phoneRunning": true,
+        "controlConnections": 1,
+        "displayedAction": "Play",
+        "tap": "Pause",
+        "observedSeconds": 0.797
+      }
+    ],
+    "report": {
+      "requests": 6,
+      "errors": 0,
+      "lastConnectedAtMs": 1631,
+      "evicted": 0
+    },
+    "requests": [
+      {
+        "source": "apple",
+        "operation": "HELLO",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 75,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "AUTHORIZE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 970,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 102,
+        "finishedAfterMs": 594,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "GET_STATE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 265,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 88,
+        "finishedAfterMs": 407,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "apple",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 80,
+        "finishedAfterMs": 293,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "windowsMeter": {
+      "unchangedVolumeAndMute": true,
+      "positive": 46,
+      "readings": 46,
+      "beforePositive": 0,
+      "afterPositive": 0
+    },
+    "preReceiverSamplesSinceConnectedBaselineSeconds": [
+      7.203,
+      9.14
+    ],
+    "serverLinksBeforeReceiver": [
+      1,
+      0
+    ]
+  },
+  "afterReceiver63": {
+    "host": "63",
+    "phone": "30",
+    "selected": "Mango Player",
+    "mango": [
+      {
+        "action": "Restart",
+        "mangoStateAndMs": [
+          1,
+          0
+        ]
+      },
+      {
+        "action": "Pause",
+        "mangoStateAndMs": [
+          3,
+          0
+        ]
+      },
+      {
+        "action": "Play",
+        "mangoStateAndMs": [
+          2,
+          6895
+        ]
+      }
+    ],
+    "appleStateAndMs": [
+      2,
+      38720
+    ],
+    "report": {
+      "requests": 9,
+      "errors": 0,
+      "lastConnectedAtMs": 1631,
+      "evicted": 0
+    },
+    "additionalRequests": [
+      {
+        "source": "apple",
+        "operation": "SELECT_SOURCE",
+        "acceptedAfterMs": null,
+        "finishedAfterMs": 302,
+        "hostOutcome": "none",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 100,
+        "finishedAfterMs": 3073,
+        "hostOutcome": "observed",
+        "error": null
+      },
+      {
+        "source": "mango",
+        "operation": "SET_PLAYING",
+        "acceptedAfterMs": 95,
+        "finishedAfterMs": 322,
+        "hostOutcome": "observed",
+        "error": null
+      }
+    ],
+    "wired": 36,
+    "dx340DisplayOff": true,
+    "sameProcessesAndConnection": true,
+    "bluetoothAndWifiOnBoth": true,
+    "storageMounted": true,
+    "approvalsAndOptionalAccessUnchanged": true
+  }
+}

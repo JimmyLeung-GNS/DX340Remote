@@ -1,0 +1,521 @@
+{
+  "dateLocal": "2026-12-17 +0800",
+  "inventory": {
+    "player": "iBasso DX340 Android 13 API 33 eng.iBasso.20260812.181952",
+    "phone": "Pixel 9a Android 17 API 37 CP3A.261005.005",
+    "host": "0.1.0 (1)",
+    "remote": "Flutter 0.2.0 (2)",
+    "mango": "4.1.37 (240)",
+    "appleDuringTrials": "7.1.0 (1635)",
+    "receiver": "Windows 11 build 26300, Intel Wireless Bluetooth, AudioPlaybackConnection"
+  },
+  "installed": {
+    "host": {
+      "build": "54",
+      "sha256": "928360e9aaa7d3a9f25acd262922288bd5e43983de1aebc40872553f51d487b8",
+      "requestsInternetPermission": false
+    },
+    "phone": {
+      "build": "23",
+      "sha256": "8ee312399347d31bb4c015c7bfe04c5b4b8f70fc1f6df2c10b526e96463af96d",
+      "requestsInternetPermission": false
+    }
+  },
+  "source": "Mango Player",
+  "connection": "Approved Pixel over BLE and independent Bluetooth Classic A2DP receiver on an existing bond",
+  "measurements": "Android playback states, output and phone UI at the recorded steps. Command times are phone-side intervals to terminal replies. No direct acoustic measurement.",
+  "routes": {
+    "wired": [
+      "headset(4)",
+      36
+    ],
+    "bluetooth": [
+      "bt_a2dp(80)",
+      50
+    ]
+  },
+  "trials": [
+    {
+      "trial": 1,
+      "track": "OPENING VTR",
+      "connect": "paused",
+      "disconnect": "paused",
+      "receiverUTC": {
+        "opened": "2026-12-16T20:31:59.5071122+00:00",
+        "disposed": "2026-12-16T20:33:00.1442839+00:00"
+      },
+      "actions": [
+        "Play",
+        "Pause",
+        "Restart",
+        "Pause"
+      ],
+      "states": {
+        "connected": [
+          "bluetooth",
+          "Paused",
+          9835,
+          "Play"
+        ],
+        "beforeDisconnect": [
+          "bluetooth",
+          "Paused",
+          14269,
+          "Play"
+        ],
+        "afterDisconnect": [
+          "wired",
+          "Stopped",
+          0,
+          "Restart"
+        ],
+        "end": [
+          "wired",
+          "Paused",
+          3431,
+          "Play"
+        ]
+      },
+      "playingSeenAfterRestart": true,
+      "singleTapRestart": "verified"
+    },
+    {
+      "trial": 2,
+      "track": "OPENING VTR",
+      "connect": "paused",
+      "disconnect": "playing",
+      "receiverUTC": {
+        "opened": "2026-12-16T20:34:45.7433786+00:00",
+        "disposed": "2026-12-16T20:35:00.6152907+00:00"
+      },
+      "actions": [
+        "Play",
+        "Restart",
+        "Pause"
+      ],
+      "states": {
+        "start": [
+          "wired",
+          "Paused",
+          3431,
+          "Play"
+        ],
+        "connected": [
+          "bluetooth",
+          "Paused",
+          3431,
+          "Play"
+        ],
+        "a2dp": [
+          "bluetooth",
+          "Playing",
+          3782,
+          "Pause"
+        ],
+        "back": [
+          "wired",
+          "Stopped",
+          0,
+          "Restart"
+        ],
+        "recovered": [
+          "wired",
+          "Playing",
+          0,
+          "Pause"
+        ],
+        "end": [
+          "wired",
+          "Paused",
+          5993,
+          "Play"
+        ]
+      },
+      "playingSeenAfterRestart": true,
+      "singleTapRestart": "verified"
+    },
+    {
+      "trial": 3,
+      "track": "OPENING VTR",
+      "connect": "playing",
+      "disconnect": "playing",
+      "receiverUTC": {
+        "opened": "2026-12-16T20:35:59.9039837+00:00",
+        "disposed": "2026-12-16T20:36:10.5629331+00:00"
+      },
+      "actions": [
+        "Play",
+        "Restart",
+        "Pause"
+      ],
+      "states": {
+        "start": [
+          "wired",
+          "Paused",
+          5993,
+          "Play"
+        ],
+        "wired": [
+          "wired",
+          "Playing",
+          6350,
+          "Pause"
+        ],
+        "connected": [
+          "bluetooth",
+          "Playing",
+          6350,
+          "Pause"
+        ],
+        "back": [
+          "wired",
+          "Stopped",
+          0,
+          "Restart"
+        ],
+        "recovered": [
+          "wired",
+          "Playing",
+          0,
+          "Pause"
+        ],
+        "end": [
+          "wired",
+          "Paused",
+          5833,
+          "Play"
+        ]
+      },
+      "playingSeenAfterRestart": true,
+      "singleTapRestart": "verified"
+    },
+    {
+      "trial": 4,
+      "track": "MAGIC",
+      "connect": "playing",
+      "disconnect": "playing",
+      "receiverUTC": {
+        "opened": "2026-12-16T21:11:08.1404717+00:00",
+        "disposed": "2026-12-16T21:11:18.5382313+00:00"
+      },
+      "actions": [
+        "Play",
+        "Restart",
+        "Pause"
+      ],
+      "states": {
+        "start": [
+          "wired",
+          "Paused",
+          5993,
+          "Play"
+        ],
+        "wired": [
+          "wired",
+          "Playing",
+          6350,
+          "Pause"
+        ],
+        "connected": [
+          "bluetooth",
+          "Playing",
+          6350,
+          "Pause"
+        ],
+        "back": [
+          "wired",
+          "Stopped",
+          0,
+          "Restart"
+        ],
+        "recovered": [
+          "wired",
+          "Playing",
+          0,
+          "Pause"
+        ],
+        "end": [
+          "wired",
+          "Paused",
+          5993,
+          "Play"
+        ]
+      },
+      "playingSeenAfterRestart": true,
+      "singleTapRestart": "verified"
+    }
+  ],
+  "reportForTrials1to3": {
+    "before": 33,
+    "after": 43,
+    "evictions": 0,
+    "newConnectionEvents": 0,
+    "allSuccessful": true,
+    "operations": [
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 102,
+        "finishedMs": 719,
+        "outcome": "observed"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 79,
+        "finishedMs": 330,
+        "outcome": "observed"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 103,
+        "finishedMs": 2986,
+        "outcome": "observed"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 113,
+        "finishedMs": 364,
+        "outcome": "observed"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 95,
+        "finishedMs": 743,
+        "outcome": "observed"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 77,
+        "finishedMs": 2936,
+        "outcome": "observed"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 108,
+        "finishedMs": 333,
+        "outcome": "observed"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 100,
+        "finishedMs": 395,
+        "outcome": "observed"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 102,
+        "finishedMs": 2900,
+        "outcome": "observed"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 91,
+        "finishedMs": 335,
+        "outcome": "observed"
+      }
+    ]
+  },
+  "stateFields": [
+    "route",
+    "Mango state",
+    "positionMs",
+    "Remote action"
+  ],
+  "readOnlyMappingAfterTrial1": {
+    "ordinal": 1,
+    "queueId": 1,
+    "queueSize": 28,
+    "target": "__NOW_PLAY_MUSIC__0",
+    "playbackDispatched": false
+  },
+  "receiverSignal": {
+    "trial2": {
+      "singlePeak": 0.0,
+      "status": "inconclusive"
+    },
+    "trial3": {
+      "level": 0.68,
+      "mute": false,
+      "peak": 0.5641,
+      "readings": 47,
+      "positive": 47,
+      "seconds": 2.2,
+      "threshold": 0.001,
+      "a2dpPlaying": true,
+      "framesWritten": 416640,
+      "scope": "Windows default multimedia output. The meter can include other system audio."
+    },
+    "trial4": {
+      "level": 0.68,
+      "mute": false,
+      "peak": 0.6497,
+      "readings": 47,
+      "positive": 47,
+      "seconds": 2.2,
+      "threshold": 0.001,
+      "scope": "Windows multimedia output. This meter can include other system audio."
+    }
+  },
+  "unchangedAcrossSampledRoutes": {
+    "phoneAndHostProcesses": true,
+    "playerSleepAndWakeMarkers": true,
+    "playerPanel": "OFF",
+    "gattServerConnectionCount": 1,
+    "appleMusicPausedMs": 11743
+  },
+  "notTested": [
+    "Original street accessory and movement",
+    "Headphone audibility and quality",
+    "Continuous packet trace",
+    "Unplugged battery endurance",
+    "Physical iPhone and Watch",
+    "Other DAP firmware"
+  ],
+  "backgroundHold": {
+    "samples": 57,
+    "start": "2026-12-17T04:38:13.9770055+08:00",
+    "end": "2026-12-17T05:08:26.4518829+08:00",
+    "observedSpanSeconds": 1812.478,
+    "maxIntervalSeconds": 33.46,
+    "sleepMarkersUnchanged": true,
+    "playerPanel": "OFF",
+    "playerWakefulness": "Dozing",
+    "phoneWakefulness": "Awake",
+    "phoneHome": true,
+    "phoneAppBackground": true,
+    "bothProcessesUnchanged": true,
+    "bothForegroundServices": true,
+    "sourceStates": [
+      2,
+      2
+    ],
+    "volume": 36,
+    "route": "headset(4)",
+    "USBPowered": true,
+    "mango": "OPENING VTR",
+    "pausedBeforeMs": 5833,
+    "pausedAfterMs": 9703,
+    "report": {
+      "before": 43,
+      "after": 46,
+      "evictions": 0,
+      "newConnectionEvents": 0,
+      "allSuccessful": true,
+      "operations": [
+        {
+          "type": "GET_STATE",
+          "acceptedMs": null,
+          "finishedMs": 275,
+          "outcome": "none"
+        },
+        {
+          "type": "SET_PLAYING",
+          "acceptedMs": 96,
+          "finishedMs": 445,
+          "outcome": "observed"
+        },
+        {
+          "type": "SET_PLAYING",
+          "acceptedMs": 116,
+          "finishedMs": 384,
+          "outcome": "observed"
+        }
+      ]
+    },
+    "phoneControls": [
+      "Play",
+      "Pause"
+    ],
+    "playerPanelStillOff": true,
+    "playerWakeMarkersStillUnchanged": true
+  },
+  "reportBeforeAndDuringTrial4": {
+    "before": 46,
+    "after": 53,
+    "evictions": 0,
+    "newConnectionEvents": 0,
+    "allSuccessful": true,
+    "operations": [
+      {
+        "type": "NEXT",
+        "acceptedMs": null,
+        "finishedMs": 142,
+        "outcome": "dispatched"
+      },
+      {
+        "type": "GET_STATE",
+        "acceptedMs": null,
+        "finishedMs": 305,
+        "outcome": "none"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 108,
+        "finishedMs": 2779,
+        "outcome": "observed"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 90,
+        "finishedMs": 326,
+        "outcome": "observed"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 107,
+        "finishedMs": 469,
+        "outcome": "observed"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 98,
+        "finishedMs": 2951,
+        "outcome": "observed"
+      },
+      {
+        "type": "SET_PLAYING",
+        "acceptedMs": 76,
+        "finishedMs": 305,
+        "outcome": "observed"
+      }
+    ]
+  },
+  "beforeTrial4": {
+    "action": "Next while paused",
+    "result": "dispatched",
+    "track": "MAGIC",
+    "observed": [
+      "wired",
+      "Buffering",
+      0,
+      "Restart"
+    ],
+    "diagnosticRefused": "PAUSE_BOTH_SOURCES_FIRST",
+    "restart": {
+      "requested": 3,
+      "route": 7,
+      "initial": 6,
+      "action": "restart-current",
+      "result": "observed",
+      "final": 3
+    },
+    "playing": [
+      "wired",
+      "Playing",
+      0,
+      "Pause"
+    ],
+    "paused": [
+      "wired",
+      "Paused",
+      5993,
+      "Play"
+    ],
+    "readOnlyMapping": {
+      "ordinal": 2,
+      "queueId": 2,
+      "queueSize": 28,
+      "target": "__NOW_PLAY_MUSIC__1",
+      "playbackDispatched": false
+    }
+  }
+}
