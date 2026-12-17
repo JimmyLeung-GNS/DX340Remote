@@ -32,19 +32,30 @@ data class ParsedAppleUi(val title: String, val rows: List<UiRow>, val back: Str
         scroll != null && scroll == other.scroll && back != null && back == other.back
 
 
-    /** Only Apple's observed content / gradient swap can translate a live path.
+    /** Only Apple's observed album layer swaps can translate a live path.
      * Track numbers are hidden behind the playing animation. Two visible but
      * different numbers, a different label or any other change fails closed. */
     fun sameControls(other: ParsedAppleUi): Boolean {
         if (fingerprint != other.fingerprint || title != other.title || playlist != other.playlist || identities != other.identities ||
             trackNumbers.size != other.trackNumbers.size || hiddenTitle != other.hiddenTitle ||
             downloadedRoot != other.downloadedRoot || (layer == null) != (other.layer == null)) return false
+        if (layer != other.layer && (layer == "0.3" || other.layer == "0.3")) {
+            // The layout with the mini-player before the album was observed
+            // only with the full header. Bind the artist and numbered rows too.
+            if (visibleAlbumFingerprint == null || visibleAlbumFingerprint != other.visibleAlbumFingerprint ||
+                rows.size < 2 || identities.distinct().size != rows.size ||
+                !hasNumberedTracks() || !other.hasNumberedTracks()) return false
+        }
         val changed = trackNumbers.indices.filter { trackNumbers[it] != other.trackNumbers[it] }
         if (changed.isNotEmpty() && (layer == null || rows.size < 2 || identities.distinct().size != rows.size ||
             changed.count { trackNumbers[it] == null } > 1 || changed.count { other.trackNumbers[it] == null } > 1 ||
             changed.any { trackNumbers[it] != null && other.trackNumbers[it] != null })) return false
         return true
     }
+    private fun hasNumberedTracks() = trackNumbers.size == rows.size &&
+        trackNumbers.count { it == null } <= 1 &&
+        trackNumbers.withIndex().all { (i, n) -> n == null || n == (i + 1).toString() }
+
     fun livePath(other: ParsedAppleUi, path: String): String {
         require(sameControls(other)) { "STALE_LIBRARY" }
         if (layer == other.layer) return path
@@ -55,6 +66,7 @@ data class ParsedAppleUi(val title: String, val rows: List<UiRow>, val back: Str
      * Never reuse paths. A moved list needs a new, stable snapshot and fresh
      * controls. Every track must still have the same full label and action. */
     fun canRenew(other: ParsedAppleUi): Boolean {
+        if (layer != other.layer && (layer == "0.3" || other.layer == "0.3") && !sameControls(other)) return false
         if (downloadedRoot || other.downloadedRoot || title != other.title || playlist != other.playlist ||
             rows.isEmpty() || rows.size != other.rows.size || identities.size != rows.size ||
             identities != other.identities || back == null || other.back == null ||
@@ -87,6 +99,28 @@ data class ParsedAppleUi(val title: String, val rows: List<UiRow>, val back: Str
 /** Version-specific semantic model; never uses screen coordinates or private app data. */
 object AppleUiModel {
     private const val PREFIX = "com.apple.android.music:id/"
+    private const val COMPOSE = "androidx.compose.ui.platform.ComposeView"
+
+    private fun albumLayer(nodes: List<UiNode>, list: String): String? {
+        // Apple Music 7.1 can move the gradient behind or in front of the content.
+        val layers = nodes.filter { it.path in setOf("0.1", "0.2") &&
+            it.className == COMPOSE && !it.clickable }
+        if (layers.count { it.id == PREFIX + "top_and_bottom_gradients" } == 1) {
+            layers.singleOrNull { it.id.isEmpty() && list.startsWith(it.path + ".") }?.let { return it.path }
+        }
+        // On the DX340 the playing layout can also insert the mini-player
+        // between the gradient and the album. Require the observed siblings,
+        // including the selected Library tab outside the content layer.
+        if (list != "0.3.0.0.0" || modernTab(nodes)?.path != "0.4.3") return null
+        val roots = nodes.filter { it.parent == "0" }
+        fun root(path: String, id: String, type: String) = roots.singleOrNull { it.path == path }?.let {
+            it.id == id && it.className == type && !it.clickable && it.enabled
+        } == true
+        return if (roots.size == 5 && root("0.0", PREFIX + "dialogs_host", COMPOSE) &&
+            root("0.1", PREFIX + "top_and_bottom_gradients", COMPOSE) &&
+            root("0.2", PREFIX + "player_coordinator", "android.view.ViewGroup") &&
+            root("0.3", "", COMPOSE) && root("0.4", "", "android.view.ViewGroup")) "0.3" else null
+    }
     fun clickable(nodes: List<UiNode>, node: UiNode, within: String? = null): UiNode? {
         val byPath = nodes.associateBy { it.path }; var current: UiNode? = node
         repeat(20) {
@@ -236,15 +270,7 @@ object AppleUiModel {
         val scroll = (container ?: nodes.firstOrNull { it.forward && categories.any { c -> c.path.startsWith(it.path + ".") } })?.takeIf { it.forward }?.path
         val previous = container?.takeIf { it.backward && !root }?.path
         val back = if (root) null else back(nodes)?.path
-        // Apple 7.1 inserts the decorative gradient either side of its content
-        // when playback starts/stops. Normalize only this exact sibling pair.
-        val layer = if (collectionSize != null && rows.isNotEmpty()) {
-            val layers = nodes.filter { it.path in setOf("0.1", "0.2") &&
-                it.className == "androidx.compose.ui.platform.ComposeView" && !it.clickable }
-            if (layers.count { it.id == PREFIX + "top_and_bottom_gradients" } == 1)
-                layers.singleOrNull { it.id.isEmpty() && container!!.path.startsWith(it.path + ".") }?.path
-            else null
-        } else null
+        val layer = if (collectionSize != null && rows.isNotEmpty()) albumLayer(nodes, container!!.path) else null
         fun relative(path: String?) = if (layer != null && path?.startsWith("$layer.") == true)
             "content" + path.removePrefix(layer) else path
         val trackNumbers = mutableListOf<String?>()
