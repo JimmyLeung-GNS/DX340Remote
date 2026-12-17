@@ -9,6 +9,7 @@ class _LibraryRun {
       startPage = frame['page'] as int,
       rows = objects(frame['items']) {
     _live = rows.toList();
+    _first = frame;
     _recordPositions(0, rows);
     _exhausted = frame['nextPage'] == null;
     fromBeginning = startPage == 0 && textValue(frame['previousId']).isEmpty;
@@ -25,6 +26,7 @@ class _LibraryRun {
   final int startPage;
   final List<Json> rows;
   Json frame;
+  late final Json _first;
   int _start = 0;
   late List<Json> _live;
   final Map<int, int> _positions = {};
@@ -102,6 +104,78 @@ class _LibraryRun {
       a['subtitle'] == b['subtitle'] &&
       a['browsable'] == b['browsable'] &&
       a['playable'] == b['playable'];
+
+  // After a long scroll, Downloaded can reopen a top-level section in one
+  // request. Only use that route for unambiguous first-page folders. Never
+  // carry a playback gesture between collection IDs.
+  bool canReopen(int index) {
+    if (!assisted ||
+        !fromBeginning ||
+        page < 3 ||
+        index >= _start ||
+        parent.isNotEmpty ||
+        _first['scopeSource'] != Remote.appleMusic ||
+        _first['scopeEpoch'] != frame['scopeEpoch'] ||
+        _first['appleSection'] != frame['appleSection'] ||
+        !const {
+          'Playlists',
+          'Artists',
+          'Albums',
+        }.contains(frame['appleSection']) ||
+        _first['title'] != frame['appleSection'] ||
+        _first['appleLayout'] !=
+            textValue(frame['appleSection']).toLowerCase()) {
+      return false;
+    }
+    final first = objects(_first['items']);
+    final keys = <String>{};
+    final key = RegExp(r'^[0-9a-f]{32}$');
+    return index < first.length &&
+        first.every(
+          (row) =>
+              row['browsable'] == true &&
+              row['playable'] == false &&
+              row['position'] is int &&
+              textValue(row['title']).trim().isNotEmpty &&
+              key.hasMatch(textValue(row['rowKey'])) &&
+              keys.add(row['rowKey']),
+        );
+  }
+
+  // This is a new list, never a continuation of the old collection. Require
+  // the whole ordered page and all positions, including the untapped rows.
+  bool matchesReopen(Json next) {
+    if (!eligible(next) ||
+        next['uiAssisted'] != true ||
+        next['page'] != 0 ||
+        (next['requestedParent'] ?? '') != '' ||
+        (next['previousId'] ?? '') != '' ||
+        next['atEnd'] == true ||
+        next['musicFolder'] == true ||
+        next['collectionId'] == frame['collectionId'] ||
+        next['revision'] == frame['revision'] ||
+        next['revision'] == _first['revision'] ||
+        next['title'] != _first['title'] ||
+        next['appleLayout'] != _first['appleLayout'] ||
+        next['appleSection'] != _first['appleSection'] ||
+        next['total'] != _first['total'] ||
+        next['nextPage'] != _first['nextPage']) {
+      return false;
+    }
+    final first = objects(_first['items']);
+    final items = objects(next['items']);
+    final oldIds = {
+      ...rows.map((row) => row['id']),
+      ..._live.map((row) => row['id']),
+    };
+    return first.length == items.length &&
+        items.asMap().entries.every(
+          (e) =>
+              !oldIds.contains(e.value['id']) &&
+              first[e.key]['position'] == e.value['position'] &&
+              _matches(first[e.key], e.value),
+        );
+  }
 
   bool sameFrame(Json next) {
     if (next['revision'] != frame['revision'] ||
@@ -299,9 +373,11 @@ class _LibraryRun {
 }
 
 class _PageRead {
-  _PageRead(this.run, this.forward);
+  _PageRead(this.run, this.forward, {this.reopen = false});
   final _LibraryRun run;
   final bool forward;
+  final bool reopen;
+  Object? replacementGesture;
   final result = Completer<bool>();
   Timer? deadline;
   void finish(bool ok) {

@@ -766,7 +766,25 @@ class Remote extends ChangeNotifier {
       }
       if (read != null) {
         _albumSelection = null;
-        if (!identical(read.run, run) || !run.move(next, read.forward)) {
+        if (!identical(read.run, run)) {
+          _expireList();
+          return;
+        }
+        if (read.reopen) {
+          if (!locating ||
+              mutationPending ||
+              !appleLibrary ||
+              next['scopeSource'] != appleMusic ||
+              next['scopeEpoch'] != state['sourceEpoch'] ||
+              !run.matchesReopen(next)) {
+            _expireList();
+            return;
+          }
+          _libraryIntent = false;
+          final replacement = _LibraryRun(scope, next);
+          read.replacementGesture = replacement.gesture;
+          _run = replacement;
+        } else if (!run.move(next, read.forward)) {
           _expireList();
           return;
         }
@@ -801,21 +819,38 @@ class Remote extends ChangeNotifier {
         (forward ? nextPage == null : !run.canReturn)) {
       return false;
     }
-    final read = _PageRead(run, forward);
-    _reading = read;
     final parent = run.assisted
         ? library[forward ? 'parent' : 'previousId']
         : run.continuation.isEmpty
         ? null
         : run.continuation;
     final number = forward ? nextPage! : (page - 1).clamp(0, page);
+    return _readPage(_PageRead(run, forward), {
+      'parent': parent,
+      'page': number,
+    });
+  }
+
+  Future<bool> _readPage(_PageRead read, Json args) async {
+    final gesture = _finding;
+    _reading = read;
     read.deadline = Timer(const Duration(seconds: 13), () {
       if (!identical(_reading, read)) return;
       _expireList();
       notifyListeners();
     });
     notifyListeners();
-    final ok = await _requestBrowse({'parent': parent, 'page': number});
+    if (!identical(_reading, read)) return false;
+    if (gesture != null && !identical(gesture, _finding)) {
+      _reading = null;
+      read.finish(false);
+      if (!_disposed) notifyListeners();
+      return false;
+    }
+    // Only request live controls when revisiting an already displayed row.
+    final ok = gesture != null
+        ? await invoke('browse', args)
+        : await _requestBrowse(args);
     if (!ok && identical(_reading, read)) {
       _expireList();
       notifyListeners();
@@ -860,6 +895,7 @@ class Remote extends ChangeNotifier {
       return;
     }
     final folder = item['browsable'] == true;
+    final player = _coverScope;
     _cancelCoverBatch();
     final ticket = Object();
     _finding = ticket;
@@ -868,14 +904,15 @@ class Remote extends ChangeNotifier {
       ..reset()
       ..start();
     const budget = Duration(seconds: 25);
-    bool current() =>
+    bool current([_LibraryRun? replacement]) =>
         !_disposed &&
         identical(ticket, _finding) &&
         identical(identity, run.gesture) &&
         _foreground &&
         _tab == 1 &&
         _findAge.elapsed < budget &&
-        identical(_run, run) &&
+        identical(_run, replacement ?? run) &&
+        player == _coverScope &&
         scope == run.scope &&
         !libraryInvalidated &&
         !mutationPending &&
@@ -900,6 +937,32 @@ class Remote extends ChangeNotifier {
     try {
       if (_reading case final pending?) {
         if (!await pending.result.future) return;
+      }
+      if (current() &&
+          folder &&
+          appleLibrary &&
+          run.canReopen(index) &&
+          RegExp(r'^[0-9a-f]{32}$').hasMatch(player) &&
+          run.frame['scopeSource'] == appleMusic &&
+          run.frame['scopeEpoch'] == state['sourceEpoch']) {
+        final read = _PageRead(run, false, reopen: true);
+        if (!await _readPage(read, {'section': appleSection})) return;
+        final replacement = _run;
+        if (replacement == null ||
+            !identical(read.replacementGesture, replacement.gesture) ||
+            !current(replacement) ||
+            !appleLibrary) {
+          return;
+        }
+        final row = replacement.live(index);
+        if (row == null || !_LibraryRun._matches(item, row)) return;
+        _cancelFind();
+        await open(
+          {...row, if (row['thumbKey'] == null) 'thumbKey': item['thumbKey']},
+          revision: textValue(replacement.frame['revision']),
+          sourceScope: replacement.scope,
+        );
+        return;
       }
       final visited = <(int, int)>{};
       while (current() && run.live(index) == null) {
@@ -1171,6 +1234,7 @@ class Remote extends ChangeNotifier {
       final reset = previousScope != scope || !authorized || _cancelling;
       if (reset || previousPlayer != _coverScope) _lastSection = 'Playlists';
       if (mutationPending || previousPlayer != _coverScope) _navigation = null;
+      if (previousPlayer != _coverScope) _cancelFind();
       if (reset) {
         _clearList();
         _finishQueueRead();
