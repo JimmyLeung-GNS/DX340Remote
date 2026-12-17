@@ -34,7 +34,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     var queueRevision = ""
     var queuePage: [String: Any] = [:]
     var queueLoading: Bool { activeQueueId.map { pending[$0] != nil } ?? false }
-    var artwork: Data?
+    private var playbackArt = PlaybackArtwork()
+    var artwork: Data? { authorized ? playbackArt.image : nil }
     private var hostEpoch = ""
     private var manager: CBCentralManager!
     private var peripheral: CBPeripheral?
@@ -261,6 +262,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     private func clearConnection() {
         visibleWait = false
+        playbackArt.select(nil)
         cancelLyrics()
         journal.abandon(); stopDiscovery(); cancelApprovalCheck(); cancelSetupDeadline()
         servicesInvalidated = false; connectionPhase = "idle"; abandonAssistedPage()
@@ -540,6 +542,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 try? await Task.sleep(for: .milliseconds(replyBudget), clock: .continuous)
                 guard !Task.isCancelled, pending.removeValue(forKey: id) != nil else { return }
                 journal.finish(id: id, reason: "timeout")
+                if type == "GET_ARTWORK" { return }
                 if type == "GET_LYRICS" {
                     lyricsResult(id, ["code": "SOURCE_TIMEOUT"]); return
                 }
@@ -721,6 +724,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             if reply["hostEpoch"] as? String == hostEpoch, let fresh = data["state"] as? [String: Any] {
                 applyState(fresh, notifyLibraryChange: false)
             }
+            if operation == "GET_ARTWORK" { journal.markTerminalApplied(id: id); return }
             browseLocations[id] = nil
             if id == activeBrowseId { library = [:] }
             if id == activeQueueId { queue = []; queueRevision = ""; queuePage = [:] }
@@ -758,20 +762,19 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             queuePage = ["offset": offset, "total": total, "nextOffset": next as Any? ?? NSNull()]
             status = "Queue loaded."
         }
-        if operation == "GET_ARTWORK", let key = data["key"] as? String, let encoded = data["base64"] as? String, let bytes = Data(base64Encoded: encoded), bytes.count <= 49152 {
-            let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
-            guard digest == key else { throw WireError.malformed }
-            try? bytes.write(to: artworkURL(key), options: .atomic)
-            if state["artworkKey"] as? String == key { artwork = bytes }
-            trimArtworkCache()
-        }
-        if operation != "GET_ARTWORK", let key = state["artworkKey"] as? String, key.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil {
-            if let cached = try? Data(contentsOf: artworkURL(key)) { artwork = cached }
-            else {
-                artwork = nil
-                Task { try? await Task.sleep(for: .milliseconds(300)); if authorized && pending.isEmpty && state["artworkKey"] as? String == key { send("GET_ARTWORK", args: ["key": key]) } }
+        if operation == "GET_ARTWORK" {
+            if let key = data["key"] as? String, let encoded = data["base64"] as? String {
+                playbackArt.receive(key, encoded: encoded)
             }
-        } else if state["artworkKey"] is NSNull { artwork = nil }
+        } else if let key = state["artworkKey"] as? String, playbackArt.needs(key) {
+            let generation = connectionGeneration
+            Task {
+                try? await Task.sleep(for: .milliseconds(300))
+                if authorized && generation == connectionGeneration && pending.isEmpty && playbackArt.needs(key) {
+                    send("GET_ARTWORK", args: ["key": key])
+                }
+            }
+        }
         if data["outcome"] as? String == "dispatched" {
             // An older refresh cannot stand in for a post-action sample.
             stateCheck.clear()
@@ -795,7 +798,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             assistedLibrary: assistedBrowsing || activeBrowseId.flatMap({ browseLocations[$0]?.parent })?.hasPrefix("mango-ui:") == true,
             notify: notifyLibraryChange && authorized)
         if transition.reset == .all {
-            library = [:]; queue = []; queueRevision = ""; queuePage = [:]; artwork = nil; activeBrowseId = nil; activeQueueId = nil; browseLocations = [:]; queueLocations = [:]
+            library = [:]; queue = []; queueRevision = ""; queuePage = [:]; activeBrowseId = nil; activeQueueId = nil; browseLocations = [:]; queueLocations = [:]
         } else if transition.reset == .assisted {
             library = [:]; activeBrowseId = nil; browseLocations = [:]
         }
@@ -805,6 +808,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             if status == Self.mangoStoppedStatus { status = "Player state refreshed." }
         }
         state = new
+        playbackArt.select(new["artworkKey"] as? String)
         stateReceivedAt = ContinuousClock.now
         stateSampleId = UUID().uuidString
     }
@@ -834,15 +838,5 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         }
     }
     private func snapshotURL() -> URL { FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("dx340-metadata.json") }
-    private func artworkURL(_ key: String) -> URL {
-        let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("DX340Artwork")
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        return directory.appendingPathComponent(key).appendingPathExtension("jpg")
-    }
-    private func trimArtworkCache() {
-        let directory = artworkURL("unused").deletingLastPathComponent()
-        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        let sorted = files.sorted { ((try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) > ((try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) }
-        for file in sorted.dropFirst(100) { try? FileManager.default.removeItem(at: file) }
-    }
+
 }

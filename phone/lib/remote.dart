@@ -193,6 +193,53 @@ class Remote extends ChangeNotifier {
 
   Json? _collectionCover;
 
+  // A renewed frame proves the exact album row was dispatched. Wait for
+  // matching playback metadata before showing its cover during the transfer.
+  String? _albumSelection;
+  Uint8List? get artwork {
+    if (!authorized || _cancelling) return null;
+    if (_playbackArt != null) return _playbackArt;
+    final context = _collectionCover;
+    if (_albumSelection == null ||
+        !_previews ||
+        libraryInvalidated ||
+        !assistedReady ||
+        !_matchesCollection ||
+        context == null ||
+        context['section'] != 'Albums' ||
+        library['albumTracks'] != true ||
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(textValue(state['artworkKey'])) ||
+        _albumSelection != state['title'] ||
+        context['title'] != state['album'] ||
+        context['artist'] != state['artist'] ||
+        !{2, 3}.contains(state['playbackState'])) {
+      return null;
+    }
+    return collectionCover;
+  }
+
+  String? _renewedAlbumTrack() {
+    final selected = _selection;
+    if (selected == null ||
+        selected.queue ||
+        selected.revision != library['revision'] ||
+        !_previews ||
+        !_matchesCollection ||
+        library['albumTracks'] != true ||
+        _collectionCover?['section'] != 'Albums' ||
+        textValue(_collectionCover?['artist']).trim().isEmpty ||
+        textValue(library['title']).trim().isEmpty) {
+      return null;
+    }
+    for (final row in objects(library['items'])) {
+      if (row['id'] == selected.id && row['playable'] == true) {
+        final title = textValue(row['title']);
+        return title.trim().isEmpty ? null : title;
+      }
+    }
+    return null;
+  }
+
   void _readCovers(Json frame) {
     if (!_previews ||
         frame['uiAssisted'] != true ||
@@ -234,6 +281,7 @@ class Remote extends ChangeNotifier {
         'title': frame['title'],
         'collectionId': frame['collectionId'],
         if (hit) 'section': _collectionCover?['section'],
+        if (hit) 'artist': _collectionCover?['artist'],
         'thumbKey': thumb,
         'headerKey': key,
         'slot': slot,
@@ -263,6 +311,7 @@ class Remote extends ChangeNotifier {
 
   Future<void> clearCovers() async {
     _lastClear = null;
+    _albumSelection = null;
     _collectionCover = null;
     try {
       await covers.clear();
@@ -389,7 +438,7 @@ class Remote extends ChangeNotifier {
   int? get queueNextOffset =>
       queuePage['nextOffset'] is int ? queuePage['nextOffset'] : null;
   int? get queueTotal => queuePage['total'] is int ? queuePage['total'] : null;
-  Uint8List? artwork;
+  Uint8List? _playbackArt;
   final List<(String?, int)> _parents = [];
   static const mango = 'com.ibasso.music';
   static const appleMusic = 'com.apple.android.music';
@@ -596,6 +645,7 @@ class Remote extends ChangeNotifier {
   }
 
   void _clearList() {
+    _albumSelection = null;
     _navigation = null;
     _cancelFind();
     _reading?.finish(false);
@@ -605,6 +655,7 @@ class Remote extends ChangeNotifier {
   }
 
   void _expireList() {
+    _albumSelection = null;
     _navigation = null;
     _run?.expired = true;
     _reading?.finish(false);
@@ -636,6 +687,7 @@ class Remote extends ChangeNotifier {
         return;
       }
       if (read != null) {
+        _albumSelection = null;
         if (!identical(read.run, run) || !run.move(next, read.forward)) {
           _expireList();
           return;
@@ -646,6 +698,7 @@ class Remote extends ChangeNotifier {
         return;
       }
       if (run.renew(next)) {
+        _albumSelection = _renewedAlbumTrack();
         library = next;
         return;
       }
@@ -1048,6 +1101,7 @@ class Remote extends ChangeNotifier {
       if (reset || _lyricTrack != lyricsKey) dismissLyrics(notify: false);
       _mangoStopped = data['mangoStopped'] == true;
       if (reset || previousPlayer != _coverScope || !can('canReadCovers')) {
+        _albumSelection = null;
         _thumbRevision = null;
         _collectionCover = null;
       }
@@ -1090,11 +1144,11 @@ class Remote extends ChangeNotifier {
       }
       final encoded = textValue(data['artworkBase64']);
       try {
-        artwork = !authorized || encoded.isEmpty || encoded.length > 65536
+        _playbackArt = !authorized || encoded.isEmpty || encoded.length > 65536
             ? null
             : base64Decode(encoded);
       } on FormatException {
-        artwork = null;
+        _playbackArt = null;
       }
       error = null;
       _checkLibrarySwitch();
@@ -1353,6 +1407,15 @@ class Remote extends ChangeNotifier {
     if (mutation) {
       _dispatchingMutation = true;
       _selection = null;
+      if (const {
+        'PLAY_ITEM',
+        'PLAY_QUEUE_ITEM',
+        'NEXT',
+        'PREVIOUS',
+        'SELECT_SOURCE',
+      }.contains(type)) {
+        _albumSelection = null;
+      }
       if (type == 'PLAY_ITEM' || type == 'PLAY_QUEUE_ITEM') {
         _selection = (
           queue: type == 'PLAY_QUEUE_ITEM',
@@ -1478,6 +1541,7 @@ class Remote extends ChangeNotifier {
     if (appleLibrary) {
       _collectionCover = {
         'title': item['title'],
+        'artist': item['subtitle'],
         'id': id,
         'section': appleSection,
         'thumbKey': item['thumbKey'],

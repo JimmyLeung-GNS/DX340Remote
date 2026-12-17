@@ -38,7 +38,7 @@ class RemoteModel(private val context: Context) {
     var observer: (() -> Unit)? = null
     internal var connectionObserver: (() -> Unit)? = null
     private fun update() { connectionObserver?.invoke(); observer?.invoke() }
-    private val cacheDir = java.io.File(context.cacheDir, "dx340").apply { mkdirs() }
+    private val playbackArt = PlaybackArtwork(java.io.File(context.cacheDir, "dx340"))
     private val snapshotFile = java.io.File(context.cacheDir, "dx340-metadata.json")
     var status = "Enable Bluetooth, then find your DX340."; private set
     var mangoStopped = false; private set
@@ -60,7 +60,7 @@ class RemoteModel(private val context: Context) {
     var queuePage = JSONObject(); private set
     val queueLoading get() = activeQueueId?.let { pending.containsKey(it) } == true
     val epoch get() = session.hostEpoch
-    var artworkBytes: ByteArray? = null; private set
+    val artworkBytes get() = playbackArt.image.takeIf { authorized }
     private val main = Handler(Looper.getMainLooper())
     private val pending get() = session.pending
     private val mutations = setOf("SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME")
@@ -91,6 +91,7 @@ class RemoteModel(private val context: Context) {
         // Never expose a "connected" snapshot with an already-cleared authorization.
         mangoStopped = false
         cancelLyrics()
+        playbackArt.select(null)
         abandonAssistedPage(); journal.abandon(); session.lost(); controlProposal.clear(); browseLocations.clear(); queueLocations.clear(); activeBrowseId = null; activeQueueId = null; status = "Disconnected. Cached lists may be stale; reconnect to control."
     }
     init {
@@ -360,6 +361,7 @@ class RemoteModel(private val context: Context) {
         main.postDelayed({
             if (pending.remove(id) == null) return@postDelayed
             journal.finish(id, "timeout")
+            if (type == "GET_ARTWORK") return@postDelayed
             if (type == "GET_LYRICS") {
                 lyricsResult(id, JSONObject().put("code", "SOURCE_TIMEOUT"))
                 update(); return@postDelayed
@@ -480,6 +482,7 @@ class RemoteModel(private val context: Context) {
             }
             if (type == "ERROR") {
                 data.optJSONObject("state")?.takeIf { reply.optString("hostEpoch") == epoch }?.let { applyState(it, false) }
+                if (operation == "GET_ARTWORK") { journal.markTerminalApplied(id); update(); return }
                 browseLocations.remove(id)
                 if (id == activeBrowseId) library = JSONObject()
                 if (id == activeQueueId) { queue = JSONArray(); queueRevision = ""; queuePage = JSONObject() }
@@ -517,20 +520,23 @@ class RemoteModel(private val context: Context) {
                 status = "Queue loaded."
             }
             if (operation == "GET_ARTWORK") {
-                val key = data.getString("key")
-                val art = android.util.Base64.decode(data.getString("base64"), android.util.Base64.NO_WRAP)
-                val digest = java.security.MessageDigest.getInstance("SHA-256").digest(art).joinToString("") { "%02x".format(it.toInt() and 255) }
-                require(key == digest && art.size <= 49152)
-                java.io.File(cacheDir, key + ".jpg").writeBytes(art)
-                if (key == state.optString("artworkKey")) artworkBytes = art
-                cacheDir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(100)?.forEach { it.delete() }
+                val key = data.opt("key") as? String
+                val encoded = data.opt("base64") as? String
+                if (key != null && playbackArt.needs(key) && encoded != null && encoded.length in 1..65536) {
+                    runCatching { android.util.Base64.decode(encoded, android.util.Base64.NO_WRAP) }
+                        .getOrNull()?.let { playbackArt.receive(key, it) }
+                }
+            } else {
+                val key = state.opt("artworkKey") as? String
+                if (key != null && playbackArt.needs(key)) {
+                    val sessionEpoch = epoch
+                    main.postDelayed({
+                        if (authorized && epoch == sessionEpoch && pending.isEmpty() && playbackArt.needs(key)) {
+                            send("GET_ARTWORK", JSONObject().put("key", key))
+                        }
+                    }, 300)
+                }
             }
-            val artKey = state.optString("artworkKey").takeIf { it.matches(Regex("[a-f0-9]{64}")) }
-            if (artKey != null && operation != "GET_ARTWORK") {
-                val cached = java.io.File(cacheDir, artKey + ".jpg")
-                if (cached.isFile) artworkBytes = cached.readBytes()
-                else { artworkBytes = null; main.postDelayed({ if (authorized && pending.isEmpty() && artKey == state.optString("artworkKey")) send("GET_ARTWORK", JSONObject().put("key", artKey)) }, 300) }
-            } else if (artKey == null) artworkBytes = null
             if (data.optString("outcome") == "dispatched") {
                 // A pre-action refresh may still be outstanding. Always ask
                 // for a post-action sample, without repeating the action.
@@ -575,7 +581,7 @@ class RemoteModel(private val context: Context) {
             assistedBrowsing || activeBrowseId?.let { browseLocations[it]?.parent?.startsWith("mango-ui:") } == true,
             notifyLibraryChange && authorized)
         if (transition.reset == BrowseReset.ALL) {
-            library = JSONObject(); queue = JSONArray(); queueRevision = ""; queuePage = JSONObject(); artworkBytes = null; activeBrowseId = null; activeQueueId = null; browseLocations.clear(); queueLocations.clear()
+            library = JSONObject(); queue = JSONArray(); queueRevision = ""; queuePage = JSONObject(); activeBrowseId = null; activeQueueId = null; browseLocations.clear(); queueLocations.clear()
         } else if (transition.reset == BrowseReset.ASSISTED) {
             // Keep native pages/queues, but never republish an assisted frame across grant/sleep changes.
             library = JSONObject(); activeBrowseId = null; browseLocations.clear()
@@ -586,6 +592,7 @@ class RemoteModel(private val context: Context) {
             if (status == MANGO_STOPPED_STATUS) status = "Player state refreshed."
         }
         state = new
+        playbackArt.select(new.opt("artworkKey") as? String)
         stateReceivedAt = android.os.SystemClock.elapsedRealtime()
         stateSampleId = UUID.randomUUID().toString()
     }

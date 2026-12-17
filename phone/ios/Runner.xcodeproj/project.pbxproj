@@ -18,6 +18,7 @@
 		D34100000000000000000001 /* PhoneBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D34000000000000000000001; };
 		D34100000000000000000002 /* RemoteConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D34000000000000000000002; };
 		D34100000000000000000003 /* Framing.swift in Sources */ = {isa = PBXBuildFile; fileRef = D34000000000000000000003; };
+		D34100000000000000000004 /* PlaybackArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = D34000000000000000000004; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -63,6 +64,7 @@
 		D34000000000000000000001 /* PhoneBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PhoneBridge.swift; path = Runner/PhoneBridge.swift; sourceTree = SOURCE_ROOT; };
 		D34000000000000000000002 /* RemoteConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RemoteConnection.swift; path = ../../apple/BLEClient/RemoteConnection.swift; sourceTree = SOURCE_ROOT; };
 		D34000000000000000000003 /* Framing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Framing.swift; path = ../../apple/ProtocolModels/Framing.swift; sourceTree = SOURCE_ROOT; };
+		D34000000000000000000004 /* PlaybackArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PlaybackArtwork.swift; path = ../../apple/ProtocolModels/PlaybackArtwork.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +127,7 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				D34000000000000000000003 /* Framing.swift */,
+				D34000000000000000000004 /* PlaybackArtwork.swift */,
 				D34000000000000000000002 /* RemoteConnection.swift */,
 				D34000000000000000000001 /* PhoneBridge.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
@@ -282,6 +285,7 @@
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				D34100000000000000000003 /* Framing.swift in Sources */,
+				D34100000000000000000004 /* PlaybackArtwork.swift in Sources */,
 				D34100000000000000000002 /* RemoteConnection.swift in Sources */,
 				D34100000000000000000001 /* PhoneBridge.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
