@@ -1,0 +1,341 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:dx340_phone/cover_store.dart';
+import 'package:dx340_phone/remote.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'apple_library_test.dart' show apple, frame;
+import 'cover_store_test.dart' show player, other, variant, digest;
+import 'remote_test.dart' show FakeBridge;
+import 'save_section_test.dart' show batchPage;
+
+String _hash(int n) => digest(variant(n));
+String _short(int n) => _hash(n).substring(0, 16);
+
+void _add(CoverStore store, int n, {String? scope, String slot = ''}) {
+  store.accept(scope ?? player, _hash(n), base64Encode(variant(n)), slot: slot);
+}
+
+void _fill(CoverStore store) {
+  for (var n = 100; n < 205; ++n) {
+    _add(store, n);
+  }
+}
+
+class _Bridge extends FakeBridge {
+  _Bridge(this.dir);
+  final Directory dir;
+  @override
+  Future<dynamic> call(String method, [Json args = const {}]) async =>
+      method == 'coverCacheDirectory' ? dir.path : super.call(method, args);
+}
+
+void main() {
+  late Directory dir;
+  late File index;
+  CoverStore store({int limit = 512}) =>
+      CoverStore(() async => dir.path, limit: limit);
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('dx340-pages-');
+    index = File.fromUri(dir.uri.resolve('cover-pages-v1.json'));
+  });
+  tearDown(() async => dir.delete(recursive: true));
+
+  test(
+    'more than 96 previews survive restart and the requested section has priority',
+    () async {
+      final c = store();
+      await c.start();
+      for (int i = 0; i < 6; ++i) {
+        _add(c, i);
+      }
+      c.rememberPage(player, 'Playlists', 0, [_hash(0), _hash(1), _hash(0)]);
+      c.rememberPage(player, 'Playlists', 1, [_hash(2)]);
+      c.rememberPage(player, 'Playlists', 3, [_hash(3)]);
+      c.rememberPage(player, 'Albums', 0, [_hash(4)]);
+      c.rememberPage(player, 'b' * 64, 0, [_hash(5)]);
+      // Make all six older than the default hint window on disk as well.
+      await c.settled;
+      for (final f in dir.listSync().whereType<File>()) {
+        if (f.path.endsWith('.jpg')) {
+          await f.setLastModified(DateTime.utc(2021));
+        }
+      }
+      _fill(c);
+      await c.settled;
+      final persisted = await index.readAsString();
+      for (final s in ['Playlists', 'Albums', player, _hash(0), 'b' * 64]) {
+        expect(persisted, isNot(contains(s)));
+      }
+      final next = store();
+      await next.start();
+      expect(next.savedCount, 111);
+      expect(next.known(player), isNot(contains(_short(0))));
+      final hints = next.known(player, group: 'Playlists');
+      expect(hints.toSet(), hasLength(96));
+      expect(hints.take(3), [_short(0), _short(1), _short(2)]);
+      expect(hints, isNot(contains(_short(3))));
+      expect(hints, isNot(contains(_short(4))));
+      expect(next.known(player, group: 'Playlists', page: 1).first, _short(2));
+      expect(next.known(player, group: 'Albums').first, _short(4));
+      expect(next.known(player, group: 'b' * 64).first, _short(5));
+      expect(next.known(other, group: 'Playlists'), isEmpty);
+      expect(next.lookup(player, _hash(0)), variant(0));
+      expect(next.lookup(player, _short(0)), isNull);
+      expect(next.lookup(other, _hash(0)), isNull);
+    },
+  );
+
+  test(
+    'deleted or invalid images cannot reappear via saved page metadata',
+    () async {
+      final c = store();
+      _add(c, 1);
+      _add(c, 2);
+      _add(c, 3, scope: other);
+      c.rememberPage(player, 'Artists', 0, [
+        _hash(1),
+        _hash(2),
+        _hash(3),
+        _hash(4),
+      ]);
+      _fill(c);
+      await c.settled;
+      for (final file in dir.listSync().whereType<File>()) {
+        if (file.path.endsWith('${_hash(1)}.jpg')) await file.delete();
+        if (file.path.endsWith('${_hash(2)}.jpg')) {
+          await file.writeAsBytes(variant(12));
+        }
+      }
+      final fresh = store();
+      await fresh.start();
+      final hints = fresh.known(player, group: 'Artists');
+      expect(hints, hasLength(96));
+      for (int i = 1; i <= 4; ++i) {
+        expect(hints, isNot(contains(_short(i))));
+        expect(fresh.lookup(player, _hash(i)), isNull);
+      }
+      expect(fresh.known(other), [_short(3)]);
+      expect(fresh.savedCount, 106);
+    },
+  );
+
+  test(
+    'unrecognized groups, malformed keys and empty reads do not poison page hints',
+    () async {
+      final c = store();
+      _add(c, 0);
+      for (final name in ['../Albums', 'Downloaded', '', 'b' * 63]) {
+        c.rememberPage(player, name, 0, [_hash(0)]);
+      }
+      for (final page in [-1, 10001]) {
+        c.rememberPage(player, 'Albums', page, [_hash(0)]);
+      }
+      c.rememberPage(other, 'Albums', 0, [_hash(0)]);
+      c.rememberPage(player, 'Albums', 0, [_short(0), _hash(7)]);
+      await c.settled;
+      expect(index.existsSync(), isFalse);
+      c.rememberPage(player, 'Albums', 0, [_hash(0)]);
+      c.rememberPage(player, 'Albums', 0, const []);
+      _fill(c);
+      await c.settled;
+      expect(c.known(player, group: 'Albums').first, _short(0));
+      expect(c.known(player, group: 'Albums', page: -1), c.known(player));
+      expect(c.known(player, group: '../Albums'), c.known(player));
+    },
+  );
+
+  test(
+    'replacement, eviction and clear never advertise an old picture',
+    () async {
+      final c = store(limit: 102);
+      final label = 'c' * 64;
+      _add(c, 0, slot: label);
+      c.rememberPage(player, 'Songs', 0, [_hash(0)]);
+      _add(c, 1, slot: label);
+      c.rememberPage(player, 'Songs', 0, [_hash(1)]);
+      for (var n = 10; n <= 110; ++n) {
+        _add(c, n);
+      }
+      expect(c.known(player, group: 'Songs').first, _short(1));
+      _add(c, 111);
+      expect(c.known(player, group: 'Songs'), isNot(contains(_short(1))));
+      expect(c.lookup(player, '', slot: label), isNull);
+      c.rememberPage(player, 'Artists', 1, [_hash(110)]);
+      await c.clear();
+      expect(c.known(player, group: 'Artists', page: 1), isEmpty);
+      expect(dir.listSync(), isEmpty);
+      final restored = store();
+      await restored.start();
+      expect(restored.savedCount, 0);
+    },
+  );
+
+  test(
+    'a slow restore respects a newer page and a clear before startup',
+    () async {
+      final initial = store();
+      _add(initial, 1);
+      initial.rememberPage(player, 'Albums', 0, [_hash(1)]);
+      await initial.settled;
+      final gate = Completer<String?>();
+      final next = CoverStore(() => gate.future);
+      _add(next, 2);
+      next.rememberPage(player, 'Albums', 0, [_hash(2)]);
+      _fill(next);
+      gate.complete(dir.path);
+      await next.settled;
+      expect(next.known(player, group: 'Albums').first, _short(2));
+      final finalStore = store();
+      await finalStore.clear();
+      expect(dir.listSync(), isEmpty);
+      expect(finalStore.length, 0);
+    },
+  );
+
+  test(
+    'the hint index is bounded and damaged hints cannot discard pictures',
+    () async {
+      final c = store();
+      _add(c, 1);
+      for (var n = 0; n < 140; ++n) {
+        c.rememberPage(player, 'Playlists', n, [_hash(1)]);
+      }
+      await c.settled;
+      final groups = jsonDecode(await index.readAsString()) as Map;
+      expect(groups, hasLength(128));
+      for (final invalid in [
+        '{',
+        '[]',
+        jsonEncode({
+          groups.keys.first: [true],
+        }),
+        jsonEncode({
+          groups.keys.first: [_short(7)],
+        }),
+        'x' * 205000,
+      ]) {
+        await index.writeAsString(invalid);
+        final next = store();
+        await next.start();
+        expect(next.known(player, group: 'Playlists', page: 139), [_short(1)]);
+        expect(next.savedCount, 1);
+      }
+    },
+  );
+
+  test(
+    'the old flat cache can learn from a key-only hit with hints blocked',
+    () async {
+      final initial = store();
+      _add(initial, 1);
+      await initial.settled;
+      final blocked = await Directory(index.path).create();
+      final loaded = store();
+      await loaded.start();
+      loaded.accept(player, _hash(1), '');
+      loaded.rememberPage(player, 'Playlists', 0, [_hash(1)]);
+      _fill(loaded);
+      await loaded.settled;
+      expect(loaded.savedCount, 106);
+      expect(loaded.known(player, group: 'Playlists').first, _short(1));
+      await blocked.delete();
+      loaded.rememberPage(player, 'Playlists', 0, [_hash(1)]);
+      await loaded.settled;
+      expect(index.existsSync(), isTrue);
+      final recovered = store();
+      await recovered.start();
+      expect(recovered.known(player, group: 'Playlists').first, _short(1));
+      await loaded.clear();
+      expect(dir.listSync(), isEmpty);
+    },
+  );
+
+  test(
+    'Remote prefers the requested page after restarting and retains the wire limit',
+    () async {
+      final first = Remote(_Bridge(dir));
+      addTearDown(first.dispose);
+      first.accept(apple(frame: batchPage(0, image: true)));
+      await first.enterTab(1);
+      first.userScrolled(1);
+      final read = first.extendLibrary();
+      first.accept(apple(frame: batchPage(1, image: true)));
+      await read;
+      await first.covers.settled;
+      for (final f in dir.listSync().whereType<File>()) {
+        if (f.path.endsWith('.jpg')) {
+          await f.setLastModified(DateTime.utc(2021));
+        }
+      }
+      _fill(first.covers);
+      await first.covers.settled;
+      final b = _Bridge(dir);
+      final next = Remote(b)..accept(apple());
+      addTearDown(next.dispose);
+      await next.covers.start();
+      await next.enterTab(1);
+      final args = b.calls.single.$2;
+      expect(args.keys, unorderedEquals(['section', 'knownCovers']));
+      expect(args['section'], 'Playlists');
+      expect(args['knownCovers'], hasLength(96));
+      expect(args['knownCovers'].take(2), [_short(0), _short(1)]);
+      final top = batchPage(0);
+      top['items'][0]['thumbKey'] = _hash(0);
+      next.accept(apple(frame: top));
+      expect(next.thumbnail(next.libraryRows.first), variant(0));
+      next.userScrolled(1);
+      final pending = next.extendLibrary();
+      final follow = b.calls.last.$2;
+      expect(follow['parent'], 'ui:p0:scroll');
+      expect(follow['page'], 1);
+      expect(follow['knownCovers'].first, _short(1));
+      next.accept(apple(frame: batchPage(1)));
+      await pending;
+      expect(next.thumbnail(next.libraryRows[12]), variant(1));
+      expect(b.calls.map((v) => v.$1), ['browse', 'browse']);
+      await next.clearCovers();
+      expect(dir.listSync(), isEmpty);
+    },
+  );
+
+  test(
+    'playlist and album hints follow only the selected folder, without using stale controls',
+    () async {
+      final b = _Bridge(dir);
+      final r = Remote(b)..accept(apple(frame: frame()));
+      addTearDown(r.dispose);
+      await r.enterTab(1);
+      await r.activateRow(r.listIdentity!, 0, r.libraryRows.first);
+      final tracks = frame(section: '', revision: 'detail')
+        ..['requestedParent'] = b.calls.last.$2['parent']
+        ..['thumbKey'] = _hash(1)
+        ..['thumb'] = base64Encode(variant(1));
+      tracks['items'][0]['thumbKey'] = _hash(2);
+      tracks['items'][0]['thumb'] = base64Encode(variant(2));
+      r.accept(apple(frame: tracks));
+      _fill(r.covers);
+      await r.covers.settled;
+      expect(r.covers.known(player), isNot(contains(_short(1))));
+      await r.openSection('Playlists');
+      r.accept(apple(frame: frame(revision: 'new')));
+      await r.activateRow(r.listIdentity!, 0, r.libraryRows.first);
+      expect(b.calls.last.$2['knownCovers'].take(2), [_short(1), _short(2)]);
+      expect(b.calls.last.$2['parent'], 'ui:new:0');
+      r.accept(
+        apple(
+          frame: frame(section: '', revision: 'again'),
+        ),
+      );
+      await r.openSection('Albums');
+      r.accept(
+        apple(
+          frame: frame(revision: 'albums', section: 'Albums'),
+        ),
+      );
+      await r.activateRow(r.listIdentity!, 0, r.libraryRows.first);
+      expect(b.calls.last.$2['knownCovers'], isNot(contains(_short(1))));
+      expect(b.calls.last.$2['parent'], 'ui:albums:0');
+    },
+  );
+}

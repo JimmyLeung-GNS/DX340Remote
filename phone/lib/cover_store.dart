@@ -85,17 +85,139 @@ class CoverStore {
     return null;
   }
 
-  // Prefixes save BLE bandwidth. The actual lookup requires the full hash.
-  List<String> known(String scope) => !_scope.hasMatch(scope)
-      ? []
-      : _items.entries
-            .toList()
-            .reversed
-            .where((e) => e.key.startsWith('$scope-'))
-            .map((e) => e.value.hash.substring(0, 16))
-            .toSet()
-            .take(96)
-            .toList();
+  // A phone holds more images than it can name in one request. A page hint
+  // can only reorder images that are already verified for this player. It
+  // cannot supply bytes, identify a row for display or authorize a tap.
+  final _pages = <String, List<String>>{};
+  int _pageRevision = 0;
+  int _savedPageRevision = 0;
+  static const _maxPages = 128;
+  static const _maxPageImages = 51; // A header and at most 50 rows.
+  static const _maxHintsBytes = 200 * 1024;
+  static final _prefix = RegExp(r'^[0-9a-f]{16}$');
+
+  static String _pageKey(String scope, String group, int page) {
+    if (!_scope.hasMatch(scope) ||
+        page < 0 ||
+        page > 10000 ||
+        !(_hash.hasMatch(group) ||
+            const {
+              'Playlists',
+              'Artists',
+              'Albums',
+              'Songs',
+            }.contains(group))) {
+      return '';
+    }
+    return sha256.convert(utf8.encode('page:$scope:$group:$page')).toString();
+  }
+
+  List<String> known(String scope, {String group = '', int page = 0}) {
+    if (!_scope.hasMatch(scope)) return [];
+    final available = _items.entries
+        .toList()
+        .reversed
+        .where((e) => e.key.startsWith('$scope-'))
+        .map((e) => e.value.hash.substring(0, 16))
+        .toSet();
+    if (available.length <= 96 || _pages.isEmpty || page < 0 || page > 10000) {
+      return available.take(96).toList();
+    }
+    // Viewports can shift when a header collapses or the library changes.
+    final preferred = <String>{
+      for (final n in [page, page - 1, page + 1])
+        ...?_pages[_pageKey(scope, group, n)]?.where(available.contains),
+    };
+    return (preferred..addAll(available)).take(96).toList();
+  }
+
+  void rememberPage(
+    String scope,
+    String group,
+    int page,
+    Iterable<String> keys,
+  ) {
+    final id = _pageKey(scope, group, page);
+    if (id.isEmpty) return;
+    final hits = <String>{
+      for (final key in keys.take(_maxPageImages))
+        if (_hash.hasMatch(key) && lookup(scope, key) != null)
+          key.substring(0, 16),
+    };
+    if (hits.isEmpty) return;
+    final old = _pages.remove(id);
+    _pages[id] = hits.toList();
+    if (_pages.length > _maxPages) _pages.remove(_pages.keys.first);
+    if (old == null || hits.length != old.length || !hits.containsAll(old)) {
+      _pageRevision++;
+    }
+    if (_savedPageRevision == _pageRevision) return;
+    final generation = _generation;
+    final ready = start();
+    _writes = _writes.then((_) async {
+      await ready;
+      final dir = _disk;
+      // A burst of pages needs only one write of the latest index. If
+      // storage was unavailable, retry on a later verified page.
+      if (generation != _generation ||
+          dir == null ||
+          _savedPageRevision == _pageRevision) {
+        return;
+      }
+      try {
+        final file = _pageFile(dir);
+        final type = await FileSystemEntity.type(file.path, followLinks: false);
+        if (generation != _generation) return;
+        if (type == FileSystemEntityType.file ||
+            type == FileSystemEntityType.notFound) {
+          final revision = _pageRevision;
+          await file.writeAsString(jsonEncode(_pages));
+          if (generation == _generation) _savedPageRevision = revision;
+        }
+      } on FileSystemException {
+        // A failed hint write only costs bandwidth on a future visit.
+      }
+    });
+  }
+
+  File _pageFile(Directory dir) =>
+      File.fromUri(dir.uri.resolve('cover-pages-v1.json'));
+
+  Future<void> _restorePages(Directory dir, int generation) async {
+    final file = _pageFile(dir);
+    try {
+      if (await FileSystemEntity.type(file.path, followLinks: false) !=
+              FileSystemEntityType.file ||
+          await file.length() > _maxHintsBytes) {
+        return;
+      }
+      final data = jsonDecode(await file.readAsString());
+      if (generation != _generation ||
+          data is! Map ||
+          data.length > _maxPages) {
+        return;
+      }
+      final recent = Map.of(_pages);
+      _pages.clear();
+      for (final entry in data.entries) {
+        final values = entry.value;
+        if (recent.containsKey(entry.key) ||
+            !_hash.hasMatch(entry.key) ||
+            values is! List ||
+            values.length > _maxPageImages ||
+            !values.every((v) => v is String && _prefix.hasMatch(v))) {
+          continue;
+        }
+        _pages[entry.key] = values.cast<String>().toList();
+      }
+      _pages.addAll(recent);
+      while (_pages.length > _maxPages) {
+        _pages.remove(_pages.keys.first);
+      }
+    } catch (_) {
+      // Unreadable or incomplete hints never invalidate saved JPEGs.
+    }
+  }
 
   // The companion emits baseline JPEG, 1 or 3 components. Check the dimensions
   // before asking a mobile decoder to allocate memory, even on a cache hit.
@@ -208,6 +330,7 @@ class CoverStore {
         if (_generation != generation) break;
         await _deleteIfPresent(file);
       }
+      if (_generation == generation) await _restorePages(dir, generation);
     } catch (_) {
       // Missing native support or a storage problem leaves a memory cache.
     }
@@ -339,6 +462,8 @@ class CoverStore {
     _generation++;
     _onDisk.clear();
     _items.clear();
+    _pages.clear();
+    _pageRevision = _savedPageRevision = 0;
     final task = _writes.then((_) async {
       await ready;
       final dir = _disk;
@@ -346,6 +471,7 @@ class CoverStore {
       for (final (file, _) in await _files(dir)) {
         await _deleteIfPresent(file);
       }
+      await _deleteIfPresent(_pageFile(dir));
     });
     // Report a failed clear to the caller while keeping future saves usable.
     _writes = task.catchError((Object _) {});

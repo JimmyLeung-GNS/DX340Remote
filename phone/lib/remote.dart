@@ -258,7 +258,8 @@ class Remote extends ChangeNotifier {
     if (_matchesCollection) {
       _collectionCover!['collectionId'] = frame['collectionId'];
     }
-    for (final row in objects(frame['items']).take(50)) {
+    final rows = objects(frame['items']).take(50);
+    for (final row in rows) {
       covers.accept(
         _coverScope,
         textValue(row['thumbKey']),
@@ -287,6 +288,15 @@ class Remote extends ChangeNotifier {
         'slot': slot,
       };
     }
+    final group = appleSection.isNotEmpty
+        ? appleSection
+        : _matchesCollection
+        ? textValue(_collectionCover?['slot'])
+        : '';
+    covers.rememberPage(_coverScope, group, page, [
+      if (key.isNotEmpty) key,
+      for (final row in rows) textValue(row['thumbKey']),
+    ]);
     if (covers.length > 0) _lastClear = null;
     if (covers.hasTemporary) {
       final writes = _saving = covers.settled;
@@ -325,9 +335,19 @@ class Remote extends ChangeNotifier {
 
   Future<bool> _requestBrowse(Json args) {
     if (!_previews) return invoke('browse', args);
+    final section = textValue(args['section']);
+    final group = section.isNotEmpty
+        ? section
+        : appleSection.isNotEmpty
+        ? appleSection
+        : textValue(_collectionCover?['slot']);
     return invoke('browse', {
       ...args,
-      'knownCovers': covers.known(_coverScope),
+      'knownCovers': covers.known(
+        _coverScope,
+        group: group,
+        page: args['page'] as int? ?? 0,
+      ),
     });
   }
 
