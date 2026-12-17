@@ -86,4 +86,30 @@ class ApplePageRenewalTest {
         assertEquals(Decision.PUBLISH, proof.observe(album, layer, 9, true, 200))
         assertEquals(0, proof.redraws)
     }
+
+    @Test fun finalReadCanReplaceAnAnimationButCannotPublishIt() {
+        val paused = album.copy(visibleAlbumFingerprint = "album artist and numbered controls")
+        val transition = moved.copy(visibleAlbumFingerprint = "moving")
+        val playing = paused.copy(layer = "0.3", scroll = "0.3", trackNumbers = listOf("1", null),
+            rows = album.rows.mapIndexed { i, row -> row.copy(path = "0.3.${i + 1}") })
+        val fresh = ApplePageRenewal(paused, 9, 4200)
+        assertEquals(Decision.READ_AGAIN, fresh.observe(transition, playing, 9, true, 350))
+        assertEquals("123", fresh.layout)
+        assertEquals(Decision.PUBLISH, fresh.observe(playing, playing, 9, true, 650))
+        assertEquals("133", fresh.layout)
+        assertEquals(1, fresh.redraws)
+    }
+
+    @Test fun aChangedArtistOrVisibleNumberCannotRenewAfterPause() {
+        val paused = album.copy(visibleAlbumFingerprint = "album artist and numbered controls")
+        val other = paused.copy(layer = "0.3", scroll = "0.3", trackNumbers = listOf("1", null),
+            rows = album.rows.mapIndexed { i, row -> row.copy(path = "0.3.${i + 1}") })
+        val changed = listOf(other.copy(visibleAlbumFingerprint = "different"),
+            other.copy(trackNumbers = listOf("4", null)), other.copy(back = null))
+        for (next in changed) {
+            val fresh = ApplePageRenewal(paused, 9, 4200)
+            assertEquals(Decision.ACTIONS_CHANGED, fresh.observe(other, next, 9, true, 300))
+            assertEquals(0, fresh.redraws)
+        }
+    }
 }

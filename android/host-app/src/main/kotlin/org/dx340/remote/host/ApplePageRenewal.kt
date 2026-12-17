@@ -19,9 +19,21 @@ internal class ApplePageRenewal(
 
     var redraws = 0
         private set
+    // Local diagnostic only. Record the recognized layout numbers without
+    // storing a title, node tree, row ID, path or artwork.
+    var layout = "none"
+        private set
+
+    private fun layer(value: ParsedAppleUi?) = when (value?.layer) {
+        "0.1" -> "1"
+        "0.2" -> "2"
+        "0.3" -> "3"
+        else -> "-"
+    }
 
     fun observe(previous: ParsedAppleUi?, next: ParsedAppleUi, currentWindow: Int,
                 allowed: Boolean, now: Long): Decision {
+        layout = layer(original) + layer(previous) + layer(next)
         if (window != currentWindow) return Decision.WINDOW_CHANGED
         if (!allowed) return Decision.LOST
         if (now > deadline) return Decision.EXPIRED
@@ -33,12 +45,19 @@ internal class ApplePageRenewal(
         if (previous.samePage(next) || previous.sameControls(next)) return Decision.PUBLISH
 
         // Both samples individually matched the original album, but their
-        // controls moved. Only accept a uniform shift of unambiguous tracks.
-        // Never wait through a real change of labels, numbering or actions.
+        // controls moved. Ignore a transitional sample if the current view
+        // independently matches the exact validated layout. Never publish
+        // on that basis alone or bridge two different visible track numbers.
+        val settled = original.sameControls(next) &&
+            previous.trackNumbers.indices.all { index ->
+                val old = previous.trackNumbers[index]
+                val fresh = next.trackNumbers[index]
+                old == null || fresh == null || old == fresh
+            }
         if (original.playlist || original.collectionSize == null || original.rows.size < 2 ||
             original.identities.distinct().size != original.rows.size ||
             original.rows.any { !it.playable || it.browsable } ||
-            !previous.canRenew(next) || redraws >= 2) return Decision.UNSTABLE
+            (!settled && !previous.canRenew(next)) || redraws >= 2) return Decision.UNSTABLE
         redraws++
         return Decision.READ_AGAIN
     }

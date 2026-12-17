@@ -41,6 +41,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     private var lastActionFailure: JSONObject? = null
     private var renewalState = "idle"
     private var renewalRedraws = 0
+    private var renewalLayout = "none"
     private var lastPreviews = JSONObject()
     private var lastReadMs = 0L
     private var rootSettlingWaits = 0
@@ -56,7 +57,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     fun invalidateLibrary() { last = null; offlineContext = false; cancelOperation?.invoke("STALE_LIBRARY") }
     fun libraryDiagnostic() = JSONObject().put("hasFrame", last != null).put("busy", busy)
         .put("offlineContext", offlineContext).put("renewal", renewalState).put("lastReadMs", lastReadMs)
-        .put("renewalRedraws", renewalRedraws).put("previews", lastPreviews)
+        .put("renewalRedraws", renewalRedraws).put("renewalLayout", renewalLayout).put("previews", lastPreviews)
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && event.packageName?.toString() == PACKAGE) {
             scrollReport = LibraryViewport.Range(event.windowId, event.source?.viewIdResourceName.orEmpty(),
@@ -202,7 +203,8 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     .put("title", row.title).put("subtitle", row.subtitle).put("playable", row.playable).put("browsable", row.browsable))
             } })
     }
-    private fun validate(item: String, revision: String, kind: String? = null): Pair<Tree, Action> {
+    private data class Validated(val tree: Tree, val action: Action, val page: ParsedAppleUi)
+    private fun validate(item: String, revision: String, kind: String? = null): Validated {
         val previous = last ?: error("STALE_LIBRARY")
         require(revision == previous.revision) { "STALE_LIBRARY" }
         val action = previous.actions[item] ?: error("EXPIRED_ITEM")
@@ -234,7 +236,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             else -> false
         }) { "STALE_LIBRARY" }
         if (extended) last = previous.copy(parsed = parsed)
-        return current to action.copy(path = path)
+        return Validated(current, action.copy(path = path), parsed)
     }
     fun validatePlayable(item: String, revision: String): String? = try { validate(item, revision, "play"); null } catch (e: Exception) { e.message ?: "UI_UNEXPECTED_SCREEN" }
     fun play(item: String, revision: String, stillAuthorized: () -> Boolean, done: (String?) -> Unit,
@@ -244,6 +246,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         val original = last
         var observationFrame: ParsedAppleUi? = null
         renewalRedraws = 0
+        renewalLayout = "none"
         renewalState = if (refresh == null) "not-requested" else "preparing"
         var finished = false
         fun complete(error: String?) {
@@ -252,12 +255,12 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             if (renewalState != "published") last = null
             done(error)
         }
-        fun finish(error: String?) {
+        fun finish(error: String?, before: ParsedAppleUi? = null) {
             if (finished) return
             last = null
             // The click has already been issued. If the read-only proof fails,
             // leave all row actions expired. Never click again to refresh them.
-            if (error != null || refresh == null || original == null || !stillAuthorized()) {
+            if (error != null || refresh == null || original == null || before == null || !stillAuthorized()) {
                 if (error != null && renewalState == "preparing") renewalState = "post:$error"
                 else if (error == null && refresh != null) renewalState = "authority-changed"
                 complete(error)
@@ -267,7 +270,6 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             // matching sample for the first of two independent post-click
             // observations. Never reuse it to perform an action.
             val deadline = SystemClock.elapsedRealtime() + 4200
-            val before = original.parsed
             val proof = ApplePageRenewal(before, original.window, deadline)
             cancelOperation = { complete(null) }
             var interruptedReads = 0
@@ -285,6 +287,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                         stillAuthorized(), SystemClock.elapsedRealtime())
                     renewalState = decision.status
                     renewalRedraws = proof.redraws
+                    renewalLayout = proof.layout
                     if (decision == ApplePageRenewal.Decision.READ_AGAIN) {
                         main.postDelayed({ check(parsed) }, 300)
                         return
@@ -320,7 +323,10 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             else check(null)
         }
         try {
-            val (current, action) = validate(item, revision, "play")
+            // The last issued frame may still describe a playing song even
+            // though the user paused it. Use the exact validated pre-click
+            // layout as the baseline. Keep the issued revision and collection.
+            val (current, action, before) = validate(item, revision, "play")
             require(stillAuthorized()) { "AUTHORIZATION_DENIED" }
             perform(current, action.path, "play", action.signature)
             val observation = UiPostDispatchCheck({ android.os.SystemClock.elapsedRealtime() },
@@ -333,11 +339,11 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     if (dialog != null) renewalState = "dialog"
                     else if (refresh != null && original?.window == read.window) {
                         observationFrame = runCatching {
-                            AppleUiModel.parse(read.nodes, offlineContext, original.parsed)
-                        }.getOrNull()?.takeIf(original.parsed::canRenew)
+                            AppleUiModel.parse(read.nodes, offlineContext, before)
+                        }.getOrNull()?.takeIf(before::canRenew)
                     }
                     dialog
-                }, ::finish)
+                }, { finish(it, before) })
             cancelOperation = observation::cancel
             observation.start()
         } catch (e: Exception) { finish(e.message ?: "UI_ACTION_FAILED") }
