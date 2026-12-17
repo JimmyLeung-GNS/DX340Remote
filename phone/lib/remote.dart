@@ -310,6 +310,7 @@ class Remote extends ChangeNotifier {
   }
 
   Future<void> clearCovers() async {
+    _cancelCoverBatch();
     _lastClear = null;
     _albumSelection = null;
     _collectionCover = null;
@@ -328,6 +329,79 @@ class Remote extends ChangeNotifier {
       ...args,
       'knownCovers': covers.known(_coverScope),
     });
+  }
+
+  // A deliberate, bounded read of this section. No child rows are opened
+  // and playback controls remain available throughout. The pending page,
+  // if any, still belongs to normal browsing after the user stops.
+  static const coverPageLimit = 4;
+  Object? _coverBatch;
+  int _coverPage = 0;
+  bool get savingSection => _coverBatch != null;
+  int get coverPage => _coverPage;
+  bool get _coverSection =>
+      !_disposed &&
+      _foreground &&
+      _tab == 1 &&
+      _previews &&
+      RegExp(r'^[0-9a-f]{32}$').hasMatch(_coverScope) &&
+      (!library.containsKey('scopeSource') ||
+          library['scopeSource'] == appleMusic) &&
+      (!library.containsKey('scopeEpoch') ||
+          library['scopeEpoch'] == state['sourceEpoch']) &&
+      can('canBrowse') &&
+      assistedReady &&
+      _run?.assisted == true &&
+      appleSections.contains(appleSection) &&
+      !libraryInvalidated;
+  bool get canSaveSection =>
+      _coverSection && !savingSection && listHasMore && canNavigateLibrary;
+
+  void _cancelCoverBatch() {
+    if (savingSection) _libraryIntent = false;
+    _coverBatch = null;
+    _coverPage = 0;
+  }
+
+  void stopSavingSection() {
+    if (!savingSection) return;
+    _cancelCoverBatch();
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<bool> saveSection(Object location) async {
+    final run = _run;
+    if (run == null || !identical(location, run.location) || !canSaveSection) {
+      return false;
+    }
+    final ticket = _coverBatch = Object();
+    final player = _coverScope;
+    final section = appleSection;
+    bool current() =>
+        identical(_coverBatch, ticket) &&
+        identical(_run, run) &&
+        player == _coverScope &&
+        section == appleSection &&
+        _coverSection &&
+        !busy;
+    _libraryIntent = true;
+    try {
+      for (var i = 1; i <= coverPageLimit && current() && run.hasMore; i++) {
+        _coverPage = i;
+        // Join an automatic read instead of competing for its scroll ID.
+        final read = _reading;
+        if (read != null) notifyListeners();
+        if (!current()) return false;
+        final moved =
+            await (read?.result.future ?? _moveList(run, forward: true));
+        if (!moved || !current()) return false;
+      }
+      if (!current()) return false;
+      await covers.settled;
+      return current();
+    } finally {
+      if (identical(_coverBatch, ticket)) stopSavingSection();
+    }
   }
 
   Future<void> openSection(String section) async {
@@ -487,6 +561,7 @@ class Remote extends ChangeNotifier {
     if (page == null || !canNavigateLibrary || !_foreground || _tab != 1) {
       return;
     }
+    _cancelCoverBatch();
     final ticket = Object();
     _navigation = (ticket: ticket, title: title);
     notifyListeners();
@@ -622,6 +697,7 @@ class Remote extends ChangeNotifier {
       queueRevision.isNotEmpty;
   bool get canExtendLibrary =>
       automaticLibrary &&
+      !savingSection &&
       !busy &&
       !libraryLoading &&
       _run!.hasMore &&
@@ -645,6 +721,7 @@ class Remote extends ChangeNotifier {
   }
 
   void _clearList() {
+    _cancelCoverBatch();
     _albumSelection = null;
     _navigation = null;
     _cancelFind();
@@ -655,6 +732,7 @@ class Remote extends ChangeNotifier {
   }
 
   void _expireList() {
+    _cancelCoverBatch();
     _albumSelection = null;
     _navigation = null;
     _run?.expired = true;
@@ -782,6 +860,7 @@ class Remote extends ChangeNotifier {
       return;
     }
     final folder = item['browsable'] == true;
+    _cancelCoverBatch();
     final ticket = Object();
     _finding = ticket;
     _target = index;
@@ -1101,6 +1180,7 @@ class Remote extends ChangeNotifier {
       if (reset || _lyricTrack != lyricsKey) dismissLyrics(notify: false);
       _mangoStopped = data['mangoStopped'] == true;
       if (reset || previousPlayer != _coverScope || !can('canReadCovers')) {
+        _cancelCoverBatch();
         _albumSelection = null;
         _thumbRevision = null;
         _collectionCover = null;
@@ -1112,6 +1192,9 @@ class Remote extends ChangeNotifier {
           ..forEach((row) => row.remove('thumb'));
       }
       _acceptLibrary(nextLibrary);
+      if (savingSection && (mutationPending || !_coverSection)) {
+        _cancelCoverBatch();
+      }
       // Rejected continuations must never replace a previously saved image.
       if (identical(library, nextLibrary) &&
           _run?.assisted == true &&
@@ -1264,6 +1347,7 @@ class Remote extends ChangeNotifier {
     _foreground = value;
     if (value && _tab == 3) _checkCovers();
     if (!value) {
+      _cancelCoverBatch();
       dismissLyrics(notify: false);
       _cancelFind();
       cancelLibrarySwitch();
@@ -1405,6 +1489,7 @@ class Remote extends ChangeNotifier {
     final mutation = !{'GET_STATE', 'GET_QUEUE'}.contains(type);
     if (mutation && busy) return false;
     if (mutation) {
+      _cancelCoverBatch();
       _dispatchingMutation = true;
       _selection = null;
       if (const {
@@ -1442,6 +1527,7 @@ class Remote extends ChangeNotifier {
   /// Sync navigation after restoration without replaying an action.
   void restoreTab(int index) {
     if (_tab == index || index < 0 || index > 3) return;
+    _cancelCoverBatch();
     dismissLyrics(notify: false);
     _cancelFind();
     cancelLibrarySwitch();
@@ -1453,6 +1539,7 @@ class Remote extends ChangeNotifier {
   /// requires the player's explicit wake option and section support.
   Future<void> enterTab(int index) async {
     if (_tab != index) {
+      _cancelCoverBatch();
       dismissLyrics(notify: false);
       _cancelFind();
       _libraryIntent = _queueIntent = false;

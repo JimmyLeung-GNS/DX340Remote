@@ -1934,6 +1934,18 @@ class _PhoneShellState extends State<PhoneShell>
           ? heading
           : _tabs[_tab.value];
       final leading = collection && remote.canGoBack;
+      final saveCovers =
+          collection &&
+              remote.appleSection.isNotEmpty &&
+              remote.appleLibrary &&
+              remote.can('canReadCovers') &&
+              !remote.libraryInvalidated
+          ? SaveCovers(
+              key: ValueKey(remote.listLocation),
+              remote: remote,
+              ios: apple,
+            )
+          : null;
       final goUp = perform(
         remote.can('canBrowse') &&
             remote.canNavigateLibrary &&
@@ -2003,6 +2015,7 @@ class _PhoneShellState extends State<PhoneShell>
           ),
           child: CupertinoPageScaffold(
             navigationBar: CupertinoNavigationBar(
+              trailing: saveCovers,
               leading: leading
                   ? CupertinoButton(
                       padding: EdgeInsets.zero,
@@ -2050,6 +2063,7 @@ class _PhoneShellState extends State<PhoneShell>
       }
       return Scaffold(
         appBar: AppBar(
+          actions: [?saveCovers],
           leading: leading
               ? IconButton(
                   onPressed: goUp,

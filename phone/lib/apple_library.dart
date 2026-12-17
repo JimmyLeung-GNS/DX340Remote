@@ -1,7 +1,119 @@
+import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'remote.dart';
+
+/// Only reads the open Apple Music section. Progress stays in the navigation
+/// bar so the song under a finger never moves when a page finishes.
+class SaveCovers extends StatefulWidget {
+  const SaveCovers({super.key, required this.remote, required this.ios});
+  final Remote remote;
+  final bool ios;
+
+  @override
+  State<SaveCovers> createState() => _SaveCoversState();
+}
+
+class _SaveCoversState extends State<SaveCovers> {
+  Timer? _timer;
+  String? _result;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final remote = widget.remote;
+    final location = remote.listLocation;
+    if (location == null || !remote.canSaveSection) return;
+    FocusScope.of(context).unfocus();
+    final ok = await remote.saveSection(location);
+    if (!ok || !mounted || location != remote.listLocation) return;
+    setState(() {
+      _result = remote.temporaryCovers
+          ? 'Check Setup'
+          : remote.covers.savedCount == 0
+          ? 'No covers'
+          : '${remote.covers.savedCount} on phone';
+    });
+    _timer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _result = null);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final remote = widget.remote;
+    final working = remote.savingSection;
+    if (!working && !remote.canSaveSection && _result == null) {
+      return const SizedBox.shrink();
+    }
+    final progress = '${remote.coverPage}/${Remote.coverPageLimit}';
+    final hint = working
+        ? 'Stop saving covers'
+        : _result != null
+        ? remote.temporaryCovers
+              ? 'Some covers are temporary. Check Setup.'
+              : remote.savedCovers
+        : 'Save covers from up to four more pages of ${remote.appleSection}';
+    final title = working ? 'Stop $progress' : _result ?? 'Save covers';
+    final compact =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(14) > 17;
+    final action = working
+        ? remote.stopSavingSection
+        : _result == null && remote.canSaveSection
+        ? _save
+        : null;
+    final label = working ? '$hint, page $progress' : hint;
+    final child = compact
+        ? Icon(
+            working
+                ? Icons.stop_circle_outlined
+                : _result == null
+                ? Icons.download_outlined
+                : remote.temporaryCovers || remote.covers.savedCount == 0
+                ? Icons.info_outline
+                : Icons.check_circle_outline,
+          )
+        : Text(
+            title,
+            style: const TextStyle(fontSize: 14),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          );
+    return Semantics(
+      label: label,
+      button: action != null,
+      enabled: action == null ? null : true,
+      onTap: action,
+      liveRegion: working || _result != null,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: hint,
+        child: SizedBox(
+          width: compact ? 48 : 110,
+          child: action == null
+              ? Center(child: child)
+              : widget.ios
+              ? CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: action,
+                  child: child,
+                )
+              : TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: action,
+                  child: child,
+                ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Only opens a specific section in the player's Downloaded library. These
 /// buttons never start catalog searches or change the user's downloads.
@@ -181,6 +293,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
   }
 
   void _filter(String value) {
+    remote.stopSavingSection();
     final next = value.trim().toLowerCase();
     if (next != _query) setState(() => _query = next);
   }
