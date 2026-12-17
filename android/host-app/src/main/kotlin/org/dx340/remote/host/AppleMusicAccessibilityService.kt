@@ -40,6 +40,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     private var lastValidation: JSONObject? = null
     private var lastActionFailure: JSONObject? = null
     private var renewalState = "idle"
+    private var renewalRedraws = 0
     private var lastPreviews = JSONObject()
     private var lastReadMs = 0L
     private var rootSettlingWaits = 0
@@ -55,7 +56,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     fun invalidateLibrary() { last = null; offlineContext = false; cancelOperation?.invoke("STALE_LIBRARY") }
     fun libraryDiagnostic() = JSONObject().put("hasFrame", last != null).put("busy", busy)
         .put("offlineContext", offlineContext).put("renewal", renewalState).put("lastReadMs", lastReadMs)
-        .put("previews", lastPreviews)
+        .put("renewalRedraws", renewalRedraws).put("previews", lastPreviews)
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && event.packageName?.toString() == PACKAGE) {
             scrollReport = LibraryViewport.Range(event.windowId, event.source?.viewIdResourceName.orEmpty(),
@@ -242,6 +243,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         busy = true
         val original = last
         var observationFrame: ParsedAppleUi? = null
+        renewalRedraws = 0
         renewalState = if (refresh == null) "not-requested" else "preparing"
         var finished = false
         fun complete(error: String?) {
@@ -266,8 +268,9 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             // observations. Never reuse it to perform an action.
             val deadline = SystemClock.elapsedRealtime() + 4200
             val before = original.parsed
+            val proof = ApplePageRenewal(before, original.window, deadline)
             cancelOperation = { complete(null) }
-            var redraws = 0
+            var interruptedReads = 0
             fun check(previous: ParsedAppleUi?) {
                 if (finished) return
                 if (SystemClock.elapsedRealtime() > deadline || !stillAuthorized()) {
@@ -278,22 +281,21 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 try {
                     val current = tree()
                     val parsed = AppleUiModel.parse(current.nodes, offlineContext, before)
-                    renewalState = when {
-                        current.window != original.window -> "window-changed"
-                        !stillAuthorized() -> "authority-changed"
-                        before.title != parsed.title -> "title-changed"
-                        before.identities != parsed.identities -> "labels-changed"
-                        !before.canRenew(parsed) -> "actions-changed"
-                        previous != null && !previous.samePage(parsed) && !previous.sameControls(parsed) -> "redraw"
-                        SystemClock.elapsedRealtime() > deadline -> "expired"
-                        else -> "matched"
-                    }
-                    if (renewalState != "matched") { complete(null); return }
-                    if (previous == null) {
+                    val decision = proof.observe(previous, parsed, current.window,
+                        stillAuthorized(), SystemClock.elapsedRealtime())
+                    renewalState = decision.status
+                    renewalRedraws = proof.redraws
+                    if (decision == ApplePageRenewal.Decision.READ_AGAIN) {
                         main.postDelayed({ check(parsed) }, 300)
                         return
                     }
+                    if (decision != ApplePageRenewal.Decision.PUBLISH) { complete(null); return }
                     val renewed = result(frame(current, original), 0)
+                    if (SystemClock.elapsedRealtime() > deadline || !stillAuthorized()) {
+                        renewalState = if (SystemClock.elapsedRealtime() > deadline) "expired" else "authority-changed"
+                        complete(null)
+                        return
+                    }
                     val rows = renewed.getJSONArray("items")
                     refresh(JSONObject().put("previousRevision", revision)
                         .put("revision", renewed.getString("revision"))
@@ -305,7 +307,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                         }))
                     renewalState = "published"
                 } catch (e: Exception) {
-                    if (e.message == "UI_TREE_CHANGED" && redraws++ < 2) {
+                    if (e.message == "UI_TREE_CHANGED" && interruptedReads++ < 2) {
                         main.postDelayed({ check(null) }, 150)
                         return
                     }
