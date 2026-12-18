@@ -562,10 +562,12 @@ class Remote extends ChangeNotifier {
   // Never retain a row, a gesture or an item ID across this boundary.
   ({String from, String player, String section, Stopwatch age})? _startingApple;
   String? _attachedEpoch;
+  bool _appleRestartReady = false;
 
   void _forgetAppleStart() {
     _startingApple = null;
     _attachedEpoch = null;
+    _appleRestartReady = false;
   }
 
   void _checkAppleStart() {
@@ -594,14 +596,22 @@ class Remote extends ChangeNotifier {
     if (epoch == start.from) return;
     _attachedEpoch = epoch;
     final hint = object(state['appleSectionRestart']);
-    if (hint.isEmpty) return;
-    if (hint['from'] != start.from ||
-        hint['section'] != start.section ||
-        caps['appleSessionPending'] == true ||
-        library.isNotEmpty) {
+    if (hint.isNotEmpty) {
+      if (hint['from'] != start.from || hint['section'] != start.section) {
+        _forgetAppleStart();
+        return;
+      }
+      _appleRestartReady = true;
+    }
+    if (!_appleRestartReady) return;
+    if (caps['appleSessionPending'] == true || library.isNotEmpty) {
       _forgetAppleStart();
       return;
     }
+    // EventChannel can deliver the terminal reply before MethodChannel
+    // finishes the original browse. Hold only the verified section intent.
+    // A normal state update may replace the one-reply hint in the meantime.
+    if (_dispatchingBrowse) return;
     scheduleMicrotask(() {
       if (_startingApple != start) return;
       _forgetAppleStart();
@@ -609,6 +619,7 @@ class Remote extends ChangeNotifier {
           _foreground &&
           _libraryIntent &&
           _tab == 1 &&
+          start.age.elapsed < const Duration(seconds: 12) &&
           appleLibrary &&
           canWake &&
           assistedReady &&
@@ -733,7 +744,7 @@ class Remote extends ChangeNotifier {
   final List<(String?, int)> _parents = [];
   static const mango = 'com.ibasso.music';
   static const appleMusic = 'com.apple.android.music';
-  String? _opening;
+  ({String target, String player})? _opening;
   Timer? _openTimer;
   int _openGeneration = 0;
   bool get hasLibraryChoices =>
@@ -811,7 +822,9 @@ class Remote extends ChangeNotifier {
   // Only an explicit source button can open another app. Wait for the selected
   // source and its actual capabilities, never a timer or a restored snapshot.
   Future<void> openLibrary(String target) async {
-    if (!hasLibraryChoices ||
+    if (!_foreground ||
+        _tab != 1 ||
+        !hasLibraryChoices ||
         !canNavigateLibrary ||
         !{mango, appleMusic}.contains(target)) {
       return;
@@ -830,7 +843,7 @@ class Remote extends ChangeNotifier {
     }
     _forgetAppleStart();
     final ticket = ++_openGeneration;
-    _opening = target;
+    _opening = (target: target, player: _coverScope);
     _openTimer = Timer(const Duration(seconds: 9), () {
       if (_disposed || ticket != _openGeneration) return;
       cancelLibrarySwitch();
@@ -850,13 +863,17 @@ class Remote extends ChangeNotifier {
   }
 
   void _checkLibrarySwitch() {
-    final target = _opening;
-    if (target == null) return;
-    if (!authorized || _cancelling) {
+    final opening = _opening;
+    if (opening == null) return;
+    if (!authorized ||
+        _cancelling ||
+        !_foreground ||
+        _tab != 1 ||
+        _coverScope != opening.player) {
       cancelLibrarySwitch();
       return;
     }
-    if (state['source'] != target || mutationPending) return;
+    if (state['source'] != opening.target || mutationPending) return;
     cancelLibrarySwitch();
     if (can('canBrowse') && !libraryLoading && !busy) unawaited(_openingPage());
   }
@@ -1978,6 +1995,7 @@ class Remote extends ChangeNotifier {
       return sent;
     } finally {
       _dispatchingBrowse = false;
+      if (_appleRestartReady) _checkAppleStart();
       if (!_disposed) notifyListeners();
     }
   }

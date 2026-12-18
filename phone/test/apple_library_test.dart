@@ -95,6 +95,153 @@ Json startingApple({
 }
 
 void main() {
+  for (final boundary in [
+    'same gesture',
+    'normal state',
+    'background',
+    'other player',
+    'replacement',
+    'disconnect',
+    'failed dispatch',
+    'received page',
+    'new command',
+    'leaving Library',
+    'lost wake',
+    'late mismatch',
+    'session missing again',
+    'conflicting read',
+    'unprompted',
+  ]) {
+    test('early Apple reply during bridge dispatch with $boundary', () async {
+      final dispatch = Completer<dynamic>();
+      final b = FakeBridge()..pending = dispatch;
+      final r = Remote(b)..accept(startingApple());
+      addTearDown(r.dispose);
+      final tap = r.enterTab(1);
+      expect(b.calls.single.$2['section'], 'Playlists');
+      r.accept(startingApple()..['library'] = {'loading': true});
+      r.accept(startingApple(epoch: 'first'));
+      if (boundary != 'unprompted') {
+        final hint = startingApple(epoch: 'first', section: 'Playlists');
+        r.accept(hint);
+        r.accept(hint);
+      }
+      await Future<void>.delayed(Duration.zero);
+      expect(b.calls, hasLength(1));
+      b.pending = null;
+      switch (boundary) {
+        case 'normal state':
+          r.accept(startingApple(epoch: 'first'));
+        case 'background':
+          r.setForeground(false);
+          r.setForeground(true);
+        case 'other player':
+          r.accept(startingApple(epoch: 'first', scope: other));
+        case 'replacement':
+          r.accept(startingApple(epoch: 'second'));
+        case 'disconnect':
+          r.accept(apple(authorized: false));
+        case 'received page':
+          r.accept(startingApple(epoch: 'first')..['library'] = frame());
+        case 'new command':
+          await r.command('NEXT');
+        case 'leaving Library':
+          await r.enterTab(0);
+          r.restoreTab(1);
+        case 'late mismatch':
+          r.accept(startingApple(epoch: 'first', section: 'Songs'));
+        case 'session missing again':
+          final missing = startingApple(epoch: 'first');
+          missing['state']['capabilities']['appleSessionPending'] = true;
+          r.accept(missing);
+        case 'conflicting read':
+          r.accept(
+            startingApple(epoch: 'first')..['library'] = {'loading': true},
+          );
+        case 'lost wake':
+          final changed = startingApple(epoch: 'first');
+          changed['state']['capabilities']['canWakeForLibrary'] = false;
+          r.accept(changed);
+      }
+      if (boundary == 'failed dispatch') {
+        dispatch.completeError(StateError('dispatch failed'));
+      } else {
+        dispatch.complete(null);
+      }
+      await tap;
+      await Future<void>.delayed(Duration.zero);
+      final reads = b.calls.where((c) => c.$1 == 'browse');
+      final allowed = boundary == 'same gesture' || boundary == 'normal state';
+      expect(reads, hasLength(allowed ? 2 : 1));
+      for (final call in reads) {
+        expect(call.$2, {'section': 'Playlists', 'knownCovers': []});
+      }
+      expect(b.calls.where((c) => c.$2['type'] == 'PLAY_ITEM'), isEmpty);
+    });
+  }
+
+  for (final change in ['new player', 'missing player', 'left Library']) {
+    test('an Apple switch cannot open another library after $change', () async {
+      final b = FakeBridge();
+      final files = page()..['connectionSetup'] = {'coverScope': player};
+      final r = Remote(b)
+        ..accept(files)
+        ..restoreTab(1);
+      addTearDown(r.dispose);
+      await r.openLibrary(Remote.appleMusic);
+      if (change == 'left Library') {
+        r.restoreTab(0);
+      } else {
+        r.accept(
+          startingApple(scope: change == 'new player' ? other : '')
+            ..['mutationPending'] = true,
+        );
+      }
+      r.accept(startingApple());
+      await Future<void>.delayed(Duration.zero);
+      expect(b.calls.single.$2['type'], 'SELECT_SOURCE');
+      expect(r.busy, isFalse);
+    });
+  }
+
+  test(
+    'a late library tap cannot switch apps from another tab or background',
+    () async {
+      final b = FakeBridge();
+      final r = Remote(b)..accept(page());
+      addTearDown(r.dispose);
+      await r.openLibrary(Remote.appleMusic);
+      r.restoreTab(1);
+      r.setForeground(false);
+      await r.openLibrary(Remote.appleMusic);
+      r.setForeground(true);
+      r.accept(startingApple());
+      expect(b.calls, isEmpty);
+    },
+  );
+
+  test('switching from Music starts a cold Apple library once', () async {
+    final b = FakeBridge();
+    final files = page()..['connectionSetup'] = {'coverScope': player};
+    final r = Remote(b)
+      ..accept(files)
+      ..restoreTab(1);
+    addTearDown(r.dispose);
+    await r.openLibrary(Remote.appleMusic);
+    r.accept(startingApple()..['mutationPending'] = true);
+    expect(b.calls.single.$2['type'], 'SELECT_SOURCE');
+    r.accept(startingApple());
+    await Future<void>.delayed(Duration.zero);
+    expect(b.calls.last.$2['section'], 'Playlists');
+    r.accept(startingApple(epoch: 'first'));
+    r.accept(startingApple(epoch: 'first', section: 'Playlists'));
+    await Future<void>.delayed(Duration.zero);
+    r.accept(startingApple(epoch: 'first')..['library'] = frame());
+    expect(b.calls.map((c) => c.$1), ['send', 'browse', 'browse']);
+    expect(r.libraryRows, hasLength(5));
+    expect(r.busy, isFalse);
+  });
+
   for (final section in Remote.appleSections) {
     test(
       'new Apple session completes a single fresh $section request',

@@ -62,11 +62,13 @@ void main() {
         'args': {'source': Remote.mango},
       });
       expect(r.busy, isTrue);
-      r.accept(page());
+      r.accept(page()..['connectionSetup'] = r.connectionSetup);
       expect(b.calls.last, ('browse', b.calls.last.$2));
       expect(b.calls.last.$2, isEmpty);
       expect(b.calls, hasLength(3));
-      r.accept(page(library: local(0)));
+      r.accept(
+        page(library: local(0))..['connectionSetup'] = r.connectionSetup,
+      );
       expect(b.calls, hasLength(3));
     },
   );

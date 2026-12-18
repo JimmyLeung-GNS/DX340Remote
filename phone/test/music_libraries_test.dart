@@ -44,7 +44,9 @@ void main() {
     'one explicit switch waits for confirmation and cannot replay',
     () async {
       final bridge = FakeBridge();
-      final remote = Remote(bridge)..accept(page());
+      final remote = Remote(bridge)
+        ..accept(page())
+        ..restoreTab(1);
       await remote.openLibrary(Remote.appleMusic);
       await remote.openLibrary(Remote.appleMusic);
       expect(bridge.calls.single.$2['type'], 'SELECT_SOURCE');
@@ -59,7 +61,9 @@ void main() {
   for (final cause in ['left', 'background', 'link', 'unavailable', 'timer']) {
     testWidgets('drops pending Apple navigation on $cause', (tester) async {
       final bridge = FakeBridge();
-      final remote = Remote(bridge)..accept(page());
+      final remote = Remote(bridge)
+        ..accept(page())
+        ..restoreTab(1);
       await remote.openLibrary(Remote.appleMusic);
       switch (cause) {
         case 'left':
