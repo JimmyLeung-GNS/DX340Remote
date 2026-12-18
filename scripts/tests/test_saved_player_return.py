@@ -52,6 +52,26 @@ class Parsers(unittest.TestCase):
             with self.subTest(xml=bad):
                 self.assertFalse(m.controls(bad))
 
+    def test_player_cover_can_push_refresh_off_screen(self):
+        button = NODE.replace('<node ', '<node class="android.widget.Button" ')
+        tab = button.format('Player&#10;Tab 1 of 4', m.REMOTE).replace('/>', ' selected="true"/>')
+        controls = ''.join(button.format(action, m.REMOTE) for action in ('Previous', 'Play', 'Next'))
+        status = NODE.format('Apple Music · Paused', m.REMOTE).replace('clickable="true"', 'clickable="false"')
+        xml = '<hierarchy>' + tab + controls + status + '</hierarchy>'
+        self.assertEqual(m.controls(xml), 'paused_transport')
+        self.assertEqual(m.controls(xml.replace('Apple Music', 'Mango Player')), 'paused_transport')
+        self.assertEqual(m.controls(UI), 'play_and_refresh')
+        disabled = NODE.format('Refresh player', m.REMOTE).replace('enabled="true"', 'enabled="false"')
+        for bad in (xml.replace(tab, ''), xml.replace('Player&#10;Tab 1', 'Library&#10;Tab 2'),
+                    xml.replace('selected="true"', 'selected="false"'), xml.replace('Paused', 'Connected'),
+                    xml.replace(status, ''), xml.replace(status, status * 2), xml.replace(controls, controls * 2),
+                    xml.replace(status, status.replace(m.REMOTE, 'other.app')), xml.replace('Previous', 'Back'),
+                    xml.replace('Next', 'Lyrics'), xml.replace('android.widget.Button', 'android.view.View'),
+                    xml.replace(status, status + disabled), xml.replace(status, status + NODE.format('Pause', m.REMOTE)),
+                    xml.replace(status, status + NODE.format('Cancel connection', m.REMOTE))):
+            with self.subTest(xml=bad):
+                self.assertFalse(m.controls(bad))
+
     def test_both_paused_sessions_with_known_positions(self):
         self.assertEqual(m.source_positions(MEDIA), dict(zip(m.SOURCES, (102, 207))))
         for bad in (MEDIA.replace('state=2', 'state=3', 1), MEDIA.replace('102', '-1'),

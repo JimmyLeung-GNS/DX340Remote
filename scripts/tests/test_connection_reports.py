@@ -128,6 +128,95 @@ class ReportsTest(unittest.TestCase):
         self.assertEqual(group['acceptedReceipt']['samples'], 1)
         self.assertEqual(group['outcomes'], {'connection_lost': 1, 'error': 1, 'result': 3})
 
+    def test_distinguishes_an_apple_list_failure_from_a_lost_selection(self):
+        def failure(key, operation, code):
+            return row(key, source='apple', operation=operation, result='error', error=code,
+                       accepted=True, acceptedAfterMs=100, terminalApplied=True, finishedAfterMs=3700)
+        initial = report([row('later', source='apple', accepted=True, acceptedAfterMs=50)])
+        final = report([
+            failure('opening', 'BROWSE', 'APPLE_SESSION_STARTED'),
+            failure('page', 'BROWSE', 'UI_PLAYER_COVERED'),
+            failure('late', 'PLAY_ITEM', 'UI_TREE_CHANGED'),
+            failure('after', 'PLAY_ITEM', 'APPLE_SELECTION_UNCONFIRMED'),
+            failure('unknown', 'PLAY_ITEM', 'PRIVATE_TRACK_TITLE'),
+            row('later', source='apple', accepted=True, acceptedAfterMs=50,
+                result='connection_lost', finishedAfterMs=190),
+            row('noAck', source='apple', result='timeout', finishedAfterMs=300),
+            row('ok', source='apple', startedMs=None, result='result', terminalApplied=True,
+                hostOutcome='dispatched', finishedAfterMs=None),
+            row('pending', source='apple', accepted=True, acceptedAfterMs=60),
+        ])
+        value = reports.summarize([initial, final, final])
+        browse, play = value['groups']
+        self.assertEqual(browse['errorCodes'], {'APPLE_SESSION_STARTED': 1, 'UI_PLAYER_COVERED': 1})
+        self.assertEqual(browse['acceptedWithoutReply'], {})
+        self.assertEqual(play['errorCodes'], {'UI_TREE_CHANGED': 1, 'APPLE_SELECTION_UNCONFIRMED': 1, 'OTHER': 1})
+        self.assertNotIn('PRIVATE_TRACK_TITLE', json.dumps(value))
+        self.assertEqual(play['acceptedWithoutReply'], {'connection_lost': 1, 'pending': 1})
+        self.assertEqual(play['appliedHostOutcomes'], {'dispatched': 1})
+        self.assertEqual(play['appliedResult']['samples'], 0)
+        self.assertEqual(value['physicalT04'], 'NOT_ADJUDICATED')
+
+    def test_shared_apple_error_categories_survive_a_late_reply(self):
+        path = Path(__file__).resolve().parents[2] / 'protocol/fixtures/request-journal.json'
+        case = next(case for case in json.loads(path.read_text(encoding='utf-8'))
+                    if case['name'].startswith('Apple section restart'))
+        summary = reports.summarize([report(case['expected']['requests'])])
+        self.assertEqual(summary['uniqueRequests'], 3)
+        self.assertEqual(summary['groups'][1]['errorCodes'],
+                         {'APPLE_SELECTION_UNCONFIRMED': 1, 'UI_PLAYER_COVERED': 1})
+        for group in summary['groups']:
+            self.assertEqual(group['appliedHostOutcomes'], {})
+            self.assertEqual(group['acceptedWithoutReply'], {})
+
+    def test_since_excludes_earlier_selections_and_late_write_receipts(self):
+        past = row('past', source='apple', result='result', terminalApplied=True, finishedAfterMs=10)
+        failure = row('new', source='apple', result='error', terminalApplied=True, finishedAfterMs=3627,
+                      accepted=True, acceptedAfterMs=163, error='UI_TREE_CHANGED')
+        first = report([past])
+        first['connections'] = [{'atMs': 1, 'phase': 'connected'}]
+        second = report([dict(past, writeAcknowledgedAfterMs=13), failure])
+        second['connections'] = first['connections'] + [{'atMs': 12, 'phase': 'waiting'}]
+        snapshot = copy.deepcopy([first, second])
+        result = reports.since(first, second)
+        self.assertEqual(result['uniqueRequests'], 1)
+        self.assertEqual(result['interval'], {'baselineExcluded': True, 'newConnectionEvents': 1})
+        self.assertEqual(result['groups'][0]['errorCodes'], {'UI_TREE_CHANGED': 1})
+        self.assertEqual(result['groups'][0]['attWriteAcknowledged']['samples'], 0)
+        self.assertEqual([first, second], snapshot)
+        self.assertEqual(reports.since(second, second)['uniqueRequests'], 0)
+        with self.assertRaises(reports.ReportError):
+            reports.since(second, first)
+
+    def test_since_accounts_for_bounded_history_but_rejects_a_gap(self):
+        old = row('a', result='result', terminalApplied=True, finishedAfterMs=10)
+        next_row = dict(old, id='b')
+        first = dict(report([old, next_row]), capacity=2)
+        later = dict(report([next_row, row('c')]), capacity=2, evictedRequests=1)
+        self.assertEqual(reports.since(first, later)['uniqueRequests'], 1)
+        for changes in [dict(evictedRequests=3), dict(evictedRequests=2),
+                        dict(requests=[next_row]), dict(evictedConnections=1),
+                        dict(requests=[next_row, old]), dict(requests=[dict(next_row, terminalApplied=False), row('c')])]:
+            with self.subTest(changes=changes), self.assertRaises(reports.ReportError):
+                reports.since(first, dict(later, **changes))
+        complete = dict(later, evictedRequests=2, requests=[row('x'), row('y')])
+        self.assertEqual(reports.since(first, complete)['uniqueRequests'], 2)
+
+    def test_since_refuses_changed_build_session_or_unfinished_baseline(self):
+        old = row('finished', result='result', finishedAfterMs=80)
+        before = report([old])
+        for bad in [report([old], session='new'), dict(before, capacity=16),
+                    dict(before, os=dict(before['os'], version='later')),
+                    dict(before, app=dict(before['app'], versionName='next')),
+                    report([dict(old, finishedAfterMs=81)])]:
+            with self.assertRaises(reports.ReportError):
+                reports.since(before, bad)
+        with self.assertRaises(reports.ReportError):
+            reports.since(report([row()]), before)
+        before['connections'] = [{'atMs': 1, 'phase': 'connected'}]
+        with self.assertRaises(reports.ReportError):
+            reports.since(before, dict(before, connections=[{'atMs': 2, 'phase': 'connected'}]))
+
     def test_conflicting_receipts_and_identities_are_rejected(self):
         base = row(accepted=True, acceptedAfterMs=20, result='result', finishedAfterMs=80)
         for key, value in [('operation', 'NEXT'), ('source', 'apple'), ('startedMs', 11),

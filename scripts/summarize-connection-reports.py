@@ -15,6 +15,21 @@ ENDINGS = {'result', 'error', 'other_reply', 'timeout', 'send_failed', 'connecti
 SAFE = re.compile(r'[A-Za-z0-9_-]{1,64}\Z')
 OPERATIONS = set('HELLO AUTHORIZE REQUEST_CONTROL GET_STATE GET_QUEUE GET_ARTWORK GET_LYRICS GET_CAPABILITIES LIST_SOURCES SUBSCRIBE_STATE SET_PLAYING NEXT PREVIOUS SEEK SELECT_SOURCE PLAY_ITEM PLAY_QUEUE_ITEM ADJUST_VOLUME BROWSE SEARCH SET_SHUFFLE SET_REPEAT OTHER'.split())
 SOURCES = {'mango', 'apple', 'none', '', 'other'}
+# Match the two native report journals. An input file can contain arbitrary
+# text, so never use an unrecognized error string as a summary key.
+ERROR_CODES = set("""
+    AUTHORIZATION_DENIED LOCAL_APPROVAL_REQUIRED CONTROLLER_BUSY STALE_HOST STALE_CONTROL
+    CONTROL_REQUEST_USED STALE_SOURCE SOURCE_UNAVAILABLE SOURCE_NOT_READY SOURCE_BUSY
+    UNSUPPORTED STALE_LIBRARY EXPIRED_ITEM STALE_QUEUE STALE_ARTWORK INVALID_REQUEST
+    BAD_REQUEST MALFORMED_REQUEST PROTOCOL_MISMATCH STALE_VOLUME VOLUME_AT_BOUNDARY
+    VOLUME_PROFILE_CHANGED VOLUME_VERIFICATION_REQUIRED VOLUME_SOURCE_NOT_READY
+    UI_PERMISSION_REQUIRED UI_SCREEN_UNLOCK_REQUIRED UI_FOREGROUND_REQUIRED UI_SETUP_REQUIRED
+    UI_UNEXPECTED_SCREEN UI_STORAGE_CONTEXT_REQUIRED UI_VERSION_UNVERIFIED
+    UI_ACTIVE_PAGE_UNVERIFIED UI_TREE_CHANGED UI_ACTION_TIMEOUT UI_ACTION_INTERRUPTED
+    UI_MODE_DISABLED UI_BUSY APPLE_SESSION_STARTED APPLE_SELECTION_UNCONFIRMED
+    UI_PLAYER_COVERED APPLE_REGION_NOTICE OUTPUT_CHANGED MANGO_PLAYBACK_STOPPED
+    MANGO_PLAYBACK_UNCONFIRMED LYRICS_UNAVAILABLE MUSIC_FOLDER_UNAVAILABLE RESPONSE_TOO_LARGE
+""".split())
 
 
 class ReportError(ValueError):
@@ -154,11 +169,20 @@ def summarize(reports, allow_multiple_sessions=False):
     output = []
     for (operation, source), items in sorted(groups.items()):
         timed = [r for r in items if r['startedMs'] is not None]
-        applied = [r for r in timed if r['result'] == 'result' and r['terminalApplied']]
+        # Count receipts even if a device clock anomaly ruled out timing.
+        completed = [r for r in items if r['result'] == 'result' and r['terminalApplied']]
+        applied = [r for r in completed if r['startedMs'] is not None]
+        errors = Counter(r['error'] if r['error'] in ERROR_CODES else 'OTHER'
+                         for r in items if r['result'] == 'error')
+        accepted_without_reply = Counter(r['result'] for r in items if r['accepted']
+                                         and r['result'] not in ('result', 'error', 'other_reply'))
         def times(values, key):
             return distribution([r[key] for r in values if r.get(key) is not None])
         output.append({'operation': operation, 'source': source, 'requests': len(items),
                        'outcomes': dict(sorted(Counter(r['result'] for r in items).items())),
+                       'errorCodes': dict(sorted(errors.items())),
+                       'appliedHostOutcomes': dict(sorted(Counter(r['hostOutcome'] for r in completed).items())),
+                       'acceptedWithoutReply': dict(sorted(accepted_without_reply.items())),
                        'firstAttWriteSubmitted': times(timed, WRITE_SUBMITTED),
                        'attWriteAcknowledged': times(timed, WRITE_ACK),
                        'acceptedReceipt': times([r for r in timed if r['accepted']], 'acceptedAfterMs'),
@@ -172,6 +196,44 @@ def summarize(reports, allow_multiple_sessions=False):
             'percentiles': 'nearest_rank', 'groups': output,
             'physicalT04': 'NOT_ADJUDICATED',
             'scope': 'Separate native registration-to-last-ATT-write-response, protocol ACCEPTED and decoded-reply times. Includes encoding/queue/callback delay, plus reply reassembly. Legacy missing write receipts stay unknown. No UI-tap/acoustic or audible proof. Empty/missing samples never pass acceptance.'}
+
+
+def since(before, after):
+    """Summarize only requests begun after a complete, idle phone export."""
+    validate(before)
+    validate(after)
+    require(before['modelInstanceId'] == after['modelInstanceId'],
+            'The phone app restarted. Keep the sessions separate.')
+    for key in ('capacity', 'platform', 'app', 'os'):
+        require(before[key] == after[key], 'Reports have different builds, environments or history bounds')
+    require(all(r['result'] != 'pending' for r in before['requests']),
+            'The earlier report has unfinished requests. Repeat with an idle baseline.')
+
+    def suffix(key, counter):
+        old, new = before[key], after[key]
+        evicted = after[counter] - before[counter]
+        require(0 <= evicted <= len(old), 'Reports out of order or missing intervening history')
+        if evicted:
+            require(len(new) == after['capacity'], 'Truncated history after eviction')
+        shared = old[evicted:]
+        require(len(new) >= len(shared), 'Incomplete overlap between reports')
+        for first, second in zip(shared, new):
+            if key == 'requests':
+                # A final ATT receipt or terminal application can arrive late.
+                # Never count an update to an earlier entry as a new request.
+                require(merge(first, second) == second, 'Existing request changed or reports out of order')
+            else:
+                require(first == second, 'Connection history does not overlap')
+        return new[len(shared):]
+
+    rows = suffix('requests', 'evictedRequests')
+    phases = suffix('connections', 'evictedConnections')
+    earlier = {r['id'] for r in before['requests']}
+    require(not any(r['id'] in earlier for r in rows), 'Reused request ID across exports')
+    value = summarize([dict(after, requests=rows, connections=phases)])
+    value['inputReports'] = 2
+    value['interval'] = {'baselineExcluded': True, 'newConnectionEvents': len(phases)}
+    return value
 
 
 def read_report(path):
@@ -191,9 +253,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('reports', nargs='+', help='Explicit paths to phone JSON exports')
     parser.add_argument('--allow-multiple-sessions', action='store_true', help='Combine Android model instances with the same APK digest/OS environment; iOS stays one session per summary')
+    parser.add_argument('--since', metavar='BASELINE', help='Count only new requests since this idle export from the same phone session')
     args = parser.parse_args()
+    if args.since is not None and (len(args.reports) != 1 or args.allow_multiple_sessions):
+        parser.error('--since requires a single later report from the same session')
     try:
-        result = summarize([read_report(p) for p in args.reports], args.allow_multiple_sessions)
+        if args.since is not None:
+            result = since(read_report(args.since), read_report(args.reports[0]))
+        else:
+            result = summarize([read_report(p) for p in args.reports], args.allow_multiple_sessions)
     except (ReportError, OSError, json.JSONDecodeError, UnicodeDecodeError, TypeError) as error:
         parser.exit(2, 'Cannot summarize reports: ' + str(error) + '\n')
     print(json.dumps(result, indent=2))

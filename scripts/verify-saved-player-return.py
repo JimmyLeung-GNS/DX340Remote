@@ -59,6 +59,7 @@ def audio_output(text):
 
 
 def controls(xml):
+    """Describe only the live controls visible on the phone's Player tab."""
     start, end = xml.find('<hierarchy'), xml.rfind('</hierarchy>')
     if start < 0 or end <= start:
         return False
@@ -66,9 +67,29 @@ def controls(xml):
         nodes = ET.fromstring(xml[start:end + len('</hierarchy>')])
     except ET.ParseError:
         return False
-    actions = {n.get('content-desc') for n in nodes.iter('node')
-               if n.get('package') == REMOTE and n.get('enabled') == n.get('clickable') == 'true'}
-    return {'Play', 'Refresh player'} <= actions and 'Cancel connection' not in actions
+    remote = [n for n in nodes.iter('node') if n.get('package') == REMOTE]
+    enabled = [n for n in remote if n.get('enabled') == 'true']
+    actions = [n.get('content-desc', '') for n in enabled if n.get('clickable') == 'true']
+    if actions.count('Play') != 1 or {'Pause', 'Cancel connection'} & set(actions):
+        return False
+    # The large cover and longer titles can put Refresh below the fold.
+    # Never scroll, refresh or accept the mini-player on another tab.
+    player = 'Player\nTab 1 of 4'
+    selected = [n.get('content-desc') for n in remote if n.get('selected') == 'true'
+                and re.search(r'\nTab \d+ of \d+$', n.get('content-desc', ''))]
+    if selected and selected != [player]:
+        return False
+    if 'Refresh player' in actions:
+        return 'play_and_refresh'
+    if selected != [player] or any(n.get('content-desc') == 'Refresh player' for n in remote):
+        return False
+    paused = [n for n in enabled if n.get('clickable') == 'false' and
+              n.get('content-desc') in ('Mango Player · Paused', 'Apple Music · Paused')]
+    buttons = [n.get('content-desc') for n in enabled if n.get('class') == 'android.widget.Button'
+               and n.get('clickable') == 'true']
+    if len(paused) == 1 and all(buttons.count(label) == 1 for label in (player, 'Previous', 'Play', 'Next')):
+        return 'paused_transport'
+    return False
 
 
 def events(text, tag, pid, since=None):
@@ -159,8 +180,9 @@ def summarize(trials):
 def wait_for(fn, seconds, message):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
-        if fn():
-            return
+        checked = fn()
+        if checked:
+            return checked
         time.sleep(.25)
     raise CheckFailed(message)
 
@@ -325,7 +347,7 @@ def run(phone, player, count, report, save, idle_seconds=0):
                      15, 'No automatic refresh on return')
         trial['eventMs'] = round((time.monotonic() - started) * 1000)
         trial['displayAtEvent'] = player.screen()
-        wait_for(phone.check_phone, 12, 'Live Play and Refresh controls unavailable')
+        trial['visibleControls'] = wait_for(phone.check_phone, 12, 'Live paused Player controls unavailable')
         require(player.media() == baseline and player.pid() == host_pid and not player.activity()
                 and player.service() and phone.pid() == phone_pid and phone.service(),
                 'Playback, output, process, service or player window changed')

@@ -4,6 +4,8 @@ param(
     [string]$InventoryDirectory
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'debug-probe-tools.ps1')
+. (Join-Path $PSScriptRoot 'apple-queue-evidence.ps1')
 $repo = Split-Path $PSScriptRoot -Parent
 $wifi = ((& $Adb -s $Serial shell settings get global wifi_on) -join '').Trim()
 $network = (& $Adb -s $Serial shell dumpsys connectivity) -join "`n"
@@ -15,7 +17,7 @@ if (!$InventoryDirectory) {
 }
 $collections = Get-Content -Raw (Join-Path $InventoryDirectory 'collections.json') | ConvertFrom-Json
 if (@($collections | Where-Object category -eq 'Albums').Count -ne 5 -or @($collections | Where-Object category -eq 'Playlists').Count -ne 2) { throw 'Expected five observed albums and two playlists' }
-$queue = @(); $offset = 0; $revision = $null
+$queue = @(); $offset = 0; $revision = $null; $total = $null
 do {
     $tag = [guid]::NewGuid().ToString('N')
     $arguments = @('am','broadcast','-a','org.dx340.remote.host.DEBUG_UI_PROBE','-n','org.dx340.remote.host/.DebugUiProbeReceiver','--es','operation','GET_QUEUE','--es','source','com.apple.android.music','--es','reportTag',$tag,'--ei','offset',[string]$offset)
@@ -25,24 +27,18 @@ do {
     }
     & $Adb -s $Serial shell @arguments > (Join-Path $InventoryDirectory "listening-queue-$offset-broadcast.txt")
     if ($LASTEXITCODE -ne 0) { throw 'Queue request failed' }
-    $raw = & $Adb -s $Serial shell run-as org.dx340.remote.host cat "files/debug-probe-$tag.json"
-    if ($LASTEXITCODE -ne 0) { throw 'Queue report missing' }
-    $raw | Set-Content (Join-Path $InventoryDirectory "listening-queue-$offset.json")
-    $report = ($raw -join "`n") | ConvertFrom-Json
-    if ($report.phase -ne 'FINISHED' -or $report.error -or $report.operation -ne 'GET_QUEUE' -or $report.requestedSource -ne 'com.apple.android.music' -or $report.data.offset -ne $offset -or $report.data.total -gt 10000) { throw 'Invalid queue report' }
+    $report = Read-DebugProbeReceipt -Adb $Adb -Serial $Serial -Tag $tag -Operation GET_QUEUE -Source com.apple.android.music -OutputFile (Join-Path $InventoryDirectory "listening-queue-$offset.json")
+    if ($report.error) { throw 'Invalid queue report' }
+    Assert-AppleQueuePage -Page $report.data -Offset $offset -Revision $revision -Total $total
     foreach ($field in @('sourceStatesBefore','sourceStatesAfter')) {
         $states = @($report.$field)
         if ($states.Count -ne 2 -or @($states | Where-Object { $_.source -in @('com.ibasso.music','com.apple.android.music') -and $_.playbackState -eq 2 -and !$_.playing }).Count -ne 2) { throw 'Both source sessions must be observed paused; no playback command was sent' }
     }
-    if ($revision -and $report.data.revision -ne $revision) { throw 'Queue changed during preparation' }
-    $revision = $report.data.revision; $queue += @($report.data.items)
-    $next = $report.data.nextOffset
-    if ($null -ne $next) {
-        if ($next -le $offset -or $next -gt 10000) { throw 'Invalid queue continuation' }
-        $offset = $next
-    }
-} while ($null -ne $next)
-if ($queue.Count -ne $report.data.total) { throw 'Complete queue did not match reported total' }
+    $total = $report.data.total
+    $revision = $report.data.revision
+    $queue += $report.data.items
+    $offset = $report.data.nextOffset
+} while ($null -ne $offset)
 $used = @{}; $plan = @(); $playlistIndex = 0
 foreach ($collection in $collections) {
     $take = 3
@@ -51,7 +47,7 @@ foreach ($collection in $collections) {
     if ($chosen.Count -ne $take) { throw 'Not enough distinct observed labels for this matrix; inspect the collection before preparing another plan' }
     foreach ($track in $chosen) {
         $used[$track.title+'|'+$track.subtitle] = $true
-        $plan += [ordered]@{sequence=$plan.Count+1;source='com.apple.android.music';mode='ui-assisted';collectionKind=$collection.category;collection=$collection.name;trackTitle=$track.title;trackArtistLabel=$track.subtitle;titleAbsentFromCompleteQueueNow=($track.title -notin $queue.title);status='NOT TESTED - candidate metadata only';audibleConfirmation=$null}
+        $plan += [ordered]@{sequence=$plan.Count+1;source='com.apple.android.music';mode='ui-assisted';collectionKind=$collection.category;collection=$collection.name;trackTitle=$track.title;trackArtistLabel=$track.subtitle;titleAbsentFromCompleteQueueNow=(Test-AppleQueueTitleAbsent -Title $track.title -Items $queue -Total $total);status='NOT TESTED - candidate metadata only';audibleConfirmation=$null}
     }
 }
 if ($plan.Count -ne 20 -or !@($plan | Where-Object { $_.titleAbsentFromCompleteQueueNow }).Count) { throw 'Plan needs twenty candidates including one outside the complete queue' }

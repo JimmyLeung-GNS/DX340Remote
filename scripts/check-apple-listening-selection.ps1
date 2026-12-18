@@ -9,6 +9,7 @@ param(
 # Human listening is recorded separately; this helper cannot assert audible success.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'debug-probe-tools.ps1')
+. (Join-Path $PSScriptRoot 'apple-queue-evidence.ps1')
 $repo = Split-Path $PSScriptRoot -Parent
 if (!$PlanPath) { $PlanPath = Join-Path $repo 'artifacts/apple-listening-plan.json' }
 $plan = Get-Content -LiteralPath $PlanPath -Raw | ConvertFrom-Json
@@ -72,18 +73,19 @@ try {
     $tracks = Navigate '06-tracks' $collection.page $collection.row.id
     if ($tracks.data.title.Trim() -cne $candidate.collection.Trim()) { throw 'Collection header changed' }
     $track = Find-Row '07-track' $tracks $candidate.trackTitle $true $candidate.trackArtistLabel
-    $queue = @(); $offset=0; $revision=$null
+    $queue = @(); $offset=0; $revision=$null; $total=$null
     do {
         $extra = @('--ei','offset',[string]$offset)
         if ($revision) { if ($revision -notmatch '^[A-Za-z0-9:_-]+$') { throw 'Invalid queue revision' }; $extra += @('--es','revision',$revision) }
         $q = Probe "08-queue-$offset" 'GET_QUEUE' $extra
-        if ($q.data.offset -ne $offset -or $q.data.total -gt 10000 -or ($revision -and $revision -ne $q.data.revision)) { throw 'Queue changed or incomplete' }
-        $revision=$q.data.revision; $queue += @($q.data.items); $next=$q.data.nextOffset
-        if ($null -ne $next) { if ($next -le $offset -or $next -gt 10000) { throw 'Invalid queue continuation' }; $offset=$next }
-    } while ($null -ne $next)
-    if ($queue.Count -ne $q.data.total) { throw 'Incomplete queue baseline' }
-    $summary.completeQueueCountBefore=$queue.Count
-    $summary.titleAbsentFromCompleteQueueBefore=($candidate.trackTitle -cnotin $queue.title)
+        Assert-AppleQueuePage -Page $q.data -Offset $offset -Revision $revision -Total $total
+        $total = $q.data.total
+        $revision = $q.data.revision
+        $queue += $q.data.items
+        $offset = $q.data.nextOffset
+    } while ($null -ne $offset)
+    $summary.completeQueueCountBefore = $queue.Count
+    $summary.titleAbsentFromCompleteQueueBefore = Test-AppleQueueTitleAbsent -Title $candidate.trackTitle -Items $queue -Total $total
     Offline
     if ($track.row.id -notmatch '^[A-Za-z0-9:_-]+$' -or $track.page.data.revision -notmatch '^[A-Za-z0-9:_-]+$') { throw 'Invalid current track identity' }
     $summary.selectionSent=$true
