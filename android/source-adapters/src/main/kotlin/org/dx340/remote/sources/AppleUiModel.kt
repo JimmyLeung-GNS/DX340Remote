@@ -15,7 +15,8 @@ data class ParsedAppleUi(val title: String, val rows: List<UiRow>, val back: Str
                          val collectionSize: Int? = null, val hiddenTitle: Boolean = false,
                          val layer: String? = null, val trackNumbers: List<String?> = emptyList(),
                          val playlist: Boolean = false,
-                         val visibleAlbumFingerprint: String? = null) {
+                         val visibleAlbumFingerprint: String? = null,
+                         val singleAlbumProof: String? = null) {
     /** An online album can append editorial content below the songs. A
      * seamless first scroll is safe only when the top of this exact numbered
      * album still exposes every original control, label and position. Never
@@ -39,6 +40,13 @@ data class ParsedAppleUi(val title: String, val rows: List<UiRow>, val back: Str
         if (fingerprint != other.fingerprint || title != other.title || playlist != other.playlist || identities != other.identities ||
             trackNumbers.size != other.trackNumbers.size || hiddenTitle != other.hiddenTitle ||
             downloadedRoot != other.downloadedRoot || (layer == null) != (other.layer == null)) return false
+        // A single has no adjacent track numbers to establish order. Bind the
+        // visible album, artist, date, duration and sole downloaded control
+        // before allowing the "1" to disappear behind the playing glyph.
+        if (singleAlbumProof != null || other.singleAlbumProof != null)
+            return singleAlbumProof == other.singleAlbumProof &&
+                visibleAlbumFingerprint != null && visibleAlbumFingerprint == other.visibleAlbumFingerprint &&
+                hasNumberedTracks() && other.hasNumberedTracks()
         if (layer != other.layer && (layer == "0.3" || other.layer == "0.3")) {
             // The layout with the mini-player before the album was observed
             // only with the full header. Bind the artist and numbered rows too.
@@ -66,6 +74,7 @@ data class ParsedAppleUi(val title: String, val rows: List<UiRow>, val back: Str
      * Never reuse paths. A moved list needs a new, stable snapshot and fresh
      * controls. Every track must still have the same full label and action. */
     fun canRenew(other: ParsedAppleUi): Boolean {
+        if (singleAlbumProof != null || other.singleAlbumProof != null) return sameControls(other)
         if (layer != other.layer && (layer == "0.3" || other.layer == "0.3") && !sameControls(other)) return false
         if (downloadedRoot || other.downloadedRoot || title != other.title || playlist != other.playlist ||
             rows.isEmpty() || rows.size != other.rows.size || identities.size != rows.size ||
@@ -164,6 +173,73 @@ object AppleUiModel {
             confirmation.text == "OK") return "APPLE_REGION_NOTICE"
         return if (title != null) "UI_UNEXPECTED_SCREEN" else null
     }
+    // Apple 7.1 keeps scrolling into online recommendations after the
+    // downloaded tracks. The album duration is a direct, non-actionable
+    // footer label. Neither a song title nor a suggestion can end the list.
+    private val albumDuration = Regex("""([1-9][0-9]{0,4}) songs?, [0-9]{1,4} (?:seconds?|minutes?|hours?)(?:,? [0-9]{1,2} minutes?)?""")
+    private data class Footer(val size: Int, val date: String, val duration: String)
+    private fun albumFooter(nodes: List<UiNode>, list: UiNode, rows: List<UiRow>): Footer? {
+        if (rows.isEmpty() || rows.any { !it.playable || it.browsable }) return null
+        val children = nodes.filter { it.parent == list.path }
+        val tracks = children.filter { it.id == PREFIX + "collection_list_item" }
+        if (tracks.map { it.path } != rows.map { it.path }) return null
+        val end = tracks.last().path.substringAfterLast('.').toIntOrNull() ?: return null
+        fun label(node: UiNode) = node.id.isEmpty() && node.className == "android.widget.TextView" &&
+            !node.clickable && node.enabled && node.description.isEmpty()
+        val count = children.singleOrNull { label(it) && albumDuration.matches(it.text) } ?: return null
+        val size = count.text.substringBefore(' ').toIntOrNull() ?: return null
+        if (size < rows.size || count.path != "${list.path}.${end + 2}") return null
+        val date = children.singleOrNull { it.path == "${list.path}.${end + 1}" && label(it) && it.text.isNotBlank() }
+            ?: return null
+        return Footer(size, date.text, count.text)
+    }
+
+    // On first wake, a short playlist can gain a small scroll range below
+    // its last song. Only suppress it if we can account for every child,
+    // including the header, the owner and the explicit track count.
+    private fun completePlaylist(nodes: List<UiNode>, list: UiNode, rows: List<UiRow>, title: String): String? {
+        if (rows.size !in 1..50 || rows.any { !it.playable || it.browsable || it.subtitle.isBlank() }) return null
+        val children = nodes.filter { it.parent == list.path }
+        if (children.size != rows.size + 2 || children.withIndex().any { (i, n) ->
+                n.path != "${list.path}.$i" || !n.enabled }) return null
+        val head = children.first()
+        val foot = children.last()
+        if (head.id != PREFIX + "collection_page_header" || head.className != "android.view.ViewGroup" ||
+            head.clickable || foot.id != PREFIX + "playlist_footer_container" ||
+            foot.className != "android.widget.LinearLayout" || foot.clickable) return null
+        fun label(parent: UiNode, id: String) = nodes.singleOrNull { it.parent == parent.path && it.id == PREFIX + id }
+            ?.takeIf { it.enabled && it.className == "android.widget.TextView" && it.text.isNotBlank() }
+        if (label(head, "collection_header_title")?.takeUnless { it.clickable }?.text != title) return null
+        val owner = label(head, "collection_header_artist") ?: return null
+        val count = label(foot, "collection_song_count_and_duration") ?: return null
+        if (count.clickable || count.description.isNotEmpty() || count.path != "${foot.path}.0" ||
+            !albumDuration.matches(count.text) || count.text.substringBefore(' ').toIntOrNull() != rows.size) return null
+        for ((i, row) in rows.withIndex()) {
+            val child = children[i + 1]
+            if (child.path != row.path || child.id != PREFIX + "collection_list_item" || !child.clickable ||
+                child.className != "android.view.ViewGroup" || nodes.singleOrNull {
+                    it.parent == child.path && it.id == PREFIX + "track_action_button"
+                }?.description != "Downloaded Song") return null
+        }
+        return owner.text + "\u0000" + count.text
+    }
+
+    // Apple 7.1 leaves ACTION_SCROLL_BACKWARD on the first Albums grid for
+    // a short time after scrolling up. It can disappear between publication
+    // and a tap. Do not issue a Previous action above the first two headers.
+    // Keep the full cell subtrees and grid positions in the fingerprint.
+    private fun firstAlbumGrid(nodes: List<UiNode>, grid: UiNode, rows: List<UiRow>): Boolean {
+        if (grid.id != PREFIX + "library_details_list" || grid.className != "android.widget.GridView" ||
+            !grid.forward || rows.size != 4 || rows.any { !it.browsable || it.playable || it.subtitle.isBlank() } ||
+            rows.map { it.index } != listOf(200, 201, 300, 301) ||
+            rows.withIndex().any { (i, row) -> row.path != "${grid.path}.${i + 2}" }) return false
+        fun header(index: Int, name: String) = nodes.singleOrNull { it.path == "${grid.path}.$index" }?.let {
+            it.parent == grid.path && it.id == PREFIX + name && it.className == "android.widget.LinearLayout" &&
+                it.row == index && it.column == 0 && !it.clickable
+        } == true
+        return header(0, "library_details_header_parent") && header(1, "header_layout_parent")
+    }
+
     fun parse(nodes: List<UiNode>, offlineContext: Boolean, collection: ParsedAppleUi? = null): ParsedAppleUi {
         require(nodes.size <= 400) { "UI_TREE_LIMIT" }
         require(libraryTab(nodes)?.selected == true) { postDispatchFailure(nodes) ?: "UI_UNEXPECTED_SCREEN" }
@@ -222,6 +298,17 @@ object AppleUiModel {
                     it.id.isEmpty() && it.className == "android.widget.TextView" && it.text.isNotBlank() && it.text == it.description &&
                     nodes.any { row -> row.path == it.parent && row.parent == container.path && row.className == "android.view.ViewGroup" && row.clickable && row.enabled }
             }
+            // Apple 7.1 can expose both title labels but clip both artists at
+            // the bottom of the two-column grid. They are fully identified
+            // on the next scroll. Defer those cells only, never merge names.
+            val grid = modern && container.id == PREFIX + "library_details_list" &&
+                container.className == "android.widget.GridView"
+            val trailingRow = if (grid && header == "Albums" && container.forward) {
+                val titled = candidates.mapTo(mutableSetOf()) { it.parent }
+                nodes.filter { it.parent == container.path && it.path in titled && it.clickable && it.enabled &&
+                    it.className == "android.widget.FrameLayout" && it.column in 0..1 && it.row in 2..100000 }
+                    .maxOfOrNull { it.row }
+            } else null
             candidates.mapNotNull { title ->
                 val row = clickable(nodes, title, container.path) ?: return@mapNotNull null
                 val descendants = nodes.filter { it.path == row.path || it.path.startsWith(row.path + ".") }
@@ -238,8 +325,7 @@ object AppleUiModel {
                             !it.clickable && it.description == "Downloaded" && it.text.isBlank()
                     }
                 val song = downloadedSong || descendants.any { it.id == PREFIX + "collection_list_item" } || row.id == PREFIX + "collection_list_item" || header == "Songs"
-                val albumGrid = modern && container.id == PREFIX + "library_details_list" &&
-                    container.className == "android.widget.GridView" && row.parent == container.path &&
+                val albumGrid = grid && row.parent == container.path &&
                     descendants.any { it.parent == row.path && it.id == PREFIX + "grid_a_c_subtitle" }
                 if (!song && !albumGrid && header !in setOf("Albums", "Artists", "Playlists")) return@mapNotNull null
                 val subtitle = descendants.firstOrNull {
@@ -261,16 +347,23 @@ object AppleUiModel {
                 if (modern && song && edge && (!downloadedSong && !albumBadge &&
                     descendants.none { it.description == "Downloaded" } ||
                     hasArtists && subtitle.isBlank())) return@mapNotNull null
-                val grid = if (albumGrid && row.row in 0..100000 && row.column in 0..99) row.row * 100 + row.column else null
+                if (!song && row.row == trailingRow && row.column in 0..1 && row.parent == container.path &&
+                    row.className == "android.widget.FrameLayout" && title.parent == row.path &&
+                    subtitle.isBlank()) return@mapNotNull null
+                val gridPosition = if (albumGrid && row.row in 0..100000 && row.column in 0..99) row.row * 100 + row.column else null
                 identities += listOf(row.id, title.text, subtitle, row.className).joinToString("\u0000")
                 UiRow(row.path, title.text.take(128), subtitle.take(64), playable = song && (downloadedSong || albumBadge),
-                    browsable = !song, index = grid)
+                    browsable = !song, index = gridPosition)
             }.distinctBy { it.path }
         }
-        val scroll = (container ?: nodes.firstOrNull { it.forward && categories.any { c -> c.path.startsWith(it.path + ".") } })?.takeIf { it.forward }?.path
-        val previous = container?.takeIf { it.backward && !root }?.path
-        val back = if (root) null else back(nodes)?.path
         val layer = if (collectionSize != null && rows.isNotEmpty()) albumLayer(nodes, container!!.path) else null
+        val footer = if (layer != null) albumFooter(nodes, container!!, rows) else null
+        val complete = if (playlist && visibleTitle.isNotBlank()) completePlaylist(nodes, container!!, rows, header) else null
+        val scroll = (container ?: nodes.firstOrNull { it.forward && categories.any { c -> c.path.startsWith(it.path + ".") } })
+            ?.takeIf { it.forward && footer == null && complete == null }?.path
+        val previous = container?.takeIf { it.backward && !root &&
+            !(modern && header == "Albums" && firstAlbumGrid(nodes, it, rows)) }?.path
+        val back = if (root) null else back(nodes)?.path
         fun relative(path: String?) = if (layer != null && path?.startsWith("$layer.") == true)
             "content" + path.removePrefix(layer) else path
         val trackNumbers = mutableListOf<String?>()
@@ -294,13 +387,18 @@ object AppleUiModel {
         fun digest(value: String) = MessageDigest.getInstance("SHA-256").digest(value.toByteArray())
             .joinToString("") { "%02x".format(it.toInt() and 255) }
         val positions = rows.map { it.index }
-        val hash = digest("$signature$collectionSize:$positions")
+        val hash = digest("$signature$collectionSize:$positions" + (complete?.let { "\u0000$it" } ?: ""))
         val visible = if (layer != null && previous == null && visibleTitle.isNotBlank() && !playlist) {
             val artist = nodes.singleOrNull { it.id == PREFIX + "artist_name" &&
                 it.path.startsWith(container!!.path + ".") && it.text.isNotBlank() }
             artist?.let { digest("$signature$positions:" + it.text) }
         } else null
+        val single = if (visible != null && footer?.size == 1 && footer.duration.startsWith("1 song, ") &&
+            layer in setOf("0.1", "0.2") && back != null && rows.singleOrNull()?.path == "$layer.0.0.0.2" &&
+            identities.size == 1 && (trackNumbers.single() == null || trackNumbers.single() == "1")) {
+            digest("$visible\u0000${footer.date}\u0000${footer.duration}")
+        } else null
         return ParsedAppleUi(header, rows, back, scroll, root, hash, identities, previous,
-            collectionSize, visibleTitle.isBlank(), layer, trackNumbers, playlist, visible)
+            collectionSize, visibleTitle.isBlank(), layer, trackNumbers, playlist, visible, single)
     }
 }

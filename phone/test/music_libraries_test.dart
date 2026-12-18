@@ -120,6 +120,69 @@ void main() {
     },
   );
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets(
+      '$platform Music keeps a full two-line failure above the same file',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        tester.view.physicalSize = const Size(360, 732);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final bridge = FakeBridge();
+        final remote = Remote(bridge);
+        await tester.pumpWidget(DX340App(remote: remote));
+        await tester.pumpAndSettle();
+        remote.accept(page());
+        await tester.tap(find.text('Library').last);
+        await tester.pumpAndSettle();
+        Json files(String message) => page(
+          library: {
+            'title': 'My album',
+            'musicFolder': true,
+            'revision': 'r',
+            'items': [
+              for (var i = 1; i < 10; i++)
+                {
+                  'id': 'mango-ui:music:$i',
+                  'title': 'Song $i.flac',
+                  'playable': true,
+                },
+            ],
+          },
+        )..['status'] = message;
+        remote.accept(files('Library loaded.'));
+        await tester.pumpAndSettle();
+        final song = find.text('Song 1.flac');
+        final initial = tester.getRect(song);
+        bridge.calls.clear();
+        const error = 'Browse again. Check player for prompts.';
+        for (final message in [
+          error,
+          'Check the player.\nThen open Music again.',
+        ]) {
+          remote.accept(files(message));
+          await tester.pumpAndSettle();
+          final text = find.text(message);
+          expect(text, findsOneWidget);
+          final scroll = tester.state<ScrollableState>(
+            find.ancestor(of: text, matching: find.byType(Scrollable)).first,
+          );
+          expect(
+            scroll.position.maxScrollExtent,
+            0,
+            reason: 'The whole recovery instruction should be visible at once.',
+          );
+          expect(tester.getRect(song), initial);
+          expect(song.hitTestable(), findsOneWidget);
+        }
+        expect(bridge.calls, isEmpty);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
     for (final scale in [1.0, 2.5]) {
       testWidgets('$platform library switch at $scale text scale', (
         tester,

@@ -39,6 +39,84 @@ class AppleAlbumLayerTest {
     }
 
     private fun parse(nodes: List<UiNode>) = AppleUiModel.parse(nodes, true)
+    @Test fun stopAtDownloadedSongsBeforeRecommendations() {
+        val list = "0.1.0.0.0"
+        val footer = listOf(
+            UiNode("$list.7", list, text = "15 July 2026", className = "android.widget.TextView"),
+            UiNode("$list.8", list, text = "5 songs, 17 minutes", className = "android.widget.TextView"),
+            UiNode("$list.9.0", "$list.9", text = "Show Complete Album", className = "android.widget.TextView", clickable = true))
+        val page = parse(album(false) + footer)
+        assertEquals(5, page.rows.size)
+        assertTrue(page.rows.all { it.playable })
+        assertNull(page.scroll)
+        val count = footer[1]
+        for (invalid in listOf(count.copy(text = "4 songs, 3 minutes"), count.copy(clickable = true),
+            count.copy(parent = "$list.6"), count.copy(id = prefix + "title"), count.copy(path = "$list.4"),
+            count.copy(text = "Show Complete Album"), count.copy(text = "5 songs, 17 minutes of music"))) {
+            assertEquals(list, parse(album(false) + footer[0] + invalid).scroll)
+        }
+        assertEquals(list, parse(album(false) + count).scroll)
+        val missing = album(false).filterNot { it.path == "$list.6.2" }
+        assertEquals(list, parse(missing + footer).scroll)
+    }
+
+    @Test fun oneSongAndTwoSongAlbumsDoNotScrollIntoOtherAlbums() {
+        val list = "0.1.0.0.0"
+        for (size in 1..2) {
+            val content = album(false).filterNot { node ->
+                ((size + 2)..6).any { node.path == "$list.$it" || node.path.startsWith("$list.$it.") }
+            }
+            val summary = if (size == 1) "1 song, 3 minutes" else "2 songs, 5 minutes"
+            val page = parse(content + listOf(
+                UiNode("$list.${size + 2}", list, text = "15 July 2026", className = "android.widget.TextView"),
+                UiNode("$list.${size + 3}", list, text = summary, className = "android.widget.TextView")))
+            assertNull(page.scroll)
+            assertEquals(size, page.rows.size)
+        }
+    }
+
+    private fun single(playing: Boolean): List<UiNode> {
+        val list = "0.1.0.0.0"
+        val rows = album(false, if (playing) setOf(1) else emptySet()).filterNot { node ->
+            (3..6).any { node.path == "$list.$it" || node.path.startsWith("$list.$it.") }
+        } + listOf(
+            UiNode("$list.3", list, text = "30 April 2026", className = "android.widget.TextView"),
+            UiNode("$list.4", list, text = "1 song, 3 minutes", className = "android.widget.TextView"))
+        fun swap(path: String) = when {
+            path == "0.2" -> "0.1"
+            path.startsWith("0.1") -> "0.2" + path.removePrefix("0.1")
+            else -> path
+        }
+        return if (playing) rows.map { it.copy(path = swap(it.path), parent = it.parent?.let(::swap)) } else rows
+    }
+
+    @Test fun oneDownloadedTrackCanHideItsNumberWithACompleteSingleHeaderAndFooter() {
+        val initial = parse(single(false))
+        val live = parse(single(true))
+        assertNotNull(live.singleAlbumProof)
+        assertTrue(initial.sameControls(live))
+        assertTrue(live.canRenew(initial))
+        assertTrue(initial.canRenew(live))
+        assertEquals("0.2.0.0.0.2", initial.livePath(live, initial.rows.single().path))
+        val changes = mapOf("Group" to "Different", "Record" to "Other", "Title 1" to "Title 2",
+            "30 April 2026" to "30 April 2025", "1 song, 3 minutes" to "1 song, 4 minutes")
+        for ((from, to) in changes) {
+            val modified = parse(single(true).map { if (it.text == from) it.copy(text = to) else it })
+            assertFalse(initial.sameControls(modified))
+            assertFalse(modified.canRenew(initial))
+        }
+        for (incomplete in listOf(
+            single(true).filterNot { it.id == prefix + "artist_name" },
+            single(true).filterNot { it.text == "30 April 2026" },
+            single(true).map { if (it.text == "1 song, 3 minutes") it.copy(text = "2 songs, 6 minutes") else it },
+            single(true).map { if (it.description == "Downloaded") it.copy(description = "Download") else it },
+            single(true).map { if (it.count == 29) it.copy(count = 28) else it })) {
+            assertFalse(initial.canRenew(parse(incomplete)))
+            assertFalse(parse(incomplete).sameControls(initial))
+        }
+        assertFalse(parse(single(false).map { if (it.text == "1") it.copy(text = "2") else it }).canRenew(live))
+    }
+
     private val paused = parse(album(false))
     private val playing = parse(album(true))
 

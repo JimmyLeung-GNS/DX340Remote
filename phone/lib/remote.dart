@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'playback_progress.dart';
@@ -172,8 +173,22 @@ class Remote extends ChangeNotifier {
     );
   }
 
-  Uint8List? thumbnail(Json row) =>
-      _rowCover(_previewSlot(row), textValue(row['thumbKey']));
+  Uint8List? thumbnail(Json row) {
+    final key = textValue(row['thumbKey']);
+    final saved = _rowCover(_previewSlot(row), key);
+    if (saved != null ||
+        key.isNotEmpty ||
+        !_previews ||
+        !identical(row, _playingRow) ||
+        _playingKey != lyricsKey ||
+        libraryInvalidated ||
+        !assistedReady ||
+        _playingArtKey != state['artworkKey']) {
+      return saved;
+    }
+    return _playbackArt;
+  }
+
   bool get expectCollectionCover =>
       _previews &&
       _matchesCollection &&
@@ -196,6 +211,114 @@ class Remote extends ChangeNotifier {
   // A renewed frame proves the exact album row was dispatched. Wait for
   // matching playback metadata before showing its cover during the transfer.
   String? _albumSelection;
+
+  // The sticky toolbar can cover a song's thumbnail on a scrolled playlist.
+  // Lend the verified Now Playing image to this exact on-screen row only.
+  // Never persist a mapping, infer a sibling's art or request another image.
+  Json? _playingRow;
+  String? _playingKey;
+  String? _playingArtKey;
+  String? _beforeSelection;
+  String? _selectionSample;
+  final _artWait = Stopwatch();
+
+  void _clearSelectionArt() {
+    _albumSelection = null;
+    _playingRow = null;
+    _playingKey = null;
+    _playingArtKey = null;
+    _beforeSelection = null;
+    _selectionSample = null;
+    _artWait.stop();
+  }
+
+  bool _matchesPlaying(Json row) =>
+      lyricsKey.isNotEmpty &&
+      row['title'] == state['title'] &&
+      row['subtitle'] == state['artist'] &&
+      textValue(row['title']).trim().isNotEmpty &&
+      textValue(row['subtitle']).trim().isNotEmpty &&
+      textValue(state['album']).trim().isNotEmpty &&
+      RegExp(r'^[a-f0-9]{64}$').hasMatch(textValue(state['artworkKey'])) &&
+      ((state['playbackState'] == 3 && state['playing'] == true) ||
+          (state['playbackState'] == 2 && state['playing'] == false));
+
+  void _renewSelectionArt(_LibraryRun run) {
+    _albumSelection = _renewedAlbumTrack();
+    _playingRow = null;
+    _playingKey = null;
+    _playingArtKey = null;
+    _selectionSample = null;
+    _artWait.stop();
+    final selected = _selection;
+    if (selected == null ||
+        selected.queue ||
+        selected.revision != library['revision'] ||
+        !_previews ||
+        _beforeSelection == null ||
+        (library.containsKey('scopeSource') &&
+            library['scopeSource'] != appleMusic) ||
+        (library.containsKey('scopeEpoch') &&
+            library['scopeEpoch'] != state['sourceEpoch']) ||
+        !RegExp(r'^[0-9a-f]{32}$').hasMatch(_coverScope) ||
+        !assistedReady ||
+        libraryInvalidated ||
+        library['albumTracks'] == true ||
+        appleLayout != 'tracks' ||
+        !(appleSection == 'Songs' ||
+            (_matchesCollection &&
+                _collectionCover?['section'] == 'Playlists'))) {
+      return;
+    }
+    final items = objects(library['items']);
+    final i = items.indexWhere((row) => row['id'] == selected.id);
+    if (i < 0) return;
+    // renew() has matched every old item against the new, ordered viewport.
+    // Only the live ID's offset selects a row, even for duplicate song titles.
+    final row = run.rows[run._start + i];
+    if (!_LibraryRun._matches(row, items[i]) ||
+        row['playable'] != true ||
+        row['browsable'] != false ||
+        !RegExp(r'^[0-9a-f]{32}$').hasMatch(textValue(row['rowKey']))) {
+      return;
+    }
+    _playingRow = row;
+    _artWait
+      ..reset()
+      ..start();
+  }
+
+  // A PLAY_ITEM reply contains fresh row IDs. The corresponding metadata
+  // can follow in the native bridge's next state sample. Never send a read
+  // from here, or bind a different song arriving later.
+  void _matchRowArt(String sample) {
+    final row = _playingRow;
+    if (row == null) return;
+    if (_playingKey == null) {
+      if (_artWait.elapsedMilliseconds > 5000 || !_foreground) {
+        _clearSelectionArt();
+        return;
+      }
+      if (lyricsKey == _beforeSelection || lyricsKey.isEmpty) {
+        if (sample.isNotEmpty &&
+            (_selectionSample == null || _selectionSample == sample)) {
+          _selectionSample = sample;
+          return;
+        }
+      } else if (state['playing'] == true && _matchesPlaying(row)) {
+        _playingKey = lyricsKey;
+        _playingArtKey = textValue(state['artworkKey']);
+        _artWait.stop();
+        return;
+      }
+    } else if (_playingKey == lyricsKey &&
+        _playingArtKey == state['artworkKey'] &&
+        _matchesPlaying(row)) {
+      return;
+    }
+    _clearSelectionArt();
+  }
+
   Uint8List? get artwork {
     if (!authorized || _cancelling) return null;
     if (_playbackArt != null) return _playbackArt;
@@ -322,7 +445,7 @@ class Remote extends ChangeNotifier {
   Future<void> clearCovers() async {
     _cancelCoverBatch();
     _lastClear = null;
-    _albumSelection = null;
+    _clearSelectionArt();
     _collectionCover = null;
     try {
       await covers.clear();
@@ -341,11 +464,21 @@ class Remote extends ChangeNotifier {
         : appleSection.isNotEmpty
         ? appleSection
         : textValue(_collectionCover?['slot']);
+    final openingAlbum =
+        args['parent'] != null &&
+        _collectionCover?['section'] == 'Albums' &&
+        args['parent'] == _collectionCover?['id'];
+    final continuingAlbum =
+        appleLayout == 'tracks' && library['albumTracks'] == true;
     return invoke('browse', {
       ...args,
       'knownCovers': covers.known(
         _coverScope,
         group: group,
+        albumTracks:
+            section.isEmpty &&
+            appleSection.isEmpty &&
+            (openingAlbum || continuingAlbum),
         page: args['page'] as int? ?? 0,
       ),
     });
@@ -422,6 +555,70 @@ class Remote extends ChangeNotifier {
     } finally {
       if (identical(_coverBatch, ticket)) stopSavingSection();
     }
+  }
+
+  // An explicit section request may start Apple Music and create a new
+  // session before it returns. Keep only the section name and session scope.
+  // Never retain a row, a gesture or an item ID across this boundary.
+  ({String from, String player, String section, Stopwatch age})? _startingApple;
+  String? _attachedEpoch;
+
+  void _forgetAppleStart() {
+    _startingApple = null;
+    _attachedEpoch = null;
+  }
+
+  void _checkAppleStart() {
+    final start = _startingApple;
+    if (start == null) return;
+    final epoch = textValue(state['sourceEpoch']);
+    if (!_foreground ||
+        _tab != 1 ||
+        !appleLibrary ||
+        !assistedReady ||
+        !canWake ||
+        !_libraryIntent ||
+        busy ||
+        start.player != _coverScope ||
+        start.age.elapsed >= const Duration(seconds: 12) ||
+        epoch.isEmpty ||
+        (_attachedEpoch != null && _attachedEpoch != epoch) ||
+        libraryInvalidated ||
+        library.containsKey('items')) {
+      _forgetAppleStart();
+      return;
+    }
+    // A normal state push can precede the terminal BROWSE reply. Wait for
+    // that reply and its exact section. A new epoch alone is never a reason
+    // to wake the player or issue another read.
+    if (epoch == start.from) return;
+    _attachedEpoch = epoch;
+    final hint = object(state['appleSectionRestart']);
+    if (hint.isEmpty) return;
+    if (hint['from'] != start.from ||
+        hint['section'] != start.section ||
+        caps['appleSessionPending'] == true ||
+        library.isNotEmpty) {
+      _forgetAppleStart();
+      return;
+    }
+    scheduleMicrotask(() {
+      if (_startingApple != start) return;
+      _forgetAppleStart();
+      if (!_disposed &&
+          _foreground &&
+          _libraryIntent &&
+          _tab == 1 &&
+          appleLibrary &&
+          canWake &&
+          assistedReady &&
+          canNavigateLibrary &&
+          library.isEmpty &&
+          _coverScope == start.player &&
+          state['sourceEpoch'] == epoch) {
+        unawaited(openSection(start.section));
+      }
+    });
   }
 
   Future<void> openSection(String section) async {
@@ -631,6 +828,7 @@ class Remote extends ChangeNotifier {
       await _openingPage();
       return;
     }
+    _forgetAppleStart();
     final ticket = ++_openGeneration;
     _opening = target;
     _openTimer = Timer(const Duration(seconds: 9), () {
@@ -742,7 +940,7 @@ class Remote extends ChangeNotifier {
 
   void _clearList() {
     _cancelCoverBatch();
-    _albumSelection = null;
+    _clearSelectionArt();
     _navigation = null;
     _cancelFind();
     _reading?.finish(false);
@@ -753,7 +951,7 @@ class Remote extends ChangeNotifier {
 
   void _expireList() {
     _cancelCoverBatch();
-    _albumSelection = null;
+    _clearSelectionArt();
     _navigation = null;
     _run?.expired = true;
     _reading?.finish(false);
@@ -785,12 +983,22 @@ class Remote extends ChangeNotifier {
         return;
       }
       if (read != null) {
-        _albumSelection = null;
+        _clearSelectionArt();
         if (!identical(read.run, run)) {
           _expireList();
           return;
         }
-        if (read.reopen) {
+        if (read.verifyPlaylist) {
+          if (!locating ||
+              mutationPending ||
+              !appleLibrary ||
+              !canWake ||
+              next['scopeEpoch'] != state['sourceEpoch'] ||
+              !run.refreshPlaylist(next)) {
+            _expireList();
+            return;
+          }
+        } else if (read.reopen) {
           if (!locating ||
               mutationPending ||
               !appleLibrary ||
@@ -814,7 +1022,7 @@ class Remote extends ChangeNotifier {
         return;
       }
       if (run.renew(next)) {
-        _albumSelection = _renewedAlbumTrack();
+        _renewSelectionArt(run);
         library = next;
         return;
       }
@@ -984,10 +1192,56 @@ class Remote extends ChangeNotifier {
         );
         return;
       }
+      // A just-started Apple Music can recreate its window on the first
+      // wake. For a row that is already on the live second page, reacquire
+      // the first page before walking back to this row. Both pages must
+      // match in full, in the original collection, under the same gesture.
+      // Older companions omit the two hints and keep the normal path.
+      if (current() &&
+          appleLibrary &&
+          canWake &&
+          can('appleCheckPage') &&
+          run.canRetrace &&
+          run.live(index) != null &&
+          run.frame['scopeEpoch'] == state['sourceEpoch'] &&
+          RegExp(r'^[0-9a-f]{32}$').hasMatch(player)) {
+        final before = run.frame;
+        if (!await _moveList(run, forward: false) || !current()) return;
+        if (!run.retraced(run._first)) {
+          _expireList();
+          notifyListeners();
+          return;
+        }
+        if (run.live(index) == null) {
+          if (!await _moveList(run, forward: true) || !current()) return;
+          if (!run.retraced(before) || run.live(index) == null) {
+            _expireList();
+            notifyListeners();
+            return;
+          }
+        }
+      }
       final visited = <(int, int)>{};
       while (current() && run.live(index) == null) {
         if (!visited.add((run._start, run.end)) ||
             !await _moveList(run, forward: run.directionTo(index) > 0)) {
+          return;
+        }
+      }
+      if (current() &&
+          !folder &&
+          appleLibrary &&
+          canWake &&
+          run.canCheckPlaylist &&
+          run.frame['scopeEpoch'] == state['sourceEpoch'] &&
+          RegExp(r'^[0-9a-f]{32}$').hasMatch(player)) {
+        // A later, independent tap can find Apple showing an empty playlist
+        // after wake. Resolve it with a read before sending any playback.
+        final read = _PageRead(run, false, verifyPlaylist: true);
+        if (!await _readPage(read, {
+          'parent': _LibraryRun.checkPlaylist,
+          'page': 0,
+        })) {
           return;
         }
       }
@@ -1164,6 +1418,17 @@ class Remote extends ChangeNotifier {
   String get browseExplanation =>
       textValue(caps['uiBrowseReason'] ?? caps['reason']);
   bool _dispatchingBrowse = false;
+  String _requestedSection = '';
+  String? get appleLoadingLabel {
+    if (!appleLibrary || !libraryLoading || appending) return null;
+    if (_startingApple != null && can('appleSessionPending')) {
+      return 'Starting Apple Music…';
+    }
+    return appleSections.contains(_requestedSection)
+        ? 'Opening $_requestedSection…'
+        : 'Opening Apple Music…';
+  }
+
   bool get libraryLoading =>
       _dispatchingBrowse || appending || library['loading'] == true;
   bool get libraryInvalidated =>
@@ -1265,7 +1530,7 @@ class Remote extends ChangeNotifier {
       _mangoStopped = data['mangoStopped'] == true;
       if (reset || previousPlayer != _coverScope || !can('canReadCovers')) {
         _cancelCoverBatch();
-        _albumSelection = null;
+        _clearSelectionArt();
         _thumbRevision = null;
         _collectionCover = null;
       }
@@ -1309,16 +1574,24 @@ class Remote extends ChangeNotifier {
       if (previousScope != scope || (wasAuthorized && !authorized)) {
         _parents.clear();
       }
+      _matchRowArt(textValue(data['stateSampleId']));
       final encoded = textValue(data['artworkBase64']);
       try {
-        _playbackArt = !authorized || encoded.isEmpty || encoded.length > 65536
+        final bytes = !authorized || encoded.isEmpty || encoded.length > 65536
             ? null
             : base64Decode(encoded);
+        _playbackArt =
+            bytes != null &&
+                bytes.isNotEmpty &&
+                sha256.convert(bytes).toString() == state['artworkKey']
+            ? bytes
+            : null;
       } on FormatException {
         _playbackArt = null;
       }
       error = null;
       _checkLibrarySwitch();
+      _checkAppleStart();
       progress.accept(
         state: state,
         sampleId: textValue(data['stateSampleId']),
@@ -1333,6 +1606,7 @@ class Remote extends ChangeNotifier {
 
   void _bridgeFailed(Object issue) {
     if (_disposed) return;
+    _forgetAppleStart();
     _nativeEvents++;
     cancelLibrarySwitch();
     _clearList();
@@ -1429,8 +1703,10 @@ class Remote extends ChangeNotifier {
 
   void setForeground(bool value) {
     _foreground = value;
+    if (!value && _playingRow != null) _clearSelectionArt();
     if (value && _tab == 3) _checkCovers();
     if (!value) {
+      _forgetAppleStart();
       _cancelCoverBatch();
       dismissLyrics(notify: false);
       _cancelFind();
@@ -1540,6 +1816,7 @@ class Remote extends ChangeNotifier {
 
   Future<void> cancelConnection() async {
     if (_disposed || _cancelling) return;
+    _forgetAppleStart();
     _connectionGeneration++;
     _dispatchingConnection = false;
     _dispatchingControl = false;
@@ -1573,6 +1850,7 @@ class Remote extends ChangeNotifier {
     final mutation = !{'GET_STATE', 'GET_QUEUE'}.contains(type);
     if (mutation && busy) return false;
     if (mutation) {
+      _forgetAppleStart();
       _cancelCoverBatch();
       _dispatchingMutation = true;
       _selection = null;
@@ -1583,9 +1861,10 @@ class Remote extends ChangeNotifier {
         'PREVIOUS',
         'SELECT_SOURCE',
       }.contains(type)) {
-        _albumSelection = null;
+        _clearSelectionArt();
       }
       if (type == 'PLAY_ITEM' || type == 'PLAY_QUEUE_ITEM') {
+        _beforeSelection = lyricsKey;
         _selection = (
           queue: type == 'PLAY_QUEUE_ITEM',
           revision: textValue(args['revision']),
@@ -1611,6 +1890,7 @@ class Remote extends ChangeNotifier {
   /// Sync navigation after restoration without replaying an action.
   void restoreTab(int index) {
     if (_tab == index || index < 0 || index > 3) return;
+    _forgetAppleStart();
     _cancelCoverBatch();
     dismissLyrics(notify: false);
     _cancelFind();
@@ -1623,6 +1903,7 @@ class Remote extends ChangeNotifier {
   /// requires the player's explicit wake option and section support.
   Future<void> enterTab(int index) async {
     if (_tab != index) {
+      _forgetAppleStart();
       _cancelCoverBatch();
       dismissLyrics(notify: false);
       _cancelFind();
@@ -1633,10 +1914,20 @@ class Remote extends ChangeNotifier {
     if (index == 3 && _foreground) _checkCovers();
     if (index == 2 && authorized) _queueIntent = true;
     if (!authorized || busy || !_foreground) return;
+    // A failed folder request leaves an empty native list. A deliberate
+    // Library tap can read that section again without sending a cached
+    // parent, song, page or revision. A new player starts with Playlists.
     if (index == 1 &&
+        appleLibrary &&
+        (libraryInvalidated || library.isEmpty) &&
+        canWake &&
+        assistedReady &&
+        !libraryLoading) {
+      await openSection(recoverySection);
+    } else if (index == 1 &&
         library.isEmpty &&
-        (caps['browseMode'] == 'direct' ||
-            (appleLibrary && canWake && assistedReady))) {
+        !appleLibrary &&
+        caps['browseMode'] == 'direct') {
       await _openingPage();
     } else if (index == 2 &&
         queue.isEmpty &&
@@ -1656,16 +1947,87 @@ class Remote extends ChangeNotifier {
 
   Future<bool> _browse([Json args = const {}]) async {
     if (_dispatchingBrowse) return false;
-    if (_run != null) library = {};
+    if (_run != null || (appleLibrary && libraryInvalidated)) library = {};
     _clearList();
     _libraryIntent = _foreground && _tab == 1;
+    _forgetAppleStart();
+    final section = textValue(args['section']);
+    _requestedSection = section;
+    final epoch = textValue(state['sourceEpoch']);
+    if (_libraryIntent &&
+        appleLibrary &&
+        canWake &&
+        assistedReady &&
+        can('appleSessionPending') &&
+        appleSections.contains(section) &&
+        args.length == 1 &&
+        _coverScope.isNotEmpty &&
+        epoch.isNotEmpty) {
+      _startingApple = (
+        from: epoch,
+        player: _coverScope,
+        section: section,
+        age: Stopwatch()..start(),
+      );
+    }
     _dispatchingBrowse = true;
     notifyListeners();
     try {
-      return await _requestBrowse(args);
+      final sent = await _requestBrowse(args);
+      if (!sent) _forgetAppleStart();
+      return sent;
     } finally {
       _dispatchingBrowse = false;
       if (!_disposed) notifyListeners();
+    }
+  }
+
+  // Direct Music folders use opaque directory handles scoped to this source.
+  // Never pass a stale page, assisted action or file handle to a refresh.
+  Object? get musicFolderLocation {
+    final run = _run;
+    if (run == null ||
+        run.scope != scope ||
+        run.assisted ||
+        !musicPage ||
+        assisted ||
+        libraryInvalidated ||
+        !can('canBrowse') ||
+        !can('canBrowseMusicFolder') ||
+        caps['browseMode'] != 'direct' ||
+        state['source'] != mango ||
+        library['scopeSource'] != mango ||
+        library['scopeEpoch'] != state['sourceEpoch'] ||
+        library['revision'] != state['sourceEpoch']) {
+      return null;
+    }
+    final folder = run.continuation;
+    if (folder == 'music:root') {
+      return run.parent.isEmpty || run.parent == folder ? run.location : null;
+    }
+    const prefix = 'music:folder:';
+    return folder == run.parent &&
+            folder.startsWith(prefix) &&
+            folder.length > prefix.length
+        ? run.location
+        : null;
+  }
+
+  Future<void> reloadMusicFolder(Object location) async {
+    if (_disposed ||
+        !_foreground ||
+        _tab != 1 ||
+        busy ||
+        libraryLoading ||
+        !identical(location, musicFolderLocation)) {
+      return;
+    }
+    final folder = _run!.continuation;
+    if (folder == 'music:root') {
+      await root();
+    } else {
+      // Keep the back stack. This read replaces the list at page zero.
+      await _browse({'parent': folder});
     }
   }
 
@@ -1710,6 +2072,9 @@ class Remote extends ChangeNotifier {
       );
     }
     if (appleLibrary) {
+      // A restored section might never have been opened by this instance.
+      // Only remember the category, never a target to replay after failure.
+      _lastSection = recoverySection;
       _collectionCover = {
         'title': item['title'],
         'artist': item['subtitle'],
@@ -1831,6 +2196,7 @@ class Remote extends ChangeNotifier {
 
   @override
   void dispose() {
+    _forgetAppleStart();
     dismissLyrics(notify: false);
     cancelLibrarySwitch();
     _clearList();

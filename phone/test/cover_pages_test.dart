@@ -5,6 +5,7 @@ import 'package:dx340_phone/cover_store.dart';
 import 'package:dx340_phone/remote.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'apple_library_test.dart' show apple, frame;
+import 'continuous_library_test.dart' show assisted;
 import 'cover_store_test.dart' show player, other, variant, digest;
 import 'remote_test.dart' show FakeBridge;
 import 'save_section_test.dart' show batchPage;
@@ -73,7 +74,7 @@ void main() {
     }
     for (var page = 32; page < 160; page++) {
       final hints = next.known(player, group: 'Albums', page: page);
-      expect(hints, hasLength(96));
+      expect(hints, hasLength(page == 32 || page == 159 ? 8 : 12));
       expect(hints.take(4), [for (var j = 0; j < 4; j++) _short(4 * page + j)]);
     }
     expect(next.known(other, group: 'Albums', page: 159), isEmpty);
@@ -124,7 +125,7 @@ void main() {
       expect(next.savedCount, 111);
       expect(next.known(player), isNot(contains(_short(0))));
       final hints = next.known(player, group: 'Playlists');
-      expect(hints.toSet(), hasLength(96));
+      expect(hints.toSet(), hasLength(3));
       expect(hints.take(3), [_short(0), _short(1), _short(2)]);
       expect(hints, isNot(contains(_short(3))));
       expect(hints, isNot(contains(_short(4))));
@@ -277,6 +278,56 @@ void main() {
   );
 
   test(
+    'compact hints need a verified current page in the same group',
+    () async {
+      final c = store();
+      for (final n in [1, 2, 3, 4, 5, 6]) {
+        _add(c, n);
+      }
+      c.rememberPage(player, 'Songs', 0, [_hash(1), _hash(2)]);
+      c.rememberPage(player, 'Songs', 1, [_hash(2), _hash(3)]);
+      c.rememberPage(player, 'Songs', 2, [_hash(4)]);
+      c.rememberPage(player, 'Albums', 1, [_hash(5)]);
+      await c.settled;
+      expect(c.known(player, group: 'Songs'), [
+        _short(1),
+        _short(2),
+        _short(3),
+      ]);
+      expect(c.known(player, group: 'Songs', page: 1), [
+        _short(2),
+        _short(3),
+        _short(1),
+        _short(4),
+      ]);
+      expect(c.known(player, group: 'Albums', page: 1), [_short(5)]);
+      expect(c.known(player, group: 'Songs', page: 3), hasLength(6));
+      expect(c.known(other, group: 'Albums', page: 1), isEmpty);
+      expect(c.lookup(player, _hash(6)), variant(6));
+    },
+  );
+
+  test(
+    'three large overlapping page hints retain the requested page first',
+    () async {
+      final c = store();
+      for (int i = 0; i < 121; i++) {
+        _add(c, i);
+      }
+      for (int page = 0; page < 3; page++) {
+        c.rememberPage(player, 'Songs', page, [
+          for (int i = page * 40; i <= page * 40 + 40; i++) _hash(i),
+        ]);
+      }
+      await c.settled;
+      final result = c.known(player, group: 'Songs', page: 1);
+      expect(result, hasLength(96));
+      expect(result.toSet(), hasLength(96));
+      expect(result.take(41), [for (int i = 40; i <= 80; i++) _short(i)]);
+    },
+  );
+
+  test(
     'the old flat cache can learn from a key-only hit with hints blocked',
     () async {
       final initial = store();
@@ -302,6 +353,70 @@ void main() {
       expect(dir.listSync(), isEmpty);
     },
   );
+
+  test(
+    'album hints keep an older header after the page index is lost',
+    () async {
+      final c = store();
+      await c.start();
+      final slot = '3' * 64;
+      _add(c, 1, slot: slot);
+      _add(c, 2, slot: c.detailSlot(player, slot, _hash(1)));
+      _add(c, 3);
+      _fill(c);
+      expect(c.known(player, group: slot), isNot(contains(_short(2))));
+      List<String> hints() => c.known(player, group: slot, albumTracks: true);
+      expect(hints(), hasLength(8));
+      expect(hints().first, _short(2));
+      expect(c.known(other, group: slot, albumTracks: true), isEmpty);
+      _add(c, 4, slot: slot);
+      expect(hints(), isNot(contains(_short(2))));
+      c.rememberPage(player, slot, 0, [_hash(3)]);
+      expect(hints(), [_short(3)]);
+      await c.settled;
+    },
+  );
+
+  for (final section in ['Albums', 'Playlists']) {
+    test(
+      'only album tracks trim fallback hints on open and scroll from $section',
+      () async {
+        final b = _Bridge(dir);
+        final r = Remote(b)..accept(apple(frame: frame(section: section)));
+        addTearDown(r.dispose);
+        await r.covers.start();
+        _fill(r.covers);
+        await r.enterTab(1);
+        final row = r.libraryRows.first;
+        await r.activateRow(r.listIdentity!, 0, row);
+        final count = section == 'Albums' ? 8 : 96;
+        expect(b.calls.last.$2['parent'], row['id']);
+        expect(b.calls.last.$2['knownCovers'], hasLength(count));
+        final items = frame(section: '', revision: 'opened', end: false)
+          ..['requestedParent'] = row['id']
+          ..['albumTracks'] = section == 'Albums';
+        r.accept(apple(frame: items));
+        r.userScrolled(1);
+        final read = r.extendLibrary();
+        final next = b.calls.last.$2;
+        expect(next['parent'], 'ui:opened:scroll');
+        expect(next['page'], 1);
+        expect(next['knownCovers'], hasLength(count));
+        final more =
+            assisted('next', 1, [5, 6, 7], from: next['parent'], end: true)
+              ..['appleLayout'] = 'tracks'
+              ..['albumTracks'] = section == 'Albums'
+              ..['title'] = items['title'];
+        r.accept(apple(frame: more));
+        await read;
+        expect(r.libraryRows.last['title'], 'Track 7');
+        await r.openSection('Albums');
+        expect(b.calls.last.$2['section'], 'Albums');
+        expect(b.calls.last.$2['knownCovers'], hasLength(96));
+        await r.covers.settled;
+      },
+    );
+  }
 
   test(
     'Remote prefers the requested page after restarting and retains the wire limit',
@@ -330,7 +445,7 @@ void main() {
       final args = b.calls.single.$2;
       expect(args.keys, unorderedEquals(['section', 'knownCovers']));
       expect(args['section'], 'Playlists');
-      expect(args['knownCovers'], hasLength(96));
+      expect(args['knownCovers'], hasLength(2));
       expect(args['knownCovers'].take(2), [_short(0), _short(1)]);
       final top = batchPage(0);
       top['items'][0]['thumbKey'] = _hash(0);

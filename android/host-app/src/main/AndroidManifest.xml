@@ -17,6 +17,8 @@
         <activity android:name=".LibraryWakeActivity" android:exported="false"
             android:taskAffinity="" android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity android:name=".AppleOpeningActivity" android:exported="false"
+            android:taskAffinity="" android:excludeFromRecents="true" />
         <activity android:name=".BrowseTestActivity" android:exported="false" />
         <activity android:name=".VolumeCheckActivity" android:exported="false" />
         <service android:name=".HostService" android:exported="false" android:foregroundServiceType="connectedDevice" />

@@ -468,7 +468,16 @@ class HostService : Service() {
                                 else -> args.optString("parent").takeIf { it.isNotEmpty() }
                             }
                             sources.browseAuthorized(parent, args.optInt("page", 0), if (args.isNull("revision")) null else args.optString("revision"), { authorization.isCurrent(requestLease) && authenticated == device && approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED }, covers) { data, error ->
-                                val value = respond(if (error == null) "RESULT" else "ERROR", data ?: JSONObject().put("code", error)); ledger.finish(id, value)
+                                val payload = data ?: JSONObject().put("code", error)
+                                if (error == "APPLE_SESSION_STARTED") {
+                                    // A one-reply hint for a new section request. Never put
+                                    // the old page, item IDs or a play operation in it.
+                                    payload.put("state", sources.state().put("appleSectionRestart", JSONObject()
+                                        .put("from", request.getString("sourceEpoch"))
+                                        .put("section", parent?.substringAfter(':'))))
+                                }
+                                val value = respond(if (error == null) "RESULT" else "ERROR", payload)
+                                ledger.finish(id, value)
                             }
                         }
                         "GET_QUEUE" -> result(sources.queueState(args))

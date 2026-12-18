@@ -748,6 +748,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             browseLocations[id] = nil
             guard id == activeBrowseId, let location, location.source == state["source"] as? String, location.epoch == state["sourceEpoch"] as? String else { return }
             library = data; library["requestedParent"] = location.parent ?? ""; library["scopeSource"] = location.source; library["scopeEpoch"] = location.epoch
+            retireCoveredPage()
             status = "Library loaded. Offline availability depends on the source."
         }
         if operation == "GET_QUEUE", id == activeQueueId, let location = queueLocation, location.source == state["source"] as? String, location.epoch == state["sourceEpoch"] as? String {
@@ -786,6 +787,14 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if let snapshot = try? JSONSerialization.data(withJSONObject: ["state": state, "sources": sources, "library": cachedLibrary]), snapshot.count <= 262144 { try? snapshot.write(to: snapshotURL(), options: .atomic) }
         journal.markTerminalApplied(id: id)
     }
+    private func retireCoveredPage() {
+        if BrowseContextTransition.covered(source: state["source"] as? String, epoch: state["sourceEpoch"] as? String,
+                                           pageSource: library["scopeSource"] as? String, pageEpoch: library["scopeEpoch"] as? String,
+                                           revision: library["revision"] as? String, covered: state["appleCoveredRevision"] as? String,
+                                           assisted: library["uiAssisted"] as? Bool == true) {
+            library["invalidated"] = true
+        }
+    }
     private func applyState(_ new: [String: Any], notifyLibraryChange: Bool = true) {
         if lyricsRequest?.key != (new["lyricsKey"] as? String) { cancelLyrics() }
         func context(_ value: [String: Any]) -> BrowseContext {
@@ -808,10 +817,16 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             if status == Self.mangoStoppedStatus { status = "Player state refreshed." }
         }
         state = new
+        retireCoveredPage()
         playbackArt.select(new["artworkKey"] as? String)
         stateReceivedAt = ContinuousClock.now
         stateSampleId = UUID().uuidString
     }
+    private var canReopenAppleLibrary: Bool {
+        assistedReady && state["source"] as? String == "com.apple.android.music" &&
+            can("appleSections") && can("canWakeForLibrary")
+    }
+
     private func errorMessage(_ code: String) -> String {
         switch code {
         case "CONTROLLER_BUSY": return "Another approved controller has control. Open Setup to take control on this phone."
@@ -822,8 +837,14 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         case "UI_PERMISSION_REQUIRED": return "On DX340, enable the selected player's optional browsing service in Accessibility settings."
         case "UI_SCREEN_UNLOCK_REQUIRED": return "Wake and unlock DX340 for assisted browsing."
         case "APPLE_REGION_NOTICE": return "Apple Music has a region notice. Dismiss it on the player, then reload."
-        case "UI_UNEXPECTED_SCREEN": return "Check the music app on your player. Close any dialogs or overlays, then browse again."
-        case "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_STORAGE_CONTEXT_REQUIRED": return "Open the selected player's local/downloaded library on DX340, then refresh."
+        case "APPLE_SESSION_STARTED": return "Apple Music reopened. Tap Library to load your music."
+        case "APPLE_SELECTION_UNCONFIRMED": return "The song may already be playing. Check Player before choosing again."
+        case "UI_PLAYER_COVERED": return "Now Playing covered the list. Tap Library to reopen it and choose a song."
+        case "UI_UNEXPECTED_SCREEN": return "Browse again. Check player for prompts."
+        case "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_STORAGE_CONTEXT_REQUIRED":
+            return canReopenAppleLibrary
+                ? "Tap Library to reopen Apple Music. If it still won’t open, check the player for a prompt."
+                : "Open the music app’s library on the player, then refresh."
         case "UI_VERSION_UNVERIFIED": return "The selected player changed. Assisted browsing needs revalidation."
         case "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED": return "The player's screen changed or did not settle. Refresh the library before retrying."
         case "UI_MODE_DISABLED": return "On DX340, enable the selected player's optional browsing mode."
@@ -831,7 +852,11 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         case "SOURCE_NOT_READY": return "Choose a song in Library to start playback on the player."
         case "OUTPUT_CHANGED": return "Audio output changed. Check the track before pressing Play."
         case "MANGO_PLAYBACK_UNCONFIRMED": return "Mango didn’t confirm this track. Check what’s playing."
-        case "STALE_LIBRARY", "EXPIRED_ITEM": return "The library changed. Refresh before selecting a track."
+        case "STALE_LIBRARY", "EXPIRED_ITEM":
+            if library["musicFolder"] as? Bool == true { return "List changed. Reload the folder." }
+            return canReopenAppleLibrary
+                ? "The list changed. Tap Library and choose the song again."
+                : "The library changed. Refresh before selecting a track."
         case "UI_BUSY", "SOURCE_BUSY": return "Wait for the current action to finish."
         case "LOCAL_APPROVAL_REQUIRED": return "On the player, open pairing and approve this phone. Connection will finish automatically."
         default: return "Action failed (\(code)). Refresh the player to check its state."

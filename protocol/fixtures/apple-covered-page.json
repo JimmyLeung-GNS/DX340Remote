@@ -1,0 +1,13 @@
+[
+  {"source":"com.apple.android.music","epoch":"A","pageSource":"com.apple.android.music","pageEpoch":"A","revision":"list1","covered":"list1","assisted":true,"expire":true},
+  {"source":"com.apple.android.music","epoch":"A","pageSource":"com.apple.android.music","pageEpoch":"A","revision":"list1","covered":null,"assisted":true,"expire":false},
+  {"source":"com.apple.android.music","epoch":"A","pageSource":"com.apple.android.music","pageEpoch":"A","revision":"list2","covered":"list1","assisted":true,"expire":false},
+  {"source":"com.apple.android.music","epoch":"B","pageSource":"com.apple.android.music","pageEpoch":"A","revision":"list1","covered":"list1","assisted":true,"expire":false},
+  {"source":"com.apple.android.music","epoch":"","pageSource":"com.apple.android.music","pageEpoch":"","revision":"list1","covered":"list1","assisted":true,"expire":false},
+  {"source":"com.apple.android.music","epoch":"A","pageSource":"com.ibasso.music","pageEpoch":"A","revision":"list1","covered":"list1","assisted":true,"expire":false},
+  {"source":"com.ibasso.music","epoch":"A","pageSource":"com.ibasso.music","pageEpoch":"A","revision":"list1","covered":"list1","assisted":true,"expire":false},
+  {"source":"com.apple.android.music","epoch":"A","pageSource":"com.apple.android.music","pageEpoch":"A","revision":"list1","covered":"list1","assisted":false,"expire":false},
+  {"source":"com.apple.android.music","epoch":"A","pageSource":"com.apple.android.music","pageEpoch":"A","revision":"","covered":"","assisted":true,"expire":false},
+  {"source":"com.apple.android.music","epoch":"A","pageSource":"com.apple.android.music","pageEpoch":"A","revision":null,"covered":null,"assisted":true,"expire":false},
+  {"source":"com.apple.android.music","epoch":"A","pageSource":"com.apple.android.music","pageEpoch":null,"revision":"list1","covered":"list1","assisted":true,"expire":false}
+]

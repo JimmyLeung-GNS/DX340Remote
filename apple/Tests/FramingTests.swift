@@ -337,6 +337,18 @@ final class FramingTests: XCTestCase {
         XCTAssertTrue(deadline.expired(at: Int64.max, ticket: ticket))
         deadline.clear(); XCTAssertFalse(deadline.expired(at: Int64.max, ticket: ticket)); XCTAssertFalse(deadline.active)
     }
+    func testOnlyTheExactAssistedApplePageExpiresWhenCovered() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let url = root.appendingPathComponent("protocol/fixtures/apple-covered-page.json")
+        let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [[String: Any]]
+        for (index, item) in cases.enumerated() {
+            let expire = BrowseContextTransition.covered(source: item["source"] as? String, epoch: item["epoch"] as? String,
+                pageSource: item["pageSource"] as? String, pageEpoch: item["pageEpoch"] as? String,
+                revision: item["revision"] as? String, covered: item["covered"] as? String, assisted: item["assisted"] as! Bool)
+            XCTAssertEqual(expire, item["expire"] as! Bool, "case \(index)")
+        }
+    }
+
     func testSharedBrowseContextTransitionsKeepNativePagesAndAuthorizationStatus() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("protocol/fixtures/browse-invalidation.json"))) as! [[String: Any]]

@@ -1,0 +1,149 @@
+package org.dx340.remote.host
+
+import org.dx340.remote.sources.AppleUiModel
+import org.dx340.remote.sources.UiNode
+import org.junit.Assert.*
+import org.junit.Test
+
+class ApplePlaylistCheckTest {
+    private val id = "com.apple.android.music:id/"
+    private val compose = "androidx.compose.ui.platform.ComposeView"
+    private val text = "android.widget.TextView"
+    private val group = "android.view.ViewGroup"
+    private val image = "android.widget.ImageView"
+    private val list = UiNode("0.2.2", "0.2", id + "recycler_view", className = "androidx.recyclerview.widget.RecyclerView")
+    private val header = listOf(
+        UiNode("0.0", "0", id + "dialogs_host", className = compose),
+        UiNode("0.1", "0", id + "top_and_bottom_gradients", className = compose),
+        UiNode("0.2", "0", id + "playlist_fragment_container", className = "android.widget.ScrollView", backward = true),
+        UiNode("0.3", "0", id + "floating_app_bar_container", className = compose),
+        UiNode("0.4", "0", id + "player_coordinator", className = group),
+        UiNode("0.5", "0", className = group),
+        UiNode("0.5.3", "0.5", id + "top_level_library_page", description = "Library",
+            className = "android.widget.FrameLayout", selected = true),
+        UiNode("0.3.0", "0.3", className = "android.view.View", clickable = true),
+        UiNode("0.3.0.0", "0.3.0", className = "android.view.View", description = "Navigate up."),
+        UiNode("0.2.2.0", list.path, id + "collection_page_header", className = group),
+        UiNode("0.2.2.0.0", "0.2.2.0", id + "collection_header_title", "My list", className = text),
+        UiNode("0.2.2.0.1", "0.2.2.0", id + "collection_header_artist", "Owner", className = text, clickable = true))
+    private val songs = (1..5).flatMap { i ->
+        val row = "0.2.2.$i"
+        listOf(UiNode(row, list.path, id + "collection_list_item", className = group, clickable = true),
+            UiNode("$row.0", row, id + "title", "Song $i", className = text),
+            UiNode("$row.1", row, id + "subtitle", "Artist", className = text),
+            UiNode("$row.2", row, id + "track_action_button", description = "Downloaded Song", className = image))
+    }
+    private val full = header + list.copy(forward = true) + songs
+    private val empty = header + list + listOf(
+        UiNode("0.2.2.1", list.path, id + "new_playlist_add_music_container", className = "android.widget.LinearLayout", clickable = true),
+        UiNode("0.2.2.1.0", "0.2.2.1", id + "list_left_icon", description = "Add Songs", className = image),
+        UiNode("0.2.2.1.1", "0.2.2.1", id + "list_title", "Add Music", className = text))
+    private val issued = AppleUiModel.parse(full, true)
+    private val child = AppleSectionReturn.Child(1, issued, "Owner", (1..5).toList())
+
+    @Test fun evidenceOnlyForTheSameFullyIdentifiedPlaylist() {
+        assertEquals(5, issued.rows.size)
+        assertTrue(child.canCheck(issued))
+        assertEquals(ApplePlaylistCheck.INTACT, child.inspectPlaylist(issued, full))
+        assertEquals(ApplePlaylistCheck.EMPTY, child.inspectPlaylist(issued, empty))
+        assertTrue(AppleUiModel.parse(empty, true, issued).rows.isEmpty())
+        assertNull(child.inspectPlaylist(issued, header + list))
+        assertNull(child.inspectPlaylist(issued, empty + songs.last()))
+        for (node in empty) assertNull(node.path, child.inspectPlaylist(issued, empty - node))
+    }
+
+    @Test fun changedOrObscuredListsNeverAuthorizeNavigation() {
+        for (nodes in listOf(full, empty)) {
+            for (other in listOf("message", "player_controls", "queue_main_content", "collection_header_artist",
+                "lyrics", "library_details_list", "main_title", "toolbar_title"))
+                assertNull(other, child.inspectPlaylist(issued, nodes + UiNode("0.4.0", "0.4", id + other)))
+            for (change in listOf<(UiNode) -> UiNode>(
+                { if (it.text == "My list" || it.text == "Owner") it.copy(text = "Other") else it },
+                { if (it.text == "Owner") it.copy(text = "Someone else") else it },
+                { it.copy(selected = false) }, { if (it.path == list.path) it.copy(backward = true) else it }
+            )) assertNull(child.inspectPlaylist(issued, nodes.map(change)))
+        }
+        assertNull(child.inspectPlaylist(issued, full.map { if (it.text == "Song 3") it.copy(text = "Other") else it }))
+        assertNull(child.inspectPlaylist(issued, full - songs.last()))
+        assertNull(child.inspectPlaylist(issued, empty + UiNode("0.2.2.2", list.path)))
+        assertNull(child.inspectPlaylist(issued, empty.dropLast(1) + empty.last().copy(text = "Play")))
+    }
+
+    private val scrolled = AppleUiModel.parse(header.dropLast(3) + list.copy(forward = true, backward = true) +
+        songs.map { node ->
+            if (node.text.startsWith("Song ")) node.copy(text = "Song " + (node.text.last().digitToInt() + 4))
+            else node
+        }, true, issued)
+
+    private fun returning() = ApplePlaylistReturn.start(true, "previous", 1, 0,
+        "UI_UNEXPECTED_SCREEN", child, scrolled)!!
+
+    @Test fun firstTapAfterLoadingAheadRequiresTwoMatchingSamplesOfTheOriginalTop() {
+        assertTrue(scrolled.hiddenTitle)
+        assertEquals(issued.identities.last(), scrolled.identities.first())
+        val loading = header.dropLast(3) + list
+        for (top in listOf(empty, full)) {
+            for (gap in listOf(true, false)) {
+                val check = returning()
+                if (gap) assertEquals(ApplePlaylistReturn.Step.READ, check.observe(loading))
+                assertEquals(ApplePlaylistReturn.Step.READ, check.observe(top))
+                assertEquals(ApplePlaylistReturn.Step.REOPEN, check.observe(top))
+                assertEquals(top == empty, check.empty)
+                assertEquals(ApplePlaylistReturn.Step.REJECT, check.observe(top))
+            }
+        }
+        val check = returning()
+        assertEquals(ApplePlaylistReturn.Step.READ, check.observe(loading))
+        assertEquals(ApplePlaylistReturn.Step.REJECT, check.observe(loading))
+        assertEquals(ApplePlaylistReturn.Step.REJECT, check.observe(empty))
+    }
+
+    @Test fun noChangeOfPageOwnerStateOrOverlayDuringRecovery() {
+        val loading = header.dropLast(3) + list
+        val dialog = UiNode("0.0.1", "0.0", id + "message")
+        for (bad in listOf(empty + dialog, loading + dialog, full + dialog,
+            full.map { if (it.text == "Song 3") it.copy(text = "Other") else it },
+            empty.map { if (it.text == "Owner") it.copy(text = "Changed") else it },
+            empty.map { if (it.text == "My list") it.copy(text = "Other") else it },
+            full.map { it.copy(selected = false) }, header + list, loading - list, loading + songs)) {
+            assertEquals(ApplePlaylistReturn.Step.REJECT, returning().observe(bad))
+            val check = returning()
+            assertEquals(ApplePlaylistReturn.Step.READ, check.observe(empty))
+            assertEquals(ApplePlaylistReturn.Step.REJECT, check.observe(bad))
+            assertEquals(ApplePlaylistReturn.Step.REJECT, check.observe(empty))
+        }
+        val check = returning()
+        assertEquals(ApplePlaylistReturn.Step.READ, check.observe(empty))
+        assertEquals(ApplePlaylistReturn.Step.REJECT, check.observe(full))
+    }
+
+    @Test fun onlyAnUndispatchedBackwardReadFromAnOverlappingPlaylistOnWake() {
+        fun start(waking: Boolean = true, kind: String? = "previous", page: Int = 1, requested: Int = 0,
+                  error: String? = "STALE_LIBRARY", proof: AppleSectionReturn.Child? = child) =
+            ApplePlaylistReturn.start(waking, kind, page, requested, error, proof, scrolled)
+        assertNotNull(start())
+        assertNull(start(waking = false))
+        assertNull(start(proof = null))
+        for (kind in listOf("play", "scroll", "browse", "back", null)) assertNull(start(kind = kind))
+        for (page in listOf(0, 2, 3)) assertNull(start(page = page))
+        for (page in listOf(1, 2, 3)) assertNull(start(requested = page))
+        for (reason in listOf("UI_FOREGROUND_REQUIRED", "UI_ACTION_FAILED", "UI_ACTION_TIMEOUT",
+            "UI_TREE_CHANGED", "UI_PLAYER_COVERED", "AUTHORIZATION_DENIED", "EXPIRED_ITEM", null))
+            assertNull(start(error = reason))
+        for (bad in listOf(issued, scrolled.copy(hiddenTitle = false), scrolled.copy(playlist = false),
+            scrolled.copy(title = "Other"), scrolled.copy(back = null), scrolled.copy(previous = "elsewhere"),
+            scrolled.copy(scroll = null), scrolled.copy(layer = "0.1"), scrolled.copy(downloadedRoot = true),
+            scrolled.copy(identities = scrolled.identities.reversed()), scrolled.copy(identities = emptyList()),
+            scrolled.copy(identities = scrolled.identities.dropLast(1) + issued.identities.first()),
+            scrolled.copy(identities = scrolled.identities.dropLast(1) + scrolled.identities.first()),
+            scrolled.copy(rows = scrolled.rows.map { it.copy(playable = false) })))
+            assertFalse(child.canReturnFrom(bad))
+    }
+
+    @Test fun noGuessingAtOldPageOrSequence() {
+        for (other in listOf(issued.copy(previous = list.path), issued.copy(back = null), issued.copy(playlist = false),
+            issued.copy(rows = issued.rows.reversed()), issued.copy(fingerprint = "different"), issued.copy(hiddenTitle = true)))
+            assertFalse(child.canCheck(other))
+        assertFalse(AppleSectionReturn.Child(1, issued, "Owner", (0..4).toList()).canCheck(issued))
+    }
+}

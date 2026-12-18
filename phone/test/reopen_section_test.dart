@@ -45,7 +45,310 @@ Future<Remote> _loaded(
   return remote;
 }
 
+Json _retraced(int number, String section) {
+  final id = 'check$number';
+  final v = _page(number, section)
+    ..['revision'] = id
+    ..['requestedParent'] = number == 0 ? 'ui:p1:previous' : 'ui:check0:scroll'
+    ..['previousId'] = number == 0 ? null : 'ui:$id:previous'
+    ..['parent'] = 'ui:$id:scroll'
+    ..['backId'] = 'ui:$id:back';
+  for (final row in v['items']) {
+    row['id'] = 'ui:$id:${row['position']}';
+  }
+  return v;
+}
+
+Future<Remote> _sleeping(
+  FakeBridge b,
+  String section, {
+  bool hint = true,
+  bool proof = true,
+}) async {
+  final r = Remote(b)..accept(apple(frame: _page(0, section)));
+  addTearDown(r.dispose);
+  await r.enterTab(1);
+  r.userScrolled(1);
+  final request = r.extendLibrary();
+  final next = _page(1, section);
+  if (proof) next['appleCanRetrace'] = true;
+  final event = apple(frame: next);
+  if (hint) event['state']['capabilities']['appleCheckPage'] = true;
+  r.accept(event);
+  await request;
+  b.calls.clear();
+  return r;
+}
+
+Json _playlist(String id, {String? view, bool proof = true}) {
+  final frame = _page(0, 'Songs')
+    ..remove('appleSection')
+    ..['revision'] = id
+    ..['title'] = 'My playlist'
+    ..['atEnd'] = false
+    ..['parent'] = 'ui:$id:scroll'
+    ..['backId'] = 'ui:$id:back'
+    ..['requestedParent'] = id.startsWith('new')
+        ? 'ui:check-playlist'
+        : 'ui:playlist:1';
+  if (view != null) frame['viewRevision'] = view;
+  if (proof) frame['applePlaylistReturn'] = true;
+  for (final row in frame['items']) {
+    row['position']++;
+    row['id'] = 'ui:$id:${row['position']}';
+  }
+  return frame;
+}
+
+Future<Remote> _secondTap(
+  FakeBridge b, {
+  bool proof = true,
+  bool renewed = true,
+}) async {
+  final r = Remote(b)..accept(apple(frame: _playlist('first', proof: proof)));
+  addTearDown(r.dispose);
+  await r.enterTab(1);
+  if (renewed) {
+    r.accept(
+      apple(
+        frame: _playlist('renewed', view: 'first', proof: proof),
+      ),
+    );
+  }
+  b.calls.clear();
+  return r;
+}
+
 void main() {
+  test(
+    'later playlist taps each resolve once, in place, before playing',
+    () async {
+      final b = FakeBridge();
+      final r = await _secondTap(b);
+      final location = r.listLocation;
+      final original = r.libraryRows[1];
+      for (final n in [1, 2]) {
+        final identity = r.listIdentity!;
+        final tap = r.activateRow(identity, n, r.libraryRows[n]);
+        expect(b.calls.single.$1, 'browse');
+        expect(b.calls.single.$2, {'parent': 'ui:check-playlist', 'page': 0});
+        expect(r.rowPending(n), isTrue);
+        await r.activateRow(identity, 3, r.libraryRows[3]);
+        r.accept(apple(frame: {'loading': true}));
+        expect(b.calls, hasLength(1));
+        r.accept(apple(frame: _playlist('new$n')));
+        await tap;
+        expect(b.calls, hasLength(2));
+        expect(b.calls.last.$2, {
+          'type': 'PLAY_ITEM',
+          'args': {'item': 'ui:new$n:${n + 1}', 'revision': 'new$n'},
+        });
+        expect(r.listLocation, same(location));
+        expect(r.libraryRows[1], same(original));
+        r.accept(apple(frame: _playlist('newRenew$n', view: 'new$n')));
+        expect(r.listIdentity, isNot(same(identity)));
+        b.calls.clear();
+      }
+    },
+  );
+
+  for (final missing in ['proof', 'prior play']) {
+    test('playlist with no $missing keeps the ordinary single tap', () async {
+      final b = FakeBridge();
+      final r = await _secondTap(
+        b,
+        proof: missing != 'proof',
+        renewed: missing != 'prior play',
+      );
+      await r.activateRow(r.listIdentity!, 0, r.libraryRows[0]);
+      expect(b.calls.single.$2['type'], 'PLAY_ITEM');
+    });
+  }
+
+  for (final fault in [
+    'position',
+    'epoch',
+    'wrong request',
+    'prior revision',
+    'stale id',
+    'first id',
+    'stale back',
+    'navigation as item',
+    'unverified',
+    'neighbor',
+    'owner scope',
+    'page',
+    'invalidated',
+    'background',
+    'other tab',
+    'mutation',
+    'access',
+    'wake',
+    'freshness',
+  ]) {
+    test('playlist check cancels the selection on $fault', () async {
+      final b = FakeBridge();
+      final r = await _secondTap(b);
+      final tap = r.activateRow(r.listIdentity!, 1, r.libraryRows[1]);
+      expect(b.calls.single.$1, 'browse');
+      final v = _playlist('new');
+      final event = apple(frame: v);
+      switch (fault) {
+        case 'position':
+          v['items'][11]['position'] = 77;
+        case 'epoch':
+          v['scopeEpoch'] = 'other';
+        case 'wrong request':
+          v['requestedParent'] = 'ui:unrelated';
+        case 'prior revision':
+          v['revision'] = 'first';
+        case 'stale id':
+          v['items'][8]['id'] = 'ui:renewed:3';
+        case 'first id':
+          v['items'][8]['id'] = 'ui:first:5';
+        case 'stale back':
+          v['backId'] = 'ui:renewed:back';
+        case 'navigation as item':
+          v['items'][1]['id'] = v['parent'];
+        case 'unverified':
+          v.remove('applePlaylistReturn');
+        case 'neighbor':
+          v['items'][7]['subtitle'] = 'Other';
+        case 'owner scope':
+          event['connectionSetup']['coverScope'] = other;
+        case 'page':
+          v['collectionId'] = 'changed';
+        case 'invalidated':
+          v['invalidated'] = true;
+        case 'background':
+          r.setForeground(false);
+          r.setForeground(true);
+        case 'other tab':
+          await r.enterTab(0);
+        case 'mutation':
+          event['mutationPending'] = true;
+        case 'access':
+          event['authorized'] = false;
+        case 'wake':
+          event['state']['capabilities']['canWakeForLibrary'] = false;
+        case 'freshness':
+          v['viewRevision'] = 'newUnknown';
+      }
+      r.accept(event);
+      await tap;
+      expect(b.calls.where((it) => it.$1 == 'send'), isEmpty);
+      expect(r.locating, isFalse);
+    });
+  }
+  for (final section in ['Playlists', 'Songs']) {
+    test(
+      'first wake reads back then forward before one current $section action',
+      () async {
+        final b = FakeBridge();
+        final r = await _sleeping(b, section);
+        final tap = r.activateRow(r.listIdentity!, 14, r.libraryRows[14]);
+        expect(b.calls.single.$2, {'parent': 'ui:p1:previous', 'page': 0});
+        expect(r.rowPending(14), isTrue);
+        await r.activateRow(r.listIdentity!, 15, r.libraryRows[15]);
+        r.accept(apple(frame: _retraced(0, section)));
+        await Future<void>.delayed(Duration.zero);
+        expect(b.calls.last.$2, {'parent': 'ui:check0:scroll', 'page': 1});
+        r.accept(apple(frame: _retraced(1, section)));
+        await tap;
+        expect(b.calls, hasLength(3));
+        if (section == 'Songs') {
+          expect(b.calls.last.$2, {
+            'type': 'PLAY_ITEM',
+            'args': {'item': 'ui:check1:14', 'revision': 'check1'},
+          });
+        } else {
+          expect(b.calls.last.$2['parent'], 'ui:check1:14');
+        }
+      },
+    );
+  }
+
+  for (final missing in ['sleep', 'origin']) {
+    test('direct tap stays direct without the $missing hint', () async {
+      final b = FakeBridge();
+      final r = await _sleeping(
+        b,
+        'Songs',
+        hint: missing != 'sleep',
+        proof: missing != 'origin',
+      );
+      await r.activateRow(r.listIdentity!, 14, r.libraryRows[14]);
+      expect(b.calls.single.$2['args']['item'], 'ui:p1:14');
+    });
+  }
+
+  for (final fault in [
+    'first neighbor',
+    'first id',
+    'epoch',
+    'position',
+    'old id',
+    'label',
+    'track number',
+    'scope',
+    'background',
+    'tab',
+    'mutation',
+    'collection',
+    'no access',
+    'second neighbor',
+  ]) {
+    test(
+      'no command on a changed wake read or interrupted tap ($fault)',
+      () async {
+        final b = FakeBridge();
+        final r = await _sleeping(b, 'Songs');
+        final tap = r.activateRow(r.listIdentity!, 14, r.libraryRows[14]);
+        final head = _retraced(0, 'Songs');
+        if (fault == 'first neighbor') head['items'][9]['subtitle'] = 'Other';
+        if (fault == 'first id') head['items'][3]['id'] = 'ui:p0:3';
+        r.accept(apple(frame: head));
+        await Future<void>.delayed(Duration.zero);
+        if (!fault.startsWith('first ')) {
+          expect(b.calls, hasLength(2));
+          final v = _retraced(1, 'Songs');
+          final event = apple(frame: v);
+          switch (fault) {
+            case 'epoch':
+              v['scopeEpoch'] = 'other';
+            case 'position':
+              v['items'][11]['position'] = 77;
+            case 'old id':
+              v['items'][1]['id'] = 'ui:p1:13';
+            case 'label':
+              v['items'][2]['title'] = 'Other';
+            case 'track number':
+              v['items'][3]['trackNumber'] = 98;
+            case 'scope':
+              event['connectionSetup']['coverScope'] = other;
+            case 'background':
+              r.setForeground(false);
+              r.setForeground(true);
+            case 'tab':
+              await r.enterTab(0);
+            case 'mutation':
+              event['mutationPending'] = true;
+            case 'collection':
+              v['collectionId'] = 'different';
+            case 'no access':
+              event['authorized'] = false;
+            case 'second neighbor':
+              v['items'][9]['subtitle'] = 'Other';
+          }
+          r.accept(event);
+        }
+        await tap;
+        expect(b.calls.where((it) => it.$1 == 'send'), isEmpty);
+        expect(r.locating, isFalse);
+      },
+    );
+  }
+
   for (final section in ['Playlists', 'Artists', 'Albums']) {
     test(
       'A distant first $section row uses one text lookup and a fresh folder ID',

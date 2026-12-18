@@ -49,29 +49,70 @@ class ApplePlaylistLayoutTest {
     private fun gridTile(y: Int, column: Int = 1, blocked: List<Area> = listOf(control),
                          extra: UiNode? = null, position: Int = 500 + column,
                          subtitle: String = "Artist", height: Int = 618, floor: Int = 1724,
-                         section: String = "Albums"): List<Crop> {
+                         section: String = "Albums", titleTop: Int = 488, artistHeight: Int = 49,
+                         artistName: String = "Artist", extraArea: Area? = null): List<Crop> {
         val x = 42 + 519 * column
         val grid = list.copy(className = "android.widget.GridView")
         val item = tile.copy(className = "android.widget.FrameLayout", row = 5, column = column)
         val label = title.copy(id = prefix + "title", description = "")
-        val artist = label.copy(path = item.path + ".1", id = prefix + "grid_a_c_subtitle", text = "Artist")
+        val artist = label.copy(path = item.path + ".1", id = prefix + "grid_a_c_subtitle", text = artistName)
         val player = UiNode("0.2", "0", prefix + "mini_player_content")
         val tree = listOfNotNull(grid, item, label, artist, player, extra)
         val areas = mutableMapOf(grid.path to Area(0, 528, 1080, 2160), item.path to Area(x, y, x + 477, y + height),
-            label.path to Area(x, y + 488, x + 477, y + 537), artist.path to Area(x, y + 537, x + 477, y + 586),
+            label.path to Area(x, y + titleTop, x + 477, y + titleTop + 49),
+            artist.path to Area(x, y + titleTop + 49, x + 477, y + titleTop + 49 + artistHeight),
             player.path to Area(53, floor, 1027, 1850))
-        if (extra != null) areas[extra.path] = Area(x + 36, y + 44, x + 100, y + 182)
+        if (extra != null) areas[extra.path] = extraArea ?: Area(x + 36, y + 44, x + 100, y + 182)
         return ApplePlaylistLayout.plan(tree, listOf(row.copy(index = position, subtitle = subtitle)), section,
             areas, display, blocked)
     }
 
     @Test fun measuredRightControlOnlyReducesTheAffectedAlbum() {
         assertEquals(Crop(0, Area(45, 1219, 516, 1690), 112), gridTile(1216, 0).single())
-        assertEquals(Crop(0, Area(564, 1219, 1035, 1690), 112), gridTile(1216, blocked = emptyList()).single())
+        assertEquals(Crop(0, Area(575, 1230, 1024, 1679), 112), gridTile(1216, blocked = emptyList()).single())
         assertEquals(Crop(0, Area(564, 1285, 903, 1624), 112), gridTile(1216).single())
         assertEquals(Crop(0, Area(582, 907, 1016, 1341), 112), gridTile(904).single())
         assertEquals(Crop(0, Area(50, 1255, 511, 1716), 112), gridTile(1252, 0).single())
         assertEquals(Crop(0, Area(564, 1316, 903, 1655), 112), gridTile(1252).single())
+    }
+
+    @Test fun rightTileKeepsTheSameClearInteriorAsTheScrollBubbleFades() {
+        val bubble = UiNode("0.4", "0", prefix + "fastscroller_bubble", clickable = true,
+            className = "android.widget.ImageView", description = "A")
+        val initial = gridTile(556)
+        assertEquals(Area(575, 570, 1024, 1019), initial.single().area)
+        for (y in listOf(535, 545)) {
+            assertEquals(initial, gridTile(556, extra = bubble, extraArea = Area(1032, y, 1080, y + 79)))
+            assertTrue(gridTile(556, extra = bubble, extraArea = Area(1023, y, 1080, y + 79)).isEmpty())
+        }
+        assertTrue(gridTile(556, blocked = listOf(Area(1023, 570, 1080, 614))).isEmpty())
+    }
+
+    @Test fun albumArtAlignsToBothMeasuredTallCaptionVariants() {
+        for (extra in listOf(7, 9)) {
+            val height = 618 + extra
+            val left = gridTile(985, 0, height = height, titleTop = 488 + extra).single()
+            assertEquals(Area(45, 988 + extra, 516, 1459 + extra), left.area)
+            val right = gridTile(985, height = height, artistHeight = 49 + extra).single()
+            assertEquals(353, right.area.width)
+            assertFalse(right.area.overlaps(control))
+            assertTrue(gridTile(985, 0, height = height).isEmpty())
+            assertTrue(gridTile(985, 0, height = height, titleTop = 489, artistHeight = 48 + extra).isEmpty())
+        }
+        assertEquals(471, gridTile(680, 0, subtitle = "Mix", artistName = "Mix").single().area.width)
+        assertTrue(gridTile(680, 0, height = 626, artistHeight = 57).isEmpty())
+    }
+
+    @Test fun topEdgeRequiresAnIdentifiedVisibleSquareAndBothLabels() {
+        val cut = gridTile(528, 0, height = 478, titleTop = 348).single()
+        assertEquals(Area(115, 531, 446, 862), cut.area)
+        assertTrue(gridTile(527, 0, height = 478, titleTop = 348).isEmpty())
+        assertTrue(gridTile(529, 0, height = 478, titleTop = 348).isEmpty())
+        assertTrue(gridTile(528, 0, height = 477, titleTop = 347).isEmpty())
+        assertTrue(gridTile(528, 0, height = 478, titleTop = 347).isEmpty())
+        assertTrue(gridTile(528, 0, height = 478, titleTop = 348, position = 501).isEmpty())
+        assertTrue(gridTile(528, 0, height = 478, titleTop = 348, blocked = listOf(cut.area)).isEmpty())
+        assertTrue(gridTile(528, 0, height = 595, titleTop = 465, extra = UiNode("0.4", "0", text = "Overlay")).isEmpty())
     }
 
     @Test fun albumInteriorRejectsUnrecognizedInterference() {

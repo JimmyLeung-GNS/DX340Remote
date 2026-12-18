@@ -1,0 +1,113 @@
+package org.dx340.remote.host
+
+import org.dx340.remote.sources.ParsedAppleUi
+import org.dx340.remote.sources.UiNode
+
+/**
+ * Android can recreate Apple Music on the first wake after a cold launch.
+ * A backward read from page one can then get to the same first viewport by
+ * navigating Downloaded again. Retain no old action IDs in this proof.
+ */
+internal class AppleSectionReturn private constructor(
+    val section: String,
+    private val first: ParsedAppleUi,
+    private val positions: List<Int>,
+    val child: Child? = null
+) {
+    companion object {
+        private const val ID = "com.apple.android.music:id/"
+        private val sections = setOf("Playlists", "Artists", "Albums", "Songs")
+        private fun order(view: ParsedAppleUi, positions: Map<String, Int>): List<Int>? {
+            val order = view.rows.map { it.index ?: positions[it.path] ?: return null }
+            return order.takeIf { it.firstOrNull()?.let { n -> n >= 0 } == true &&
+                it.zipWithNext().all { (a, b) -> a < b } }
+        }
+
+        fun capture(section: String?, view: ParsedAppleUi, positions: Map<String, Int>): AppleSectionReturn? {
+            if (section == null || section !in sections || view.title != section || view.downloadedRoot ||
+                view.hiddenTitle || view.playlist || view.previous != null || view.scroll == null ||
+                view.back == null || view.layer != null || view.rows.size !in 2..50 ||
+                view.identities.size != view.rows.size || view.identities.distinct().size != view.rows.size ||
+                view.rows.any { it.title.isBlank() || it.playable != (section == "Songs") ||
+                    it.browsable == it.playable }) return null
+            return AppleSectionReturn(section, view, order(view, positions) ?: return null)
+        }
+    }
+
+    class Child internal constructor(val index: Int, private val tracks: ParsedAppleUi, private val artist: String,
+                                     private val sequence: List<Int>) {
+        fun accepts(issued: ParsedAppleUi) = issued.title == tracks.title &&
+            issued.playlist == tracks.playlist && issued.collectionSize == tracks.collectionSize &&
+            issued.rows.all { it.playable && !it.browsable }
+
+        fun canCheck(view: ParsedAppleUi): Boolean = tracks.playlist && !tracks.hiddenTitle &&
+            tracks.scroll != null && view.scroll == tracks.scroll && view.previous == null &&
+            tracks.back != null && view.back == tracks.back && sequence == (1..view.rows.size).toList() &&
+            tracks.rows == view.rows && tracks.sameControls(view)
+
+        fun inspectPlaylist(issued: ParsedAppleUi, nodes: List<UiNode>): ApplePlaylistCheck? {
+            if (!canCheck(issued)) return null
+            return ApplePlaylistCheck.inspect(issued, artist, nodes)
+        }
+
+        // A page loaded ahead is recognizable only by the single shared
+        // boundary row. Never use a hidden title alone to identify a list.
+        fun canReturnFrom(view: ParsedAppleUi): Boolean =
+            canCheck(tracks) && tracks.rows.size in 2..50 && tracks.identities.size == tracks.rows.size &&
+                tracks.identities.distinct().size == tracks.rows.size &&
+                accepts(view) && !view.downloadedRoot && view.hiddenTitle &&
+                view.layer == null && view.back == tracks.back && view.previous == tracks.scroll &&
+                view.scroll == tracks.scroll && view.rows.size in 2..50 &&
+                view.identities.size == view.rows.size && view.identities.distinct().size == view.rows.size &&
+                view.identities.first() == tracks.identities.last() &&
+                view.identities.drop(1).none { it in tracks.identities }
+
+        fun inspectFirst(nodes: List<UiNode>) = inspectPlaylist(tracks, nodes)
+
+        fun matches(other: Child?) = other != null && index == other.index && artist == other.artist &&
+            sequence == other.sequence && tracks.rows == other.tracks.rows && tracks.sameControls(other.tracks) &&
+            tracks.back == other.tracks.back && tracks.scroll == other.tracks.scroll &&
+            tracks.trackNumbers == other.tracks.trackNumbers && tracks.visibleAlbumFingerprint == other.tracks.visibleAlbumFingerprint
+    }
+
+    // Only a direct first-page child of the verified Downloaded section.
+    // Keep the full source header and all displayed rows, never a control ID.
+    fun openChild(index: Int, tracks: ParsedAppleUi, livePositions: Map<String, Int>, nodes: List<UiNode>): AppleSectionReturn? {
+        val row = first.rows.getOrNull(index) ?: return null
+        // Only this pinned first folder adds two non-breaking spaces for
+        // Apple's star. Keep the original header and every other label exact.
+        val starred = section == "Playlists" && index == 0 && positions.first() == 0 &&
+            row.title == "Favourite Songs" && tracks.title == "Favourite Songs\u00a0\u00a0"
+        if (child != null || section !in setOf("Playlists", "Albums") || !row.browsable ||
+            (!starred && tracks.title != row.title) || tracks.hiddenTitle || tracks.downloadedRoot || tracks.back == null ||
+            tracks.previous != null || tracks.scroll == null || tracks.rows.size !in 2..50 ||
+            tracks.rows.any { !it.playable || it.browsable } || tracks.identities.size != tracks.rows.size ||
+            tracks.identities.distinct().size != tracks.rows.size || tracks.playlist != (section == "Playlists")) return null
+        val header = nodes.singleOrNull { it.id == ID + "collection_header_title" &&
+            it.text == tracks.title && !it.clickable && it.className == "android.widget.TextView" && it.enabled }
+            ?: return null
+        val artistId = if (tracks.playlist) "collection_header_artist" else "artist_name"
+        val artist = nodes.singleOrNull { it.id == ID + artistId && it.parent == header.parent &&
+            it.className == "android.widget.TextView" && it.enabled && it.text.isNotBlank() }?.text ?: return null
+        if (header.parent?.startsWith(tracks.scroll + ".") != true) return null
+        val sequence = if (tracks.playlist) {
+            order(tracks, livePositions)?.takeIf { it == (1..tracks.rows.size).toList() } ?: return null
+        } else {
+            if (tracks.layer == null || tracks.visibleAlbumFingerprint == null || artist != row.subtitle ||
+                tracks.trackNumbers != (1..tracks.rows.size).map(Int::toString)) return null
+            (1..tracks.rows.size).toList()
+        }
+        return AppleSectionReturn(section, first, positions, Child(index, tracks, artist, sequence))
+    }
+
+    fun acceptsOrigin(kind: String?, page: Int, issued: ParsedAppleUi, live: ParsedAppleUi): Boolean =
+        kind == "previous" && page == 1 &&
+            issued.previous != null && issued.previous == live.previous && issued.back != null &&
+            !issued.downloadedRoot && issued.rows.isNotEmpty() && issued.rows == live.rows &&
+            issued.sameControls(live) && (child?.accepts(issued) ?: (issued.title == section &&
+            !issued.hiddenTitle && !issued.playlist && issued.layer == null))
+
+    fun matches(view: ParsedAppleUi, livePositions: Map<String, Int>): Boolean =
+        first.rows == view.rows && first.sameControls(view) && first.back == view.back &&
+            view.previous == null && first.scroll == view.scroll && order(view, livePositions) == positions
+}

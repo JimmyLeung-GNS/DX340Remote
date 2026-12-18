@@ -1,5 +1,6 @@
 import 'package:dx340_phone/main.dart';
 import 'package:dx340_phone/remote.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -99,7 +100,100 @@ Future<void> appendApple(Remote r, Json frame) async {
   expect(r.appending, isFalse);
 }
 
+Json directory({
+  String? parent,
+  int number = 0,
+  int count = 3,
+  bool folders = false,
+}) => local(number, parent: parent, count: count, folders: folders)
+  ..addAll({
+    'scopeSource': Remote.mango,
+    'scopeEpoch': 'live-${Remote.mango}',
+    'revision': 'live-${Remote.mango}',
+  });
+
 void main() {
+  test('Reload reads the same directory at page zero and keeps Back', () async {
+    final b = FakeBridge();
+    final r = Remote(b)..accept(page(library: directory(folders: true)));
+    addTearDown(r.dispose);
+    await r.enterTab(1);
+    final root = r.musicFolderLocation!;
+    await r.activateRow(r.listIdentity!, 1, r.libraryRows[1]);
+    const parent = 'music:folder:1';
+    r.accept(page(library: directory(parent: parent, count: 36)));
+    final location = r.musicFolderLocation!;
+    final more = r.extendLibrary();
+    await r.reloadMusicFolder(location);
+    expect(b.calls.last.$2, {'parent': parent, 'page': 1});
+    r.accept(page(library: directory(parent: parent, count: 36, number: 1)));
+    await more;
+    expect(r.libraryRows.length, 36);
+    final held = r.listIdentity!;
+    final file = r.libraryRows.first;
+    b.calls.clear();
+    await r.reloadMusicFolder(root);
+    expect(b.calls, isEmpty);
+    await r.reloadMusicFolder(location);
+    expect(r.libraryRows, isEmpty);
+    r.accept(page(library: directory(parent: parent)));
+    await r.activateRow(held, 0, file);
+    await r.reloadMusicFolder(location);
+    expect(r.libraryRows.length, 3);
+    expect(b.calls.single.$1, 'browse');
+    expect(b.calls.single.$2, {'parent': parent});
+    await r.back();
+    expect(b.calls.last.$2, {'parent': null});
+  });
+
+  test('Music root reload never sends a continuation handle', () async {
+    final b = FakeBridge();
+    final r = Remote(b)..accept(page(library: directory(number: 1, count: 40)));
+    addTearDown(r.dispose);
+    await r.enterTab(1);
+    await r.reloadMusicFolder(r.musicFolderLocation!);
+    expect(b.calls.single.$1, 'browse');
+    expect(b.calls.single.$2, isEmpty);
+  });
+
+  test('Music refresh rejects obsolete actions and mismatched pages', () async {
+    const parent = 'music:folder:1';
+    Json here() => directory(parent: parent);
+    final b = FakeBridge();
+    final r = Remote(b)..accept(page(library: here()));
+    addTearDown(r.dispose);
+    await r.enterTab(1);
+    final old = r.musicFolderLocation!;
+    r.setForeground(false);
+    await r.reloadMusicFolder(old);
+    r.setForeground(true);
+    r.restoreTab(0);
+    await r.reloadMusicFolder(old);
+    r.restoreTab(1);
+    r.accept(page(library: here(), pending: true));
+    await r.reloadMusicFolder(old);
+    for (final change in [
+      page(library: here()..['invalidated'] = true),
+      page(library: here(), browse: false),
+      page(library: here(), authorized: false),
+      page(library: here(), source: Remote.appleMusic),
+      page(library: here()..['scopeEpoch'] = 'previous'),
+      page(library: here()..['revision'] = 'different'),
+      page(library: here()..['scopeSource'] = Remote.appleMusic),
+      page(library: here()..['requestedParent'] = 'music:folder:2'),
+      page(library: here()..['uiAssisted'] = true),
+      page(library: directory(parent: 'mango-ui:music:1')),
+      page(library: directory(parent: 'music:folder:')),
+    ]) {
+      r.accept(change);
+      expect(r.musicFolderLocation, isNull);
+      await r.reloadMusicFolder(old);
+    }
+    r.accept(page(library: here()));
+    await r.reloadMusicFolder(old);
+    expect(b.calls.where((c) => c.$1 == 'browse' || c.$1 == 'send'), isEmpty);
+  });
+
   test(
     'Music root continuation supplies music:root and preserves a held first-row tap',
     () async {
@@ -447,6 +541,46 @@ void main() {
   );
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets(
+      '$platform refresh in the Music title bar only reads this folder',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final b = FakeBridge();
+        final r = Remote(b);
+        await tester.pumpWidget(DX340App(remote: r));
+        await tester.pumpAndSettle();
+        r.accept(page());
+        await tester.tap(find.text('Library').last);
+        await tester.pumpAndSettle();
+        const id = 'music:folder:2';
+        r.accept(
+          page(
+            library: directory(
+              parent: id,
+            )..['title'] = 'A very long artist and album title with tour dates',
+          )..['status'] = 'List changed. Reload the folder.',
+        );
+        await tester.pumpAndSettle();
+        b.calls.clear();
+        final button = platform == TargetPlatform.iOS
+            ? find.byIcon(CupertinoIcons.refresh)
+            : find.byTooltip('Reload folder');
+        expect(button, findsOneWidget);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(b.calls.single.$1, 'browse');
+        expect(b.calls.single.$2, {'parent': id});
+        expect(button, findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
     testWidgets(
       '$platform keeps the first Music file under the finger across playback updates',
       (tester) async {

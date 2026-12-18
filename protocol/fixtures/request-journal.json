@@ -1327,5 +1327,162 @@
       ],
       "connections": []
     }
+  },
+  {
+    "name": "Apple section restart, covered page and unconfirmed selection stay distinct",
+    "capacity": 3,
+    "steps": [
+      {
+        "at": 10,
+        "action": "begin",
+        "id": "a",
+        "operation": "BROWSE",
+        "source": "apple"
+      },
+      {
+        "at": 11,
+        "action": "reply",
+        "id": "a",
+        "type": "ACCEPTED"
+      },
+      {
+        "at": 12,
+        "action": "reply",
+        "id": "a",
+        "type": "ERROR",
+        "error": "APPLE_SESSION_STARTED"
+      },
+      {
+        "at": 13,
+        "action": "apply",
+        "id": "a"
+      },
+      {
+        "at": 14,
+        "action": "reply",
+        "id": "a",
+        "type": "RESULT",
+        "outcome": "dispatched"
+      },
+      {
+        "at": 20,
+        "action": "begin",
+        "id": "b",
+        "operation": "PLAY_ITEM",
+        "source": "apple"
+      },
+      {
+        "at": 21,
+        "action": "reply",
+        "id": "b",
+        "type": "ACCEPTED"
+      },
+      {
+        "at": 22,
+        "action": "reply",
+        "id": "b",
+        "type": "ERROR",
+        "error": "UI_PLAYER_COVERED"
+      },
+      {
+        "at": 23,
+        "action": "apply",
+        "id": "b"
+      },
+      {
+        "at": 24,
+        "action": "reply",
+        "id": "b",
+        "type": "RESULT",
+        "outcome": "dispatched"
+      },
+      {
+        "at": 30,
+        "action": "begin",
+        "id": "c",
+        "operation": "PLAY_ITEM",
+        "source": "apple"
+      },
+      {
+        "at": 31,
+        "action": "reply",
+        "id": "c",
+        "type": "ACCEPTED"
+      },
+      {
+        "at": 32,
+        "action": "reply",
+        "id": "c",
+        "type": "ERROR",
+        "error": "APPLE_SELECTION_UNCONFIRMED"
+      },
+      {
+        "at": 33,
+        "action": "apply",
+        "id": "c"
+      },
+      {
+        "at": 34,
+        "action": "reply",
+        "id": "c",
+        "type": "RESULT",
+        "outcome": "dispatched"
+      }
+    ],
+    "expected": {
+      "formatVersion": 1,
+      "clock": "monotonic_ms_relative_to_model",
+      "capacity": 3,
+      "evictedRequests": 0,
+      "evictedConnections": 0,
+      "requests": [
+        {
+          "id": "a",
+          "operation": "BROWSE",
+          "source": "apple",
+          "startedMs": 10,
+          "firstWriteSubmittedAfterMs": null,
+          "writeAcknowledgedAfterMs": null,
+          "accepted": true,
+          "acceptedAfterMs": 1,
+          "finishedAfterMs": 2,
+          "result": "error",
+          "terminalApplied": true,
+          "hostOutcome": "none",
+          "error": "APPLE_SESSION_STARTED"
+        },
+        {
+          "id": "b",
+          "operation": "PLAY_ITEM",
+          "source": "apple",
+          "startedMs": 20,
+          "firstWriteSubmittedAfterMs": null,
+          "writeAcknowledgedAfterMs": null,
+          "accepted": true,
+          "acceptedAfterMs": 1,
+          "finishedAfterMs": 2,
+          "result": "error",
+          "terminalApplied": true,
+          "hostOutcome": "none",
+          "error": "UI_PLAYER_COVERED"
+        },
+        {
+          "id": "c",
+          "operation": "PLAY_ITEM",
+          "source": "apple",
+          "startedMs": 30,
+          "firstWriteSubmittedAfterMs": null,
+          "writeAcknowledgedAfterMs": null,
+          "accepted": true,
+          "acceptedAfterMs": 1,
+          "finishedAfterMs": 2,
+          "result": "error",
+          "terminalApplied": true,
+          "hostOutcome": "none",
+          "error": "APPLE_SELECTION_UNCONFIRMED"
+        }
+      ],
+      "connections": []
+    }
   }
 ]

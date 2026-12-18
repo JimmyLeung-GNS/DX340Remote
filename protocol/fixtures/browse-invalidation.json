@@ -186,7 +186,7 @@
     "assistedLibrary": true,
     "notify": true,
     "reset": "ASSISTED",
-    "message": "Assisted browsing changed. Browse again; wake/unlock DX340 and check browsing access if needed."
+    "message": "Library access paused. Check browsing on the player."
   },
   {
     "name": "assisted-return-retires-library-only",
@@ -207,7 +207,7 @@
     "assistedLibrary": true,
     "notify": true,
     "reset": "ASSISTED",
-    "message": "Assisted browsing changed. Browse again; wake/unlock DX340 and check browsing access if needed."
+    "message": "Tap Library to load a fresh list."
   },
   {
     "name": "no-assisted-rows-keeps-queue-status",

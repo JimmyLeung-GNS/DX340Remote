@@ -235,7 +235,17 @@ class _PhoneShellState extends State<PhoneShell>
         }
       : null;
   void selectTab(int value) {
-    if (_tab.value == value) return;
+    if (_tab.value == value) {
+      // A reconnected phone can already be on Library. Only a real tap
+      // retries a missing/expired page. Leave an active list undisturbed.
+      if (value == 1 &&
+          remote.appleLibrary &&
+          !remote.libraryLoading &&
+          (remote.library.isEmpty || remote.libraryInvalidated)) {
+        unawaited(remote.enterTab(value));
+      }
+      return;
+    }
     setState(() => _tab.value = value);
     unawaited(remote.enterTab(value));
   }
@@ -953,12 +963,16 @@ class _PhoneShellState extends State<PhoneShell>
     return [
       if (!remote.authorized) recovery('browse music on DX340'),
       if (remote.libraryLoading && !remote.appending)
-        const Padding(
-          padding: EdgeInsets.all(16),
-          child: Center(
-            child: CircularProgressIndicator.adaptive(
-              semanticsLabel: 'Loading library',
-            ),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              const CircularProgressIndicator.adaptive(
+                semanticsLabel: 'Loading library',
+              ),
+              if (remote.appleLoadingLabel case final message?)
+                Semantics(liveRegion: true, child: label(message)),
+            ],
           ),
         ),
       if (remote.authorized &&
@@ -1662,8 +1676,11 @@ class _PhoneShellState extends State<PhoneShell>
         readOnlyQueueHint,
         browseHint,
       )),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: statusContent(),
+      padding: EdgeInsets.symmetric(vertical: height <= 48 ? 3 : 8),
+      child: DefaultTextStyle.merge(
+        style: Theme.of(context).textTheme.bodyMedium,
+        child: statusContent(),
+      ),
     ),
   );
 
@@ -1727,6 +1744,41 @@ class _PhoneShellState extends State<PhoneShell>
         location: location,
         onNext: (metrics) => checkNext(metrics, 1),
         footer: libraryFooter(),
+      );
+    }
+    // Restoring an expired page or failing to open a folder can leave no
+    // rows and no section tabs. Show a named way back in the empty space.
+    // In-place expiry keeps the existing run still under the user's finger.
+    bool needsSection() =>
+        remote.appleLibrary &&
+        !remote.showingRun &&
+        !remote.libraryLoading &&
+        remote.assistedReady &&
+        remote.can('canBrowse') &&
+        (remote.libraryInvalidated ||
+            (remote.library.isEmpty &&
+                (pageMessage.isNotEmpty || remote.error != null)));
+    if (!isQueue && needsSection()) {
+      final section = remote.recoverySection;
+      final scope = remote.scope;
+      return ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          label('Open your downloaded music', heading: true),
+          label(
+            'Get a fresh list from the player. Your music keeps its place.',
+          ),
+          primaryAction(
+            'Open $section',
+            perform(remote.action('canBrowse'), () async {
+              if (remote.scope == scope &&
+                  needsSection() &&
+                  remote.recoverySection == section) {
+                await remote.openSection(section);
+              }
+            }),
+          ),
+        ],
       );
     }
     final before = isQueue ? queueHeader() : libraryHeader();
@@ -1794,24 +1846,27 @@ class _PhoneShellState extends State<PhoneShell>
     return Row(
       children: [
         Expanded(child: statusPanel(height)),
-        SizedBox.square(
-          key: ValueKey((scope, section, 'reload')),
-          dimension: 48,
-          child: apple
-              ? CupertinoButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: onTap,
-                  child: Icon(CupertinoIcons.refresh, semanticLabel: label),
-                )
-              : IconButton(
-                  onPressed: onTap,
-                  tooltip: label,
-                  icon: const Icon(Icons.refresh),
-                ),
-        ),
+        reloadButton(ValueKey((scope, section, 'reload')), label, onTap),
       ],
     );
   }
+
+  Widget reloadButton(Key key, String label, VoidCallback? onTap) =>
+      SizedBox.square(
+        key: key,
+        dimension: 48,
+        child: apple
+            ? CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: onTap,
+                child: Icon(CupertinoIcons.refresh, semanticLabel: label),
+              )
+            : IconButton(
+                onPressed: onTap,
+                tooltip: label,
+                icon: const Icon(Icons.refresh),
+              ),
+      );
 
   Widget stableBrowsingContent(Widget content) => LayoutBuilder(
     builder: (context, bounds) {
@@ -1831,9 +1886,11 @@ class _PhoneShellState extends State<PhoneShell>
           bounds.maxHeight < 320 ||
           (bounds.maxHeight < 490 && scaledBody > 25.6) ||
           (bounds.maxWidth < 360 && scaledBody > 45);
+      // Reserve two lines even before an error arrives. A status change
+      // must not clip the second line or move a file under a held finger.
       final height =
-          (libraryTab && remote.hasLibraryChoices && scaledBody <= 20
-                  ? 42.0
+          (libraryTab && remote.hasLibraryChoices && scaledBody <= 16
+                  ? 48.0
                   : statusHeight)
               .clamp(0.0, bounds.maxHeight * 0.35);
       final sections = libraryTab && remote.appleLibrary;
@@ -1934,12 +1991,21 @@ class _PhoneShellState extends State<PhoneShell>
           ? heading
           : _tabs[_tab.value];
       final leading = collection && remote.canGoBack;
-      final saveCovers =
-          collection &&
-              remote.appleSection.isNotEmpty &&
-              remote.appleLibrary &&
-              remote.can('canReadCovers') &&
-              !remote.libraryInvalidated
+      final folder = collection ? remote.musicFolderLocation : null;
+      final libraryAction = folder != null
+          ? reloadButton(
+              ValueKey((folder, 'reload')),
+              'Reload folder',
+              perform(
+                !remote.busy && !remote.libraryLoading,
+                () => remote.reloadMusicFolder(folder),
+              ),
+            )
+          : collection &&
+                remote.appleSection.isNotEmpty &&
+                remote.appleLibrary &&
+                remote.can('canReadCovers') &&
+                !remote.libraryInvalidated
           ? SaveCovers(
               key: ValueKey(remote.listLocation),
               remote: remote,
@@ -2015,7 +2081,7 @@ class _PhoneShellState extends State<PhoneShell>
           ),
           child: CupertinoPageScaffold(
             navigationBar: CupertinoNavigationBar(
-              trailing: saveCovers,
+              trailing: libraryAction,
               leading: leading
                   ? CupertinoButton(
                       padding: EdgeInsets.zero,
@@ -2063,7 +2129,7 @@ class _PhoneShellState extends State<PhoneShell>
       }
       return Scaffold(
         appBar: AppBar(
-          actions: [?saveCovers],
+          actions: [?libraryAction],
           leading: leading
               ? IconButton(
                   onPressed: goUp,

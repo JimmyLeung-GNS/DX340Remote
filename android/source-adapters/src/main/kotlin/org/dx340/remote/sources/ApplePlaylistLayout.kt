@@ -95,33 +95,52 @@ object ApplePlaylistLayout {
     }
 
     // The DX340 has a floating system control over the right edge of some
-    // Albums rows. Never capture through it. A complete, identified tile can
-    // still have a large clear square above or beside it, or above the player.
+    // Albums rows. Only the verified artwork interior above or beside it and
+    // clear of both the section header and player may be read.
     private fun albumInterior(nodes: List<UiNode>, boxes: Map<String, Area>, blocked: List<Area>,
                               list: UiNode, tile: UiNode, title: UiNode, row: UiRow,
-                              box: Area, art: Area, floor: Int): Area? {
+                              box: Area, text: Area, floor: Int): Area? {
         if (list.id != PREFIX + "library_details_list" || boxes[list.path] != Area(0, 528, 1080, 2160) ||
             tile.className != "android.widget.FrameLayout" || tile.id.isNotEmpty() ||
             tile.text.isNotEmpty() || tile.description.isNotEmpty() || tile.row !in 2..100000 ||
             tile.column !in 0..1 || row.index != tile.row * 100 + tile.column || row.playable ||
-            box.x != 42 + 519 * tile.column || box.width != 477 || box.height != 618 ||
+            box.x != 42 + 519 * tile.column || box.width != 477 || title.id != PREFIX + "title" ||
             floor != 1724 || title.clickable || title.text != row.title ||
-            boxes[title.path] != Area(box.x, box.y + 488, box.right, box.y + 537)) return null
+            text != Area(box.x, text.y, box.right, text.y + 49)) return null
         val artist = nodes.singleOrNull { it.parent == tile.path && it.id == PREFIX + "grid_a_c_subtitle" }
             ?: return null
+        val caption = boxes[artist.path] ?: return null
         if (artist.text.isBlank() || artist.text != row.subtitle || artist.clickable ||
             artist.className != "android.widget.TextView" ||
-            boxes[artist.path] != Area(box.x, box.y + 537, box.right, box.y + 586)) return null
+            caption != Area(box.x, text.bottom, box.right, box.bottom - 32)) return null
+
+        // Some captions are 7 or 9 px taller. Their neighbour has the
+        // corresponding inset above its art. Anchor to the title in both
+        // columns. At the top limit the crop to the visible portion.
+        val inset = text.y - box.y
+        val measured = when (box.height) {
+            618 -> inset == 488
+            625 -> inset == 488 || inset == 495
+            627 -> inset == 488 || inset == 497
+            in 478..607 -> box.y == 528 && inset == box.height - 130
+            else -> false
+        }
+        if (!measured) return null
+        val art = Area(box.x + 3, maxOf(box.y, text.y - 488) + 3, box.right - 3, text.y - 14)
 
         // Only allow the measured obstruction. Leave a margin on all clipped
         // edges and retain at least 70% of the original width and height.
         val control = Area(911, 1349, 1122, 1671)
         if (blocked.any { it.overlaps(art) && it != control }) return null
         val clearBottom = minOf(art.bottom, floor - 8)
-        val side = minOf(art.width, clearBottom - art.y)
+        // Apple draws a transient scroll bubble starting at x=1032. Leave
+        // eight pixels clear in the right column on BOTH layout samples.
+        // An unexpected overlay inside this smaller square still rejects it.
+        val side = minOf(if (tile.column == 1) 449 else art.width, clearBottom - art.y)
         val crop = if (blocked.none { it.overlaps(art) }) {
             val x = art.x + (art.width - side) / 2
-            Area(x, art.y, x + side, art.y + side)
+            val y = art.y + (clearBottom - art.y - side) / 2
+            Area(x, y, x + side, y + side)
         } else {
             val above = minOf(side, control.y - 8 - art.y)
             val beside = minOf(side, control.x - 8 - art.x)
@@ -169,11 +188,16 @@ object ApplePlaylistLayout {
             val tile = byPath[row.path] ?: return@mapIndexedNotNull null
             if (!tile.enabled || !tile.clickable || tile.parent != list.path) return@mapIndexedNotNull null
             val box = boxes[row.path] ?: return@mapIndexedNotNull null
+            val album = section == "Albums" && list.className == "android.widget.GridView" && row.browsable
             val title = nodes.singleOrNull { it.parent == row.path && it.className == "android.widget.TextView" &&
+                (!album || it.id == PREFIX + "title") &&
                 it.text.take(128) == row.title && it.text.isNotEmpty() } ?: return@mapIndexedNotNull null
             val text = boxes[title.path] ?: return@mapIndexedNotNull null
             if (!box.contains(text) || !viewport.contains(box) || !display.contains(box)) return@mapIndexedNotNull null
-            val full = when {
+            val square = when {
+                album && tile.className == "android.widget.FrameLayout" ->
+                    albumInterior(nodes, boxes, blocked, list, tile, title, row, box, text, floor)
+                        ?: return@mapIndexedNotNull null
                 row.browsable && list.className == "android.widget.GridView" &&
                     box.width in 475..479 && box.height in 614..622 && text.y - box.y in 484..492 &&
                     text.x == box.x && title.id == PREFIX + "title" ->
@@ -191,11 +215,6 @@ object ApplePlaylistLayout {
                     Area(44, box.y + 13, 166, box.y + 135)
                 else -> return@mapIndexedNotNull null
             }
-            val square = if (section == "Albums" && list.className == "android.widget.GridView" &&
-                row.browsable && full.width == 471 && (full.bottom > floor || blocked.any { it.overlaps(full) })) {
-                albumInterior(nodes, boxes, blocked, list, tile, title, row, box, full, floor)
-                    ?: return@mapIndexedNotNull null
-            } else full
             if (!box.contains(square) || square.y < ceiling || square.bottom > floor || square.overlaps(text) ||
                 blocked.any { it.overlaps(square) }) return@mapIndexedNotNull null
             Crop(index, square, if (square.width >= 300) 112 else if (square.width >= 150) 84 else 54)

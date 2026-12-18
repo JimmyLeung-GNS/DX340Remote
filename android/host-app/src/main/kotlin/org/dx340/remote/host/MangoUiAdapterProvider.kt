@@ -16,12 +16,18 @@ class MangoUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
         return bound.readiness()
     }
     override val wakeEnabled get() = enabled && service != null && LibraryWake.permitted(context)
+    override val needsWake get() = !LibraryWake.awake(context)
     override val ready get() = issue().let { it == null || (it == "UI_SCREEN_UNLOCK_REQUIRED" && wakeEnabled) }
     override fun prepareScreen(stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
         val bound = service ?: return done(unboundIssue())
         val problem = issue()
         if (problem != null && problem != "UI_SCREEN_UNLOCK_REQUIRED") return done(problem)
-        LibraryWake.prepare(bound, { enabled && service === bound && stillAuthorized() }, done)
+        val waking = needsWake
+        val allowed = { enabled && service === bound && stillAuthorized() }
+        LibraryWake.prepare(bound, allowed) { error ->
+            if (error != null || !waking) done(error)
+            else bound.afterWake({ allowed() && LibraryWake.permitted(context) }, done)
+        }
     }
     override val explanation: String get() {
         val problem = issue()

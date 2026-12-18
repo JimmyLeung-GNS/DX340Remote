@@ -36,6 +36,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     private val tokens = mutableMapOf<String, android.media.session.MediaSession.Token>()
     private val callbacks = mutableMapOf<String, MediaController.Callback>()
     private val callbackGuard = SourceCallbackGuard()
+    private val appleSessionStart = AppleSessionStart()
     private val artwork = ArtworkRepository()
     private val items = mutableMapOf<String, LinkedHashMap<String, MediaBrowser.MediaItem>>()
     private data class ItemProof(val parent: String, val page: Int, val fingerprint: String)
@@ -133,7 +134,9 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         // transfer an entire source queue (including its parcelled descriptions).
         val lease = callbackGuard.replace(pkg, controller.queue != null)
         callbacks[pkg]?.let { controllers[pkg]?.unregisterCallback(it) }
-        epochs[pkg] = UUID.randomUUID().toString(); tokens[pkg] = controller.sessionToken
+        val nextEpoch = UUID.randomUUID().toString()
+        if (pkg == PACKAGES.last()) appleSessionStart.attached(epoch(pkg), nextEpoch, pkg in controllers)
+        epochs[pkg] = nextEpoch; tokens[pkg] = controller.sessionToken
         items.remove(pkg); proofs.remove(pkg); nativePages.invalidate(pkg)
         controllers[pkg] = controller
         val cb = object : MediaController.Callback() {
@@ -288,6 +291,11 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         if (assisted?.wakeEnabled == true) put("canWakeForLibrary", true)
         if (usingUi(pkg) && assisted?.supportsAppleSections == true) {
             put("appleSections", true)
+            if (sessionReady && player == null && assisted.wakeEnabled && storage.active)
+                put("appleSessionPending", true)
+            if (sessionReady && player != null && storage.active && assisted.wakeEnabled &&
+                appleSessionStart.needsPageCheck(epoch(pkg), assisted.needsWake))
+                put("appleCheckPage", true)
             put("canReadCovers", assisted.coverPreviews)
         }
         put("canBrowse", musicAvailable || nativeLibrary(pkg) || (usingUi(pkg) && uiLibrary?.ready == true))
@@ -322,10 +330,13 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         val progress = PlaybackPosition.snapshot(p?.position ?: -1, duration,
             p?.playbackSpeed?.toDouble() ?: 0.0, p?.state == PlaybackState.STATE_PLAYING,
             p?.lastPositionUpdateTime ?: 0, android.os.SystemClock.elapsedRealtime())
-        val track = lyricsTrack()
+        val track = currentAppleTrack()
         val artKey = artwork.remember(selected, m?.getBitmap("android.media.metadata.ART") ?: m?.getBitmap("android.media.metadata.ALBUM_ART") ?: m?.description?.iconBitmap)
         return JSONObject().put("source", selected).put("sourceEpoch", epoch(selected)).put("artworkKey", artKey ?: JSONObject.NULL)
             .put("lyricsKey", track?.key ?: JSONObject.NULL)
+            .apply {
+                if (usingUi(selected)) uiLibrary?.coveredRevision?.let { put("appleCoveredRevision", it) }
+            }
             .put("title", m?.getString("android.media.metadata.TITLE") ?: "No active track")
             .put("artist", m?.getString("android.media.metadata.ARTIST") ?: "")
             .put("album", m?.getString("android.media.metadata.ALBUM") ?: "")
@@ -346,7 +357,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         }
         changed()
     }
-    private fun lyricsTrack(): AppleLyrics.Track? {
+    /** Bind panel navigation and temporary lyrics to the same live public session. */
+    fun currentAppleTrack(): AppleLyrics.Track? {
         val pkg = selected
         if (pkg != PACKAGES.last() || !usingUi(pkg) || accessError != null || closed ||
             uiLibrary?.supportsAppleSections != true || !uiLibrary.ready) return null
@@ -361,12 +373,12 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     }
     fun lyrics(key: String, authorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {
         val ui = uiLibrary ?: return done(null, "UNSUPPORTED_CAPABILITY")
-        val track = lyricsTrack()?.takeIf { it.key == key } ?: return done(null, "EXPIRED_ITEM")
+        val track = currentAppleTrack()?.takeIf { it.key == key } ?: return done(null, "EXPIRED_ITEM")
         val generation = selectionGeneration
         val deadline = android.os.SystemClock.elapsedRealtime() + 9200
         val current = {
             authorized() && generation == selectionGeneration && android.os.SystemClock.elapsedRealtime() < deadline &&
-                runCatching { lyricsTrack() == track }.getOrDefault(false)
+                runCatching { currentAppleTrack() == track }.getOrDefault(false)
         }
         if (!current()) return done(null, "EXPIRED_ITEM")
         ui.lyrics(track, current) { text, issue ->
@@ -423,10 +435,10 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                     playbackGuard(pkg, expected, stillAuthorized) == null
             }
             playbackGuard(pkg, expected, stillAuthorized)?.let { done(it); return }
-            ui.prepareScreen(allowed) { screen ->
-                if (screen != null) { done(screen); return@prepareScreen }
+            ui.prepareItem(id, revision, allowed) { screen ->
+                if (screen != null) { done(screen); return@prepareItem }
                 val invalid = ui.validatePlayable(id, revision)
-                if (invalid != null) { done(invalid); return@prepareScreen }
+                if (invalid != null) { done(invalid); return@prepareItem }
                 preparePlayback(pkg, expected, allowed, deadline) { error ->
                     if (route != routeGeneration) done("OUTPUT_CHANGED")
                     else if (error != null) done(error)
@@ -827,9 +839,32 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         }
         if (usingUi(pkg)) {
             val ui = uiLibrary!!
-            if (knownCovers != null && ui.coverPreviews)
-                ui.browseWithCovers(parent, page, expectedRevision, allowed, knownCovers, done)
-            else ui.browse(parent, page, expectedRevision, allowed, done)
+            val waking = ui.wakeEnabled && ui.needsWake
+            fun completed(data: JSONObject?, error: String?) {
+                // Opening Apple Music after Android reclaimed it publishes its
+                // first session mid-read. Discard every old ID. This is a
+                // source change, even if the adapter's boolean lease failed.
+                val problem = invalid()
+                val restart = problem == "STALE_LIBRARY" && selected == pkg && generation == selectionGeneration &&
+                    usingUi(pkg) && ui.supportsAppleSections && ui.ready && ui.wakeEnabled && storage.active &&
+                    appleSessionStart.interrupted(parent, page, expectedRevision, revision, epoch(pkg),
+                        generation, android.os.SystemClock.elapsedRealtime())
+                if (waking && problem == null && error == null && data != null)
+                    appleSessionStart.readAfterWake(revision)
+                when {
+                    restart -> done(null, "APPLE_SESSION_STARTED")
+                    problem != null -> done(null, problem)
+                    else -> done(data, error)
+                }
+            }
+            val opening = appleSessionStart.takeOpening(parent, page, expectedRevision, revision, generation,
+                android.os.SystemClock.elapsedRealtime())
+            val onFirstReturn: (() -> Unit)? = if (opening && !waking && ui.wakeEnabled &&
+                ui.supportsAppleSections && storage.active && ui.ready) {
+                { if (allowed()) appleSessionStart.readAfterWake(revision) }
+            } else null
+            ui.browseApple(parent, page, expectedRevision, allowed, knownCovers?.takeIf { ui.coverPreviews },
+                onFirstReturn, ::completed)
             return
         }
         if (pkg == PACKAGES[0] && parent?.startsWith("mango-ui:") == true) {

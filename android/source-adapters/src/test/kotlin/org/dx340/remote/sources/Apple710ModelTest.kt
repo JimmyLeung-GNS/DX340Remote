@@ -8,6 +8,53 @@ class Apple710ModelTest {
     private val prefix = "com.apple.android.music:id/"
     private val tab = UiNode("0.5.3", "0.5", prefix + "top_level_library_page", description = "Library",
         className = "android.widget.FrameLayout", selected = true)
+    @Test fun onlyACompleteDownloadedPlaylistIgnoresExtraSpaceBelowItsFooter() {
+        val list = UiNode("0.2.2", "0.2", prefix + "recycler_view",
+            className = "androidx.recyclerview.widget.RecyclerView", forward = true, backward = true)
+        fun part(suffix: String, id: String, type: String, text: String = "", click: Boolean = false) =
+            UiNode("${list.path}.$suffix", "${list.path}.$suffix".substringBeforeLast('.'), prefix + id,
+                text, className = if (type == "ViewGroup") "android.view.ViewGroup" else "android.widget.$type", clickable = click)
+        val owner = part("0.1", "collection_header_artist", "TextView", "Owner", true)
+        val count = part("3.0", "collection_song_count_and_duration", "TextView", "2 songs, 7 minutes")
+        val tree = buildList {
+            add(tab)
+            add(UiNode("0.2", "0", prefix + "playlist_fragment_container", className = "android.widget.ScrollView"))
+            add(list)
+            add(part("0", "collection_page_header", "ViewGroup"))
+            add(part("0.0", "collection_header_title", "TextView", "Mix"))
+            add(owner)
+            for (i in 1..2) {
+                add(part("$i", "collection_list_item", "ViewGroup", click = true))
+                add(part("$i.0", "title", "TextView", "Song $i"))
+                add(part("$i.1", "subtitle", "TextView", "Artist"))
+                add(part("$i.2", "track_action_button", "ImageView").copy(description = "Downloaded Song"))
+            }
+            add(part("3", "playlist_footer_container", "LinearLayout"))
+            add(count)
+        }
+        fun parsed(view: List<UiNode>) = AppleUiModel.parse(view, true)
+        val complete = parsed(tree)
+        assertNull(complete.scroll)
+        assertEquals(list.path, complete.previous)
+        assertTrue(complete.sameControls(parsed(tree.map { if (it == list) it.copy(forward = false) else it })))
+        for (edit in listOf(
+            tree - count, tree - owner, tree + owner, tree + count, tree - count + count.copy(clickable = true),
+            tree - count + count.copy(text = "3 songs, 7 minutes"),
+            tree - count + count.copy(parent = list.path),
+            tree + part("4", "collection_list_item", "ViewGroup", click = true),
+            tree.filterNot { it.path.endsWith("2.1.2") && it.id.endsWith("track_action_button") }
+        )) {
+            val other = parsed(edit)
+            assertEquals(list.path, other.scroll)
+            assertFalse(complete.sameControls(other))
+        }
+        assertFalse(complete.sameControls(parsed(tree - owner + owner.copy(text = "Different"))))
+        assertFalse(complete.sameControls(parsed(tree - count + count.copy(text = "2 songs, 8 minutes"))))
+        assertFalse(complete.sameControls(parsed(tree.map {
+            if (it.id == prefix + "title") it.copy(text = if (it.text == "Song 1") "Song 2" else "Song 1") else it
+        })))
+    }
+
     private val root = listOf(tab,
         UiNode("0.1.0", "0.1", text = "Downloaded", className = "android.widget.TextView"),
         UiNode("0.1.1", "0.1", clickable = true),
@@ -155,6 +202,61 @@ class Apple710ModelTest {
         assertFalse(old.canRenew(moved.copy(previous = null)))
         assertFalse(old.canRenew(moved.copy(back = null)))
     }
+    @Test fun firstAlbumsGridKeepsItsActionsWhenBackwardScrollSettles() {
+        val grid = UiNode("0.3.2", "0.3", prefix + "library_details_list", className = "android.widget.GridView",
+            forward = true, backward = true)
+        val cells = (2..5).flatMap { i ->
+            val path = "${grid.path}.$i"
+            listOf(UiNode(path, grid.path, className = "android.widget.FrameLayout", clickable = true,
+                row = 1 + i / 2, column = i % 2),
+                UiNode("$path.0", path, prefix + "title", "Album $i", className = "android.widget.TextView"),
+                UiNode("$path.1", path, prefix + "grid_a_c_subtitle", "Band", className = "android.widget.TextView"))
+        }
+        val nodes = listOf(tab, UiNode("0.2", "0", prefix + "toolbar_title", "Albums"), grid,
+            UiNode("0.3.2.0", grid.path, prefix + "library_details_header_parent",
+                className = "android.widget.LinearLayout", row = 0, column = 0),
+            UiNode("0.3.2.1", grid.path, prefix + "header_layout_parent",
+                className = "android.widget.LinearLayout", row = 1, column = 0)) + cells
+        fun changed(path: String, edit: (UiNode) -> UiNode) =
+            AppleUiModel.parse(nodes.map { if (it.path == path) edit(it) else it }, true)
+        val published = AppleUiModel.parse(nodes, true)
+        val settled = changed(grid.path) { it.copy(backward = false) }
+        assertNull(published.previous)
+        assertTrue(published.sameControls(settled))
+        assertEquals("0.3.2.2", published.livePath(settled, published.rows.first().path))
+        assertFalse(published.sameControls(changed("0.3.2.2.1") { it.copy(text = "Other band") }))
+        assertFalse(published.sameControls(changed("0.3.2.5.0") { it.copy(description = "Changed") }))
+        assertFalse(published.sameControls(changed("0.3.2.2") { it.copy(row = 4) }))
+        assertEquals(grid.path, changed("0.3.2.0") { it.copy(row = 1) }.previous)
+        assertEquals(grid.path, changed("0.3.2.1") { it.copy(id = "") }.previous)
+        assertEquals(grid.path, changed("0.3.2.5") { it.copy(column = 0) }.previous)
+        assertEquals(grid.path, changed("0.3.2.2.1") { it.copy(text = "") }.previous)
+        assertEquals(grid.path, changed("0.2") { it.copy(text = "Artist") }.previous)
+    }
+
+    @Test fun deferBothClippedTitlesUntilTheirGridRowHasArtists() {
+        val cells = listOf(tab, UiNode("0.1", "0", prefix + "toolbar_title", "Albums"),
+            UiNode("0.2", "0", prefix + "library_details_list", className = "android.widget.GridView", forward = true))
+        fun cell(row: Int, col: Int, name: String, artist: String? = null): List<UiNode> {
+            val path = "0.2.${row * 2 + col}"
+            return listOfNotNull(
+                UiNode(path, "0.2", className = "android.widget.FrameLayout", clickable = true, row = row, column = col),
+                UiNode("$path.0", path, prefix + "title", name, className = "android.widget.TextView"),
+                artist?.let { UiNode("$path.1", path, prefix + "grid_a_c_subtitle", it, className = "android.widget.TextView") })
+        }
+        val interior = cell(17, 0, "No artist") + cell(17, 1, "One", "Band")
+        val cut = cell(18, 0, "One") + cell(18, 1, "Two")
+        val complete = cell(18, 0, "One", "Band") + cell(18, 1, "Two", "Two")
+        val edge = AppleUiModel.parse(cells + interior + cut, true)
+        val next = AppleUiModel.parse(cells + complete, true)
+        assertEquals(listOf("No artist", "One", "One", "Two"), (edge.rows + next.rows).map { it.title })
+        assertEquals(listOf(null, 1701, 1800, 1801), (edge.rows + next.rows).map { it.index })
+        assertEquals(edge.rows.size, edge.identities.size)
+        assertEquals(3, AppleUiModel.parse(cells + interior + cell(18, 0, "One", "Band") +
+            cell(18, 1, "Two", ""), true).rows.size)
+        assertEquals(4, AppleUiModel.parse(cells.map { it.copy(forward = false) } + interior + cut, true).rows.size)
+    }
+
     @Test fun artistAndAlbumRowsOpenCollectionsOnly() {
         val artists = listOf(tab, UiNode("0.1", "0", prefix + "toolbar_title", "Artists"),
             UiNode("0.2", "0", prefix + "library_details_list"),

@@ -177,6 +177,119 @@ class _LibraryRun {
         );
   }
 
+  // A cold Apple launch may replace its Activity when the screen wakes.
+  // Return through the verified first page, with no carried-over action IDs.
+  bool get canRetrace =>
+      assisted &&
+      fromBeginning &&
+      page == 1 &&
+      canReturn &&
+      frame['appleCanRetrace'] == true &&
+      _first['scopeSource'] == Remote.appleMusic &&
+      frame['scopeSource'] == Remote.appleMusic &&
+      _first['scopeEpoch'] == frame['scopeEpoch'] &&
+      _first['collectionId'] == frame['collectionId'];
+
+  bool retraced(Json before) =>
+      _sameCollection(before) && _samePage(before, frame, _live);
+
+  static bool _samePage(Json before, Json after, List<Json> items) {
+    if (after['scopeSource'] != Remote.appleMusic ||
+        after['scopeEpoch'] != before['scopeEpoch'] ||
+        after['revision'] == before['revision'] ||
+        after['albumTracks'] != before['albumTracks'] ||
+        after['page'] != before['page'] ||
+        after['nextPage'] != before['nextPage'] ||
+        after['atEnd'] != before['atEnd'] ||
+        (textValue(after['previousId']).isEmpty !=
+            textValue(before['previousId']).isEmpty)) {
+      return false;
+    }
+    final old = objects(before['items']);
+    final ids = old.map((row) => row['id']).toSet();
+    return old.isNotEmpty &&
+        old.length == items.length &&
+        old.asMap().entries.every((e) {
+          final row = items[e.key];
+          final prior = e.value;
+          return !ids.contains(row['id']) &&
+              prior['position'] == row['position'] &&
+              prior['trackNumber'] == row['trackNumber'] &&
+              _matches(prior, row);
+        });
+  }
+
+  static const checkPlaylist = 'ui:check-playlist';
+
+  // Only the verified, numbered top of a playlist after a successful play.
+  // First taps, albums, unsupported versions and other sources are unchanged.
+  bool get canCheckPlaylist =>
+      assisted &&
+      fromBeginning &&
+      !expired &&
+      page == 0 &&
+      _start == 0 &&
+      !canReturn &&
+      frame['scopeSource'] == Remote.appleMusic &&
+      frame['applePlaylistReturn'] == true &&
+      frame['appleLayout'] == 'tracks' &&
+      frame['appleSection'] == null &&
+      frame['albumTracks'] != true &&
+      frame['atEnd'] != true &&
+      frame['nextPage'] == 1 &&
+      textValue(frame['viewRevision']).isNotEmpty &&
+      frame['viewRevision'] != frame['revision'] &&
+      textValue(frame['backId']).isNotEmpty &&
+      _live.length >= 2 &&
+      _live.asMap().entries.every(
+        (entry) =>
+            entry.value['position'] == entry.key + 1 &&
+            entry.value['playable'] == true &&
+            entry.value['browsable'] == false,
+      );
+
+  bool refreshPlaylist(Json next) {
+    if (!canCheckPlaylist ||
+        !_sameCollection(next) ||
+        next['requestedParent'] != checkPlaylist ||
+        next['applePlaylistReturn'] != true ||
+        next['viewRevision'] != null ||
+        next['revision'] == frame['viewRevision'] ||
+        next['revision'] == _first['revision']) {
+      return false;
+    }
+    final items = objects(next['items']);
+    if (!_samePage(frame, next, items)) return false;
+    final used = {
+      frame['parent'],
+      frame['backId'],
+      frame['viewParent'],
+      _first['parent'],
+      _first['backId'],
+      ...rows.map((row) => row['id']),
+      ..._live.map((row) => row['id']),
+    };
+    final fresh = {
+      next['parent'],
+      next['backId'],
+      ...items.map((row) => row['id']),
+    };
+    if (fresh.length != items.length + 2 ||
+        fresh.any(
+          (id) =>
+              id is! String ||
+              !id.startsWith('ui:') ||
+              id == checkPlaylist ||
+              id == 'ui:current' ||
+              used.contains(id),
+        )) {
+      return false;
+    }
+    frame = next;
+    _live = items;
+    return true;
+  }
+
   bool sameFrame(Json next) {
     if (next['revision'] != frame['revision'] ||
         next['page'] != page ||
@@ -373,10 +486,16 @@ class _LibraryRun {
 }
 
 class _PageRead {
-  _PageRead(this.run, this.forward, {this.reopen = false});
+  _PageRead(
+    this.run,
+    this.forward, {
+    this.reopen = false,
+    this.verifyPlaylist = false,
+  });
   final _LibraryRun run;
   final bool forward;
   final bool reopen;
+  final bool verifyPlaylist;
   Object? replacementGesture;
   final result = Completer<bool>();
   Timer? deadline;

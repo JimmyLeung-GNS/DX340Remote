@@ -17,12 +17,29 @@ class AppleUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
         return bound.readiness()
     }
     override val wakeEnabled get() = enabled && service != null && LibraryWake.permitted(context)
+    override val needsWake get() = !LibraryWake.awake(context)
     override val ready get() = issue().let { it == null || (it == "UI_SCREEN_UNLOCK_REQUIRED" && wakeEnabled) }
     override fun prepareScreen(stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
         val bound = service ?: return done(unboundIssue())
         val problem = issue()
         if (problem != null && problem != "UI_SCREEN_UNLOCK_REQUIRED") return done(problem)
         LibraryWake.prepare(bound, { enabled && service === bound && stillAuthorized() }, done)
+    }
+    override fun prepareItem(item: String, revision: String, stillAuthorized: () -> Boolean, done: (String?) -> Unit) =
+        preparePage(item, revision, true, stillAuthorized, done)
+
+    private fun preparePage(item: String, revision: String, play: Boolean, stillAuthorized: () -> Boolean,
+                            done: (String?) -> Unit) {
+        val bound = service ?: return done(unboundIssue())
+        val allowed = { enabled && service === bound && stillAuthorized() }
+        if (!allowed()) return done("AUTHORIZATION_DENIED")
+        // An expired page must not wake the device or bring an app forward.
+        bound.pageIssue(item, revision, play)?.let { return done(it) }
+        prepareScreen(allowed) { error ->
+            if (error != null) done(error)
+            else if (!allowed()) done("AUTHORIZATION_DENIED")
+            else bound.preparePage(item, revision, play, allowed, done)
+        }
     }
     override val explanation: String get() {
         val problem = issue()
@@ -32,6 +49,7 @@ class AppleUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
     }
     override val supportsAppleSections get() = enabled && service != null && AppleCovers.supported(context)
     override val coverPreviews get() = supportsAppleSections && AppleCovers.enabled(context)
+    override val coveredRevision get() = service?.coveredRevision
     override fun lyrics(track: AppleLyrics.Track, stillCurrent: () -> Boolean, done: (AppleLyrics.Display?, String?) -> Unit) {
         if (!supportsAppleSections) return done(null, "UNSUPPORTED_CAPABILITY")
         val bound = service ?: return done(null, unboundIssue())
@@ -43,13 +61,29 @@ class AppleUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
         }
     }
     override fun browse(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) =
-        show(parent, page, revision, stillAuthorized, null, done)
-    override fun browseWithCovers(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean, known: Set<String>,
-                                  done: (JSONObject?, String?) -> Unit) = show(parent, page, revision, stillAuthorized, known, done)
-    private fun show(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean, known: Set<String>?, done: (JSONObject?, String?) -> Unit) {
-        prepareScreen(stillAuthorized) { issue ->
+        browseApple(parent, page, revision, stillAuthorized, null, null, done)
+    override fun browseApple(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean,
+                             known: Set<String>?, onFirstReturn: (() -> Unit)?, done: (JSONObject?, String?) -> Unit) {
+        fun ready(issue: String?, waking: Boolean = false) {
             if (issue != null) done(null, issue)
-            else service?.browse(parent, page, revision, stillAuthorized, done, known) ?: done(null, unboundIssue())
+            else service?.browse(parent, page, revision, stillAuthorized, done, known, onFirstReturn, waking)
+                ?: done(null, unboundIssue())
+        }
+        if (parent == null || parent.startsWith("apple-downloads:")) return prepareScreen(stillAuthorized) { ready(it) }
+        val bound = service ?: return done(null, unboundIssue())
+        val waking = wakeEnabled && needsWake
+        if (parent == ApplePlaylistCheck.PARENT && page != 0) return done(null, "INVALID_ARGUMENT")
+        preparePage(parent, revision.orEmpty(), false, stillAuthorized) { issue ->
+            if (parent == ApplePlaylistCheck.PARENT) {
+                val allowed = { service === bound && wakeEnabled && supportsAppleSections && stillAuthorized() }
+                if (issue != null) done(null, issue)
+                else if (!allowed()) done(null, "STALE_LIBRARY")
+                else bound.checkPlaylist(revision.orEmpty(), allowed, done)
+            } else if (issue == "STALE_LIBRARY" && waking && page == 0 && service === bound &&
+                stillAuthorized() && wakeEnabled && supportsAppleSections) {
+                bound.returnToSection(parent, revision.orEmpty(), { service === bound && wakeEnabled &&
+                    supportsAppleSections && stillAuthorized() }, done)
+            } else ready(issue, waking && service === bound && wakeEnabled && supportsAppleSections)
         }
     }
     override fun validatePlayable(item: String, revision: String): String? {

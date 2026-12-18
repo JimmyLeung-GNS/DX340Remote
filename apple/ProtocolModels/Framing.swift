@@ -230,13 +230,23 @@ public struct BrowseInvalidation {
 }
 /// Presentation invalidation only; never sends a request or retries playback.
 public enum BrowseContextTransition {
+    // Check both arrival orders. Only this exact Apple page loses its controls.
+    public static func covered(source: String?, epoch: String?, pageSource: String?, pageEpoch: String?,
+                               revision: String?, covered: String?, assisted: Bool) -> Bool {
+        assisted && source == "com.apple.android.music" && source == pageSource &&
+            epoch?.isEmpty == false && epoch == pageEpoch && revision?.isEmpty == false && revision == covered
+    }
+
     public static func evaluate(_ old: BrowseContext, _ new: BrowseContext, hasLibrary: Bool, hasQueue: Bool,
                                 assistedLibrary: Bool, notify: Bool) -> BrowseInvalidation {
         if old.source != new.source || old.epoch != new.epoch || old.mode != new.mode {
             return BrowseInvalidation(reset: .all, message: notify && (hasLibrary || hasQueue) ? "Library changed. Browse again or refresh Queue." : nil)
         }
         if old.assistedReady != new.assistedReady && assistedLibrary {
-            return BrowseInvalidation(reset: .assisted, message: notify && hasLibrary ? "Assisted browsing changed. Browse again; wake/unlock DX340 and check browsing access if needed." : nil)
+            let guidance = new.assistedReady
+                ? "Tap Library to load a fresh list."
+                : "Library access paused. Check browsing on the player."
+            return BrowseInvalidation(reset: .assisted, message: notify && hasLibrary ? guidance : nil)
         }
         return BrowseInvalidation(reset: .none, message: nil)
     }
@@ -476,7 +486,7 @@ public final class RequestJournal {
         default: return "other"
         }
     }
-    private static let errors: Set<String> = ["AUTHORIZATION_DENIED", "LOCAL_APPROVAL_REQUIRED", "CONTROLLER_BUSY", "STALE_HOST", "STALE_CONTROL", "CONTROL_REQUEST_USED", "STALE_SOURCE", "SOURCE_UNAVAILABLE", "SOURCE_NOT_READY", "SOURCE_BUSY", "UNSUPPORTED", "STALE_LIBRARY", "EXPIRED_ITEM", "STALE_QUEUE", "STALE_ARTWORK", "INVALID_REQUEST", "BAD_REQUEST", "MALFORMED_REQUEST", "PROTOCOL_MISMATCH", "STALE_VOLUME", "VOLUME_AT_BOUNDARY", "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY", "UI_PERMISSION_REQUIRED", "UI_SCREEN_UNLOCK_REQUIRED", "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_UNEXPECTED_SCREEN", "UI_STORAGE_CONTEXT_REQUIRED", "UI_VERSION_UNVERIFIED", "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED", "UI_MODE_DISABLED", "UI_BUSY", "APPLE_REGION_NOTICE", "OUTPUT_CHANGED", "MANGO_PLAYBACK_STOPPED", "MANGO_PLAYBACK_UNCONFIRMED", "LYRICS_UNAVAILABLE", "MUSIC_FOLDER_UNAVAILABLE", "RESPONSE_TOO_LARGE"]
+    private static let errors: Set<String> = ["AUTHORIZATION_DENIED", "LOCAL_APPROVAL_REQUIRED", "CONTROLLER_BUSY", "STALE_HOST", "STALE_CONTROL", "CONTROL_REQUEST_USED", "STALE_SOURCE", "SOURCE_UNAVAILABLE", "SOURCE_NOT_READY", "SOURCE_BUSY", "UNSUPPORTED", "STALE_LIBRARY", "EXPIRED_ITEM", "STALE_QUEUE", "STALE_ARTWORK", "INVALID_REQUEST", "BAD_REQUEST", "MALFORMED_REQUEST", "PROTOCOL_MISMATCH", "STALE_VOLUME", "VOLUME_AT_BOUNDARY", "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY", "UI_PERMISSION_REQUIRED", "UI_SCREEN_UNLOCK_REQUIRED", "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_UNEXPECTED_SCREEN", "UI_STORAGE_CONTEXT_REQUIRED", "UI_VERSION_UNVERIFIED", "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED", "UI_MODE_DISABLED", "UI_BUSY", "APPLE_SESSION_STARTED", "APPLE_SELECTION_UNCONFIRMED", "UI_PLAYER_COVERED", "APPLE_REGION_NOTICE", "OUTPUT_CHANGED", "MANGO_PLAYBACK_STOPPED", "MANGO_PLAYBACK_UNCONFIRMED", "LYRICS_UNAVAILABLE", "MUSIC_FOLDER_UNAVAILABLE", "RESPONSE_TOO_LARGE"]
     private static let phases: Set<String> = ["idle", "preparing", "searching", "choosing", "connecting", "retrying", "waiting", "approval", "busy", "switching", "moved", "connected", "permission", "bluetoothOff", "unsupported", "failed"]
     private static let endings: Set<String> = ["timeout", "send_failed", "connection_lost", "session_reset"]
 }

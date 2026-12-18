@@ -506,6 +506,7 @@ class RemoteModel(private val context: Context) {
                 browseLocations.remove(id)
                 if (id != activeBrowseId || location == null || location.source != state.optString("source") || location.epoch != state.optString("sourceEpoch")) return
                 library = data.put("requestedParent", location.parent ?: JSONObject.NULL).put("scopeSource", location.source).put("scopeEpoch", location.epoch)
+                retireCoveredPage()
                 status = "Library loaded. Offline availability is source dependent."
             }
             if (operation == "GET_QUEUE" && id == activeQueueId && queueLocation != null && queueLocation.source == state.optString("source") && queueLocation.epoch == state.optString("sourceEpoch")) {
@@ -571,6 +572,13 @@ class RemoteModel(private val context: Context) {
     }
     val assistedBrowsing get() = library.optBoolean("uiAssisted") || state.optJSONObject("capabilities")?.optString("browseMode") == "ui-assisted"
     val assistedReady get() = authorized && isAssistedReady(state)
+    private fun retireCoveredPage() {
+        if (BrowseContextTransition.covered(state.opt("source") as? String, state.opt("sourceEpoch") as? String,
+                library.opt("scopeSource") as? String, library.opt("scopeEpoch") as? String,
+                library.opt("revision") as? String, state.opt("appleCoveredRevision") as? String,
+                library.opt("uiAssisted") == true)) library.put("invalidated", true)
+    }
+
     private fun applyState(new: JSONObject, notifyLibraryChange: Boolean = true) {
         if (lyricsRequest?.key != new.opt("lyricsKey")) cancelLyrics()
         fun context(value: JSONObject) = BrowseContext(value.optString("source"), value.optString("sourceEpoch"),
@@ -592,10 +600,17 @@ class RemoteModel(private val context: Context) {
             if (status == MANGO_STOPPED_STATUS) status = "Player state refreshed."
         }
         state = new
+        retireCoveredPage()
         playbackArt.select(new.opt("artworkKey") as? String)
         stateReceivedAt = android.os.SystemClock.elapsedRealtime()
         stateSampleId = UUID.randomUUID().toString()
     }
+    private val canReopenAppleLibrary get() =
+        assistedReady && state.optString("source") == "com.apple.android.music" &&
+            state.optJSONObject("capabilities")?.let {
+                it.optBoolean("appleSections") && it.optBoolean("canWakeForLibrary")
+            } == true
+
     private fun errorMessage(code: String) = when (code) {
         "CONTROLLER_BUSY" -> "Another approved controller has control. Open Setup to take control on this phone."
         "STALE_CONTROL", "CONTROL_REQUEST_USED" -> "Control changed. Connect again to check who has control."
@@ -605,8 +620,13 @@ class RemoteModel(private val context: Context) {
         "UI_PERMISSION_REQUIRED" -> "On DX340, enable the selected player's optional browsing service in Accessibility settings."
         "UI_SCREEN_UNLOCK_REQUIRED" -> "Wake and unlock DX340 for assisted browsing."
         "APPLE_REGION_NOTICE" -> "Apple Music has a region notice. Dismiss it on the player, then reload."
-        "UI_UNEXPECTED_SCREEN" -> "Check the music app on your player. Close any dialogs or overlays, then browse again."
-        "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_STORAGE_CONTEXT_REQUIRED" -> "Open the selected player's local/downloaded library on DX340, then refresh."
+        "APPLE_SESSION_STARTED" -> "Apple Music reopened. Tap Library to load your music."
+        "APPLE_SELECTION_UNCONFIRMED" -> "The song may already be playing. Check Player before choosing again."
+        "UI_PLAYER_COVERED" -> "Now Playing covered the list. Tap Library to reopen it and choose a song."
+        "UI_UNEXPECTED_SCREEN" -> "Browse again. Check player for prompts."
+        "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_STORAGE_CONTEXT_REQUIRED" ->
+            if (canReopenAppleLibrary) "Tap Library to reopen Apple Music. If it still won’t open, check the player for a prompt."
+            else "Open the music app’s library on the player, then refresh."
         "UI_VERSION_UNVERIFIED" -> "The selected player changed. Assisted browsing needs revalidation."
         "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED" -> "The player's screen changed or did not settle. Refresh the library before retrying."
         "UI_MODE_DISABLED" -> "On DX340, enable the selected player's optional browsing mode."
@@ -614,7 +634,10 @@ class RemoteModel(private val context: Context) {
         "SOURCE_NOT_READY" -> "Choose a song in Library to start playback on the player."
         "OUTPUT_CHANGED" -> "Audio output changed. Check the track before pressing Play."
         "MANGO_PLAYBACK_UNCONFIRMED" -> "Mango didn’t confirm this track. Check what’s playing."
-        "STALE_LIBRARY", "EXPIRED_ITEM" -> "The library changed. Refresh before selecting a track."
+        "STALE_LIBRARY", "EXPIRED_ITEM" ->
+            if (canReopenAppleLibrary) "The list changed. Tap Library and choose the song again."
+            else if (library.optBoolean("musicFolder")) "List changed. Reload the folder."
+            else "The library changed. Refresh before selecting a track."
         "UI_BUSY", "SOURCE_BUSY" -> "Wait for the current action to finish."
         "LOCAL_APPROVAL_REQUIRED" -> "On the player, open pairing and approve this phone. Connection will finish automatically."
         else -> "Action failed ($code). Refresh the player to check its state."

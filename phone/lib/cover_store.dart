@@ -86,7 +86,7 @@ class CoverStore {
   }
 
   // A phone holds more images than it can name in one request. A page hint
-  // can only reorder images that are already verified for this player. It
+  // selects only images already verified for this player. It
   // cannot supply bytes, identify a row for display or authorize a tap.
   final _pages = <String, List<String>>{};
   int _pageRevision = 0;
@@ -112,7 +112,12 @@ class CoverStore {
     return sha256.convert(utf8.encode('page:$scope:$group:$page')).toString();
   }
 
-  List<String> known(String scope, {String group = '', int page = 0}) {
+  List<String> known(
+    String scope, {
+    String group = '',
+    int page = 0,
+    bool albumTracks = false,
+  }) {
     if (!_scope.hasMatch(scope)) return [];
     final available = _items.entries
         .toList()
@@ -120,15 +125,29 @@ class CoverStore {
         .where((e) => e.key.startsWith('$scope-'))
         .map((e) => e.value.hash.substring(0, 16))
         .toSet();
-    if (available.length <= 96 || _pages.isEmpty || page < 0 || page > 10000) {
-      return available.take(96).toList();
-    }
-    // Viewports can shift when a header collapses or the library changes.
+    // Numbered album pages usually have one header or no pictures. Keep
+    // its saved detail ahead of unrelated covers even after index eviction.
+    // A missing hint only costs a fresh preview, never a row or a command.
+    final limit = albumTracks ? 8 : 96;
+    final detail = albumTracks ? detailSlot(scope, group, '') : '';
+    final header = detail.isEmpty ? null : _items['$scope-$detail']?.hash;
+    if (page < 0 || page > 10000) return available.take(limit).toList();
+    // Repeated reads need only the requested viewport and its neighbours.
+    // Padding each hit to 96 used several more Bluetooth writes per page.
+    // Keep the recent fallback for unseen pages or missing local images.
+    final current = _pages[_pageKey(scope, group, page)];
     final preferred = <String>{
-      for (final n in [page, page - 1, page + 1])
+      if (header != null) header.substring(0, 16),
+      ...?current?.where(available.contains),
+      for (final n in [page - 1, page + 1])
         ...?_pages[_pageKey(scope, group, n)]?.where(available.contains),
     };
-    return (preferred..addAll(available)).take(96).toList();
+    if (current == null ||
+        current.isEmpty ||
+        !current.every(available.contains)) {
+      preferred.addAll(available.take(limit));
+    }
+    return preferred.take(limit).toList();
   }
 
   void rememberPage(

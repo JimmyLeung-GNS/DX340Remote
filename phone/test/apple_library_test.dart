@@ -76,7 +76,127 @@ Json frame({
   return v;
 }
 
+Json startingApple({
+  String? epoch,
+  String? section,
+  String? from,
+  String? scope,
+}) {
+  final value = apple(scope: scope);
+  value['state']['capabilities']['appleSessionPending'] = epoch == null;
+  if (epoch != null) value['state']['sourceEpoch'] = epoch;
+  if (section != null) {
+    value['state']['appleSectionRestart'] = {
+      'section': section,
+      'from': from ?? 'live-${Remote.appleMusic}',
+    };
+  }
+  return value;
+}
+
 void main() {
+  for (final section in Remote.appleSections) {
+    test(
+      'new Apple session completes a single fresh $section request',
+      () async {
+        final b = FakeBridge();
+        final r = Remote(b)
+          ..accept(startingApple())
+          ..restoreTab(1);
+        addTearDown(r.dispose);
+        await r.openSection(section);
+        final loading = startingApple()..['library'] = {'loading': true};
+        r.accept(loading);
+        r.accept(startingApple(epoch: 'ready'));
+        expect(b.calls, hasLength(1));
+        final event = startingApple(epoch: 'ready', section: section);
+        r.accept(event);
+        r.accept(event);
+        await Future<void>.delayed(Duration.zero);
+        r.accept(event);
+        await Future<void>.delayed(Duration.zero);
+        expect(b.calls, hasLength(2));
+        for (final call in b.calls) {
+          expect(call.$1, 'browse');
+          expect(call.$2, {'section': section, 'knownCovers': []});
+        }
+      },
+    );
+  }
+
+  for (final boundary in [
+    'other player',
+    'disconnect',
+    'background',
+    'tab',
+    'after reply',
+    'changed section',
+    'wrong epoch',
+    'two epochs',
+    'same epoch',
+    'unprompted',
+    'no wake',
+    'permission',
+    'mutation',
+    'played',
+    'page',
+    'no hint',
+    'another request',
+  ]) {
+    test('Apple start cannot wake or retry across $boundary', () async {
+      final b = FakeBridge();
+      final r = Remote(b)..accept(startingApple());
+      addTearDown(r.dispose);
+      if (boundary == 'unprompted') {
+        r.restoreTab(1);
+      } else {
+        await r.enterTab(1);
+      }
+      final event = startingApple(epoch: 'new', section: 'Playlists');
+      switch (boundary) {
+        case 'other player':
+          r.accept(startingApple(scope: other));
+        case 'disconnect':
+          r.accept(apple(authorized: false));
+        case 'background':
+          r.setForeground(false);
+          r.setForeground(true);
+        case 'tab':
+          r.restoreTab(0);
+          r.restoreTab(1);
+        case 'after reply':
+          r.accept(event);
+          r.setForeground(false);
+          r.setForeground(true);
+        case 'changed section':
+          event['state']['appleSectionRestart']['section'] = 'Songs';
+        case 'wrong epoch':
+          event['state']['appleSectionRestart']['from'] = 'old';
+        case 'two epochs':
+          r.accept(startingApple(epoch: 'middle'));
+        case 'same epoch':
+          event['state']['sourceEpoch'] = r.state['sourceEpoch'];
+        case 'no wake':
+          event['state']['capabilities']['canWakeForLibrary'] = false;
+        case 'permission':
+          event['state']['capabilities']['canBrowse'] = false;
+        case 'mutation':
+          event['mutationPending'] = true;
+        case 'played':
+          await r.command('NEXT');
+        case 'page':
+          r.accept(apple(frame: frame()));
+        case 'no hint':
+          event['state'].remove('appleSectionRestart');
+        case 'another request':
+          await r.openSection('Songs');
+      }
+      final count = b.calls.length;
+      r.accept(event);
+      await Future<void>.delayed(Duration.zero);
+      expect(b.calls, hasLength(count));
+    });
+  }
   test(
     'deliberate Library opens Playlists once, no wake on restore or reconnection',
     () async {
@@ -102,6 +222,54 @@ void main() {
       expect(b.calls, hasLength(1));
       await r.openSection('Albums');
       expect(b.calls.last.$2['section'], 'Albums');
+    },
+  );
+
+  for (final section in ['Albums', 'Songs', 'Playlists', '']) {
+    test('explicit Library tap renews an expired $section list once', () async {
+      final b = FakeBridge();
+      final expired = frame(section: section)..['invalidated'] = true;
+      final r = Remote(b)..accept(apple(frame: expired));
+      addTearDown(r.dispose);
+      r.restoreTab(1);
+      r.setForeground(false);
+      await r.enterTab(1);
+      r.setForeground(true);
+      r.accept(apple(frame: expired, authorized: false));
+      r.accept(apple(frame: expired));
+      expect(b.calls, isEmpty);
+      final tap = r.enterTab(1);
+      await r.enterTab(1);
+      await tap;
+      expect(b.calls.single.$1, 'browse');
+      expect(b.calls.single.$2, {
+        'section': section.isEmpty ? 'Playlists' : section,
+        'knownCovers': [],
+      });
+      expect(r.libraryRows, isEmpty);
+      r.accept(apple(frame: {'loading': true}));
+      await r.enterTab(1);
+      expect(b.calls, hasLength(1));
+    });
+  }
+
+  test(
+    'expired Apple data cannot override a lost capability or pending action',
+    () async {
+      final expired = frame()..['invalidated'] = true;
+      for (final state in [
+        apple(frame: expired, wake: false),
+        apple(frame: expired, authorized: false),
+        apple(frame: expired, sections: false),
+        apple(frame: expired, browse: false),
+        apple(frame: expired)..['mutationPending'] = true,
+      ]) {
+        final b = FakeBridge();
+        final r = Remote(b)..accept(state);
+        await r.enterTab(1);
+        expect(b.calls, isEmpty);
+        r.dispose();
+      }
     },
   );
 
@@ -508,6 +676,139 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       },
     );
+    for (final button in ['Library', 'Open Albums']) {
+      testWidgets('$platform failed album tap returns to Albums via $button', (
+        t,
+      ) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        t.view.physicalSize = const Size(360, 740);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final b = FakeBridge();
+        final r = Remote(b);
+        await t.pumpWidget(DX340App(remote: r));
+        await t.pumpAndSettle();
+        r.accept(apple(frame: frame(section: 'Albums')));
+        await t.pump();
+        await t.tap(find.text('Library').last);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Track 0').first);
+        await t.pumpAndSettle();
+        final sent = b.calls.where((c) => c.$1 == 'browse' || c.$1 == 'send');
+        expect(sent.single.$1, 'browse');
+        expect(sent.single.$2['parent'], isNotEmpty);
+        r.accept(apple(frame: {'loading': true}));
+        await t.pump();
+        expect(find.text('Open Albums'), findsNothing);
+        const changed =
+            'The list changed. Tap Library and choose the song again.';
+        r.accept(apple()..['status'] = changed);
+        await t.pumpAndSettle();
+        expect(find.text(changed), findsOneWidget);
+        expect(find.text('Track 0'), findsNothing);
+        expect(find.text('Open Albums'), findsOneWidget);
+        expect(sent, hasLength(1));
+        await t.tap(
+          button == 'Library'
+              ? find.byIcon(Icons.library_music_outlined).hitTestable().last
+              : find.text(button),
+        );
+        await t.pumpAndSettle();
+        expect(sent, hasLength(2));
+        expect(sent.last.$1, 'browse');
+        expect(sent.last.$2, {'section': 'Albums', 'knownCovers': []});
+        r.accept(
+          apple(
+            frame: frame(section: 'Albums', revision: 'new'),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(find.text('Track 0'), findsOneWidget);
+        expect(find.text('Open Albums'), findsNothing);
+        expect(t.takeException(), isNull);
+        debugDefaultTargetPlatformOverride = null;
+      });
+      testWidgets('$platform reconnect on Library, resume with $button', (
+        t,
+      ) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final b = FakeBridge();
+        final r = Remote(b);
+        await t.pumpWidget(DX340App(remote: r));
+        await t.pumpAndSettle();
+        r.accept(apple(frame: frame(section: 'Albums')));
+        await t.pump();
+        await t.tap(find.text('Library').last);
+        await t.pumpAndSettle();
+        final stale = frame(section: 'Albums')..['invalidated'] = true;
+        r.accept(apple(authorized: false, frame: stale));
+        r.accept(apple(frame: stale));
+        await t.pumpAndSettle();
+        expect(find.text('Track 0'), findsNothing);
+        expect(find.text('Open Albums'), findsOneWidget);
+        expect(
+          b.calls.where((c) => c.$1 == 'browse' || c.$1 == 'send'),
+          isEmpty,
+        );
+        // On iOS the navigation title is painted after the bottom tabs.
+        await t.tap(
+          button == 'Library'
+              ? find.byIcon(Icons.library_music_outlined).hitTestable().last
+              : find.text(button),
+        );
+        await t.pumpAndSettle();
+        final sent = b.calls.where((c) => c.$1 == 'browse' || c.$1 == 'send');
+        expect(sent.single.$1, 'browse');
+        expect(sent.single.$2['section'], 'Albums');
+        r.accept(
+          apple(
+            frame: frame(section: 'Albums', revision: 'live'),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(find.text('Track 0'), findsOneWidget);
+        await t.tap(
+          find.byIcon(Icons.library_music_outlined).hitTestable().last,
+        );
+        await t.pumpAndSettle();
+        expect(sent, hasLength(1));
+        expect(t.takeException(), isNull);
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
+    testWidgets('$platform shows launch and section progress on one tap', (
+      t,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final b = FakeBridge();
+      final r = Remote(b);
+      await t.pumpWidget(DX340App(remote: r));
+      await t.pumpAndSettle();
+      r.accept(startingApple());
+      await t.pump();
+      await t.tap(find.text('Library').last);
+      r.accept(startingApple()..['library'] = {'loading': true});
+      await t.pump();
+      expect(find.text('Starting Apple Music…'), findsOneWidget);
+      r.accept(startingApple(epoch: 'ready', section: 'Playlists'));
+      await t.pump();
+      r.accept(startingApple(epoch: 'ready')..['library'] = {'loading': true});
+      await t.pump();
+      expect(find.text('Opening Playlists…'), findsOneWidget);
+      final live = apple(frame: frame());
+      live['state']['sourceEpoch'] = 'ready';
+      r.accept(live);
+      await t.pumpAndSettle();
+      expect(find.text('Opening Playlists…'), findsNothing);
+      expect(find.text('Track 0'), findsOneWidget);
+      expect(b.calls.where((c) => c.$1 == 'browse'), hasLength(2));
+      expect(t.takeException(), isNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
     testWidgets(
       '$platform recover Albums in place without replaying the failed track',
       (t) async {

@@ -17,12 +17,13 @@ import org.dx340.remote.sources.ParsedAppleUi
 import org.dx340.remote.sources.UiNode
 import org.dx340.remote.sources.UiPostDispatchCheck
 import org.dx340.remote.sources.AppleRootNavigation
+import org.dx340.remote.sources.ApplePlayerPanel
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
 /** Opt-in Apple Music UI actions. No coordinate input, account screens or private files.
- * Back is limited to an expanded Now Playing panel opened by this lyrics request. */
+ * System Back is confined to verified player panels during library or lyrics requests. */
 class AppleMusicAccessibilityService : AccessibilityService() {
     companion object {
         var instance: AppleMusicAccessibilityService? = null; private set
@@ -36,34 +37,120 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     private var last: Frame? = null
     private var scrollReport: LibraryViewport.Range? = null
     private var eventPending = false
+    private var checkingPage = false
+    private var coveredPage: Pair<String, ApplePageVisibility.Surface>? = null
+    val coveredRevision get() = coveredPage?.first
     private var lastReadiness = "not-bound"
     private var lastValidation: JSONObject? = null
     private var lastActionFailure: JSONObject? = null
     private var renewalState = "idle"
+    private var interruptedSelections = 0
+    private var recoveredSelections = 0
+    private var discardedRedraws = 0
     private var renewalRedraws = 0
     private var renewalLayout = "none"
     private var lastPreviews = JSONObject()
     private var lastReadMs = 0L
+    private var pageReadRetries = 0
+    private var lastPartialRead = "none"
+    private var sectionReturns = 0
+    private var collectionReturns = 0
+    private var playlistChecks = 0
+    private var emptyPlaylists = 0
+    private var previousChecks = 0
+    private var previousReturns = 0
     private var rootSettlingWaits = 0
     private var rootNavigationWaits = 0
+    private var panelSteps = 0
+    private var lastNavigation = JSONObject()
     private data class Tree(val window: Int, val nodes: List<UiNode>, val bounds: Map<String, Rect>,
                             val trackText: Map<String, String>)
     private data class Action(val path: String, val kind: String, val signature: String)
     private data class Frame(val revision: String, val window: Int, val parsed: ParsedAppleUi, val actions: Map<String, Action>,
-                             val collection: String, val positions: Map<String, Int>)
+                             val collection: String, val positions: Map<String, Int>,
+                             val page: Int, val first: AppleSectionReturn?,
+                             val surface: ApplePageVisibility.Surface?, val renewed: Boolean = false) {
+        fun checkable() = page == 0 && surface == ApplePageVisibility.Surface.PLAYLIST &&
+            first?.child?.canCheck(parsed) == true
+    }
     override fun onServiceConnected() { instance = this; notifyHost(true) }
     override fun onUnbind(intent: android.content.Intent?): Boolean { instance = null; cancelOperation?.invoke("UI_PERMISSION_REQUIRED"); main.removeCallbacksAndMessages(null); last = null; notifyHost(true); return super.onUnbind(intent) }
     override fun onInterrupt() { last = null; offlineContext = false; cancelOperation?.invoke("UI_ACTION_INTERRUPTED"); notifyHost(true) }
-    fun invalidateLibrary() { last = null; offlineContext = false; cancelOperation?.invoke("STALE_LIBRARY") }
+    fun invalidateLibrary() { last = null; coveredPage = null; offlineContext = false; cancelOperation?.invoke("STALE_LIBRARY") }
     fun libraryDiagnostic() = JSONObject().put("hasFrame", last != null).put("busy", busy)
         .put("offlineContext", offlineContext).put("renewal", renewalState).put("lastReadMs", lastReadMs)
+        .put("lastNavigation", lastNavigation).put("pageReadRetries", pageReadRetries)
+        .put("lastPartialRead", lastPartialRead)
+        .put("discardedRedraws", discardedRedraws)
+        .put("interruptedSelections", interruptedSelections).put("recoveredSelections", recoveredSelections)
+        .put("sectionReturns", sectionReturns).put("collectionReturns", collectionReturns)
+        .put("playlistChecks", playlistChecks).put("emptyPlaylists", emptyPlaylists)
+        .put("previousChecks", previousChecks).put("previousReturns", previousReturns)
         .put("renewalRedraws", renewalRedraws).put("renewalLayout", renewalLayout).put("previews", lastPreviews)
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && event.packageName?.toString() == PACKAGE) {
+        if (event == null || event.packageName?.toString() != PACKAGE) return
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
             scrollReport = LibraryViewport.Range(event.windowId, event.source?.viewIdResourceName.orEmpty(),
                 event.fromIndex, event.toIndex, event.itemCount, event.eventTime)
         }
-        if (!eventPending) { eventPending = true; main.postDelayed({ eventPending = false; notifyHost() }, 500) }
+        schedulePageCheck()
+    }
+
+    private fun schedulePageCheck() {
+        if (eventPending) return
+        eventPending = true
+        main.postDelayed({
+            eventPending = false
+            notifyHost()
+            checkPage()
+        }, 500)
+    }
+
+    // Read only container and player control IDs/classes. No labels, pixels,
+    // scrolling, wake, lyrics or Back action in this event handler.
+    private fun visibleSurface(root: AccessibilityNodeInfo): ApplePageVisibility.Surface? {
+        if (root.className != "android.widget.FrameLayout" || root.childCount !in 2..12) return null
+        fun visible(parent: AccessibilityNodeInfo) = (0 until parent.childCount).mapNotNull { i ->
+            val node = if (Build.VERSION.SDK_INT >= 33) parent.getChild(i, 0) else parent.getChild(i)
+            node?.takeIf { it.isVisibleToUser && it.windowId == root.windowId &&
+                it.packageName?.toString() == PACKAGE && !it.isPassword && !it.isEditable }
+        }
+        fun kind(node: AccessibilityNodeInfo) = node.viewIdResourceName.orEmpty() to node.className.toString()
+        val roots = visible(root)
+        val player = roots.singleOrNull { it.viewIdResourceName == ApplePageVisibility.PLAYER } ?: return null
+        if (player.className != "android.view.ViewGroup" || player.childCount !in 1..24) return null
+        if (ApplePageVisibility.covered(visible(player).map(::kind))) return ApplePageVisibility.Surface.PLAYER
+        return ApplePageVisibility.surface(roots.map(::kind))
+    }
+
+    private fun checkPage() {
+        val page = last ?: return
+        if (busy || checkingPage || page.parsed.downloadedRoot) return
+        val host = HostService.instance ?: return
+        val controller = host.activeControllerAddress ?: return
+        fun current() = runCatching {
+            if (busy || last !== page || !offlineContext || HostService.instance !== host ||
+                host.activeControllerAddress != controller || host.sources.selected != PACKAGE ||
+                readiness() != null || !LibraryWake.permitted(this) || !AppleCovers.supported(this))
+                return@runCatching null
+            val root = if (Build.VERSION.SDK_INT >= 33) getRootInActiveWindow(0) else rootInActiveWindow
+            if (root?.windowId != page.window || root.packageName?.toString() != PACKAGE ||
+                !root.isVisibleToUser || root.isPassword || root.isEditable || !focused(page.window))
+                return@runCatching null
+            visibleSurface(root)
+        }.getOrNull()
+        val changed = current() ?: return
+        if (!ApplePageVisibility.changed(page.surface, changed)) return
+        checkingPage = true
+        main.postDelayed({
+            checkingPage = false
+            if (current() == changed) {
+                coveredPage = page.revision to changed
+                last = null
+                offlineContext = false
+                notifyHost(true)
+            }
+        }, 200)
     }
     private fun notifyHost(force: Boolean = false) {
         val current = readiness() ?: "ready"
@@ -131,7 +218,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     .put("bounds", Rect().also(w::getBoundsInScreen).flattenToString()))
             } })
             .put("actionFailure", lastActionFailure ?: JSONObject.NULL).put("rootSettlingWaits", rootSettlingWaits)
-            .put("rootNavigationWaits", rootNavigationWaits).put("nodes", JSONArray().apply { current.nodes.forEach { n ->
+            .put("rootNavigationWaits", rootNavigationWaits).put("lastNavigation", lastNavigation).put("nodes", JSONArray().apply { current.nodes.forEach { n ->
             put(JSONObject().put("path", n.path).put("bounds", current.bounds[n.path]?.flattenToString())
                 .put("id", n.id).put("text", n.text).put("description", n.description)
                 .put("class", n.className).put("clickable", n.clickable).put("selected", n.selected).put("forward", n.forward)
@@ -162,7 +249,9 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             error("UI_ACTION_FAILED")
         }
     }
-    private fun frame(tree: Tree, continued: Frame? = null, since: Long = Long.MAX_VALUE): Frame {
+    private fun frame(tree: Tree, continued: Frame? = null, since: Long = Long.MAX_VALUE,
+                      page: Int = continued?.page ?: 0, section: String? = null, parent: String? = null,
+                      renewed: Boolean = false): Frame {
         val parsed = AppleUiModel.parse(tree.nodes, offlineContext, continued?.parsed)
         if (continued != null) {
             require(!parsed.downloadedRoot && tree.window == continued.window &&
@@ -184,7 +273,22 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         parsed.previous?.let { path -> actions["ui:$session:${parsed.fingerprint}:previous"] = Action(path, "previous", signature(tree.nodes.first { it.path == path })) }
         val positions = if (since == Long.MAX_VALUE) continued?.positions.orEmpty()
             else scrollReport?.positions(tree.nodes, tree.window, since).orEmpty()
-        return Frame(revision, tree.window, parsed, actions, continued?.collection ?: session, positions).also { last = it }
+        val origin = last
+        val folder = origin?.actions?.get(parent)?.takeIf { it.kind == "browse" }
+        val first = when {
+            continued != null -> continued.first
+            page != 0 -> null
+            section != null -> AppleSectionReturn.capture(section, parsed, positions)
+            origin != null && folder != null && origin.page == 0 && origin.window == tree.window &&
+                origin.first?.matches(origin.parsed, origin.positions) == true -> {
+                val index = origin.parsed.rows.indexOfFirst { it.path == folder.path }
+                origin.first.openChild(index, parsed, positions, tree.nodes)
+            }
+            else -> null
+        }
+        val surface = ApplePageVisibility.surface(tree.nodes.filter { it.parent == "0" }.map { it.id to it.className })
+        return Frame(revision, tree.window, parsed, actions, continued?.collection ?: session, positions,
+            page, first, surface, renewed).also { last = it; coveredPage = null }
     }
     private fun result(frame: Frame, page: Int, end: Boolean = false): JSONObject {
         val entries = frame.actions.entries.filter { it.value.kind in setOf("play", "browse", "disabled") }
@@ -196,6 +300,10 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             .put("previousId", previous ?: JSONObject.NULL)
             .put("parent", scroll ?: "ui:current").put("backId", back ?: JSONObject.NULL).put("nextPage", if (!end && scroll != null) page + 1 else JSONObject.NULL)
             .put("atEnd", end)
+            .apply {
+                if (!end && frame.checkable() && LibraryWake.permitted(this@AppleMusicAccessibilityService) &&
+                    AppleCovers.supported(this@AppleMusicAccessibilityService)) put("applePlaylistReturn", true)
+            }
             .put("items", JSONArray().apply { entries.forEachIndexed { i, entry ->
                 val row = frame.parsed.rows[i]
                 put(JSONObject().put("id", entry.key).put("rowKey", LibraryViewport.key(row, frame.parsed.identities.getOrNull(i)))
@@ -203,13 +311,96 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     .put("title", row.title).put("subtitle", row.subtitle).put("playable", row.playable).put("browsable", row.browsable))
             } })
     }
+    fun pageIssue(item: String, revision: String, play: Boolean): String? {
+        if (busy) return "UI_BUSY"
+        coveredPage?.takeIf { revision == it.first }?.let {
+            return if (it.second == ApplePageVisibility.Surface.PLAYER) "UI_PLAYER_COVERED" else "STALE_LIBRARY"
+        }
+        val page = last?.takeIf { it.revision == revision } ?: return "STALE_LIBRARY"
+        if (item == ApplePlaylistCheck.PARENT)
+            return if (!play && page.renewed && page.checkable() && offlineContext &&
+                LibraryWake.permitted(this) && AppleCovers.supported(this)) null else "STALE_LIBRARY"
+        val action = page.actions[item] ?: return "EXPIRED_ITEM"
+        val valid = if (play) action.kind == "play" else action.kind in setOf("browse", "back", "scroll", "previous")
+        return if (valid) null else "UNSUPPORTED_CAPABILITY"
+    }
+
+    fun preparePage(item: String, revision: String, play: Boolean, authorized: () -> Boolean,
+                    done: (String?) -> Unit) {
+        pageIssue(item, revision, play)?.let { return done(it) }
+        val page = last ?: return done("STALE_LIBRARY")
+        busy = true
+        val operation = ApplePageReturn(SystemClock::elapsedRealtime, { delay, task -> main.postDelayed(task, delay) },
+            issue = {
+                when {
+                    last !== page -> "STALE_LIBRARY"
+                    !authorized() -> "AUTHORIZATION_DENIED"
+                    else -> readiness()
+                }
+            },
+            window = {
+                // A default descendant prefetch here races the full read immediately
+                // afterwards on Android 13. Only the window identity is needed.
+                val root = if (Build.VERSION.SDK_INT >= 33) getRootInActiveWindow(0) else rootInActiveWindow
+                when {
+                    root?.packageName == null -> ApplePageReturn.Window.TRANSITION
+                    root.packageName.toString() != PACKAGE ->
+                        if (root.packageName.toString() != packageName && focused(root.windowId))
+                            ApplePageReturn.Window.MISSING else ApplePageReturn.Window.TRANSITION
+                    root.windowId != page.window -> ApplePageReturn.Window.CHANGED
+                    !root.isVisibleToUser || root.isEditable || root.isPassword || !focused(page.window) ->
+                        ApplePageReturn.Window.OBSCURED
+                    else -> ApplePageReturn.Window.READY
+                }
+            },
+            mayLaunch = { LibraryWake.permitted(this) && AppleCovers.supported(this) },
+            launch = {
+                val intent = packageManager.getLaunchIntentForPackage(PACKAGE) ?: error("MISSING_SOURCE")
+                startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            },
+            done = { error ->
+                busy = false
+                cancelOperation = null
+                done(error)
+            })
+        cancelOperation = operation::cancel
+        operation.start()
+    }
+
     private data class Validated(val tree: Tree, val action: Action, val page: ParsedAppleUi)
-    private fun validate(item: String, revision: String, kind: String? = null): Validated {
+    private fun validate(item: String, revision: String, kind: String? = null,
+                         observe: ((Tree?) -> Unit)? = null): Validated {
         val previous = last ?: error("STALE_LIBRARY")
         require(revision == previous.revision) { "STALE_LIBRARY" }
         val action = previous.actions[item] ?: error("EXPIRED_ITEM")
         require(kind == null || action.kind == kind) { "UNSUPPORTED_CAPABILITY" }
-        val current = tree(); val parsed = AppleUiModel.parse(current.nodes, offlineContext, previous.parsed)
+        // Wake can leave a partially populated Android cache even after
+        // focus returns to the right activity. Discard the whole snapshot.
+        var sample: List<UiNode> = emptyList()
+        val (current, parsed) = ApplePageRead.onceMore(ifCurrent = { issue ->
+            val reason = if (issue == "UI_TREE_CHANGED") "tree"
+                else ApplePageRead.incomplete(previous.parsed, sample)
+            lastPartialRead = reason ?: "unrecognized"
+            if (reason == null || last !== previous || !offlineContext || !focused(previous.window)) false
+            else {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    val root = getRootInActiveWindow(0)
+                    require(root?.windowId == previous.window && root.packageName?.toString() == PACKAGE) { "STALE_LIBRARY" }
+                    clearCachedSubtree(root)
+                }
+                pageReadRetries++
+                true
+            }
+        }) {
+            observe?.invoke(null)
+            val read = tree()
+            require(read.window == previous.window && focused(read.window)) { "STALE_LIBRARY" }
+            if (AppleUiModel.libraryTab(read.nodes) == null && AppleCovers.supported(this) && panel(read) != null)
+                error("UI_PLAYER_COVERED")
+            sample = read.nodes
+            observe?.invoke(read)
+            read to AppleUiModel.parse(read.nodes, offlineContext, previous.parsed)
+        }
         // A metadata-only extension below an unchanged first album page
         // can supply a fresh scrolling context. Never accept old play IDs
         // across that change. The returned page gets a new nonce.
@@ -254,73 +445,56 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             finished = true; busy = false; cancelOperation = null
             if (renewalState != "published") last = null
             done(error)
+            if (last != null) schedulePageCheck()
         }
         fun finish(error: String?, before: ParsedAppleUi? = null) {
             if (finished) return
             last = null
-            // The click has already been issued. If the read-only proof fails,
-            // leave all row actions expired. Never click again to refresh them.
-            if (error != null || refresh == null || original == null || before == null || !stillAuthorized()) {
+            // Only the callback *after* a successful performAction supplies
+            // the validated page. A pre-click failure must remain terminal.
+            val interrupted = error == "UI_TREE_CHANGED" && before != null
+            val terminal = if (interrupted) ApplePageRefresh.UNCONFIRMED else error
+            if ((error != null && !interrupted) || refresh == null || original == null || before == null ||
+                !stillAuthorized() || (interrupted && !AppleCovers.supported(this))) {
                 if (error != null && renewalState == "preparing") renewalState = "post:$error"
                 else if (error == null && refresh != null) renewalState = "authority-changed"
-                complete(error)
+                complete(terminal)
                 return
             }
-            // The dialog check already read the whole album. Use its latest
-            // matching sample for the first of two independent post-click
-            // observations. Never reuse it to perform an action.
-            val deadline = SystemClock.elapsedRealtime() + 4200
-            val proof = ApplePageRenewal(before, original.window, deadline)
-            cancelOperation = { complete(null) }
-            var interruptedReads = 0
-            fun check(previous: ParsedAppleUi?) {
-                if (finished) return
-                if (SystemClock.elapsedRealtime() > deadline || !stillAuthorized()) {
-                    renewalState = if (SystemClock.elapsedRealtime() > deadline) "expired" else "authority-changed"
-                    complete(null)
-                    return
-                }
-                try {
+            if (interrupted) interruptedSelections++
+            lateinit var operation: ApplePageRefresh<Tree, JSONObject>
+            operation = ApplePageRefresh(before, original.window, SystemClock::elapsedRealtime,
+                { delay, task -> main.postDelayed(task, delay) },
+                { stillAuthorized() && readiness() == null },
+                {
                     val current = tree()
-                    val parsed = AppleUiModel.parse(current.nodes, offlineContext, before)
-                    val decision = proof.observe(previous, parsed, current.window,
-                        stillAuthorized(), SystemClock.elapsedRealtime())
-                    renewalState = decision.status
-                    renewalRedraws = proof.redraws
-                    renewalLayout = proof.layout
-                    if (decision == ApplePageRenewal.Decision.READ_AGAIN) {
-                        main.postDelayed({ check(parsed) }, 300)
-                        return
-                    }
-                    if (decision != ApplePageRenewal.Decision.PUBLISH) { complete(null); return }
-                    val renewed = result(frame(current, original), 0)
-                    if (SystemClock.elapsedRealtime() > deadline || !stillAuthorized()) {
-                        renewalState = if (SystemClock.elapsedRealtime() > deadline) "expired" else "authority-changed"
-                        complete(null)
-                        return
-                    }
+                    ApplePageRefresh.Sample(current, current.window, current.nodes, focused(current.window), offlineContext)
+                },
+                { current ->
+                    val renewed = result(frame(current, original, renewed = true), 0)
                     val rows = renewed.getJSONArray("items")
-                    refresh(JSONObject().put("previousRevision", revision)
+                    JSONObject().put("previousRevision", revision)
                         .put("revision", renewed.getString("revision"))
                         .put("parent", renewed.getString("parent"))
                         .put("backId", renewed.getString("backId"))
                         .put("previousId", renewed.opt("previousId"))
                         .put("itemIds", JSONArray().apply {
                             for (index in 0 until rows.length()) put(rows.getJSONObject(index).getString("id"))
-                        }))
-                    renewalState = "published"
-                } catch (e: Exception) {
-                    if (e.message == "UI_TREE_CHANGED" && interruptedReads++ < 2) {
-                        main.postDelayed({ check(null) }, 150)
-                        return
+                        })
+                },
+                { failure, renewal ->
+                    if (operation.discardedRedraw) discardedRedraws++
+                    renewalState = operation.status
+                    renewalRedraws = operation.redraws
+                    renewalLayout = operation.layout
+                    if (renewal != null) {
+                        if (interrupted) recoveredSelections++
+                        refresh(renewal)
                     }
-                    renewalState = "unavailable"
-                }
-                complete(null)
-            }
-            val sample = observationFrame
-            if (sample != null) main.postDelayed({ check(sample) }, 200)
-            else check(null)
+                    complete(failure)
+                })
+            cancelOperation = { operation.cancel() }
+            operation.start(error, observationFrame)
         }
         try {
             // The last issued frame may still describe a playing song even
@@ -337,7 +511,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     val read = tree()
                     val dialog = AppleUiModel.postDispatchFailure(read.nodes)
                     if (dialog != null) renewalState = "dialog"
-                    else if (refresh != null && original?.window == read.window) {
+                    else if (refresh != null && original?.window == read.window && focused(read.window)) {
                         observationFrame = runCatching {
                             AppleUiModel.parse(read.nodes, offlineContext, before)
                         }.getOrNull()?.takeIf(before::canRenew)
@@ -348,14 +522,31 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             observation.start()
         } catch (e: Exception) { finish(e.message ?: "UI_ACTION_FAILED") }
     }
+    private fun focused(window: Int): Boolean {
+        val views = windows
+        return views.singleOrNull { it.id == window }?.isFocused == true &&
+            UiWindowGuard.permits(window, views.map { UiWindow(it.id, it.type, it.layer, it.isActive, it.isFocused) })
+    }
+
+    private fun panel(tree: Tree): ApplePlayerPanel.View? {
+        val track = HostService.instance?.sources?.currentAppleTrack() ?: return null
+        return ApplePlayerPanel.inspect(tree.window, tree.nodes, track)
+    }
+
+    private fun stepBack(expected: ApplePlayerPanel.View, authorized: () -> Boolean) {
+        // The second matching tree was just read on this thread. Back is global,
+        // so recheck focus, live track and lease immediately before dispatch.
+        require(HostService.instance?.sources?.currentAppleTrack()?.key == expected.track &&
+            focused(expected.window) && readiness() == null && authorized()) { "UI_ACTION_INTERRUPTED" }
+        val root = rootInActiveWindow
+        require(root?.windowId == expected.window && root.packageName?.toString() == PACKAGE &&
+            root.isVisibleToUser && !root.isPassword && !root.isEditable) { "UI_ACTION_INTERRUPTED" }
+        require(performGlobalAction(GLOBAL_ACTION_BACK)) { "UI_ACTION_FAILED" }
+    }
+
     fun readLyrics(track: AppleLyrics.Track, current: () -> Boolean, done: (AppleLyrics.Display?, String?) -> Unit) {
         if (busy) return done(null, "UI_BUSY")
         busy = true
-        fun focused(window: Int): Boolean {
-            val views = windows
-            return views.singleOrNull { it.id == window }?.isFocused == true &&
-                UiWindowGuard.permits(window, views.map { UiWindow(it.id, it.type, it.layer, it.isActive, it.isFocused) })
-        }
         fun fresh(view: AppleLyricsReader.View): Tree {
             val tree = tree()
             require(tree.window == view.window && focused(view.window) && current() &&
@@ -386,24 +577,162 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 busy = false
                 cancelOperation = null
                 done(text, error)
+                if (last != null) schedulePageCheck()
             }
         cancelOperation = operation::cancel
         operation.start()
     }
 
+    // Only an outstanding, read-only previous-page request can enter this
+    // recovery. Do not use the old previous control, or any old click target.
+    fun returnToSection(item: String, revision: String, authorized: () -> Boolean,
+                        done: (JSONObject?, String?) -> Unit) {
+        val issued = last
+        val proof = issued?.first
+        if (busy || issued == null || proof == null || issued.revision != revision ||
+            issued.actions[item]?.kind != "previous" || issued.page != 1 || !authorized() ||
+            readiness() != null || !offlineContext) return done(null, "STALE_LIBRARY")
+        val read = runCatching { tree() }.getOrNull()
+        if (read == null || read.window == issued.window || !focused(read.window)) return done(null, "STALE_LIBRARY")
+        // A scrolled list can hide its header. Use the previous description
+        // solely to reject mismatches before navigating back to Downloaded.
+        // Never issue controls from this comparison or infer the new header.
+        val current = runCatching {
+            AppleUiModel.parse(read.nodes, true, issued.parsed.takeIf { proof.child != null })
+        }.getOrNull()
+        if (current == null || !proof.acceptsOrigin(issued.actions[item]?.kind, issued.page, issued.parsed, current))
+            return done(null, "STALE_LIBRARY")
+        reopenFirst(issued, proof, read.window, authorized, done)
+    }
+
+    // A second tap after playback starts with a read, never a PLAY_ITEM retry.
+    // Only a recognized empty replacement may navigate away from the playlist.
+    fun checkPlaylist(revision: String, authorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {
+        pageIssue(ApplePlaylistCheck.PARENT, revision, false)?.let { return done(null, it) }
+        val issued = last ?: return done(null, "STALE_LIBRARY")
+        val proof = issued.first ?: return done(null, "STALE_LIBRARY")
+        val child = proof.child ?: return done(null, "STALE_LIBRARY")
+        fun valid() = last === issued && offlineContext && authorized() && readiness() == null &&
+            focused(issued.window)
+        fun sample(): Pair<Tree, ApplePlaylistCheck>? = runCatching {
+            if (!valid()) return null
+            val read = tree()
+            if (read.window != issued.window || !valid()) return null
+            read to (child.inspectPlaylist(issued.parsed, read.nodes) ?: return null)
+        }.getOrNull()
+        fun finish(read: Tree) {
+            if (!valid()) return done(null, "STALE_LIBRARY")
+            val fresh = frame(read, issued)
+            done(result(fresh, 0).put("appleLayout", "tracks"), null)
+        }
+        val first = sample() ?: return done(null, "STALE_LIBRARY")
+        playlistChecks++
+        if (first.second == ApplePlaylistCheck.INTACT) return finish(first.first)
+
+        // A transient redraw can resolve on its own. Check the same window,
+        // owner and header again before taking a single Downloaded route.
+        busy = true
+        var cancelled = false
+        cancelOperation = {
+            cancelled = true
+            busy = false
+            cancelOperation = null
+            done(null, it)
+        }
+        main.postDelayed({
+            if (cancelled) return@postDelayed
+            busy = false
+            cancelOperation = null
+            val second = sample() ?: return@postDelayed done(null, "STALE_LIBRARY")
+            if (second.second == ApplePlaylistCheck.INTACT) finish(second.first)
+            else {
+                emptyPlaylists++
+                reopenFirst(issued, proof, issued.window, authorized, done)
+            }
+        }, 200)
+    }
+
+    private fun reopenFirst(issued: Frame, proof: AppleSectionReturn, window: Int,
+                            authorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {
+        val revision = issued.revision
+        val collection = issued.collection
+        val deadline = SystemClock.elapsedRealtime() + 8100L
+        val live = { SystemClock.elapsedRealtime() < deadline && authorized() && readiness() == null && focused(window) }
+        if (last !== issued || !live()) return done(null, "STALE_LIBRARY")
+        fun fail(reason: String?) {
+            last = null
+            done(null, reason ?: "STALE_LIBRARY")
+        }
+        fun freshPage(value: JSONObject?) = last?.takeIf {
+            value != null && it.window == window && it.page == 0 && it.collection != collection &&
+                it.revision != revision && it.revision == value.optString("revision") && live()
+        }
+        fun publish(fresh: Frame, value: JSONObject) {
+            last = fresh.copy(collection = collection)
+            if (proof.child == null) sectionReturns++ else collectionReturns++
+            done(value.put("collectionId", collection), null)
+        }
+        // Re-enter through Downloaded and match every folder on page zero.
+        // If the requested page is a child, use only its new browse control,
+        // then check its complete visible header, sequence and initial rows.
+        browseInternal("apple-downloads:" + proof.section, 0, null, live, section@{ value, reason ->
+            val fresh = freshPage(value)
+            if (reason != null || value == null || fresh == null || !proof.matches(fresh.parsed, fresh.positions))
+                return@section fail(reason)
+            val child = proof.child ?: return@section publish(fresh, value)
+            val folder = fresh.parsed.rows.getOrNull(child.index)?.takeIf { it.browsable && !it.playable }
+                ?: return@section fail(null)
+            val newId = fresh.actions.entries.singleOrNull {
+                it.value.path == folder.path && it.value.kind == "browse"
+            }?.key ?: return@section fail(null)
+            browseInternal(newId, 0, fresh.revision, live, { rows, error ->
+                val reopened = freshPage(rows)
+                if (error == null && rows != null && reopened != null && child.matches(reopened.first?.child))
+                    publish(reopened, rows)
+                else fail(error)
+            }, null, window)
+        }, null, window)
+    }
+
     fun browse(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean,
-               done: (JSONObject?, String?) -> Unit, known: Set<String>? = null) {
+               done: (JSONObject?, String?) -> Unit, known: Set<String>? = null, onFirstReturn: (() -> Unit)? = null,
+               waking: Boolean = false) =
+        browseInternal(parent, page, revision, stillAuthorized, done, known, null, onFirstReturn, waking)
+
+    private fun browseInternal(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean,
+                               done: (JSONObject?, String?) -> Unit, known: Set<String>?, returnWindow: Int?,
+                               onFirstReturn: (() -> Unit)? = null, waking: Boolean = false) {
         if (busy) { done(null, "UI_BUSY"); return }
         busy = true
         var finished = false
-        fun finish(value: JSONObject?, error: String?) { if (!finished) { finished = true; busy = false; cancelOperation = null; if (error != null) last = null; done(value, error) } }
+        fun finish(value: JSONObject?, error: String?) {
+            if (finished) return
+            finished = true
+            busy = false
+            cancelOperation = null
+            if (error != null) last = null
+            done(value, error)
+            if (last != null) schedulePageCheck()
+        }
         cancelOperation = { finish(null, it) }
         val section = parent?.takeIf { it.startsWith("apple-downloads:") }?.substringAfter(':')
-        val deadline = SystemClock.elapsedRealtime() + if (section == null) 6000 else 7900
+        val openedAt = SystemClock.elapsedRealtime()
+        val deadline = openedAt + when {
+            section == null -> 6000
+            onFirstReturn != null -> 9000
+            else -> 7900
+        }
+        val panels = ApplePlayerPanel.Navigation()
+        // Diagnostic durations only. No track metadata or action IDs.
+        fun mark(stage: String) {
+            if (section != null || parent == null)
+                lastNavigation.put(stage, SystemClock.elapsedRealtime() - openedAt)
+        }
         var continued: Frame? = null
         var started = SystemClock.uptimeMillis()
         fun send(read: Tree, value: Frame, end: Boolean = false) {
             require(stillAuthorized() && last === value) { "STALE_LIBRARY" }
+            mark("rowsMs")
             val payload = result(value, page, end)
             val parsed = value.parsed
             val librarySection = parsed.title.takeIf { name ->
@@ -422,19 +751,28 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 else -> "list"
             }
             payload.put("appleLayout", layout)
+            // A cold-start page can only be reached again if both its
+            // Downloaded origin and this exact backward step were verified.
+            if (value.first != null && page == 1 && parsed.previous != null &&
+                value.first.acceptsOrigin("previous", page, parsed, parsed))
+                payload.put("appleCanRetrace", true)
             if (layout == "tracks" && parsed.collectionSize != null && !parsed.playlist) {
                 payload.put("albumTracks", true)
                 parsed.trackNumbers.forEachIndexed { i, number ->
                     number?.toIntOrNull()?.let { payload.getJSONArray("items").getJSONObject(i).put("trackNumber", it) }
                 }
             }
-            val plan = if (known != null && !end && !parsed.downloadedRoot) runCatching {
+            // A long return from Now Playing can consume most of the 12 s
+            // Bluetooth budget. Keep the live rows. The phone can still use
+            // verified local previews and fetch others on the next visit.
+            val skipPreviews = panels.started && SystemClock.elapsedRealtime() - openedAt >= 4200
+            val plan = if (known != null && !end && !parsed.downloadedRoot && !skipPreviews) runCatching {
                 AppleCovers.plan(this, read.window, parsed, read.nodes, read.bounds)
             }.getOrNull().orEmpty() else emptyList()
             // Counts only for the local developer diagnostic. Never persist
             // cover pixels, keys, names or contents of a phone cache.
             lastPreviews = JSONObject().put("requested", known != null).put("known", known?.size ?: 0)
-                .put("planned", plan.size).put("status", "skipped")
+                .put("planned", plan.size).put("status", if (skipPreviews) "navigation" else "skipped")
             if (plan.isEmpty() || known == null) { finish(payload, null); return }
             val timeout = Runnable {
                 if (!finished) {
@@ -479,7 +817,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         fun publish(end: Boolean = false, requireRoot: Boolean = false) { try {
             require(stillAuthorized()) { "AUTHORIZATION_DENIED" }
             val read = tree()
-            val value = frame(read, continued, started)
+            val value = frame(read, continued, started, page, section, parent)
             require(!requireRoot || value.parsed.downloadedRoot) { "UI_UNEXPECTED_SCREEN" }
             if (end) require(continued?.parsed?.sameControls(value.parsed) == true) { "STALE_LIBRARY" }
             send(read, value, end)
@@ -502,7 +840,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                         parsed.playlist && !parsed.hiddenTitle -> 720L
                         else -> 450L
                     }) {
-                        send(current, frame(current, continued, started)); return
+                        send(current, frame(current, continued, started, page, section, parent)); return
                     }
                 } else { settlingFingerprint = null }
                 if (android.os.SystemClock.elapsedRealtime() >= deadline) { if (parent?.endsWith(":scroll") == true) publish(true) else finish(null, "UI_ACTION_TIMEOUT"); return }
@@ -518,7 +856,10 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             }
         }
         var rootSteps = 0
-        val navigation = AppleRootNavigation()
+        var navigation = AppleRootNavigation()
+        var openingWindow: Int? = null
+        var returnedWindow: Int? = null
+        var reachedTabs = false
         fun navigateRoot(current: Tree, path: String, kind: String, action: AppleRootNavigation.Action, parsed: ParsedAppleUi?) {
             navigation.started(action, parsed)
             try { perform(current, path, kind) } catch (e: Exception) {
@@ -534,7 +875,34 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             if (android.os.SystemClock.elapsedRealtime() >= deadline || rootSteps++ > 20) { finish(null, if (lastActionFailure != null) "UI_ACTION_FAILED" else "UI_SETUP_REQUIRED"); return }
             try {
                 val current = tree()
+                if (returnWindow != null && (current.window != returnWindow ||
+                        AppleUiModel.libraryTab(current.nodes)?.selected != true || !stillAuthorized()))
+                    return finish(null, "STALE_LIBRARY")
                 AppleUiModel.postDispatchFailure(current.nodes)?.let { finish(null, it); return }
+                if (openingWindow != null) {
+                    // Accept only the Downloaded root again. A new window never
+                    // inherits the old offline context or any previous actions.
+                    val check = AppleUiModel.parse(current.nodes, false)
+                    if (!check.downloadedRoot || !focused(current.window) || !LibraryWake.permitted(this) ||
+                        (returnedWindow != null && current.window != returnedWindow))
+                        return finish(null, "UI_ACTION_INTERRUPTED")
+                    returnedWindow = current.window
+                }
+                if (AppleUiModel.libraryTab(current.nodes) != null) {
+                    if (!panels.sameWindow(current.window)) return finish(null, "UI_ACTION_INTERRUPTED")
+                    reachedTabs = true
+                } else if (!reachedTabs && AppleCovers.supported(this)) {
+                    if (!panels.sameWindow(current.window)) return finish(null, "UI_ACTION_INTERRUPTED")
+                    val view = panel(current)
+                    if (view == null) panels.resetSample()
+                    else if (panels.ready(view, SystemClock.elapsedRealtime())) {
+                        stepBack(view) { !finished && stillAuthorized() && SystemClock.elapsedRealtime() < deadline }
+                        panels.sent(view)
+                        mark("back${++panelSteps}Ms")
+                    }
+                    main.postDelayed({ root() }, 205)
+                    return
+                }
                 val downloaded = AppleUiModel.downloaded(current.nodes)
                 // A fresh root request can start several levels deep. These rows are used
                 // only to tell when Back has settled. Publish still requires the real
@@ -547,8 +915,32 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                         require(parsed?.downloadedRoot == true && stillAuthorized()) { "STALE_LIBRARY" }
                         val row = parsed.rows.singleOrNull { it.title == section && it.browsable && !it.playable }
                             ?: error("UNSUPPORTED_CAPABILITY")
+                        if (onFirstReturn != null && openingWindow == null && returnWindow == null &&
+                            !panels.started && focused(current.window) && LibraryWake.permitted(this) &&
+                            SystemClock.elapsedRealtime() - openedAt < 4500) {
+                            // Apple Music 7.1 recreates its Activity on the first
+                            // return from the background after a cold launch.
+                            // Let this happen before issuing any playable IDs.
+                            openingWindow = current.window
+                            offlineContext = false
+                            navigation = AppleRootNavigation()
+                            mark("openingMs")
+                            LibraryWake.openingApple(this, {
+                                !finished && stillAuthorized() && readiness() == null &&
+                                    SystemClock.elapsedRealtime() < deadline
+                            }) { issue ->
+                                if (issue != null) finish(null, issue)
+                                else main.postDelayed({ root() }, 560)
+                            }
+                            return
+                        }
+                        if (openingWindow != null && current.window != openingWindow) {
+                            mark("recreatedMs")
+                            onFirstReturn?.invoke()
+                        }
                         val control = current.nodes.single { it.path == row.path }
                         offlineContext = true
+                        mark("sectionMs")
                         started = SystemClock.uptimeMillis()
                         perform(current, row.path, "browse", signature(control))
                         main.postDelayed({ waitChanged(parsed.fingerprint) }, 200)
@@ -568,7 +960,12 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 val action = AppleUiModel.clickable(current.nodes, tab) ?: error("UI_ACTION_FAILED")
                 navigateRoot(current, action.path, "browse", AppleRootNavigation.Action.LIBRARY, parsed); main.postDelayed({ root() }, 250)
             } catch (e: Exception) {
+                panels.resetSample()
                 if (e.message in setOf("UI_FOREGROUND_REQUIRED", "STALE_LIBRARY", "UI_TREE_CHANGED")) {
+                    if (e.message == "UI_FOREGROUND_REQUIRED" && (panels.started || returnWindow != null || openingWindow != null)) {
+                        finish(null, "UI_ACTION_INTERRUPTED")
+                        return
+                    }
                     if (e.message == "UI_FOREGROUND_REQUIRED" && rootSteps == 1) {
                         val intent = packageManager.getLaunchIntentForPackage(PACKAGE) ?: return finish(null, "MISSING_SOURCE")
                         startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -582,9 +979,50 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             if (parent == null || section != null) {
                 require(section == null || (section in setOf("Playlists", "Albums", "Artists", "Songs") &&
                     page == 0 && AppleCovers.supported(this))) { "INVALID_ARGUMENT" }
-                offlineContext = false; last = null; lastActionFailure = null; rootSettlingWaits = 0; rootNavigationWaits = 0; root() }
-            else {
-                val (current, action) = validate(parent, revision ?: "")
+                offlineContext = false; last = null; lastActionFailure = null
+                rootSettlingWaits = 0; rootNavigationWaits = 0; panelSteps = 0
+                lastNavigation = JSONObject()
+                root()
+            } else {
+                var sample: Tree? = null
+                val (current, action) = try {
+                    validate(parent, revision.orEmpty(), observe = { sample = it })
+                } catch (error: Exception) {
+                    val issued = last ?: throw error
+                    val proof = issued.first ?: throw error
+                    val read = sample ?: throw error
+                    if (issued.revision != revision || issued.surface != ApplePageVisibility.Surface.PLAYLIST ||
+                        returnWindow != null) throw error
+                    val check = ApplePlaylistReturn.start(waking, issued.actions[parent]?.kind, issued.page,
+                        page, error.message, proof.child, issued.parsed) ?: throw error
+                    previousChecks++
+                    fun allowed() = instance === this && stillAuthorized() && LibraryWake.permitted(this) &&
+                        AppleCovers.supported(this) && readiness() == null && focused(issued.window)
+                    fun verify(current: Tree?) {
+                        if (finished) return
+                        if (current?.window != issued.window || !offlineContext || last !== issued || !allowed() ||
+                            SystemClock.elapsedRealtime() >= deadline) return finish(null, "STALE_LIBRARY")
+                        when (check.observe(current.nodes)) {
+                            ApplePlaylistReturn.Step.REJECT -> finish(null, error.message)
+                            ApplePlaylistReturn.Step.READ -> main.postDelayed({
+                                if (!finished) verify(runCatching {
+                                    if (last === issued && allowed()) tree() else null
+                                }.getOrNull())
+                            }, 220)
+                            ApplePlaylistReturn.Step.REOPEN -> {
+                                if (check.empty) emptyPlaylists++
+                                busy = false
+                                cancelOperation = null
+                                reopenFirst(issued, proof, issued.window, ::allowed) { value, issue ->
+                                    if (issue == null && value != null) previousReturns++
+                                    finish(value, issue)
+                                }
+                            }
+                        }
+                    }
+                    verify(read)
+                    return
+                }
                 require(action.kind in setOf("browse", "back", "scroll", "previous")) { "UNSUPPORTED_CAPABILITY" }
                 if (action.kind == "scroll" || action.kind == "previous") continued = last
                 started = SystemClock.uptimeMillis()
