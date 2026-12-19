@@ -268,10 +268,10 @@ class Cover extends StatelessWidget {
   }
 }
 
-/// Connects the Songs action in the navigation bar to the live list. Only
-/// publish a change when the field leaves or re-enters the visible area.
-class SongSearchController extends ValueNotifier<Object?> {
-  SongSearchController() : super(null);
+/// Connects the navigation bar to the current Apple Music list. Publish
+/// only when the phone crosses the scroll threshold or restores a list.
+class AppleListController extends ValueNotifier<Object?> {
+  AppleListController() : super(null);
 
   final _list = ScrollController();
   final _focus = FocusNode();
@@ -280,13 +280,20 @@ class SongSearchController extends ValueNotifier<Object?> {
     value = metrics.extentBefore > 64 ? location : null;
   }
 
-  void reveal(Object location, bool Function() current) {
+  void reveal(
+    Object location,
+    bool Function() current, {
+    required bool focusSearch,
+    required VoidCallback beforeJump,
+  }) {
     if (!identical(location, value) ||
         !current() ||
         _list.positions.length != 1) {
       return;
     }
+    beforeJump();
     _list.jumpTo(_list.position.minScrollExtent);
+    if (!focusSearch) return;
     // A lazy list may need a frame to mount its first row again.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (current() &&
@@ -315,9 +322,9 @@ class AppleLibrary extends StatefulWidget {
     required this.location,
     required this.onNext,
     required this.footer,
-    this.songSearch,
+    this.listController,
   });
-  final SongSearchController? songSearch;
+  final AppleListController? listController;
   final Remote remote;
   final bool ios;
   final Object location;
@@ -449,7 +456,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
     if (widget.ios) {
       return CupertinoSearchTextField(
         controller: _search,
-        focusNode: widget.songSearch?._focus,
+        focusNode: widget.listController?._focus,
         onChanged: _filter,
         placeholder: title,
         onSubmitted: _submit,
@@ -457,7 +464,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
     }
     return TextField(
       controller: _search,
-      focusNode: widget.songSearch?._focus,
+      focusNode: widget.listController?._focus,
       onChanged: _filter,
       onSubmitted: _submit,
       textInputAction: TextInputAction.search,
@@ -856,14 +863,14 @@ class _AppleLibraryState extends State<AppleLibrary> {
       onNotification: (n) {
         if (n.depth != 0) return false;
         // This notification also fires for a position restored by PageStorage.
-        widget.songSearch?._observe(_location, n.metrics);
+        widget.listController?._observe(_location, n.metrics);
         if (!filtered) widget.onNext(n.metrics);
         return false;
       },
       child: NotificationListener<ScrollNotification>(
         onNotification: (n) {
           if (n.depth != 0) return false;
-          widget.songSearch?._observe(_location, n.metrics);
+          widget.listController?._observe(_location, n.metrics);
           if (filtered) return false;
           if (n is ScrollUpdateNotification && n.dragDetails != null ||
               n is ScrollStartNotification && n.dragDetails != null ||
@@ -894,7 +901,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
               // Filtering changes the rows, not the field being edited. Retain
               // the same EditableText and keyboard through the first keystroke.
               key: PageStorageKey(widget.location),
-              controller: widget.songSearch?._list,
+              controller: widget.listController?._list,
               physics: const AlwaysScrollableScrollPhysics(),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(

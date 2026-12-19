@@ -2253,6 +2253,15 @@ class Remote extends ChangeNotifier {
     }
   }
 
+  // A programmatic return to the top must not page the player, even if
+  // a near-end read was scheduled in the same frame. A deliberate cover
+  // download keeps its own request for more pages.
+  void pauseLibraryPaging(Object location) {
+    if (!savingSection && identical(location, listLocation)) {
+      _libraryIntent = false;
+    }
+  }
+
   // A real scroll can resume loading after the app returns. Restoring a tab
   // or receiving a connection snapshot alone cannot open an assisted source.
   void userScrolled(int tab) {

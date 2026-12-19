@@ -645,6 +645,74 @@ void main() {
     );
   }
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets(
+      '$platform playlist shortcut returns to the controls without a player request',
+      (t) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        t.view.physicalSize = const Size(340, 665);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final b = FakeBridge();
+        final r = Remote(b);
+        await t.pumpWidget(DX340App(remote: r));
+        await t.pumpAndSettle();
+        final first = _buttons(_playlist('p0'))..['nextPage'] = null;
+        r.accept(apple(frame: first));
+        await t.tap(find.text('Library').last);
+        await t.pumpAndSettle();
+        final top = find.byTooltip('Back to playlist controls');
+        final start = find.text('Play from start');
+        final shuffle = find.text('Shuffle');
+        expect(top, findsNothing);
+        expect(start.hitTestable(), findsOneWidget);
+        final initial = t.getRect(shuffle);
+        b.calls.clear();
+        await t.drag(find.text('Track 1'), const Offset(0, -348));
+        await t.pumpAndSettle();
+        expect(start.hitTestable(), findsNothing);
+        expect(shuffle.hitTestable(), findsNothing);
+        expect(top.hitTestable(), findsOneWidget);
+        expect(find.byTooltip('Search in Songs'), findsNothing);
+        expect(r.automaticLibrary, isTrue);
+        await t.tap(top);
+        await t.pumpAndSettle();
+        expect(r.automaticLibrary, isFalse);
+        expect(top, findsNothing);
+        expect(start.hitTestable(), findsOneWidget);
+        expect(shuffle.hitTestable(), findsOneWidget);
+        expect(t.getRect(shuffle), initial);
+        expect(find.text('Track 0').hitTestable(), findsOneWidget);
+        expect(t.testTextInput.isVisible, isFalse);
+        expect(b.calls, isEmpty);
+
+        // Returning to the tab restores the position. An expiring list
+        // during a tap must keep the rows still and discard the tap.
+        await t.drag(find.text('Track 1'), const Offset(0, -345));
+        await t.pumpAndSettle();
+        expect(r.automaticLibrary, isTrue);
+        final before = t.getRect(find.text('Track 5'));
+        await t.tap(find.text('Player').last);
+        await t.pumpAndSettle();
+        expect(top, findsNothing);
+        await t.tap(find.text('Library').last);
+        await t.pumpAndSettle();
+        expect(t.getRect(find.text('Track 5')), before);
+        expect(top.hitTestable(), findsOneWidget);
+        b.calls.clear();
+        final pending = await t.startGesture(t.getCenter(top));
+        r.accept(apple(frame: {...first, 'invalidated': true}));
+        await t.pumpAndSettle();
+        await pending.up();
+        await t.pumpAndSettle();
+        expect(top, findsNothing);
+        expect(t.getRect(find.text('Track 5')), before);
+        expect(t.testTextInput.isVisible, isFalse);
+        expect(b.calls, isEmpty);
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
     for (final option in PlaylistAction.values) {
       testWidgets(
         '$platform playlist actions dispatch only the selected ${option.name} control',
