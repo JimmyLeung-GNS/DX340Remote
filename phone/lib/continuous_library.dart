@@ -448,7 +448,7 @@ class _LibraryRun {
     };
     for (final button in PlaylistAction.values) {
       final id = textValue(page[button.key]);
-      if (!id.startsWith('ui:') ||
+      if (!_controlId(id) ||
           id.length < 10 ||
           id.length > 128 ||
           !used.add(id)) {
@@ -554,21 +554,78 @@ class _LibraryRun {
             entry.value['browsable'] == false,
       );
 
-  bool refreshPlaylist(Json next) {
-    if (!canCheckPlaylist ||
-        !_sameCollection(next) ||
-        !_replacedButtons(next) ||
-        next['requestedParent'] != checkPlaylist ||
+  static const firstPlaylist = 'ui:first-playlist';
+
+  // A request for the opening songs or buttons can skip intermediate
+  // scrolls only with a live proof from the original Downloaded playlist.
+  bool canReturnToPlaylist(int index) {
+    if (!playlist ||
+        expired ||
+        index < 0 ||
+        index >= _start ||
+        page < 2 ||
+        !canReturn ||
+        _first['applePlaylistReturn'] != true ||
+        _first['nextPage'] != 1 ||
+        frame['appleFirstPlaylist'] != true ||
+        frame['scopeSource'] != Remote.appleMusic ||
+        frame['scopeEpoch'] != _first['scopeEpoch'] ||
+        frame['atEnd'] == true ||
+        frame['albumTracks'] == true ||
+        frame['appleSongSearch'] == true ||
+        PlaylistAction.values.any((action) => frame.containsKey(action.key)) ||
+        !_sameCollection(_first)) {
+      return false;
+    }
+    final first = objects(_first['items']);
+    final keys = <String>{};
+    final key = RegExp(r'^[0-9a-f]{32}$');
+    return index < first.length &&
+        first.asMap().entries.every(
+          (e) =>
+              e.value['position'] == e.key + 1 &&
+              key.hasMatch(textValue(e.value['rowKey'])) &&
+              keys.add(e.value['rowKey']),
+        );
+  }
+
+  static bool _controlId(Object? id) =>
+      id is String &&
+      id.startsWith('ui:') &&
+      id != 'ui:current' &&
+      id != checkPlaylist &&
+      id != firstPlaylist &&
+      id != firstSongs &&
+      id != searchSongs &&
+      !id.startsWith(songWalkPrefix);
+
+  bool refreshPlaylist(Json next, {int? returnIndex}) {
+    final returning = returnIndex != null;
+    if (!_sameCollection(next) ||
         next['applePlaylistReturn'] != true ||
         next['applePlaylistFirstRead'] == true ||
+        next['appleFirstPlaylist'] == true ||
         next['viewRevision'] != null ||
+        next['revision'] == frame['revision'] ||
         next['revision'] == frame['viewRevision'] ||
         next['revision'] == _first['revision']) {
       return false;
     }
+    if (returning) {
+      if (!canReturnToPlaylist(returnIndex) ||
+          next['requestedParent'] != firstPlaylist ||
+          !_playlistPair(next)) {
+        return false;
+      }
+    } else if (!canCheckPlaylist ||
+        next['requestedParent'] != checkPlaylist ||
+        !_replacedButtons(next)) {
+      return false;
+    }
     final items = objects(next['items']);
-    if (!_samePage(frame, next, items) ||
-        (page == 1 && next['parent'] != 'ui:current')) {
+    final before = returning ? _first : frame;
+    if (!_samePage(before, next, items) ||
+        (before['page'] == 1 && next['parent'] != 'ui:current')) {
       return false;
     }
     final used = {
@@ -583,22 +640,15 @@ class _LibraryRun {
       ...rows.map((row) => row['id']),
       ..._live.map((row) => row['id']),
     };
-    final fresh = {
-      if (page == 1) next['previousId'] else next['parent'],
+    final fresh = [
+      if (before['page'] == 1) next['previousId'] else next['parent'],
       next['backId'],
+      for (final b in PlaylistAction.values)
+        if (next.containsKey(b.key)) next[b.key],
       ...items.map((row) => row['id']),
-    };
-    if (fresh.length != items.length + 2 ||
-        fresh.any(
-          (id) =>
-              id is! String ||
-              !id.startsWith('ui:') ||
-              id == checkPlaylist ||
-              id == 'ui:current' ||
-              used.contains(id),
-        )) {
-      return false;
-    }
+    ];
+    if (fresh.any((id) => !_controlId(id) || !used.add(id))) return false;
+    _start = 0;
     frame = next;
     _live = items;
     return true;
@@ -837,17 +887,7 @@ class _SongReturn {
         next['backId'],
         if (forward) next['previousId'],
         ...items.map((row) => row['id']),
-      ].every(
-        (id) =>
-            id is String &&
-            id.startsWith('ui:') &&
-            id != _LibraryRun.firstSongs &&
-            id != _LibraryRun.searchSongs &&
-            !id.startsWith(_LibraryRun.songWalkPrefix) &&
-            id != 'ui:current' &&
-            id != _LibraryRun.checkPlaylist &&
-            _seen.add(id),
-      );
+      ].every((id) => _LibraryRun._controlId(id) && _seen.add(id));
 }
 
 class _PageRead {
@@ -856,12 +896,14 @@ class _PageRead {
     this.forward, {
     this.reopen = false,
     this.verifyPlaylist = false,
+    this.playlistReturnIndex,
     this.songReturn,
   });
   final _LibraryRun run;
   final bool forward;
   final bool reopen;
   final bool verifyPlaylist;
+  final int? playlistReturnIndex;
   final _SongReturn? songReturn;
   Object? requestGesture;
   Object? replacementGesture;

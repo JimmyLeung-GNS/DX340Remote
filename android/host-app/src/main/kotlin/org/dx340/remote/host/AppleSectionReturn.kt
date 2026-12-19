@@ -15,6 +15,7 @@ internal class AppleSectionReturn private constructor(
 ) {
     companion object {
         const val FIRST_SONGS = "ui:first-songs"
+        const val FIRST_PLAYLIST = "ui:first-playlist"
         private const val ID = "com.apple.android.music:id/"
         private const val STARRED = "Favourite Songs\u00a0\u00a0"
         private val sections = setOf("Playlists", "Artists", "Albums", "Songs")
@@ -88,6 +89,15 @@ internal class AppleSectionReturn private constructor(
                 view.identities.first() == tracks.identities.last() &&
                 view.identities.drop(1).none { it in tracks.identities }
 
+        // Only the original playlist and a verified continuation can request
+        // its header again. A clipped title cannot identify the playlist.
+        fun distant(view: ParsedAppleUi) =
+            canCheck(tracks) && accepts(view) && !view.downloadedRoot && view.hiddenTitle &&
+                view.layer == null && view.back == tracks.back && view.previous == tracks.scroll &&
+                (view.scroll == null || view.scroll == tracks.scroll) &&
+                view.rows.size in 2..50 && view.identities.size == view.rows.size &&
+                view.identities.distinct().size == view.rows.size
+
         fun inspectFirst(nodes: List<UiNode>) = inspectPlaylist(tracks, nodes)
 
         fun matches(other: Child?) = other != null && index == other.index && artist == other.artist && starred == other.starred &&
@@ -133,6 +143,11 @@ internal class AppleSectionReturn private constructor(
             !issued.downloadedRoot && issued.rows.isNotEmpty() && issued.rows == live.rows &&
             issued.sameControls(live) && (child?.accepts(issued) ?: (issued.title == section &&
             !issued.hiddenTitle && !issued.playlist && issued.layer == null))
+
+    fun canReturnToPlaylist(page: Int, issued: ParsedAppleUi, live: ParsedAppleUi) =
+        section == "Playlists" && page in 2..10000 && child?.distant(issued) == true &&
+            issued.rows == live.rows && issued.scroll == live.scroll && issued.previous == live.previous &&
+            issued.back == live.back && issued.collectionSize == live.collectionSize && issued.sameControls(live)
 
     // A distant Songs selection can skip backward page reads. Only the
     // original Downloaded section can authorize this read. A matching title

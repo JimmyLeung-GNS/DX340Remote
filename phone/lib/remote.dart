@@ -1156,13 +1156,20 @@ class Remote extends ChangeNotifier {
             run.gesture = Object();
             listIssue = 'Song unchanged. Tap a song to continue.';
           }
-        } else if (read.verifyPlaylist) {
+        } else if (read.verifyPlaylist || read.playlistReturnIndex != null) {
           if (!locating ||
+              !_foreground ||
+              _tab != 1 ||
+              !identical(_finding, read.requestGesture) ||
               mutationPending ||
               !appleLibrary ||
               !canWake ||
+              !can('canPlayItem') ||
               next['scopeEpoch'] != state['sourceEpoch'] ||
-              !run.refreshPlaylist(next)) {
+              !run.refreshPlaylist(
+                next,
+                returnIndex: read.playlistReturnIndex,
+              )) {
             _expireList();
             return;
           }
@@ -1402,6 +1409,25 @@ class Remote extends ChangeNotifier {
           sourceScope: replacement.scope,
         );
         return;
+      }
+      if (current() &&
+          !folder &&
+          appleLibrary &&
+          canWake &&
+          run.canReturnToPlaylist(index) &&
+          run.frame['scopeEpoch'] == state['sourceEpoch'] &&
+          RegExp(r'^[0-9a-f]{32}$').hasMatch(player)) {
+        final read = _PageRead(run, false, playlistReturnIndex: index);
+        if (!await _readPage(read, {
+              'parent': _LibraryRun.firstPlaylist,
+              'page': 0,
+            }) ||
+            !current() ||
+            !canWake ||
+            !run.livePlaylist ||
+            run.live(index) == null) {
+          return;
+        }
       }
       _SongReturn? songReturn;
       if (current() &&
@@ -1828,7 +1854,9 @@ class Remote extends ChangeNotifier {
         _readCovers(received);
       }
       _acceptQueue(data, reset);
-      if (_reading?.songReturn != null &&
+      if ((_reading?.songReturn != null ||
+              _reading?.playlistReturnIndex != null ||
+              _reading?.verifyPlaylist == true) &&
           (mutationPending ||
               !canWake ||
               !can('canPlayItem') ||

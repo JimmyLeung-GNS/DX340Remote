@@ -91,6 +91,35 @@ class AppleSectionReturnTest {
     private val tracks = first.copy(title = "Folder 1", playlist = true, scroll = "1")
     private val offsets = positions.mapValues { it.value - 1 }
 
+    @Test fun distantPlaylistRequiresTheSameLiveTracksAndAnIdentifiedParent() {
+        val child = folders().openChild(1, tracks, offsets, header)!!
+        val later = tracks.copy(previous = "1", hiddenTitle = true, fingerprint = "later",
+            identities = listOf("a", "b", "c"),
+            rows = tracks.rows.mapIndexed { i, row -> row.copy(title = "Later $i") })
+        for (i in listOf(-1, 0, 1, 2, 3, 8, 10000, 10001))
+            assertEquals(i in 2..10000, child.canReturnToPlaylist(i, later, later))
+        assertTrue(child.canReturnToPlaylist(4, later.copy(scroll = null), later.copy(scroll = null)))
+        assertFalse(proof.canReturnToPlaylist(6, next, next))
+        assertFalse(folders().canReturnToPlaylist(6, later, later))
+        assertFalse(child.canReturnToPlaylist(5, tracks, tracks))
+        for (bad in listOf(
+            later.copy(title = "Other"), later.copy(playlist = false), later.copy(downloadedRoot = true),
+            later.copy(collectionSize = 7), later.copy(hiddenTitle = false), later.copy(layer = "other"),
+            later.copy(previous = null), later.copy(previous = "other"), later.copy(scroll = "other"),
+            later.copy(back = null), later.copy(back = "other"), later.copy(identities = emptyList()),
+            later.copy(identities = listOf("a", "b", "b")), later.copy(rows = emptyList(), identities = emptyList()),
+            later.copy(rows = later.rows.map { it.copy(playable = false) }),
+            later.copy(rows = later.rows.map { it.copy(browsable = true) })
+        )) {
+            assertFalse(child.canReturnToPlaylist(8, bad, bad))
+            assertFalse(child.canReturnToPlaylist(8, later, bad))
+        }
+        for (changed in listOf(later.copy(fingerprint = "changed"), later.copy(identities = later.identities.reversed()),
+            later.copy(rows = later.rows.reversed()), later.copy(scroll = null),
+            later.copy(rows = later.rows.dropLast(1) + later.rows.last().copy(subtitle = "Other"))))
+            assertFalse(child.canReturnToPlaylist(3, later, changed))
+    }
+
     @Test fun onlyAFreshMatchingFolderWithAVisibleHeaderCanRestoreAChild() {
         val root = folders()
         fun open(rows: ParsedAppleUi = tracks, nodes: List<UiNode> = header) =
