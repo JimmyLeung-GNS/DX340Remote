@@ -165,7 +165,251 @@ Future<Remote> _shortList(
   return r;
 }
 
+Json _searchable({int page = 0, String? query}) {
+  final data = _page(page, 'Songs')..['appleSongSearch'] = true;
+  if (query != null) {
+    data['appleSongQuery'] = query;
+    if (page == 0) data['requestedParent'] = 'ui:search-songs';
+  }
+  return data;
+}
+
 void main() {
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('$platform keeps search through keyboard height changes', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(400, 820);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final b = FakeBridge();
+      final r = Remote(b);
+      await tester.pumpWidget(DX340App(remote: r));
+      await tester.pumpAndSettle();
+      r.accept(apple(frame: _searchable()));
+      await tester.tap(find.text('Library').last);
+      await tester.pumpAndSettle();
+      final field = find.byType(EditableText);
+      await tester.showKeyboard(field);
+      final before = tester.state<EditableTextState>(field);
+      b.calls.clear();
+      for (final height in [320.0, 385.0, 452.0, 498.0, 410.0, 285.0]) {
+        tester.testTextInput.enterText('Aporia');
+        await tester.pumpAndSettle();
+        tester.view.viewInsets = FakeViewPadding(bottom: height);
+        await tester.pumpAndSettle();
+        expect(
+          tester.state<EditableTextState>(field),
+          same(before),
+          reason: 'keyboard at $height',
+        );
+        expect(before.widget.focusNode.hasFocus, isTrue);
+        expect(before.widget.controller.text, 'Aporia');
+        expect(tester.testTextInput.isVisible, isTrue);
+        expect(find.text('Search downloads'), findsOneWidget);
+      }
+      expect(b.calls, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  test('downloaded song query accepts Unicode with a bounded plain line', () {
+    for (final term in ['', '風のたより', 'A・RA・SHI', '👋', 's' * 96]) {
+      expect(Remote.validSongQuery(term), isTrue);
+    }
+    for (final term in [
+      ' a',
+      'x\nb',
+      'x\u2028b',
+      'z\u200db',
+      's' * 97,
+      '\ud800',
+    ]) {
+      expect(Remote.validSongQuery(term), isFalse);
+    }
+  });
+
+  test(
+    'downloaded song search requires an authorized live Songs page',
+    () async {
+      for (final snap in [
+        apple(frame: _page(0, 'Songs')),
+        apple(frame: _page(0, 'Artists')..['appleSongSearch'] = true),
+        apple(frame: _searchable(), wake: false),
+        apple(frame: _searchable(), browse: false),
+        apple(frame: _searchable(), sections: false),
+        apple(frame: _searchable(), authorized: false),
+        apple(frame: _searchable()..['title'] = 'Something else'),
+        apple(frame: _searchable()..['scopeEpoch'] = 'old'),
+        apple(frame: _searchable()..['scopeSource'] = Remote.mango),
+        apple(frame: _searchable()..['invalidated'] = true),
+      ]) {
+        final b = FakeBridge();
+        final r = Remote(b)..accept(snap);
+        await r.enterTab(1);
+        b.calls.clear();
+        await r.searchSongs(r.sectionLocation, 'Aporia');
+        expect(b.calls, isEmpty);
+        r.dispose();
+      }
+    },
+  );
+
+  test(
+    'downloaded song search drops a stale submit and never replays on resume',
+    () async {
+      final b = FakeBridge();
+      final r = Remote(b)..accept(apple(frame: _searchable()));
+      addTearDown(r.dispose);
+      final l = r.sectionLocation;
+      await r.searchSongs(l, 'Aporia');
+      await r.enterTab(1);
+      expect(r.hasSongSearch, isTrue);
+      await r.searchSongs(Object(), 'Aporia');
+      await r.searchSongs(l, '  ');
+      await r.searchSongs(l, 'x\nz');
+      await r.searchSongs(l, 'a' * 97);
+      r.setForeground(false);
+      await r.searchSongs(l, 'Aporia');
+      r.setForeground(true);
+      expect(b.calls, isEmpty);
+      await r.openSection('Songs');
+      r.accept(apple(frame: _searchable()));
+      b.calls.clear();
+      await r.searchSongs(l, 'Aporia');
+      expect(b.calls, isEmpty);
+      await r.searchSongs(r.sectionLocation, ' 春 ');
+      expect(b.calls.single.$2['songQuery'], '春');
+    },
+  );
+
+  test(
+    'downloaded song search waits for an automatic read, one request only',
+    () async {
+      final b = FakeBridge();
+      final r = Remote(b)..accept(apple(frame: _searchable()));
+      addTearDown(r.dispose);
+      await r.enterTab(1);
+      r.userScrolled(1);
+      final location = r.sectionLocation;
+      final read = r.extendLibrary();
+      expect(r.appending, isTrue);
+      final search = r.searchSongs(location, 'Aporia');
+      await r.searchSongs(location, 'Second');
+      expect(b.calls.length, 1);
+      r.accept(apple(frame: _searchable(page: 1)));
+      await read;
+      await search;
+      expect(b.calls.map((v) => v.$1), ['browse', 'browse']);
+      expect(b.calls.last.$2, {
+        'parent': 'ui:search-songs',
+        'songQuery': 'Aporia',
+        'knownCovers': [],
+      });
+    },
+  );
+
+  test(
+    'downloaded song search rejects pages from a different filter',
+    () async {
+      final b = FakeBridge();
+      final r = Remote(b)..accept(apple(frame: _searchable(query: 'A')));
+      addTearDown(r.dispose);
+      await r.enterTab(1);
+      r.userScrolled(1);
+      final read = r.extendLibrary();
+      r.accept(apple(frame: _searchable(page: 1, query: 'B')));
+      await read;
+      expect(r.libraryInvalidated, isTrue);
+      expect(r.libraryRows.length, 12);
+      expect(r.hasSongSearch, isFalse);
+    },
+  );
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets(
+      '$platform downloaded song search stays local until submit, then waits for a song tap',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        tester.view.physicalSize = const Size(330, 740);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final b = FakeBridge();
+        final r = Remote(b);
+        await tester.pumpWidget(DX340App(remote: r));
+        await tester.pumpAndSettle();
+        r.accept(apple(frame: _searchable()));
+        await tester.tap(find.text('Library').last);
+        await tester.pumpAndSettle();
+        final field = find.byType(EditableText);
+        await tester.showKeyboard(field);
+        b.calls.clear();
+        for (final value in ['A', 'Ap', 'Aporia']) {
+          tester.testTextInput.enterText(value);
+          await tester.pumpAndSettle();
+          expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+          expect(find.text('Search downloads'), findsOneWidget);
+          expect(
+            find.text(
+              value == 'A'
+                  ? 'Showing matches in 12 loaded songs.'
+                  : 'No matches in 12 loaded songs.',
+            ),
+            findsOneWidget,
+          );
+        }
+        expect(b.calls, isEmpty);
+        if (platform == TargetPlatform.iOS) {
+          await tester.tap(find.text('Search downloads'));
+        } else {
+          await tester.testTextInput.receiveAction(TextInputAction.search);
+        }
+        await tester.pumpAndSettle();
+        expect(b.calls.single.$1, 'browse');
+        expect(b.calls.single.$2['parent'], 'ui:search-songs');
+        expect(b.calls.single.$2['songQuery'], 'Aporia');
+        final results = _searchable(query: 'Aporia')
+          ..['revision'] = 'match'
+          ..['collectionId'] = 'filtered'
+          ..['nextPage'] = null;
+        results['items'] = [(results['items'] as List).first];
+        results['items'][0]['title'] = 'Returned title';
+        r.accept(apple(frame: results));
+        await tester.pumpAndSettle();
+        expect(tester.widget<EditableText>(field).controller.text, 'Aporia');
+        expect(find.text('Returned title'), findsOneWidget);
+        expect(find.text('All songs'), findsOneWidget);
+        expect(b.calls.length, 1);
+        await tester.enterText(field, 'nothing');
+        await tester.pumpAndSettle();
+        expect(b.calls.length, 1);
+        await tester.tap(find.text('Search downloads'));
+        await tester.pumpAndSettle();
+        expect(b.calls.last.$2['songQuery'], 'nothing');
+        r.accept(
+          apple(
+            frame: _searchable(query: 'nothing')
+              ..['nextPage'] = null
+              ..['items'] = []
+              ..['collectionId'] = 'nothing',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('No downloaded songs found.'), findsOneWidget);
+        expect(find.text('This folder is empty.'), findsNothing);
+        await tester.tap(find.text('All songs'));
+        await tester.pumpAndSettle();
+        expect(b.calls.last.$2['songQuery'], '');
+        expect(b.calls.map((v) => v.$1), ['browse', 'browse', 'browse']);
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+  }
   test(
     'a capable player checks the full playlist before the first play',
     () async {
@@ -946,6 +1190,48 @@ void main() {
       });
     },
   );
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets(
+      '$platform keeps search focus through the first letter and deletion',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        tester.view.physicalSize = const Size(355, 740);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final b = FakeBridge();
+        final r = Remote(b);
+        await tester.pumpWidget(DX340App(remote: r));
+        await tester.pumpAndSettle();
+        r.accept(apple(frame: _page(0, 'Songs')));
+        await tester.tap(find.text('Library').last);
+        await tester.pumpAndSettle();
+        final field = find.byType(EditableText);
+        await tester.showKeyboard(field);
+        final first = tester.state<EditableTextState>(field);
+        b.calls.clear();
+        for (final value in ['T', 'Tr', 'Track 6', '', '7', '77', '7']) {
+          tester.testTextInput.enterText(value);
+          await tester.pumpAndSettle();
+          expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+          expect(tester.testTextInput.isVisible, isTrue);
+          expect(tester.state<EditableTextState>(field), same(first));
+          expect(first.widget.controller.text, value);
+          if (value == '77') {
+            expect(find.text('No matching items.'), findsOneWidget);
+          }
+        }
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await tester.pumpAndSettle();
+        expect(first.widget.focusNode.hasFocus, isFalse);
+        expect(find.text('Track 7'), findsOneWidget);
+        expect(b.calls, isEmpty);
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+  }
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
     testWidgets('$platform checked song count keeps the filtered row still', (

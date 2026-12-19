@@ -19,6 +19,8 @@ void main() {
         'volume-high': 'player',
         'covers-seed': 'library',
         'covers-reopen': 'library',
+        'songs-result': 'library',
+        'songs-empty': 'library',
         'browsing-queue': 'queue',
         'browsing-library': 'library',
         'browsing-expired': 'library',
@@ -39,6 +41,7 @@ void main() {
           'connectPlayer',
           'requestControl',
           'send',
+          'browse',
           'diagnostics',
         ]) {
           await expectLater(
@@ -50,6 +53,31 @@ void main() {
       }
     },
   );
+
+  for (final empty in [false, true]) {
+    testWidgets(
+      'iPhone search fixture with empty=$empty',
+      (tester) async {
+        final bridge = presentationFor(empty ? 'songs-empty' : 'songs-result');
+        final remote = Remote(bridge);
+        await tester.pumpWidget(DX340App(remote: remote));
+        await tester.pumpAndSettle();
+        expect(remote.hasSongSearch, isTrue);
+        expect(find.text('All songs'), findsOneWidget);
+        expect(
+          find.text(empty ? 'No downloaded songs found.' : 'Silver Moon'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(empty ? 'Silver Moon' : 'No downloaded songs found.'),
+          findsNothing,
+        );
+        expect(find.byType(CupertinoSearchTextField), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  }
 
   testWidgets(
     'new simulator process needs saved pixels for its first row',

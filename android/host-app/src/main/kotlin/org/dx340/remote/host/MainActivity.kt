@@ -395,7 +395,7 @@ class MainActivity : Activity() {
             "Mango needs Accessibility access to play a file or open its own playlists.")
         val apple = status(AssistedSource.APPLE,
             AppleMusicAccessibilityService.instance != null, appleMode, appleDetails, "Apple Music",
-            "Apple Music manages downloads. When you open Library, Companion can close Now Playing or the queue to reach Downloaded. It reads lyrics only on request.")
+            "Apple Music manages downloads. Companion can close Now Playing or Queue to open Downloaded. Search downloads enters your text in Songs. Lyrics are read only on request.")
         appleCovers.isEnabled = getSharedPreferences("apple-ui", MODE_PRIVATE).getBoolean("enabled", false) &&
             appIssues[AssistedSource.APPLE] == null
         browsingSummary.text = "Music folder · ${if (shared) "shared" else "not shared"}\nMango · $mango    Apple Music · $apple"

@@ -88,6 +88,7 @@ class _LibraryRun {
       eligible(next) &&
       frame['title'] == next['title'] &&
       frame['appleSection'] == next['appleSection'] &&
+      frame['appleSongQuery'] == next['appleSongQuery'] &&
       frame['appleLayout'] == next['appleLayout'] &&
       frame['collectionId'] == next['collectionId'] &&
       frame['total'] == next['total'] &&
@@ -231,6 +232,7 @@ class _LibraryRun {
         !canReturn ||
         parent.isNotEmpty ||
         frame['appleFirstSongs'] != true ||
+        frame['appleSongQuery'] != null ||
         frame['scopeSource'] != Remote.appleMusic ||
         _first['scopeSource'] != Remote.appleMusic ||
         _first['scopeEpoch'] != frame['scopeEpoch'] ||
@@ -514,6 +516,7 @@ class _LibraryRun {
         next['title'] != frame['title'] ||
         next['appleSection'] != frame['appleSection'] ||
         next['appleLayout'] != frame['appleLayout'] ||
+        next['appleSongQuery'] != frame['appleSongQuery'] ||
         next['musicFolder'] != frame['musicFolder'] ||
         next['uiAssisted'] != frame['uiAssisted'] ||
         next['backId'] != frame['backId'] ||

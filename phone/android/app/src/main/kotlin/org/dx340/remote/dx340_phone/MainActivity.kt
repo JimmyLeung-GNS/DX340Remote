@@ -125,7 +125,7 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
                     "cancelLyrics" -> remote.cancelLyrics()
                     "resume" -> remote.refreshOnForeground()
                     "browse" -> remote.browse(call.argument<String>("parent"), (call.argument<Number>("page")?.toInt() ?: 0).also { require(it in 0..100000) },
-                        call.argument<String>("section"), call.argument<List<String>>("knownCovers"))
+                        call.argument<String>("section"), call.argument<List<String>>("knownCovers"), call.argument<String>("songQuery"))
                     "send" -> {
                         val type = call.argument<String>("type") ?: error("Missing command.")
                         require(type in operations) { "Unsupported bridge command." }

@@ -470,12 +470,18 @@ class HostService : Service() {
                             }
                             val page = args.optInt("page", 0)
                             val gridReturn = args.opt("appleGridReturn") == true
+                            val songQuery = args.opt("songQuery") as? String
+                            if (parent == AppleSongSearch.PARENT || args.has("songQuery")) {
+                                require(AppleSongSearch.validRequest(parent, page, args.opt("revision") as? String,
+                                    songQuery, sources.selected == AppleMusicAccessibilityService.PACKAGE) &&
+                                    !gridReturn && args.isNull("section")) { "INVALID_ARGUMENT" }
+                            }
                             if (gridReturn) require(ReplyBudget.supportsGridReturn(args.opt("section") as? String,
                                 page, args.isNull("parent") && args.isNull("revision"))) { "INVALID_ARGUMENT" }
                             sources.browseAuthorized(parent, page, if (args.isNull("revision")) null else args.optString("revision"),
                                 { authorization.isCurrent(requestLease) && authenticated == device &&
                                     approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED },
-                                covers, gridReturn) { data, error ->
+                                covers, gridReturn, songQuery) { data, error ->
                                 val payload = data ?: JSONObject().put("code", error)
                                 if (error == "APPLE_SESSION_STARTED") {
                                     // A one-reply hint for a new section request. Never put

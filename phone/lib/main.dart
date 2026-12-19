@@ -1014,7 +1014,12 @@ class _PhoneShellState extends State<PhoneShell>
     if (libraryUnavailable) return [];
     if (remote.showingRun) {
       return [
-        if (remote.libraryRows.isEmpty) label('This folder is empty.'),
+        if (remote.libraryRows.isEmpty)
+          label(
+            remote.songQuery.isNotEmpty
+                ? 'No downloaded songs found.'
+                : 'This folder is empty.',
+          ),
         if (remote.appending || remote.listHasMore)
           pageIndicator(remote.appending),
       ];
@@ -2035,7 +2040,9 @@ class _PhoneShellState extends State<PhoneShell>
                   : null,
             ),
           const Divider(height: 1),
-          Expanded(child: content),
+          // The keyboard can switch this column between compact and full
+          // toolbars. Keep the same list and focused field across both.
+          Expanded(key: const ValueKey('browse-content'), child: content),
           if (!compact) browsingPlaybackBar(),
         ],
       );

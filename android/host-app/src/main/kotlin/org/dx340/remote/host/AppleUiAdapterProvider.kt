@@ -63,15 +63,18 @@ class AppleUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
         }
     }
     override fun browse(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) =
-        browseApple(parent, page, revision, stillAuthorized, null, null, false, done)
+        browseApple(parent, page, revision, stillAuthorized, null, null, false, null, done)
     override fun browseApple(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean,
-                             known: Set<String>?, onFirstReturn: (() -> Unit)?, gridReturn: Boolean,
+                             known: Set<String>?, onFirstReturn: (() -> Unit)?, gridReturn: Boolean, songQuery: String?,
                              done: (JSONObject?, String?) -> Unit) {
         fun ready(issue: String?, waking: Boolean = false) {
             if (issue != null) done(null, issue)
             else service?.browse(parent, page, revision, stillAuthorized, done, known, onFirstReturn, waking, gridReturn)
                 ?: done(null, unboundIssue())
         }
+        if ((parent == AppleSongSearch.PARENT || songQuery != null) &&
+            !AppleSongSearch.validRequest(parent, page, revision, songQuery, supportsAppleSections && wakeEnabled))
+            return done(null, "INVALID_ARGUMENT")
         if (parent == null || parent.startsWith("apple-downloads:")) return prepareScreen(stillAuthorized) { ready(it) }
         val bound = service ?: return done(null, unboundIssue())
         val waking = wakeEnabled && needsWake
@@ -80,11 +83,13 @@ class AppleUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
             bound.preparingPlaylist()
         }
         preparePage(parent, revision.orEmpty(), false, stillAuthorized, page) { issue ->
-            if (parent == ApplePlaylistCheck.PARENT || parent == AppleSectionReturn.FIRST_SONGS ||
+            if (parent == AppleSongSearch.PARENT || parent == ApplePlaylistCheck.PARENT || parent == AppleSectionReturn.FIRST_SONGS ||
                 parent.startsWith(AppleSongWalk.PREFIX)) {
                 val allowed = { service === bound && wakeEnabled && supportsAppleSections && stillAuthorized() }
                 if (issue != null) done(null, issue)
                 else if (!allowed()) done(null, "STALE_LIBRARY")
+                else if (parent == AppleSongSearch.PARENT) bound.browse(parent, page, revision, allowed, done,
+                    known, songQuery = songQuery)
                 else if (parent == AppleSectionReturn.FIRST_SONGS) bound.firstSongs(revision.orEmpty(), allowed, done)
                 else if (parent.startsWith(AppleSongWalk.PREFIX)) bound.walkSongs(parent, page, revision.orEmpty(), allowed, done)
                 else bound.checkPlaylist(revision.orEmpty(), page, allowed, done, waking)

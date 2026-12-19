@@ -382,10 +382,12 @@ class RemoteModel(private val context: Context) {
             update()
         }, ReplyBudget.milliseconds(type, args.optString("item"), args.opt("appleGridReturn") == true))
     }
-    fun browse(parent: String? = null, page: Int = 0, section: String? = null, knownCovers: List<String>? = null) {
+    fun browse(parent: String? = null, page: Int = 0, section: String? = null, knownCovers: List<String>? = null,
+               songQuery: String? = null) {
         val args = JSONObject().put("parent", parent ?: JSONObject.NULL).put("page", page)
             .put("revision", if (parent == null) JSONObject.NULL else library.optString("revision", state.optString("sourceEpoch")))
         if (section != null) args.put("section", section)
+        if (songQuery != null) args.put("songQuery", songQuery)
         if (canReopenAppleLibrary && state.optJSONObject("capabilities")?.opt("appleGridReturn") == true &&
             ReplyBudget.supportsGridReturn(section, page, parent == null)) args.put("appleGridReturn", true)
         if (knownCovers != null) args.put("knownCovers", JSONArray(knownCovers.take(96)))

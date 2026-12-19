@@ -617,10 +617,12 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             finishRecovery("The player couldn’t confirm control. Connect again.")
         }
     }
-    func browse(parent: String? = nil, page: Int = 0, section: String? = nil, knownCovers: [String]? = nil) {
+    func browse(parent: String? = nil, page: Int = 0, section: String? = nil, knownCovers: [String]? = nil,
+                songQuery: String? = nil) {
         var args: [String: Any] = ["parent": parent.map { $0 as Any } ?? NSNull(), "page": page,
                                    "revision": parent == nil ? NSNull() : (library["revision"] ?? state["sourceEpoch"] ?? "")]
         if let section { args["section"] = section }
+        if let songQuery { args["songQuery"] = songQuery }
         if canReopenAppleLibrary && can("appleGridReturn") &&
             ReplyBudget.supportsGridReturn(section: section, page: page, root: parent == nil) {
             args["appleGridReturn"] = true

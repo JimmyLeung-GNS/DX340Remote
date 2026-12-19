@@ -287,12 +287,21 @@ class AppleLibrary extends StatefulWidget {
 class _AppleLibraryState extends State<AppleLibrary> {
   Remote get remote => widget.remote;
   final _search = TextEditingController();
+  late final Object? _location;
   String _query = '';
   bool get _albums => remote.appleLayout == 'albums';
   bool get _artists => remote.appleLayout == 'artists';
   bool get _tracks => remote.appleLayout == 'tracks';
   bool get _playlists => remote.appleLayout == 'playlists';
   bool get _detail => remote.appleSection.isEmpty && _tracks;
+  bool get _draft => _search.text.trim() != remote.songQuery;
+
+  @override
+  void initState() {
+    super.initState();
+    _location = remote.listLocation;
+    _search.text = remote.songQuery;
+  }
 
   @override
   void dispose() {
@@ -302,8 +311,84 @@ class _AppleLibraryState extends State<AppleLibrary> {
 
   void _filter(String value) {
     remote.stopSavingSection();
-    final next = value.trim().toLowerCase();
-    if (next != _query) setState(() => _query = next);
+    final next = value.trim();
+    setState(() => _query = next == remote.songQuery ? '' : next.toLowerCase());
+  }
+
+  void _submit(String value) {
+    if (!mounted) return;
+    final location = _location;
+    if (!identical(location, remote.listLocation)) return;
+    FocusScope.of(context).unfocus();
+    if (location != null && remote.hasSongSearch) {
+      unawaited(remote.searchSongs(location, value));
+    }
+  }
+
+  Widget _searchAction(String label, IconData icon, String value) {
+    // Bind the button to the list and draft which were visible at build time.
+    final location = remote.listLocation;
+    final draft = _search.text;
+    final action = location == null || !remote.canNavigateLibrary
+        ? null
+        : () {
+            if (!mounted ||
+                !identical(location, remote.listLocation) ||
+                draft != _search.text) {
+              return;
+            }
+            _submit(value);
+          };
+    final child = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 19),
+        const SizedBox(width: 6),
+        Flexible(child: Text(label)),
+      ],
+    );
+    return widget.ios
+        ? CupertinoButton(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            onPressed: action,
+            child: child,
+          )
+        : TextButton(onPressed: action, child: child);
+  }
+
+  Widget _searchActions() {
+    final value = _search.text.trim();
+    final valid = Remote.validSongQuery(value);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          children: [
+            if (_draft && value.isNotEmpty && valid)
+              _searchAction(
+                'Search downloads',
+                widget.ios ? CupertinoIcons.search : Icons.search,
+                value,
+              ),
+            if (remote.songQuery.isNotEmpty)
+              _searchAction(
+                'All songs',
+                widget.ios ? CupertinoIcons.music_note_list : Icons.queue_music,
+                '',
+              ),
+          ],
+        ),
+        if (!valid)
+          Text(
+            value.length > 96
+                ? 'Use up to 96 characters to search downloads.'
+                : 'Use a single line of plain text to search downloads.',
+          ),
+        if (_draft && remote.songQuery.isNotEmpty)
+          Text('Current results for “${remote.songQuery}”'),
+      ],
+    );
   }
 
   Widget _field() {
@@ -314,12 +399,13 @@ class _AppleLibraryState extends State<AppleLibrary> {
         controller: _search,
         onChanged: _filter,
         placeholder: title,
-        onSubmitted: (_) => FocusScope.of(context).unfocus(),
+        onSubmitted: _submit,
       );
     }
     return TextField(
       controller: _search,
       onChanged: _filter,
+      onSubmitted: _submit,
       textInputAction: TextInputAction.search,
       autocorrect: false,
       enableSuggestions: false,
@@ -332,7 +418,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
           vertical: 12,
           horizontal: 12,
         ),
-        suffixIcon: _query.isEmpty
+        suffixIcon: _search.text.isEmpty
             ? null
             : IconButton(
                 tooltip: 'Clear search',
@@ -585,6 +671,9 @@ class _AppleLibraryState extends State<AppleLibrary> {
         : null;
     int index(int i) => indices == null ? i : indices[i];
     final count = indices?.length ?? rows.length;
+    final loaded = rows.length == 1
+        ? '1 loaded song'
+        : '${rows.length} loaded songs';
     final showDetail = _detail && !filtered;
     final showSearch = !_detail;
     final header = [
@@ -594,12 +683,20 @@ class _AppleLibraryState extends State<AppleLibrary> {
           padding: const EdgeInsets.only(bottom: 12, top: 6),
           child: _field(),
         ),
+      if (remote.hasSongSearch && (filtered || remote.songQuery.isNotEmpty))
+        _searchActions(),
       if (filtered) ...[
-        if (remote.listHasMore)
+        if (remote.hasSongSearch)
+          Text(
+            count == 0
+                ? 'No matches in $loaded.'
+                : 'Showing matches in $loaded.',
+          )
+        else if (remote.listHasMore)
           Text(
             'Searching ${rows.length} loaded items. Clear search to browse further.',
           ),
-        if (count == 0)
+        if (count == 0 && !remote.hasSongSearch)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 18),
             child: Text('No matching items.'),
@@ -641,7 +738,9 @@ class _AppleLibraryState extends State<AppleLibrary> {
             final side = (width - gap * (columns - 1)) / columns;
             final length = (count / columns).ceil();
             return ListView.builder(
-              key: PageStorageKey((widget.location, filtered)),
+              // Filtering changes the rows, not the field being edited. Retain
+              // the same EditableText and keyboard through the first keystroke.
+              key: PageStorageKey(widget.location),
               physics: const AlwaysScrollableScrollPhysics(),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(18, 6, 18, 32),

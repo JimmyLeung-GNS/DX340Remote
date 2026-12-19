@@ -20,6 +20,8 @@ RemoteBridge presentationFor(String mode) {
     'volume-high' => VolumeCaptureBridge(low: mode == 'volume-low'),
     'covers-seed' ||
     'covers-reopen' => AppleCoverCaptureBridge(reopen: mode == 'covers-reopen'),
+    'songs-result' ||
+    'songs-empty' => _SongResults(empty: mode == 'songs-empty'),
     'browsing-queue' ||
     'browsing-library' ||
     'browsing-expired' => BrowsingCaptureBridge(
@@ -39,6 +41,75 @@ RemoteBridge presentationFor(String mode) {
       'Unknown presentation fixture',
     ),
   };
+}
+
+/// The macOS runner can check the real Songs UI with made-up titles. No
+/// personal search, device data, cache or Bluetooth transport is involved.
+class _SongResults implements RemoteBridge {
+  const _SongResults({required this.empty});
+  final bool empty;
+
+  @override
+  Stream<dynamic> get events => const Stream.empty();
+
+  @override
+  Future<dynamic> call(String method, [Json args = const {}]) async {
+    if (method == 'captureTab') return 'library';
+    if (method == 'resume') return null;
+    if (method != 'snapshot') throw StateError('Presentation only.');
+    const caps = {
+      'appleSections': true,
+      'canWakeForLibrary': true,
+      'canBrowse': true,
+      'canPlayItem': true,
+      'browseMode': 'ui-assisted',
+    };
+    return {
+      'bridgeVersion': 1,
+      'authorized': true,
+      'status': 'Library loaded.',
+      'sources': [
+        {'id': Remote.appleMusic, 'capabilities': caps},
+      ],
+      'state': {
+        'source': Remote.appleMusic,
+        'sourceEpoch': 'fixture',
+        'capabilities': caps,
+        'title': 'Synthetic track',
+        'artist': 'Simulator only',
+        'playing': false,
+      },
+      'library': {
+        'title': 'Songs',
+        'appleSection': 'Songs',
+        'appleLayout': 'tracks',
+        'appleSongSearch': true,
+        'appleSongQuery': empty ? 'Violet' : 'Silver',
+        'scopeSource': Remote.appleMusic,
+        'scopeEpoch': 'fixture',
+        'uiAssisted': true,
+        'continuous': true,
+        'page': 0,
+        'requestedParent': 'ui:search-songs',
+        'parent': 'ui:current',
+        'backId': 'test-back',
+        'collectionId': 'test-songs',
+        'revision': 'test-result',
+        'items': [
+          if (!empty)
+            for (final song in ['Silver Moon', 'Silver Lake'])
+              {
+                'title': song,
+                'subtitle': 'Simulator only',
+                'id': 'fixture-$song',
+                'rowKey': 'key-$song',
+                'playable': true,
+                'browsable': false,
+              },
+        ],
+      },
+    };
+  }
 }
 
 Future<void> main() async {

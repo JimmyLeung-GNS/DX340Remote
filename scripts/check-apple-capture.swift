@@ -8,12 +8,22 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
     // Vision reads the adjacent volume icon as a bullet in the observed fixture.
     // Accept only those specific control-label spellings; navigation titles stay exact.
     let allowed = heading == "volume up" ? [heading, "• " + heading, "· " + heading, "» " + heading] : [heading]
-    let count = lines.filter { allowed.contains($0) }.count
-    let requiredCount = ["dx340", "volume up", "playlists"].contains(heading) ? 1 : 2
+    let songs = heading == "songs-result" || heading == "songs-empty"
+    let count = lines.filter { songs ? $0 == "songs" : allowed.contains($0) }.count
+    let requiredCount = songs || ["dx340", "volume up", "playlists"].contains(heading) ? 1 : 2
     let tabs = ["player", "library", "queue", "setup"].allSatisfy { lines.contains($0) }
     // The new collection screen shows Playlists in the title bar and
     // Library only in the tab bar. Require its unique fixture row as well.
-    let content = heading != "playlists" || lines.contains("color bars")
+    let content: Bool
+    switch heading {
+    case "songs-result":
+        content = lines.contains("silver moon") && lines.contains("silver lake") &&
+            !lines.contains("no downloaded songs found.")
+    case "songs-empty":
+        content = lines.contains("no downloaded songs found.") && !lines.contains("silver moon")
+    case "playlists": content = lines.contains("color bars")
+    default: content = true
+    }
     return (count >= requiredCount && tabs && content, count, tabs)
 }
 
@@ -33,6 +43,12 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
         ("playlist visible", ["Playlists", "Color bars"] + tabs, "playlists", true),
         ("playlist title only", ["Playlists", "Playlists"] + tabs, "playlists", false),
         ("playlist row only", ["Color bars"] + tabs, "playlists", false),
+        ("two filtered songs", ["Songs", "Silver Moon", "Silver Lake"] + tabs, "songs-result", true),
+        ("songs heading only", ["Songs", "Songs"] + tabs, "songs-result", false),
+        ("one filtered song missing", ["Songs", "Silver Lake"] + tabs, "songs-result", false),
+        ("empty result", ["Songs", "No downloaded songs found."] + tabs, "songs-empty", true),
+        ("miss is not a match", ["Songs", "No downloaded songs found."] + tabs, "songs-result", false),
+        ("match is not a miss", ["Songs", "Silver Moon", "Silver Lake"] + tabs, "songs-empty", false),
         ("navigation prefix stays exact", ["• Library"] + tabs, "library", false),
         ("splash is not ready", ["DX340"], "dx340", false)
     ]

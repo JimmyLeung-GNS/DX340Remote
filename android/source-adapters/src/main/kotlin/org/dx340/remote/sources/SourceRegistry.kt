@@ -820,7 +820,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         browseAuthorized(parent, page, expectedRevision, { true }, done = done)
     }
     fun browseAuthorized(parent: String?, page: Int, expectedRevision: String?, stillAuthorized: () -> Boolean,
-                         knownCovers: Set<String>? = null, gridReturn: Boolean = false,
+                         knownCovers: Set<String>? = null, gridReturn: Boolean = false, songQuery: String? = null,
                          done: (JSONObject?, String?) -> Unit) {
         require(page in 0..10000) { "INVALID_ARGUMENT" }
         val pkg = selected; val revision = epoch(pkg)
@@ -834,6 +834,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         }
         val allowed = { invalid() == null }
         invalid()?.let { done(null, it); return }
+        if (songQuery != null && !usingUi(pkg)) return done(null, "UNSUPPORTED_CAPABILITY")
         if (pkg == PACKAGES.first() && (parent?.startsWith("music:") == true || (parent == null && music.available && storage.active))) {
             if (!storage.active || !music.available) return done(null, "MUSIC_FOLDER_UNAVAILABLE")
             music.browse(revision, parent ?: MusicCatalog.ROOT, page, expectedRevision, allowed, done)
@@ -866,7 +867,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                 { if (allowed()) appleSessionStart.readAfterWake(revision) }
             } else null
             ui.browseApple(parent, page, expectedRevision, allowed, knownCovers?.takeIf { ui.coverPreviews },
-                onFirstReturn, gridReturn && ui.wakeEnabled && ui.supportsAppleSections, ::completed)
+                onFirstReturn, gridReturn && ui.wakeEnabled && ui.supportsAppleSections, songQuery, ::completed)
             return
         }
         if (pkg == PACKAGES[0] && parent?.startsWith("mango-ui:") == true) {

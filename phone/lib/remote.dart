@@ -702,6 +702,53 @@ class Remote extends ChangeNotifier {
     await _browse({'section': section});
   }
 
+  // This filter is available only on a live Songs view in Downloaded.
+  // Typing still filters locally. A deliberate submit may change the player.
+  String get songQuery => textValue(library['appleSongQuery']);
+  bool get hasSongSearch =>
+      appleLibrary &&
+      canWake &&
+      can('canBrowse') &&
+      assistedReady &&
+      _run?.assisted == true &&
+      _run?.scope == scope &&
+      !libraryInvalidated &&
+      appleSection == 'Songs' &&
+      appleLayout == 'tracks' &&
+      library['title'] == 'Songs' &&
+      library['appleSongSearch'] == true &&
+      library['scopeSource'] == appleMusic &&
+      library['scopeEpoch'] == state['sourceEpoch'] &&
+      textValue(library['scopeEpoch']).isNotEmpty;
+
+  static bool validSongQuery(String value) =>
+      value.length <= 96 &&
+      value == value.trim() &&
+      !RegExp(
+        r'[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]',
+        unicode: true,
+      ).hasMatch(value);
+
+  Future<void> searchSongs(Object location, String value) async {
+    final query = value.trim();
+    if (!hasSongSearch ||
+        !_foreground ||
+        _tab != 1 ||
+        !identical(listLocation, location) ||
+        !canNavigateLibrary ||
+        query == songQuery ||
+        !validSongQuery(query)) {
+      return;
+    }
+    if (appending) {
+      return _afterPage('Songs', () => searchSongs(location, query));
+    }
+    _parents.clear();
+    _collectionCover = null;
+    _lastSection = 'Songs';
+    await _browse({'parent': 'ui:search-songs', 'songQuery': query});
+  }
+
   Future<void> _openingPage() =>
       appleLibrary && _tab == 1 ? openSection('Playlists') : root();
   final PlaybackProgress progress;
@@ -1597,6 +1644,9 @@ class Remote extends ChangeNotifier {
     if (_startingApple != null && can('appleSessionPending')) {
       return 'Starting Apple Music…';
     }
+    if (_requestedSection == 'ui:search-songs') {
+      return 'Searching downloaded songs…';
+    }
     return appleSections.contains(_requestedSection)
         ? 'Opening $_requestedSection…'
         : 'Opening Apple Music…';
@@ -2143,7 +2193,11 @@ class Remote extends ChangeNotifier {
     _libraryIntent = _foreground && _tab == 1;
     _forgetAppleStart();
     final section = textValue(args['section']);
-    _requestedSection = section;
+    _requestedSection = args['songQuery'] == ''
+        ? 'Songs'
+        : args.containsKey('songQuery')
+        ? 'ui:search-songs'
+        : section;
     final epoch = textValue(state['sourceEpoch']);
     if (_libraryIntent &&
         appleLibrary &&

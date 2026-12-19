@@ -141,7 +141,7 @@ import CoreBluetooth
             let page = (args["page"] as? NSNumber)?.intValue ?? 0
             guard (0...100000).contains(page) else { result(FlutterError(code: "BAD_PAGE", message: "Invalid page.", details: nil)); return }
             remote.browse(parent: args["parent"] as? String, page: page, section: args["section"] as? String,
-                          knownCovers: args["knownCovers"] as? [String])
+                          knownCovers: args["knownCovers"] as? [String], songQuery: args["songQuery"] as? String)
         case "send":
             guard let type = args["type"] as? String, operations.contains(type) else {
                 result(FlutterError(code: "BAD_COMMAND", message: "Unsupported bridge command.", details: nil)); return
