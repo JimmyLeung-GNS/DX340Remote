@@ -143,7 +143,7 @@ internal enum class ApplePlaylistCheck {
         }
 
         fun inspect(issued: ParsedAppleUi, artist: String, nodes: List<UiNode>, starred: Boolean,
-                    first: ParsedAppleUi? = null): ApplePlaylistCheck? {
+                    first: ParsedAppleUi? = null, onLoading: (() -> Unit)? = null): ApplePlaylistCheck? {
             val path = issued.scroll ?: issued.previous?.takeIf { issued.playlistFooter?.owner == artist } ?: return null
             if (issued.back == null || !issued.playlist || issued.hiddenTitle ||
                 !playlistSurface(nodes) || AppleUiModel.libraryTab(nodes)?.selected != true ||
@@ -164,6 +164,25 @@ internal enum class ApplePlaylistCheck {
             val errorPage = nodes.any { it.id.startsWith(ID + "error_page_") }
             val addMusic = nodes.any { it.id == ID + "new_playlist_add_music_container" }
             if (!errorPage && !addMusic) {
+                // On wake Android can expose just this header while the
+                // list is redrawn. An empty shell can request one later
+                // observation. It is never an EMPTY or an INTACT verdict.
+                if (onLoading != null && first != null && live.playlist && live.rows.isEmpty() &&
+                    !list.backward && !surface.forward && nodes.none {
+                        it.id == ID + "collection_list_item" || it.id == ID + "track_action_button" ||
+                            it.id == ID + "title" || it.id == ID + "subtitle" ||
+                            it.id == ID + "playlist_footer_container" || it.id == ID + "collection_song_count_and_duration" ||
+                            it.parent == surface.path && it.path != path
+                    }) {
+                    val below = nodes.filter { it.parent == path && it.path != header.path }
+                    val shell = below.singleOrNull()
+                    if (below.isEmpty() || shell != null && shell.path == "$path.1" &&
+                        shell.className == "android.widget.LinearLayout" && shell.id.isEmpty() &&
+                        shell.enabled && !shell.clickable && !shell.forward && !shell.backward &&
+                        shell.text.isEmpty() && shell.description.isEmpty() && nodes.none { it.parent == shell.path })
+                        onLoading()
+                    return null
+                }
                 fun matches(page: ParsedAppleUi) = page.sameControls(live) && page.rows == live.rows &&
                     page.scroll == live.scroll && page.back == live.back && page.previous == live.previous
                 if (matches(issued)) return INTACT

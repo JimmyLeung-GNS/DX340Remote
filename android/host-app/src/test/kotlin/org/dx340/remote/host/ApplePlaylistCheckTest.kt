@@ -216,6 +216,58 @@ class ApplePlaylistCheckTest {
         assertFalse(ApplePlaylistCheck.missingPrevious(first, withoutPrevious))
     }
 
+    @Test fun onlyTheSameEmptyShellCanWaitForTheFirstSample() {
+        val noRows = missing.dropLast(3)
+        val shell = missing.dropLast(2)
+        fun waits(nodes: List<UiNode>, positions: Map<String, Int> = this.positions): Boolean {
+            var loading = false
+            assertNull(favourites.inspectPlaylist(complete, nodes, positions) { loading = true })
+            return loading
+        }
+        assertTrue(waits(noRows))
+        assertTrue(waits(shell))
+        assertFalse(waits(shell, emptyMap()))
+        assertFalse(waits(missing.dropLast(1)))
+        assertFalse(waits(shell + UiNode("0.4.1", "0.4", id + "message")))
+        assertFalse(waits(shell + UiNode("0.2.2.1.0", "0.2.2.1", id + "title")))
+        assertFalse(waits(shell.dropLast(1) + shell.last().copy(clickable = true)))
+        assertFalse(waits(noRows.map { if (it.text == "Owner") it.copy(text = "Other") else it }))
+        assertFalse(waits(noRows.map { if (it.path == list.path) it.copy(backward = true) else it }))
+        assertFalse(waits(noRows.map { if (it.id == id + "collection_header_title") it.copy(text = "Other") else it }))
+        assertFalse(waits(noRows.filterNot { it.id == id + "top_level_library_page" }))
+    }
+
+    @Test fun onlyNewMatchingViewsCanAuthorizeNavigationAfterTheGap() {
+        for (a in ApplePlaylistCheck.entries) for (b in ApplePlaylistCheck.entries) {
+            val read = ApplePlaylistRead(true)
+            assertEquals(ApplePlaylistRead.Step.WAIT, read.observe(null, true))
+            if (a == ApplePlaylistCheck.INTACT) {
+                assertEquals(ApplePlaylistRead.Step.ACCEPT, read.observe(a, false))
+            } else {
+                assertEquals(ApplePlaylistRead.Step.CONFIRM, read.observe(a, false))
+                val same = b == a || b == ApplePlaylistCheck.INTACT
+                assertEquals(if (same) ApplePlaylistRead.Step.ACCEPT else ApplePlaylistRead.Step.REJECT,
+                    read.observe(b, false))
+            }
+            assertEquals(ApplePlaylistRead.Step.REJECT, read.observe(b, false))
+        }
+    }
+
+    @Test fun noSecondWaitOrLateGapOrUnknownLayout() {
+        val reject = ApplePlaylistRead.Step.REJECT
+        val empty = ApplePlaylistCheck.EMPTY
+        assertEquals(reject, ApplePlaylistRead(false).observe(null, true))
+        assertEquals(reject, ApplePlaylistRead(true).observe(null, false))
+        assertEquals(reject, ApplePlaylistRead(true).observe(empty, true))
+        for (gap in listOf(true, false)) {
+            val read = ApplePlaylistRead(true)
+            if (gap) assertEquals(ApplePlaylistRead.Step.WAIT, read.observe(null, true))
+            else assertEquals(ApplePlaylistRead.Step.CONFIRM, read.observe(empty, false))
+            assertEquals(reject, read.observe(null, true))
+            assertEquals(reject, read.observe(empty, false))
+        }
+    }
+
     @Test fun rejectedLayoutRecordsOnlyStagesAndCounts() {
         val different = all.map { if (it.text == "Song 1") it.copy(text = "Private") else it }
         for ((view, reason) in listOf(

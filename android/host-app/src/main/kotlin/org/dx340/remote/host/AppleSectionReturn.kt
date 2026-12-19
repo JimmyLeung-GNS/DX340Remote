@@ -60,13 +60,13 @@ internal class AppleSectionReturn private constructor(
                 order(view, positions) == (1..view.rows.size).toList()
 
         fun inspectPlaylist(issued: ParsedAppleUi, nodes: List<UiNode>,
-                            positions: Map<String, Int> = emptyMap()): ApplePlaylistCheck? {
+                            positions: Map<String, Int> = emptyMap(), onLoading: (() -> Unit)? = null): ApplePlaylistCheck? {
             val first = when {
                 canCheck(issued) -> null
                 complete(issued, positions) -> tracks
                 else -> return null
             }
-            return ApplePlaylistCheck.inspect(issued, artist, nodes, starred && index == 0 && issued.title == STARRED, first)
+            return ApplePlaylistCheck.inspect(issued, artist, nodes, starred && index == 0 && issued.title == STARRED, first, onLoading)
         }
 
         // Require fresh positions from the one scroll and the complete

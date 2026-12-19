@@ -84,7 +84,7 @@ class AppleUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
                 val allowed = { service === bound && wakeEnabled && supportsAppleSections && stillAuthorized() }
                 if (issue != null) done(null, issue)
                 else if (!allowed()) done(null, "STALE_LIBRARY")
-                else bound.checkPlaylist(revision.orEmpty(), page, allowed, done)
+                else bound.checkPlaylist(revision.orEmpty(), page, allowed, done, waking)
             } else if (issue == "STALE_LIBRARY" && waking && page == 0 && service === bound &&
                 stillAuthorized() && wakeEnabled && supportsAppleSections) {
                 bound.returnToSection(parent, revision.orEmpty(), { service === bound && wakeEnabled &&
