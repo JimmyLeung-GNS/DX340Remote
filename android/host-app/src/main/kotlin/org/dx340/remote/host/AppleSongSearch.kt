@@ -63,12 +63,72 @@ internal object AppleSongSearch {
         return search
     }
 
-    /** Apple sometimes carries the previous scroll offset into a new search.
-     * Only return the verified beginning. Each backward scroll requires a new
-     * stable list, with a hard stop on no progress or a repeated page. */
+    // A scroll offset can survive a change of term. A screen from the middle
+    // of a list must never be presented as the beginning, even on a redraw
+    // which temporarily omits the scroll-back action.
+    fun atStart(nodes: List<UiNode>, page: ParsedAppleUi, filtered: Boolean): Boolean {
+        if (page.previous != null || view(nodes, page, filtered) == null) return false
+        if (page.rows.isEmpty()) return filtered
+        val list = nodes.single { it.id == ID + "library_details_list" }
+        fun header(index: Int, name: String) = nodes.singleOrNull { it.id == ID + name }?.let {
+            it.parent == list.path && it.path == "${list.path}.$index" && it.enabled &&
+                it.className == "android.widget.LinearLayout" && !it.clickable
+        } == true
+        return header(0, "library_details_header_parent") && (filtered || header(1, "header_layout_parent"))
+    }
+
+    // Only the exact two labels used to go from Songs to Downloaded and back.
+    // In particular the ordinary Library tab also has a Songs shortcut.
+    fun navigationLabel(nodes: List<UiNode>, page: ParsedAppleUi, back: Boolean): UiNode? {
+        if (nodes.any { it.id == ID + "message" || it.id == ID + "player_controls" || it.id == ID + "queue_main_content" })
+            return null
+        val label = if (back) {
+            if (page.title != "Songs" || page.downloadedRoot || page.back == null) return null
+            nodes.singleOrNull { it.description == "Navigate up." && it.id.isEmpty() && it.text.isEmpty() &&
+                it.parent == page.back && it.className == "android.view.View" }
+        } else {
+            if (!page.downloadedRoot || page.title != "Downloaded" || AppleUiModel.downloaded(nodes) != null ||
+                nodes.none { it.id == "recently_added_header" && it.text == "Recently Downloaded" }) return null
+            val entry = page.rows.singleOrNull { it.title == "Songs" && it.browsable && !it.playable } ?: return null
+            nodes.singleOrNull { it.id == "library_categories-Songs" && it.text == "Songs" &&
+                it.parent == entry.path && it.className == "android.widget.TextView" }
+        } ?: return null
+        if (!label.enabled || label.clickable) return null
+        val control = nodes.singleOrNull { it.path == label.parent } ?: return null
+        return label.takeIf { control.clickable && control.enabled && control.className == "android.view.View" &&
+            control.id.isEmpty() && control.text.isEmpty() && control.description.isEmpty() }
+    }
+
+    enum class Stage { CURRENT, DOWNLOADS, SONGS, RESULTS, FINISHED }
+    enum class Action { UP, SONGS, EDIT, PUBLISH }
+
+    /** One submission can leave Songs once, enter Songs once, and edit once.
+     * No other navigation or playback actions are possible on this path. */
+    class Route(val clear: Boolean) {
+        var stage = Stage.CURRENT
+            private set
+
+        fun advance(scrolled: Boolean = false): Action {
+            val step = when (stage) {
+                Stage.CURRENT -> if (scrolled) Action.UP else Action.EDIT
+                Stage.DOWNLOADS -> Action.SONGS
+                Stage.SONGS -> if (clear) Action.PUBLISH else Action.EDIT
+                Stage.RESULTS -> Action.PUBLISH
+                Stage.FINISHED -> error("STALE_LIBRARY")
+            }
+            stage = when (step) {
+                Action.UP -> Stage.DOWNLOADS
+                Action.SONGS -> Stage.SONGS
+                Action.EDIT -> Stage.RESULTS
+                Action.PUBLISH -> Stage.FINISHED
+            }
+            return step
+        }
+    }
+
+    /** Two matching samples before accepting a destination. Never count an
+     * interrupted or partially drawn screen toward the settling interval. */
     class Settle {
-        enum class Step { WAIT, BACKWARD, READY, STOP }
-        private val visited = mutableSetOf<String>()
         private var previous: ParsedAppleUi? = null
         private var since = 0L
 
@@ -76,17 +136,18 @@ internal object AppleSongSearch {
             previous = null
         }
 
-        fun observe(view: ParsedAppleUi, now: Long): Step {
-            if (previous?.sameControls(view) != true) {
-                previous = view
+        fun ready(page: ParsedAppleUi, now: Long, result: Boolean): Boolean {
+            if (page.previous != null || previous?.sameControls(page) != true || now < since) {
+                previous = page.takeIf { it.previous == null }
                 since = now
-                return Step.WAIT
+                return false
             }
-            if (now - since < (if (view.rows.isEmpty()) 1050L else 660L)) return Step.WAIT
-            if (view.previous == null) return Step.READY
-            if (view.rows.isEmpty() || visited.size >= 2 || !visited.add(view.fingerprint)) return Step.STOP
-            reset()
-            return Step.BACKWARD
+            val wait = when {
+                !result -> 450L
+                page.rows.isEmpty() -> 1050L
+                else -> 660L
+            }
+            return now - since >= wait
         }
     }
 }
