@@ -106,7 +106,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         }, 500)
     }
 
-    // Read only container and player control IDs/classes. No labels, pixels,
+    // Only IDs, classes and tab state for these controls. No labels, pixels,
     // scrolling, wake, lyrics or Back action in this event handler.
     private fun visibleSurface(root: AccessibilityNodeInfo): ApplePageVisibility.Surface? {
         if (root.className != "android.widget.FrameLayout" || root.childCount !in 2..12) return null
@@ -120,6 +120,12 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         val player = roots.singleOrNull { it.viewIdResourceName == ApplePageVisibility.PLAYER } ?: return null
         if (player.className != "android.view.ViewGroup" || player.childCount !in 1..24) return null
         if (ApplePageVisibility.covered(visible(player).map(::kind))) return ApplePageVisibility.Surface.PLAYER
+        val bar = roots.singleOrNull {
+            it.className == "android.view.ViewGroup" && it.viewIdResourceName.isNullOrEmpty() && it.childCount == 5
+        }
+        if (bar != null && ApplePageVisibility.outsideLibrary(visible(bar).map {
+                ApplePageVisibility.Tab(it.viewIdResourceName.orEmpty(), it.className.toString(), it.isSelected, it.isClickable)
+            })) return ApplePageVisibility.Surface.OTHER_TAB
         return ApplePageVisibility.surface(roots.map(::kind))
     }
 

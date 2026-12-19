@@ -22,7 +22,21 @@ internal object ApplePageVisibility {
     private val playlist = PREFIX + "playlist_fragment_container" to SCROLL
     private val content = "" to COMPOSE
 
-    enum class Surface { SECTION, PLAYLIST, COMPOSE_PAGE, PLAYER }
+    enum class Surface { SECTION, PLAYLIST, COMPOSE_PAGE, PLAYER, OTHER_TAB }
+
+    // Home doesn't have a library surface, and Search can look just like
+    // an open album. Only a complete tab bar can contradict the issued page.
+    data class Tab(val id: String, val type: String, val selected: Boolean, val clickable: Boolean)
+    private val tabIds = setOf("home", "new", "radio", "library", "search").mapTo(mutableSetOf()) {
+        PREFIX + "top_level_${it}_page"
+    }
+    fun outsideLibrary(children: List<Tab>): Boolean {
+        if (children.size != tabIds.size ||
+            children.any { it.type != "android.widget.FrameLayout" || it.selected == it.clickable } ||
+            children.map { it.id }.toSet() != tabIds) return false
+        val active = children.singleOrNull { it.selected } ?: return false
+        return active.id != PREFIX + "top_level_library_page"
+    }
 
     // Back from an Apple playlist leaves the SAME mini-player and window
     // in place. Only a complete, recognizable change of the public page
@@ -39,7 +53,8 @@ internal object ApplePageVisibility {
     }
 
     fun changed(issued: Surface?, visible: Surface?): Boolean =
-        visible == Surface.PLAYER || issued != null && visible != null && issued != visible
+        visible == Surface.PLAYER || visible == Surface.OTHER_TAB ||
+            issued != null && visible != null && issued != visible
 
     fun covered(children: List<Pair<String, String>>): Boolean {
         if (children.size !in 2..24 || children.any { it.first == PREFIX + "mini_player_content" }) return false

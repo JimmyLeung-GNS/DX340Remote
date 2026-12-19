@@ -13,6 +13,42 @@ class ApplePageVisibilityTest {
     private val mini = id + "mini_player_content" to "android.view.ViewGroup"
     private val panels = listOf(listOf(title, artist, controls), listOf(current, upNext), listOf(current, controls))
 
+    private fun tabs(selected: String) = listOf("home", "new", "radio", "library", "search").map { name ->
+        ApplePageVisibility.Tab(id + "top_level_${name}_page", "android.widget.FrameLayout",
+            selected = selected == name, clickable = selected != name)
+    }
+
+    @Test fun selectingAnotherTabRetiresEvenAnAlbumWithTheSameContainers() {
+        for (name in listOf("home", "new", "radio", "search")) {
+            assertTrue(ApplePageVisibility.outsideLibrary(tabs(name)))
+            assertTrue(ApplePageVisibility.outsideLibrary(tabs(name).reversed()))
+        }
+        for (issued in surfaces.keys + listOf(null)) {
+            assertTrue(ApplePageVisibility.changed(issued, ApplePageVisibility.Surface.OTHER_TAB))
+        }
+        assertFalse(ApplePageVisibility.outsideLibrary(tabs("library")))
+        assertFalse(ApplePageVisibility.outsideLibrary(tabs("none")))
+    }
+
+    @Test fun tabRedrawAndPartialBarsCannotInvalidateAnOpenPage() {
+        val home = tabs("home")
+        for (tab in home) {
+            val rest = home - tab
+            assertFalse(ApplePageVisibility.outsideLibrary(rest))
+            assertFalse(ApplePageVisibility.outsideLibrary(home + tab))
+            assertFalse(ApplePageVisibility.outsideLibrary(rest + tab.copy(id = "other")))
+            assertFalse(ApplePageVisibility.outsideLibrary(rest + tab.copy(type = "android.view.View")))
+            assertFalse(ApplePageVisibility.outsideLibrary(rest + tab.copy(clickable = tab.selected)))
+        }
+    }
+
+    @Test fun duplicateAndConflictingTabStateAreNotProofOfAChange() {
+        val home = tabs("home")
+        assertFalse(ApplePageVisibility.outsideLibrary(home.dropLast(1) + home[1]))
+        assertFalse(ApplePageVisibility.outsideLibrary(home.dropLast(1) + tabs("search").last()))
+        assertFalse(ApplePageVisibility.outsideLibrary(home.take(3) + tabs("library").drop(3)))
+    }
+
     private val compose = "androidx.compose.ui.platform.ComposeView"
     private val shell = listOf(id + "dialogs_host" to compose, id + "top_and_bottom_gradients" to compose,
         id + "player_coordinator" to "android.view.ViewGroup", "" to "android.view.ViewGroup")
