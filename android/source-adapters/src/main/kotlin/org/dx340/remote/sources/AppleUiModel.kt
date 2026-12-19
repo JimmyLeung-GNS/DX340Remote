@@ -10,13 +10,15 @@ data class UiNode(
 )
 data class UiRow(val path: String, val title: String, val subtitle: String = "", val playable: Boolean, val browsable: Boolean,
                  val index: Int? = null)
+data class ApplePlaylistFooter(val owner: String, val countAndDuration: String)
 data class ParsedAppleUi(val title: String, val rows: List<UiRow>, val back: String?, val scroll: String?, val downloadedRoot: Boolean, val fingerprint: String,
                          val identities: List<String> = emptyList(), val previous: String? = null,
                          val collectionSize: Int? = null, val hiddenTitle: Boolean = false,
                          val layer: String? = null, val trackNumbers: List<String?> = emptyList(),
                          val playlist: Boolean = false,
                          val visibleAlbumFingerprint: String? = null,
-                         val singleAlbumProof: String? = null) {
+                         val singleAlbumProof: String? = null,
+                         val playlistFooter: ApplePlaylistFooter? = null) {
     /** An online album can append editorial content below the songs. A
      * seamless first scroll is safe only when the top of this exact numbered
      * album still exposes every original control, label and position. Never
@@ -37,7 +39,8 @@ data class ParsedAppleUi(val title: String, val rows: List<UiRow>, val back: Str
      * Track numbers are hidden behind the playing animation. Two visible but
      * different numbers, a different label or any other change fails closed. */
     fun sameControls(other: ParsedAppleUi): Boolean {
-        if (fingerprint != other.fingerprint || title != other.title || playlist != other.playlist || identities != other.identities ||
+        if (fingerprint != other.fingerprint || title != other.title || playlist != other.playlist ||
+            playlistFooter != other.playlistFooter || identities != other.identities ||
             trackNumbers.size != other.trackNumbers.size || hiddenTitle != other.hiddenTitle ||
             downloadedRoot != other.downloadedRoot || (layer == null) != (other.layer == null)) return false
         // A single has no adjacent track numbers to establish order. Bind the
@@ -77,6 +80,7 @@ data class ParsedAppleUi(val title: String, val rows: List<UiRow>, val back: Str
         if (singleAlbumProof != null || other.singleAlbumProof != null) return sameControls(other)
         if (layer != other.layer && (layer == "0.3" || other.layer == "0.3") && !sameControls(other)) return false
         if (downloadedRoot || other.downloadedRoot || title != other.title || playlist != other.playlist ||
+            playlistFooter != other.playlistFooter ||
             rows.isEmpty() || rows.size != other.rows.size || identities.size != rows.size ||
             identities != other.identities || back == null || other.back == null ||
             (scroll == null) != (other.scroll == null) || (previous == null) != (other.previous == null) ||
@@ -197,7 +201,7 @@ object AppleUiModel {
     // On first wake, a short playlist can gain a small scroll range below
     // its last song. Only suppress it if we can account for every child,
     // including the header, the owner and the explicit track count.
-    private fun completePlaylist(nodes: List<UiNode>, list: UiNode, rows: List<UiRow>, title: String): String? {
+    private fun completePlaylist(nodes: List<UiNode>, list: UiNode, rows: List<UiRow>, title: String): ApplePlaylistFooter? {
         if (rows.size !in 1..50 || rows.any { !it.playable || it.browsable || it.subtitle.isBlank() }) return null
         val children = nodes.filter { it.parent == list.path }
         if (children.size != rows.size + 2 || children.withIndex().any { (i, n) ->
@@ -221,7 +225,7 @@ object AppleUiModel {
                     it.parent == child.path && it.id == PREFIX + "track_action_button"
                 }?.description != "Downloaded Song") return null
         }
-        return owner.text + "\u0000" + count.text
+        return ApplePlaylistFooter(owner.text, count.text)
     }
 
     // Apple 7.1 leaves ACTION_SCROLL_BACKWARD on the first Albums grid for
@@ -387,7 +391,8 @@ object AppleUiModel {
         fun digest(value: String) = MessageDigest.getInstance("SHA-256").digest(value.toByteArray())
             .joinToString("") { "%02x".format(it.toInt() and 255) }
         val positions = rows.map { it.index }
-        val hash = digest("$signature$collectionSize:$positions" + (complete?.let { "\u0000$it" } ?: ""))
+        val hash = digest("$signature$collectionSize:$positions" +
+            (complete?.let { "\u0000${it.owner}\u0000${it.countAndDuration}" } ?: ""))
         val visible = if (layer != null && previous == null && visibleTitle.isNotBlank() && !playlist) {
             val artist = nodes.singleOrNull { it.id == PREFIX + "artist_name" &&
                 it.path.startsWith(container!!.path + ".") && it.text.isNotBlank() }
@@ -399,6 +404,6 @@ object AppleUiModel {
             digest("$visible\u0000${footer.date}\u0000${footer.duration}")
         } else null
         return ParsedAppleUi(header, rows, back, scroll, root, hash, identities, previous,
-            collectionSize, visibleTitle.isBlank(), layer, trackNumbers, playlist, visible, single)
+            collectionSize, visibleTitle.isBlank(), layer, trackNumbers, playlist, visible, single, complete)
     }
 }

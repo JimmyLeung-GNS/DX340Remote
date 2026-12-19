@@ -16,6 +16,7 @@ internal class AppleSectionReturn private constructor(
 ) {
     companion object {
         private const val ID = "com.apple.android.music:id/"
+        private const val STARRED = "Favourite Songs\u00a0\u00a0"
         private val sections = setOf("Playlists", "Artists", "Albums", "Songs")
         private fun order(view: ParsedAppleUi, positions: Map<String, Int>): List<Int>? {
             val order = view.rows.map { it.index ?: positions[it.path] ?: return null }
@@ -35,7 +36,7 @@ internal class AppleSectionReturn private constructor(
     }
 
     class Child internal constructor(val index: Int, private val tracks: ParsedAppleUi, private val artist: String,
-                                     private val sequence: List<Int>) {
+                                     private val sequence: List<Int>, private val starred: Boolean = false) {
         fun accepts(issued: ParsedAppleUi) = issued.title == tracks.title &&
             issued.playlist == tracks.playlist && issued.collectionSize == tracks.collectionSize &&
             issued.rows.all { it.playable && !it.browsable }
@@ -45,9 +46,23 @@ internal class AppleSectionReturn private constructor(
             tracks.back != null && view.back == tracks.back && sequence == (1..view.rows.size).toList() &&
             tracks.rows == view.rows && tracks.sameControls(view)
 
-        fun inspectPlaylist(issued: ParsedAppleUi, nodes: List<UiNode>): ApplePlaylistCheck? {
-            if (!canCheck(issued)) return null
-            return ApplePlaylistCheck.inspect(issued, artist, nodes)
+        // One scroll can expose the entire short playlist, including the
+        // original rows, owner and exact count. A hidden or partial header,
+        // a missing position or an overlapping later page is insufficient.
+        fun complete(view: ParsedAppleUi, positions: Map<String, Int>): Boolean =
+            canCheck(tracks) && accepts(view) && view.playlistFooter?.owner == artist &&
+                !view.hiddenTitle && !view.downloadedRoot && view.layer == null &&
+                view.scroll == null && view.previous == tracks.scroll && view.back == tracks.back &&
+                view.rows.size in (tracks.rows.size + 1)..50 &&
+                view.rows.take(tracks.rows.size) == tracks.rows &&
+                view.identities.size == view.rows.size && view.identities.distinct().size == view.rows.size &&
+                view.identities.take(tracks.rows.size) == tracks.identities &&
+                order(view, positions) == (1..view.rows.size).toList()
+
+        fun inspectPlaylist(issued: ParsedAppleUi, nodes: List<UiNode>,
+                            positions: Map<String, Int> = emptyMap()): ApplePlaylistCheck? {
+            if (!canCheck(issued) && !complete(issued, positions)) return null
+            return ApplePlaylistCheck.inspect(issued, artist, nodes, starred && index == 0 && issued.title == STARRED)
         }
 
         // A page loaded ahead is recognizable only by the single shared
@@ -64,7 +79,7 @@ internal class AppleSectionReturn private constructor(
 
         fun inspectFirst(nodes: List<UiNode>) = inspectPlaylist(tracks, nodes)
 
-        fun matches(other: Child?) = other != null && index == other.index && artist == other.artist &&
+        fun matches(other: Child?) = other != null && index == other.index && artist == other.artist && starred == other.starred &&
             sequence == other.sequence && tracks.rows == other.tracks.rows && tracks.sameControls(other.tracks) &&
             tracks.back == other.tracks.back && tracks.scroll == other.tracks.scroll &&
             tracks.trackNumbers == other.tracks.trackNumbers && tracks.visibleAlbumFingerprint == other.tracks.visibleAlbumFingerprint
@@ -77,7 +92,7 @@ internal class AppleSectionReturn private constructor(
         // Only this pinned first folder adds two non-breaking spaces for
         // Apple's star. Keep the original header and every other label exact.
         val starred = section == "Playlists" && index == 0 && positions.first() == 0 &&
-            row.title == "Favourite Songs" && tracks.title == "Favourite Songs\u00a0\u00a0"
+            row.title == "Favourite Songs" && tracks.title == STARRED
         if (child != null || section !in setOf("Playlists", "Albums") || !row.browsable ||
             (!starred && tracks.title != row.title) || tracks.hiddenTitle || tracks.downloadedRoot || tracks.back == null ||
             tracks.previous != null || tracks.scroll == null || tracks.rows.size !in 2..50 ||
@@ -97,7 +112,7 @@ internal class AppleSectionReturn private constructor(
                 tracks.trackNumbers != (1..tracks.rows.size).map(Int::toString)) return null
             (1..tracks.rows.size).toList()
         }
-        return AppleSectionReturn(section, first, positions, Child(index, tracks, artist, sequence))
+        return AppleSectionReturn(section, first, positions, Child(index, tracks, artist, sequence, starred))
     }
 
     fun acceptsOrigin(kind: String?, page: Int, issued: ParsedAppleUi, live: ParsedAppleUi): Boolean =

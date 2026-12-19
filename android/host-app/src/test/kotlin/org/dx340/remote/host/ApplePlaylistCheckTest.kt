@@ -26,13 +26,14 @@ class ApplePlaylistCheckTest {
         UiNode("0.2.2.0", list.path, id + "collection_page_header", className = group),
         UiNode("0.2.2.0.0", "0.2.2.0", id + "collection_header_title", "My list", className = text),
         UiNode("0.2.2.0.1", "0.2.2.0", id + "collection_header_artist", "Owner", className = text, clickable = true))
-    private val songs = (1..5).flatMap { i ->
+    private fun tracks(count: Int) = (1..count).flatMap { i ->
         val row = "0.2.2.$i"
         listOf(UiNode(row, list.path, id + "collection_list_item", className = group, clickable = true),
             UiNode("$row.0", row, id + "title", "Song $i", className = text),
             UiNode("$row.1", row, id + "subtitle", "Artist", className = text),
             UiNode("$row.2", row, id + "track_action_button", description = "Downloaded Song", className = image))
     }
+    private val songs = tracks(5)
     private val full = header + list.copy(forward = true) + songs
     private val empty = header + list + listOf(
         UiNode("0.2.2.1", list.path, id + "new_playlist_add_music_container", className = "android.widget.LinearLayout", clickable = true),
@@ -40,6 +41,69 @@ class ApplePlaylistCheckTest {
         UiNode("0.2.2.1.1", "0.2.2.1", id + "list_title", "Add Music", className = text))
     private val issued = AppleUiModel.parse(full, true)
     private val child = AppleSectionReturn.Child(1, issued, "Owner", (1..5).toList())
+
+    private fun pinned(nodes: List<UiNode>) = nodes.map {
+        if (it.text == "My list") it.copy(text = "Favourite Songs\u00a0\u00a0") else it
+    }
+    private val first = AppleUiModel.parse(pinned(full), true)
+    private val favourites = AppleSectionReturn.Child(0, first, "Owner", (1..5).toList(), starred = true)
+    private val all = pinned(header) + list.copy(backward = true) + tracks(7) + listOf(
+        UiNode("0.2.2.8", list.path, id + "playlist_footer_container", className = "android.widget.LinearLayout"),
+        UiNode("0.2.2.8.0", "0.2.2.8", id + "collection_song_count_and_duration", "7 songs, 31 minutes", className = text))
+    private val complete = AppleUiModel.parse(all, true, first)
+    private val positions = (1..7).associateBy { "${list.path}.$it" }
+    private val missing = pinned(header) + list.copy(forward = true) + listOf(
+        UiNode("0.2.2.1", list.path, className = "android.widget.LinearLayout"),
+        UiNode("0.2.2.1.0", "0.2.2.1", id + "error_page_title", "No Songs Added", className = text),
+        UiNode("0.2.2.1.1", "0.2.2.1", id + "error_page_description", "Songs you favourite will appear here.", className = text))
+
+    @Test fun fullSecondViewRequiresTheFirstFiveAndEveryPositionThroughTheFooter() {
+        assertTrue(favourites.complete(complete, positions))
+        assertFalse(favourites.canCheck(complete))
+        assertFalse(favourites.complete(complete, positions - "0.2.2.6"))
+        assertFalse(favourites.complete(complete, positions + ("0.2.2.7" to 8)))
+        assertFalse(favourites.complete(first, positions))
+        for (bad in listOf(complete.copy(playlistFooter = null), complete.copy(hiddenTitle = true),
+            complete.copy(previous = null), complete.copy(back = "different"), complete.copy(scroll = list.path),
+            complete.copy(playlistFooter = complete.playlistFooter!!.copy(owner = "Other")),
+            complete.copy(rows = complete.rows.reversed()), complete.copy(identities = complete.identities.reversed()),
+            complete.copy(identities = complete.identities.dropLast(1) + complete.identities.first()),
+            complete.copy(rows = complete.rows.dropLast(1) + complete.rows.last().copy(playable = false))))
+            assertFalse(favourites.complete(bad, positions))
+        assertEquals(ApplePlaylistCheck.INTACT, favourites.inspectPlaylist(complete, all, positions))
+        for (s in listOf("Owner", "Song 2", "Song 7", "7 songs, 31 minutes")) {
+            val changed = all.map { if (it.text == s) it.copy(text = "Changed") else it }
+            assertNull(s, favourites.inspectPlaylist(complete, changed, positions))
+        }
+    }
+
+    @Test fun emptyMessageIsSpecificToTheOriginalPinnedFolder() {
+        assertEquals(ApplePlaylistCheck.EMPTY, favourites.inspectPlaylist(first, missing))
+        assertEquals(ApplePlaylistCheck.EMPTY, favourites.inspectPlaylist(complete, missing, positions))
+        assertNull(favourites.inspectPlaylist(complete, missing))
+        assertNull(favourites.inspectPlaylist(first, pinned(empty)))
+        assertNull(child.inspectPlaylist(issued, missing))
+        assertNull(AppleSectionReturn.Child(0, first, "Owner", (1..5).toList()).inspectPlaylist(first, missing))
+        assertNull(AppleSectionReturn.Child(1, first, "Owner", (1..5).toList(), true).inspectPlaylist(first, missing))
+        for (node in missing) assertNull(node.path, favourites.inspectPlaylist(complete, missing - node, positions))
+    }
+
+    @Test fun partialConflictingOrActionableErrorsCannotLeadToNavigation() {
+        for (extra in listOf("error_page_title", "error_page_description", "message", "player_controls",
+            "collection_list_item", "playlist_footer_container", "track_action_button", "new_playlist_add_music_container"))
+            assertNull(extra, favourites.inspectPlaylist(complete, missing + UiNode("0.4.1", "0.4", id + extra), positions))
+        for (node in missing.takeLast(3)) {
+            for (edit in listOf(node.copy(text = "Other"), node.copy(description = "Other"),
+                node.copy(clickable = true), node.copy(enabled = false), node.copy(parent = "elsewhere"),
+                node.copy(path = node.path + ".1"), node.copy(className = "android.view.View"))) {
+                assertNull(node.path, favourites.inspectPlaylist(complete, missing - node + edit, positions))
+            }
+        }
+        for (change in listOf<(UiNode) -> UiNode>(
+            { if (it.text == "Owner") it.copy(text = "Other") else it },
+            { it.copy(selected = false) }, { it.copy(forward = false) }, { it.copy(backward = true) }))
+            assertNull(favourites.inspectPlaylist(complete, missing.map(change), positions))
+    }
 
     @Test fun evidenceOnlyForTheSameFullyIdentifiedPlaylist() {
         assertEquals(5, issued.rows.size)

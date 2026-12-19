@@ -1257,7 +1257,7 @@ class Remote extends ChangeNotifier {
         final read = _PageRead(run, false, verifyPlaylist: true);
         if (!await _readPage(read, {
           'parent': _LibraryRun.checkPlaylist,
-          'page': 0,
+          'page': run.page,
         })) {
           return;
         }

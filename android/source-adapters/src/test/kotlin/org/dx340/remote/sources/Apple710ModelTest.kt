@@ -34,6 +34,10 @@ class Apple710ModelTest {
         }
         fun parsed(view: List<UiNode>) = AppleUiModel.parse(view, true)
         val complete = parsed(tree)
+        assertEquals(ApplePlaylistFooter("Owner", "2 songs, 7 minutes"), complete.playlistFooter)
+        assertFalse(complete.canRenew(parsed(tree - count + count.copy(text = "2 songs, 8 minutes"))))
+        assertFalse(complete.canRenew(parsed(tree - owner + owner.copy(text = "Other owner"))))
+        assertFalse(complete.canRenew(parsed(tree - count)))
         assertNull(complete.scroll)
         assertEquals(list.path, complete.previous)
         assertTrue(complete.sameControls(parsed(tree.map { if (it == list) it.copy(forward = false) else it })))
@@ -45,6 +49,7 @@ class Apple710ModelTest {
             tree.filterNot { it.path.endsWith("2.1.2") && it.id.endsWith("track_action_button") }
         )) {
             val other = parsed(edit)
+            assertNull(other.playlistFooter)
             assertEquals(list.path, other.scroll)
             assertFalse(complete.sameControls(other))
         }

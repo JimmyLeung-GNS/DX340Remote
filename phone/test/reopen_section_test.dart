@@ -119,7 +119,147 @@ Future<Remote> _secondTap(
   return r;
 }
 
+Json _shortPlaylist(String id, {String? view, bool proof = true}) {
+  final v = _playlist(id, view: view, proof: proof);
+  final first = id == 'top';
+  v['items'] = (v['items'] as List).take(first ? 5 : 7).toList();
+  if (!first) {
+    v['page'] = 1;
+    v['previousId'] = 'ui:$id:previous';
+    v['nextPage'] = null;
+    v['parent'] = 'ui:current';
+    v['requestedParent'] = id.startsWith('new')
+        ? 'ui:check-playlist'
+        : 'ui:top:scroll';
+  }
+  return v;
+}
+
+Future<Remote> _shortList(
+  FakeBridge b, {
+  bool proof = true,
+  bool renewed = true,
+}) async {
+  final r = Remote(b)..accept(apple(frame: _shortPlaylist('top')));
+  addTearDown(r.dispose);
+  await r.enterTab(1);
+  r.userScrolled(1);
+  final read = r.extendLibrary();
+  r.accept(apple(frame: _shortPlaylist('full', proof: proof)));
+  await read;
+  expect(r.libraryRows, hasLength(7));
+  if (renewed) {
+    r.accept(
+      apple(
+        frame: _shortPlaylist('renewed', view: 'full', proof: proof),
+      ),
+    );
+  }
+  b.calls.clear();
+  return r;
+}
+
 void main() {
+  test(
+    'a complete short playlist verifies all seven songs on each later tap',
+    () async {
+      final b = FakeBridge();
+      final r = await _shortList(b);
+      final location = r.listLocation;
+      final retained = r.libraryRows[3];
+      for (final n in [3, 6, 0]) {
+        final identity = r.listIdentity!;
+        final tap = r.activateRow(identity, n, r.libraryRows[n]);
+        expect(b.calls.single.$2, {'parent': 'ui:check-playlist', 'page': 1});
+        expect(r.rowPending(n), isTrue);
+        await r.activateRow(identity, 1, r.libraryRows[1]);
+        r.accept(apple(frame: {'loading': true}));
+        expect(b.calls, hasLength(1));
+        r.accept(apple(frame: _shortPlaylist('new$n')));
+        await tap;
+        expect(b.calls, hasLength(2));
+        expect(b.calls.last.$2, {
+          'type': 'PLAY_ITEM',
+          'args': {'item': 'ui:new$n:${n + 1}', 'revision': 'new$n'},
+        });
+        expect(r.listLocation, same(location));
+        expect(r.libraryRows[3], same(retained));
+        r.accept(apple(frame: _shortPlaylist('newRenew$n', view: 'new$n')));
+        expect(r.listIdentity, isNot(same(identity)));
+        b.calls.clear();
+      }
+    },
+  );
+
+  for (final missing in ['proof', 'renewal']) {
+    test('full list without $missing uses the normal tap', () async {
+      final b = FakeBridge();
+      final r = await _shortList(
+        b,
+        proof: missing != 'proof',
+        renewed: missing != 'renewal',
+      );
+      await r.activateRow(r.listIdentity!, 3, r.libraryRows[3]);
+      expect(b.calls.single.$2['type'], 'PLAY_ITEM');
+    });
+  }
+
+  for (final fault in [
+    'first five only',
+    'last song changed',
+    'position',
+    'older page',
+    'forward',
+    'missing previous',
+    'retired previous',
+    'reused previous',
+    'row as previous',
+    'old full row',
+    'no proof',
+    'wrong source epoch',
+    'leave tab',
+  ]) {
+    test('complete playlist check never plays after $fault', () async {
+      final b = FakeBridge();
+      final r = await _shortList(b);
+      final tap = r.activateRow(r.listIdentity!, 3, r.libraryRows[3]);
+      expect(b.calls.single.$2, {'parent': 'ui:check-playlist', 'page': 1});
+      final v = _shortPlaylist('new');
+      switch (fault) {
+        case 'first five only':
+          v['items'] = (v['items'] as List).take(5).toList();
+        case 'last song changed':
+          v['items'][6]['title'] = 'Other';
+        case 'position':
+          v['items'][6]['position'] = 8;
+        case 'older page':
+          v['page'] = 0;
+        case 'forward':
+          v['parent'] = 'ui:new:scroll';
+        case 'missing previous':
+          v.remove('previousId');
+        case 'retired previous':
+          v['previousId'] = 'ui:full:previous';
+        case 'reused previous':
+          v['previousId'] = 'ui:renewed:previous';
+        case 'row as previous':
+          v['previousId'] = v['items'][0]['id'];
+        case 'old full row':
+          v['items'][6]['id'] = 'ui:full:3';
+        case 'no proof':
+          v.remove('applePlaylistReturn');
+        case 'wrong source epoch':
+          v['scopeEpoch'] = 'other';
+        case 'leave tab':
+          await r.enterTab(0);
+      }
+      r.accept(apple(frame: v));
+      await tap;
+      expect(b.calls.where((it) => it.$1 == 'send'), isEmpty);
+      expect(r.locating, isFalse);
+    });
+  }
+
   test(
     'later playlist taps each resolve once, in place, before playing',
     () async {

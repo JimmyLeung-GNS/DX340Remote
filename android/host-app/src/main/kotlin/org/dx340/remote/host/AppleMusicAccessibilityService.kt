@@ -70,14 +70,18 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                              val collection: String, val positions: Map<String, Int>,
                              val page: Int, val first: AppleSectionReturn?,
                              val surface: ApplePageVisibility.Surface?, val renewed: Boolean = false) {
-        fun checkable() = page == 0 && surface == ApplePageVisibility.Surface.PLAYLIST &&
-            first?.child?.canCheck(parsed) == true
+        fun checkable() = surface == ApplePageVisibility.Surface.PLAYLIST && when (page) {
+            0 -> first?.child?.canCheck(parsed) == true
+            1 -> first?.child?.complete(parsed, positions) == true
+            else -> false
+        }
     }
     override fun onServiceConnected() { instance = this; notifyHost(true) }
     override fun onUnbind(intent: android.content.Intent?): Boolean { instance = null; cancelOperation?.invoke("UI_PERMISSION_REQUIRED"); main.removeCallbacksAndMessages(null); last = null; notifyHost(true); return super.onUnbind(intent) }
     override fun onInterrupt() { last = null; offlineContext = false; cancelOperation?.invoke("UI_ACTION_INTERRUPTED"); notifyHost(true) }
     fun invalidateLibrary() { last = null; coveredPage = null; offlineContext = false; cancelOperation?.invoke("STALE_LIBRARY") }
     fun libraryDiagnostic() = JSONObject().put("hasFrame", last != null).put("busy", busy)
+        .put("playlistPage", last?.takeIf { it.checkable() }?.page ?: -1)
         .put("offlineContext", offlineContext).put("renewal", renewalState).put("lastReadMs", lastReadMs)
         .put("lastNavigation", lastNavigation).put("pageReadRetries", pageReadRetries)
         .put("lastPartialRead", lastPartialRead)
@@ -324,14 +328,15 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     .put("title", row.title).put("subtitle", row.subtitle).put("playable", row.playable).put("browsable", row.browsable))
             } })
     }
-    fun pageIssue(item: String, revision: String, play: Boolean): String? {
+    fun pageIssue(item: String, revision: String, play: Boolean, requestedPage: Int? = null): String? {
         if (busy) return "UI_BUSY"
         coveredPage?.takeIf { revision == it.first }?.let {
             return if (it.second == ApplePageVisibility.Surface.PLAYER) "UI_PLAYER_COVERED" else "STALE_LIBRARY"
         }
         val page = last?.takeIf { it.revision == revision } ?: return "STALE_LIBRARY"
         if (item == ApplePlaylistCheck.PARENT)
-            return if (!play && page.renewed && page.checkable() && offlineContext &&
+            return if (!play && (requestedPage == null || requestedPage == page.page) &&
+                page.renewed && page.checkable() && offlineContext &&
                 LibraryWake.permitted(this) && AppleCovers.supported(this)) null else "STALE_LIBRARY"
         val action = page.actions[item] ?: return "EXPIRED_ITEM"
         val valid = if (play) action.kind == "play" else action.kind in setOf("browse", "back", "scroll", "previous")
@@ -615,13 +620,13 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         }.getOrNull()
         if (current == null || !proof.acceptsOrigin(issued.actions[item]?.kind, issued.page, issued.parsed, current))
             return done(null, "STALE_LIBRARY")
-        reopenFirst(issued, proof, read.window, authorized, done)
+        reopenFirst(issued, proof, read.window, authorized, done = done)
     }
 
     // A second tap after playback starts with a read, never a PLAY_ITEM retry.
     // Only a recognized empty replacement may navigate away from the playlist.
-    fun checkPlaylist(revision: String, authorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {
-        pageIssue(ApplePlaylistCheck.PARENT, revision, false)?.let { return done(null, it) }
+    fun checkPlaylist(revision: String, page: Int, authorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {
+        pageIssue(ApplePlaylistCheck.PARENT, revision, false, page)?.let { return done(null, it) }
         val issued = last ?: return done(null, "STALE_LIBRARY")
         val proof = issued.first ?: return done(null, "STALE_LIBRARY")
         val child = proof.child ?: return done(null, "STALE_LIBRARY")
@@ -631,12 +636,12 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             if (!valid()) return null
             val read = tree()
             if (read.window != issued.window || !valid()) return null
-            read to (child.inspectPlaylist(issued.parsed, read.nodes) ?: return null)
+            read to (child.inspectPlaylist(issued.parsed, read.nodes, issued.positions) ?: return null)
         }.getOrNull()
         fun finish(read: Tree) {
             if (!valid()) return done(null, "STALE_LIBRARY")
             val fresh = frame(read, issued)
-            done(result(fresh, 0).put("appleLayout", "tracks"), null)
+            done(result(fresh, page).put("appleLayout", "tracks"), null)
         }
         val first = sample() ?: return done(null, "STALE_LIBRARY")
         playlistChecks++
@@ -660,13 +665,14 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             if (second.second == ApplePlaylistCheck.INTACT) finish(second.first)
             else {
                 emptyPlaylists++
-                reopenFirst(issued, proof, issued.window, authorized, done)
+                reopenFirst(issued, proof, issued.window, authorized, restoreComplete = page == 1, done = done)
             }
         }, 200)
     }
 
     private fun reopenFirst(issued: Frame, proof: AppleSectionReturn, window: Int,
-                            authorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {
+                            authorized: () -> Boolean, restoreComplete: Boolean = false,
+                            done: (JSONObject?, String?) -> Unit) {
         val revision = issued.revision
         val collection = issued.collection
         val deadline = SystemClock.elapsedRealtime() + 8100L
@@ -676,14 +682,29 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             last = null
             done(null, reason ?: "STALE_LIBRARY")
         }
-        fun freshPage(value: JSONObject?) = last?.takeIf {
-            value != null && it.window == window && it.page == 0 && it.collection != collection &&
+        fun freshPage(value: JSONObject?, page: Int = 0) = last?.takeIf {
+            value != null && it.window == window && it.page == page && it.collection != collection &&
                 it.revision != revision && it.revision == value.optString("revision") && live()
         }
         fun publish(fresh: Frame, value: JSONObject) {
             last = fresh.copy(collection = collection)
             if (proof.child == null) sectionReturns++ else collectionReturns++
             done(value.put("collectionId", collection), null)
+        }
+        // A short playlist may need one scroll before the footer and final
+        // rows are visible. Only use the newly issued scroll control. The
+        // original first page and the full list must independently match.
+        fun restoreLastPage(first: Frame) {
+            val scroll = first.actions.entries.singleOrNull { it.value.kind == "scroll" }?.key
+                ?: return fail(null)
+            browseInternal(scroll, 1, first.revision, live, { value, issue ->
+                val full = freshPage(value, 1)
+                if (issue == null && value != null && full != null && full.collection == first.collection &&
+                    full.checkable() && full.parsed.samePage(issued.parsed) &&
+                    full.parsed.sameControls(issued.parsed) && full.parsed.back == issued.parsed.back)
+                    publish(full, value)
+                else fail(issue)
+            }, null, window)
         }
         // Re-enter through Downloaded and match every folder on page zero.
         // If the requested page is a child, use only its new browse control,
@@ -700,9 +721,10 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             }?.key ?: return@section fail(null)
             browseInternal(newId, 0, fresh.revision, live, { rows, error ->
                 val reopened = freshPage(rows)
-                if (error == null && rows != null && reopened != null && child.matches(reopened.first?.child))
-                    publish(reopened, rows)
-                else fail(error)
+                if (error != null || rows == null || reopened == null || !child.matches(reopened.first?.child))
+                    fail(error)
+                else if (restoreComplete) restoreLastPage(reopened)
+                else publish(reopened, rows)
             }, null, window)
         }, null, window)
     }

@@ -220,23 +220,39 @@ class _LibraryRun {
   }
 
   static const checkPlaylist = 'ui:check-playlist';
+  // The displayed rows may start on page zero. Remember the pre-play
+  // controls of the whole live page as forbidden IDs, never as actions.
+  Set<Object?> _retiredPlaylistIds = const {};
 
-  // Only the verified, numbered top of a playlist after a successful play.
-  // First taps, albums, unsupported versions and other sources are unchanged.
+  // A short playlist can fit in its entirety after one extra read. In that
+  // case the live controls include Previous instead of a forward action.
+  bool get _completePlaylist =>
+      page == 1 &&
+      canReturn &&
+      frame['parent'] == 'ui:current' &&
+      frame['nextPage'] == null &&
+      _first['applePlaylistReturn'] == true &&
+      _first['nextPage'] == 1 &&
+      _first['scopeEpoch'] == frame['scopeEpoch'] &&
+      _first['scopeSource'] == Remote.appleMusic &&
+      _live.length == rows.length &&
+      _live.length > objects(_first['items']).length;
+
+  // Only a verified playlist after a successful play. First taps, albums,
+  // partial later pages and older companions keep their existing behaviour.
   bool get canCheckPlaylist =>
       assisted &&
       fromBeginning &&
       !expired &&
-      page == 0 &&
       _start == 0 &&
-      !canReturn &&
+      ((page == 0 && !canReturn && frame['nextPage'] == 1) ||
+          _completePlaylist) &&
       frame['scopeSource'] == Remote.appleMusic &&
       frame['applePlaylistReturn'] == true &&
       frame['appleLayout'] == 'tracks' &&
       frame['appleSection'] == null &&
       frame['albumTracks'] != true &&
       frame['atEnd'] != true &&
-      frame['nextPage'] == 1 &&
       textValue(frame['viewRevision']).isNotEmpty &&
       frame['viewRevision'] != frame['revision'] &&
       textValue(frame['backId']).isNotEmpty &&
@@ -259,18 +275,23 @@ class _LibraryRun {
       return false;
     }
     final items = objects(next['items']);
-    if (!_samePage(frame, next, items)) return false;
+    if (!_samePage(frame, next, items) ||
+        (page == 1 && next['parent'] != 'ui:current')) {
+      return false;
+    }
     final used = {
       frame['parent'],
       frame['backId'],
+      frame['previousId'],
       frame['viewParent'],
+      ..._retiredPlaylistIds,
       _first['parent'],
       _first['backId'],
       ...rows.map((row) => row['id']),
       ..._live.map((row) => row['id']),
     };
     final fresh = {
-      next['parent'],
+      if (page == 1) next['previousId'] else next['parent'],
       next['backId'],
       ...items.map((row) => row['id']),
     };
@@ -337,6 +358,14 @@ class _LibraryRun {
               _live[e.key]['position'] != e.value['position'],
         )) {
       return false;
+    }
+    if (frame['applePlaylistReturn'] == true) {
+      _retiredPlaylistIds = {
+        frame['parent'],
+        frame['backId'],
+        frame['previousId'],
+        ..._live.map((row) => row['id']),
+      };
     }
     gesture = Object();
     frame = next;
