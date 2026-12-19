@@ -61,6 +61,8 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     private var songScrollReuses = 0
     private var songSearchStage = "idle"
     private var songSearchReads = 0
+    private var songSearchBacks = 0
+    private var songWakeReads = 0
     private var collectionReturns = 0
     private var playlistChecks = 0
     private var emptyPlaylists = 0
@@ -119,6 +121,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         .put("songWalks", songWalks).put("songScreens", songScreens)
         .put("songReadCount", songReadCount).put("songReadMs", songReadMs).put("songScrollReuses", songScrollReuses)
         .put("songSearchStage", songSearchStage).put("songSearchReads", songSearchReads)
+        .put("songSearchBacks", songSearchBacks).put("songWakeReads", songWakeReads)
         .put("playlistChecks", playlistChecks).put("emptyPlaylists", emptyPlaylists)
         .put("playlistTopReturns", playlistTopReturns)
         .put("playlistScrolls", playlistScrolls).put("lastPlaylistView", lastPlaylistView)
@@ -343,13 +346,13 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         require(issued.window == read.window && focused(issued.window)) { "STALE_LIBRARY" }
         songSearchStage = "check-page"
         val page = AppleUiModel.parse(read.nodes, true, issued.parsed)
-        require(issued.parsed.sameControls(page)) { "STALE_LIBRARY" }
+        if (!issued.parsed.sameControls(page)) changed("search", "", issued, read, page)
         val input = songField(read, page, issued.songQuery)
         val args = android.os.Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, query)
         }
-        val since = SystemClock.uptimeMillis()
-        val deadline = SystemClock.elapsedRealtime() + 4200
+        var since = SystemClock.uptimeMillis()
+        val deadline = SystemClock.elapsedRealtime() + 6600
         scrollReport = null
         songSearchStage = "before-action"
         require(last === issued && offlineContext && focused(issued.window) && allowed()) { "STALE_LIBRARY" }
@@ -368,22 +371,45 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 if (read.window != issued.window) return fail("STALE_LIBRARY")
                 val parsed = AppleUiModel.parse(read.nodes, true)
                 if (AppleSongSearch.view(read.nodes, parsed, expected != null) == null) {
-                    settle.ready(null, 0)
+                    settle.reset()
                 } else {
                     songField(read, parsed, expected)
-                    if (settle.ready(parsed, SystemClock.elapsedRealtime())) {
-                        require(last === issued && allowed() && focused(issued.window) &&
-                            SystemClock.elapsedRealtime() < deadline) { "STALE_LIBRARY" }
-                        val result = frame(read, since = since, section = "Songs", parsed = parsed, songQuery = expected)
-                        require(result.searchable) { "STALE_LIBRARY" }
-                        songSearchStage = "published"
-                        return publish(read, result)
+                    val now = SystemClock.elapsedRealtime()
+                    fun live() = last === issued && offlineContext && allowed() && readiness() == null &&
+                        focused(issued.window) && SystemClock.elapsedRealtime() < deadline
+                    when (settle.observe(parsed, now)) {
+                        AppleSongSearch.Settle.Step.WAIT -> Unit
+                        AppleSongSearch.Settle.Step.STOP -> return fail("UI_ACTION_FAILED")
+                        AppleSongSearch.Settle.Step.BACKWARD -> {
+                            val path = parsed.previous ?: error("STALE_LIBRARY")
+                            val list = read.nodes.single { it.path == path }
+                            require(list.id == "$PACKAGE:id/library_details_list" && list.backward && live()) {
+                                "STALE_LIBRARY"
+                            }
+                            perform(read, path, "previous", signature(list)) { node ->
+                                require(node.windowId == issued.window && node.packageName?.toString() == PACKAGE &&
+                                    !node.isClickable && !node.isEditable && !node.isPassword &&
+                                    node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD } &&
+                                    live()) { "STALE_LIBRARY" }
+                                scrollReport = null
+                                since = SystemClock.uptimeMillis()
+                            }
+                            songSearchBacks++
+                            songSearchStage = "returning"
+                        }
+                        AppleSongSearch.Settle.Step.READY -> {
+                            require(live()) { "STALE_LIBRARY" }
+                            val result = frame(read, since = since, section = "Songs", parsed = parsed, songQuery = expected)
+                            require(result.searchable) { "STALE_LIBRARY" }
+                            songSearchStage = "published"
+                            return publish(read, result)
+                        }
                     }
                 }
             } catch (e: Exception) {
                 if (e.message != "UI_TREE_CHANGED" || last !== issued)
                     return fail(e.message ?: "UI_UNEXPECTED_SCREEN")
-                settle.ready(null, 0)
+                settle.reset()
             }
             main.postDelayed({ sample() }, 370)
         }
@@ -506,6 +532,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     done: (String?) -> Unit, waking: Boolean) {
         pageIssue(item, revision, play)?.let { return done(it) }
         val page = last ?: return done("STALE_LIBRARY")
+        val settleSearch = waking && (item == AppleSongSearch.PARENT || page.songQuery != null)
         val settlePlaylist = waking && (play || item == ApplePlaylistCheck.PARENT) &&
             page.checkable() && LibraryWake.permitted(this) && AppleCovers.supported(this)
         if (settlePlaylist) playlistWakeWaits++
@@ -541,20 +568,44 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             done = { error ->
                 busy = false
                 cancelOperation = null
-                done(error)
-            }, settlePlaylist = settlePlaylist || waking && (item == AppleSongSearch.PARENT || page.songQuery != null))
+                // A SearchView and its list can be cached across sleep. Drop
+                // those nodes before comparing the new snapshot with the
+                // issued one. Never retry a page change or an action.
+                val issue = if (error == null && settleSearch && Build.VERSION.SDK_INT >= 33) {
+                    runCatching {
+                        require(last === page && authorized() && focused(page.window)) { "STALE_LIBRARY" }
+                        clearPageCache(page.window)
+                        songWakeReads++
+                    }.exceptionOrNull()?.let { "STALE_LIBRARY" }
+                } else error
+                done(issue)
+            }, settlePlaylist = settlePlaylist || settleSearch)
         cancelOperation = operation::cancel
         operation.start()
     }
 
     private data class Validated(val tree: Tree, val action: Action, val page: ParsedAppleUi)
+    @android.annotation.TargetApi(33)
+    private fun clearPageCache(window: Int) {
+        val root = getRootInActiveWindow(0)
+        require(root?.windowId == window && root.packageName?.toString() == PACKAGE) { "STALE_LIBRARY" }
+        clearCachedSubtree(root)
+    }
     private fun discardInterruptedRead(window: Int) {
-        if (Build.VERSION.SDK_INT >= 33) {
-            val root = getRootInActiveWindow(0)
-            require(root?.windowId == window && root.packageName?.toString() == PACKAGE) { "STALE_LIBRARY" }
-            clearCachedSubtree(root)
-        }
+        if (Build.VERSION.SDK_INT >= 33) clearPageCache(window)
         pageReadRetries++
+    }
+
+    private fun changed(kind: String, path: String, previous: Frame, current: Tree, parsed: ParsedAppleUi): Nothing {
+        fun details(window: Int, value: ParsedAppleUi) = JSONObject().put("window", window).put("title", value.title)
+            .put("fingerprint", value.fingerprint).put("back", value.back).put("scroll", value.scroll)
+            .put("previous", value.previous).put("elements", value.collectionSize)
+            .put("rows", JSONArray().apply { value.rows.forEach { row -> put(JSONObject().put("path", row.path)
+                .put("title", row.title).put("subtitle", row.subtitle).put("playable", row.playable).put("browsable", row.browsable)) } })
+        // Bounded public-UI metadata for the debug receiver; never used to relax validation.
+        lastValidation = JSONObject().put("kind", kind).put("actionPath", path)
+            .put("previous", details(previous.window, previous.parsed)).put("current", details(current.window, parsed))
+        error("STALE_LIBRARY")
     }
 
     private fun validate(item: String, revision: String, kind: String? = null,
@@ -585,23 +636,15 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             observe?.invoke(read)
             read to AppleUiModel.parse(read.nodes, offlineContext, previous.parsed)
         }
-        if (previous.songQuery != null) songField(current, parsed, previous.songQuery)
         // A metadata-only extension below an unchanged first album page
         // can supply a fresh scrolling context. Never accept old play IDs
         // across that change. The returned page gets a new nonce.
         val extended = action.kind == "scroll" && current.window == previous.window &&
             previous.parsed.canAdvanceGrowingAlbum(parsed)
         if (current.window != previous.window || (!extended && !previous.parsed.sameControls(parsed))) {
-            fun details(window: Int, value: ParsedAppleUi) = JSONObject().put("window", window).put("title", value.title)
-                .put("fingerprint", value.fingerprint).put("back", value.back).put("scroll", value.scroll)
-                .put("elements", value.collectionSize)
-                .put("rows", JSONArray().apply { value.rows.forEach { row -> put(JSONObject().put("path", row.path)
-                    .put("title", row.title).put("subtitle", row.subtitle).put("playable", row.playable).put("browsable", row.browsable)) } })
-            // Bounded public-UI metadata for the debug receiver; never used to relax validation.
-            lastValidation = JSONObject().put("kind", kind ?: action.kind).put("actionPath", action.path)
-                .put("previous", details(previous.window, previous.parsed)).put("current", details(current.window, parsed))
-            error("STALE_LIBRARY")
+            changed(kind ?: action.kind, action.path, previous, current, parsed)
         }
+        if (previous.songQuery != null) songField(current, parsed, previous.songQuery)
         val path = if (extended) action.path else previous.parsed.livePath(parsed, action.path)
         require(when (action.kind) {
             "back" -> path == parsed.back

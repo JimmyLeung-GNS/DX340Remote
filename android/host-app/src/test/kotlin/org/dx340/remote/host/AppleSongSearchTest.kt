@@ -1,5 +1,6 @@
 package org.dx340.remote.host
 
+import org.dx340.remote.host.AppleSongSearch.Settle.Step
 import org.dx340.remote.sources.AppleUiModel
 import org.dx340.remote.sources.UiNode
 import org.junit.Assert.*
@@ -101,19 +102,42 @@ class AppleSongSearchTest {
         assertFalse(available(nodes.map { if (it.id == id + "search_close_btn") it.copy(clickable = false) else it }))
     }
 
-    @Test fun changingInterruptedOrScrolledScreensDoNotSettle() {
+    @Test fun changingInterruptedOrEmptyResultsMustSettle() {
         val first = AppleUiModel.parse(sample(true), true)
         val empty = AppleUiModel.parse(sample(true, true), true)
         val s = AppleSongSearch.Settle()
-        assertFalse(s.ready(first, 0))
-        assertFalse(s.ready(first, 659))
-        assertTrue(s.ready(first, 660))
-        assertFalse(s.ready(null, 900))
-        assertFalse(s.ready(first, 1700))
-        assertFalse(s.ready(first.copy(previous = "list"), 2600))
-        assertFalse(s.ready(first, 3300))
-        assertFalse(s.ready(empty, 4100))
-        assertFalse(s.ready(empty, 5149))
-        assertTrue(s.ready(empty, 5150))
+        assertEquals(Step.WAIT, s.observe(first, 0))
+        assertEquals(Step.WAIT, s.observe(first, 659))
+        assertEquals(Step.READY, s.observe(first, 660))
+        s.reset()
+        assertEquals(Step.WAIT, s.observe(first, 1700))
+        assertEquals(Step.WAIT, s.observe(empty, 4100))
+        assertEquals(Step.WAIT, s.observe(empty, 5149))
+        assertEquals(Step.READY, s.observe(empty, 5150))
+    }
+
+    @Test fun inheritedPositionNeedsBoundedVerifiedReturnToTheFirstScreen() {
+        val top = AppleUiModel.parse(sample(true), true)
+        val next = top.copy(previous = "list", fingerprint = "next")
+        val last = next.copy(fingerprint = "last")
+        val s = AppleSongSearch.Settle()
+        assertEquals(Step.WAIT, s.observe(last, 0))
+        assertEquals(Step.BACKWARD, s.observe(last, 660))
+        assertEquals(Step.WAIT, s.observe(next, 1300))
+        assertEquals(Step.BACKWARD, s.observe(next, 2000))
+        assertEquals(Step.WAIT, s.observe(top, 2600))
+        assertEquals(Step.READY, s.observe(top, 3300))
+    }
+
+    @Test fun noRepeatedScrollOrArbitraryWalkThroughResults() {
+        val view = AppleUiModel.parse(sample(true), true).copy(previous = "list")
+        for (pages in listOf(listOf("one", "one"), listOf("two", "one", "two"), listOf("three", "two", "one"))) {
+            val s = AppleSongSearch.Settle()
+            pages.forEachIndexed { i, name ->
+                val page = view.copy(fingerprint = name)
+                assertEquals(Step.WAIT, s.observe(page, i * 1200L))
+                assertEquals(if (i == pages.lastIndex) Step.STOP else Step.BACKWARD, s.observe(page, i * 1200L + 700))
+            }
+        }
     }
 }

@@ -63,19 +63,30 @@ internal object AppleSongSearch {
         return search
     }
 
-    /** Wait for the new top, including a possible empty result. Never
-     * return the rows still sliding out from under the new query. */
+    /** Apple sometimes carries the previous scroll offset into a new search.
+     * Only return the verified beginning. Each backward scroll requires a new
+     * stable list, with a hard stop on no progress or a repeated page. */
     class Settle {
+        enum class Step { WAIT, BACKWARD, READY, STOP }
+        private val visited = mutableSetOf<String>()
         private var previous: ParsedAppleUi? = null
         private var since = 0L
 
-        fun ready(view: ParsedAppleUi?, now: Long): Boolean {
-            if (view == null || view.previous != null || previous?.sameControls(view) != true) {
-                previous = view?.takeIf { it.previous == null }
+        fun reset() {
+            previous = null
+        }
+
+        fun observe(view: ParsedAppleUi, now: Long): Step {
+            if (previous?.sameControls(view) != true) {
+                previous = view
                 since = now
-                return false
+                return Step.WAIT
             }
-            return now - since >= if (view.rows.isEmpty()) 1050L else 660L
+            if (now - since < (if (view.rows.isEmpty()) 1050L else 660L)) return Step.WAIT
+            if (view.previous == null) return Step.READY
+            if (view.rows.isEmpty() || visited.size >= 2 || !visited.add(view.fingerprint)) return Step.STOP
+            reset()
+            return Step.BACKWARD
         }
     }
 }
