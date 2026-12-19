@@ -251,6 +251,105 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
 
+    for (final query in [null, 'Artist']) {
+      testWidgets(
+        '$platform jumps to Songs search locally after scrolling ($query)',
+        (tester) async {
+          debugDefaultTargetPlatformOverride = platform;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          tester.view.physicalSize = const Size(320, 640);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final b = FakeBridge();
+          final r = Remote(b);
+          await tester.pumpWidget(DX340App(remote: r));
+          await tester.pumpAndSettle();
+          r.accept(
+            apple(
+              frame: _searchable(query: query),
+              covers: query == null,
+            ),
+          );
+          await tester.tap(find.text('Library').last);
+          await tester.pumpAndSettle();
+          final field = find.byType(EditableText);
+          final shortcut = find.byTooltip('Search in Songs');
+          expect(shortcut, findsNothing);
+          b.calls.clear();
+          await tester.drag(find.text('Track 1'), const Offset(0, -115));
+          await tester.pumpAndSettle();
+          expect(field.hitTestable(), findsNothing);
+          expect(shortcut.hitTestable(), findsOneWidget);
+          if (query == null) {
+            expect(
+              find
+                  .byTooltip('Save covers from up to four more pages of Songs')
+                  .hitTestable(),
+              findsOneWidget,
+            );
+          }
+          await tester.tap(shortcut);
+          await tester.pumpAndSettle();
+          expect(shortcut, findsNothing);
+          final text = tester.widget<EditableText>(field);
+          expect(text.focusNode.hasFocus, isTrue);
+          expect(text.controller.text, query ?? '');
+          expect(tester.testTextInput.isVisible, isTrue);
+          expect(find.text('Track 0').hitTestable(), findsOneWidget);
+          tester.testTextInput.enterText('track 11');
+          await tester.pumpAndSettle();
+          expect(find.text('Search downloads'), findsOneWidget);
+          expect(find.text('Track 11').hitTestable(), findsOneWidget);
+          expect(b.calls, isEmpty);
+          debugDefaultTargetPlatformOverride = null;
+        },
+      );
+    }
+
+    testWidgets(
+      '$platform restores a deep Songs search shortcut and discards stale taps',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        tester.view.physicalSize = const Size(390, 740);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final b = FakeBridge();
+        final r = Remote(b);
+        await tester.pumpWidget(DX340App(remote: r));
+        await tester.pumpAndSettle();
+        final songs = _searchable()..['nextPage'] = null;
+        r.accept(apple(frame: songs));
+        await tester.tap(find.text('Library').last);
+        await tester.pumpAndSettle();
+        final shortcut = find.byTooltip('Search in Songs');
+        await tester.drag(find.text('Track 3'), const Offset(0, -295));
+        await tester.pumpAndSettle();
+        final before = tester.getRect(find.text('Track 6'));
+        expect(shortcut.hitTestable(), findsOneWidget);
+        await tester.tap(find.text('Player').last);
+        await tester.pumpAndSettle();
+        expect(shortcut, findsNothing);
+        await tester.tap(find.text('Library').last);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(find.text('Track 6')), before);
+        expect(shortcut.hitTestable(), findsOneWidget);
+        b.calls.clear();
+        final pending = await tester.startGesture(tester.getCenter(shortcut));
+        r.accept(apple(frame: {...songs, 'invalidated': true}));
+        await tester.pumpAndSettle();
+        await pending.up();
+        await tester.pumpAndSettle();
+        expect(shortcut, findsNothing);
+        expect(tester.getRect(find.text('Track 6')), before);
+        expect(tester.testTextInput.isVisible, isFalse);
+        expect(find.text('Reload Songs'), findsOneWidget);
+        expect(b.calls, isEmpty);
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
     testWidgets('$platform keeps search rows fixed when live actions expire', (
       tester,
     ) async {

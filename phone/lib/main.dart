@@ -36,6 +36,7 @@ class PhoneShell extends StatefulWidget {
 class _PhoneShellState extends State<PhoneShell>
     with WidgetsBindingObserver, RestorationMixin {
   final _tab = RestorableInt(0);
+  final _songSearch = SongSearchController();
   bool _connectionHelp = false;
   bool _coverHelp = false;
   Remote get remote => widget.remote;
@@ -84,6 +85,7 @@ class _PhoneShellState extends State<PhoneShell>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _songSearch.dispose();
     _tab.dispose();
     remote.dispose();
     super.dispose();
@@ -1751,6 +1753,7 @@ class _PhoneShellState extends State<PhoneShell>
         remote: remote,
         ios: apple,
         location: location,
+        songSearch: remote.appleSection == 'Songs' ? _songSearch : null,
         onNext: (metrics) => checkNext(metrics, 1),
         footer: libraryFooter(),
       );
@@ -1927,6 +1930,53 @@ class _PhoneShellState extends State<PhoneShell>
     );
   }
 
+  // A long Songs list may be many screens from the field. This shortcut
+  // moves only the phone. The player sees no search until the user submits.
+  Widget songActions(Object location, Widget? covers) => ValueListenableBuilder(
+    valueListenable: _songSearch,
+    child: covers,
+    builder: (context, away, child) {
+      const label = 'Search in Songs';
+      void showField() => _songSearch.reveal(
+        location,
+        () =>
+            mounted &&
+            _tab.value == 1 &&
+            remote.hasSongSearch &&
+            identical(location, remote.listLocation),
+      );
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (identical(away, location))
+            SizedBox(
+              key: ObjectKey(location),
+              width: 48,
+              child: apple
+                  ? Tooltip(
+                      message: label,
+                      excludeFromSemantics: true,
+                      child: CupertinoButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: showField,
+                        child: const Icon(
+                          CupertinoIcons.search,
+                          semanticLabel: label,
+                        ),
+                      ),
+                    )
+                  : IconButton(
+                      tooltip: label,
+                      onPressed: showField,
+                      icon: const Icon(Icons.search),
+                    ),
+            ),
+          ?child,
+        ],
+      );
+    },
+  );
+
   Widget reloadButton(Key key, String label, VoidCallback? onTap) =>
       SizedBox.square(
         key: key,
@@ -2070,7 +2120,7 @@ class _PhoneShellState extends State<PhoneShell>
           : _tabs[_tab.value];
       final leading = collection && remote.canGoBack;
       final folder = collection ? remote.musicFolderLocation : null;
-      final libraryAction = folder != null
+      final sectionAction = folder != null
           ? reloadButton(
               ValueKey((folder, 'reload')),
               'Reload folder',
@@ -2090,6 +2140,9 @@ class _PhoneShellState extends State<PhoneShell>
               ios: apple,
             )
           : null;
+      final libraryAction = collection && remote.hasSongSearch
+          ? songActions(remote.listLocation!, sectionAction)
+          : sectionAction;
       final goUp = perform(
         remote.can('canBrowse') &&
             remote.canNavigateLibrary &&

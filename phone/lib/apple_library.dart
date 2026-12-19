@@ -61,7 +61,9 @@ class _SaveCoversState extends State<SaveCovers> {
         : 'Save covers from up to four more pages of ${remote.appleSection}';
     final title = working ? 'Stop $progress' : _result ?? 'Save covers';
     final compact =
-        MediaQuery.sizeOf(context).width < 360 ||
+        (remote.hasSongSearch && widget.ios) ||
+        MediaQuery.sizeOf(context).width <
+            360 + (remote.hasSongSearch ? 48 : 0) ||
         MediaQuery.textScalerOf(context).scale(14) > 17;
     final action = working
         ? remote.stopSavingSection
@@ -266,6 +268,44 @@ class Cover extends StatelessWidget {
   }
 }
 
+/// Connects the Songs action in the navigation bar to the live list. Only
+/// publish a change when the field leaves or re-enters the visible area.
+class SongSearchController extends ValueNotifier<Object?> {
+  SongSearchController() : super(null);
+
+  final _list = ScrollController();
+  final _focus = FocusNode();
+
+  void _observe(Object? location, ScrollMetrics metrics) {
+    value = metrics.extentBefore > 64 ? location : null;
+  }
+
+  void reveal(Object location, bool Function() current) {
+    if (!identical(location, value) ||
+        !current() ||
+        _list.positions.length != 1) {
+      return;
+    }
+    _list.jumpTo(_list.position.minScrollExtent);
+    // A lazy list may need a frame to mount its first row again.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (current() &&
+          _list.positions.length == 1 &&
+          _list.position.extentBefore == 0 &&
+          _focus.context != null) {
+        _focus.requestFocus();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _list.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+}
+
 class AppleLibrary extends StatefulWidget {
   static const bottomPadding = 32.0;
   const AppleLibrary({
@@ -275,7 +315,9 @@ class AppleLibrary extends StatefulWidget {
     required this.location,
     required this.onNext,
     required this.footer,
+    this.songSearch,
   });
+  final SongSearchController? songSearch;
   final Remote remote;
   final bool ios;
   final Object location;
@@ -407,6 +449,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
     if (widget.ios) {
       return CupertinoSearchTextField(
         controller: _search,
+        focusNode: widget.songSearch?._focus,
         onChanged: _filter,
         placeholder: title,
         onSubmitted: _submit,
@@ -414,6 +457,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
     }
     return TextField(
       controller: _search,
+      focusNode: widget.songSearch?._focus,
       onChanged: _filter,
       onSubmitted: _submit,
       textInputAction: TextInputAction.search,
@@ -716,12 +760,17 @@ class _AppleLibraryState extends State<AppleLibrary> {
     final footer = filtered ? const <Widget>[] : widget.footer;
     return NotificationListener<ScrollMetricsNotification>(
       onNotification: (n) {
-        if (n.depth == 0 && !filtered) widget.onNext(n.metrics);
+        if (n.depth != 0) return false;
+        // This notification also fires for a position restored by PageStorage.
+        widget.songSearch?._observe(_location, n.metrics);
+        if (!filtered) widget.onNext(n.metrics);
         return false;
       },
       child: NotificationListener<ScrollNotification>(
         onNotification: (n) {
-          if (n.depth != 0 || filtered) return false;
+          if (n.depth != 0) return false;
+          widget.songSearch?._observe(_location, n.metrics);
+          if (filtered) return false;
           if (n is ScrollUpdateNotification && n.dragDetails != null ||
               n is ScrollStartNotification && n.dragDetails != null ||
               n is OverscrollNotification && n.dragDetails != null) {
@@ -751,6 +800,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
               // Filtering changes the rows, not the field being edited. Retain
               // the same EditableText and keyboard through the first keystroke.
               key: PageStorageKey(widget.location),
+              controller: widget.songSearch?._list,
               physics: const AlwaysScrollableScrollPhysics(),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(
