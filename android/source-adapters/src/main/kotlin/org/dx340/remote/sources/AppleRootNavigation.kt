@@ -10,6 +10,33 @@ class AppleRootNavigation {
     private var candidate: Context? = null
     private var since = 0L
     private var rootSeen = false
+    // On resume, Compose can expose the previous album before its toolbar can
+    // receive input. Check the same control in two focused reads. A destination
+    // that passed stable() below has already had a longer settling interval.
+    private data class Control(val window: Int, val action: Action, val node: UiNode, val title: String?)
+    private var first: Control? = null
+    private var firstAt = 0L
+    private var requireSample = true
+
+    fun resetSample() {
+        first = null
+        requireSample = true
+    }
+
+    fun ready(window: Int, action: Action, node: UiNode, page: ParsedAppleUi?, focused: Boolean, now: Long): Boolean {
+        if (!focused || !node.enabled || !node.clickable || pending != null || rootSeen) {
+            resetSample()
+            return false
+        }
+        if (!requireSample) return true
+        val next = Control(window, action, node, page?.title)
+        if (first != next || now < firstAt) {
+            first = next
+            firstAt = now
+            return false
+        }
+        return now - firstAt >= 180
+    }
     // Paths/fingerprints still bind actual actions in the service. They are not
     // evidence that a navigation destination changed while a toolbar animates.
     private fun context(page: ParsedAppleUi?, downloadedEntry: Boolean): Context? = when {
@@ -22,7 +49,11 @@ class AppleRootNavigation {
         if (candidate != value || now < since) { candidate = value; since = now; return false }
         return now - since >= 450
     }
+    /** Call at dispatch, after live resolution. Even a rejected click may have navigated. */
     fun started(action: Action, page: ParsedAppleUi?) {
+        check(pending == null && !rootSeen)
+        first = null
+        requireSample = false
         pending = action; origin = context(page, false); candidate = null; rootSeen = false
     }
     fun observe(page: ParsedAppleUi?, downloadedEntry: Boolean, now: Long): Decision {

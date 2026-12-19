@@ -226,7 +226,8 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 .put("count", n.count))
         } })
     }
-    private fun perform(tree: Tree, path: String, kind: String, expectedSignature: String? = null) {
+    private fun perform(tree: Tree, path: String, kind: String, expectedSignature: String? = null,
+                        beforeClick: ((AccessibilityNodeInfo) -> Unit)? = null) {
         val node = tree.nodes.firstOrNull { it.path == path } ?: error("STALE_LIBRARY")
         require(expectedSignature == null || expectedSignature == signature(node)) { "STALE_LIBRARY" }
         readiness()?.let { error(it) }
@@ -240,6 +241,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             "previous" -> AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
             else -> AccessibilityNodeInfo.ACTION_CLICK
         }
+        beforeClick?.invoke(live)
         val accepted = live.performAction(action)
         if (!accepted) {
             // Bounded public-UI evidence for the debug receiver; never relax/replay an action.
@@ -857,17 +859,56 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         }
         var rootSteps = 0
         var navigation = AppleRootNavigation()
+        val modernRoot = (parent == null || section != null) && AppleCovers.supported(this)
+        var rootClicks = 0
+        var preflightWaits = 0
+        var staleLookups = 0
         var openingWindow: Int? = null
         var returnedWindow: Int? = null
         var reachedTabs = false
-        fun navigateRoot(current: Tree, path: String, kind: String, action: AppleRootNavigation.Action, parsed: ParsedAppleUi?) {
-            navigation.started(action, parsed)
-            try { perform(current, path, kind) } catch (e: Exception) {
+        fun navigateRoot(current: Tree, control: UiNode, action: AppleRootNavigation.Action, parsed: ParsedAppleUi?): Boolean {
+            if (modernRoot && !navigation.ready(current.window, action, control, parsed,
+                    focused(current.window), SystemClock.elapsedRealtime())) {
+                lastNavigation.put("preflightWaits", ++preflightWaits)
+                return false
+            }
+            val back = action == AppleRootNavigation.Action.BACK
+            var issued = false
+            try {
+                perform(current, control.path, if (back) "back" else "browse") { live ->
+                    require(live.isClickable && live.windowId == current.window &&
+                        live.packageName?.toString() == PACKAGE) { "STALE_LIBRARY" }
+                    // The Compose toolbar's clickable parent has no accessible
+                    // name. Confirm its child still identifies Navigate up.
+                    if (modernRoot && back && control.description.isEmpty()) {
+                        val label = current.nodes.singleOrNull { it.parent == control.path && it.description == "Navigate up." }
+                            ?: error("STALE_LIBRARY")
+                        val child = live.getChild(label.path.substringAfterLast('.').toInt())
+                        require(child != null && child.isVisibleToUser && child.windowId == current.window &&
+                            child.packageName?.toString() == PACKAGE && child.className?.toString() == label.className &&
+                            child.contentDescription?.toString() == label.description) { "STALE_LIBRARY" }
+                    }
+                    require(!modernRoot || focused(current.window)) { "STALE_LIBRARY" }
+                    require(!finished && stillAuthorized()) { "AUTHORIZATION_DENIED" }
+                    require(SystemClock.elapsedRealtime() < deadline) { "UI_ACTION_TIMEOUT" }
+                    // Only now has resolution succeeded. A stale lookup must
+                    // never leave us waiting for a click that was not sent.
+                    navigation.started(action, parsed)
+                    issued = true
+                    mark("root${++rootClicks}${action.name}Ms")
+                }
+            } catch (e: Exception) {
+                if (!issued) {
+                    if (e.message in setOf("UI_FOREGROUND_REQUIRED", "STALE_LIBRARY", "UI_TREE_CHANGED"))
+                        lastNavigation.put("staleLookups", ++staleLookups)
+                    throw e
+                }
                 // Navigation can report false after its destination starts to
                 // appear. Observe that destination, never click the action again.
                 // This applies only to read-only root navigation, never playback.
                 if (e.message != "UI_ACTION_FAILED") throw e
             }
+            return true
         }
         fun root() {
             if (finished) return
@@ -948,18 +989,27 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     }
                     AppleRootNavigation.Decision.NAVIGATE -> Unit
                 }
-                if (downloaded != null && AppleUiModel.libraryTab(current.nodes)?.selected == true) { val action = AppleUiModel.clickable(current.nodes, downloaded) ?: error("UI_ACTION_FAILED"); navigateRoot(current, action.path, "browse", AppleRootNavigation.Action.DOWNLOADS, parsed); offlineContext = true; main.postDelayed({ root() }, 250); return }
+                if (downloaded != null && AppleUiModel.libraryTab(current.nodes)?.selected == true) {
+                    val action = AppleUiModel.clickable(current.nodes, downloaded) ?: error("UI_ACTION_FAILED")
+                    if (navigateRoot(current, action, AppleRootNavigation.Action.DOWNLOADS, parsed)) offlineContext = true
+                    main.postDelayed({ root() }, 250); return
+                }
                 val back = AppleUiModel.back(current.nodes)
-                if (back != null && AppleUiModel.libraryTab(current.nodes)?.selected == true) { navigateRoot(current, back.path, "back", AppleRootNavigation.Action.BACK, parsed); main.postDelayed({ root() }, 250); return }
+                if (back != null && AppleUiModel.libraryTab(current.nodes)?.selected == true) {
+                    navigateRoot(current, back, AppleRootNavigation.Action.BACK, parsed)
+                    main.postDelayed({ root() }, 250); return
+                }
                 val tab = AppleUiModel.libraryTab(current.nodes)
-                if (tab == null) { main.postDelayed({ root() }, 250); return }
+                if (tab == null) { navigation.resetSample(); main.postDelayed({ root() }, 250); return }
                 if (AppleUiModel.libraryTabNeedsSettling(current.nodes)) {
+                    navigation.resetSample()
                     rootSettlingWaits++
                     main.postDelayed({ root() }, 250); return
                 }
                 val action = AppleUiModel.clickable(current.nodes, tab) ?: error("UI_ACTION_FAILED")
-                navigateRoot(current, action.path, "browse", AppleRootNavigation.Action.LIBRARY, parsed); main.postDelayed({ root() }, 250)
+                navigateRoot(current, action, AppleRootNavigation.Action.LIBRARY, parsed); main.postDelayed({ root() }, 250)
             } catch (e: Exception) {
+                navigation.resetSample()
                 panels.resetSample()
                 if (e.message in setOf("UI_FOREGROUND_REQUIRED", "STALE_LIBRARY", "UI_TREE_CHANGED")) {
                     if (e.message == "UI_FOREGROUND_REQUIRED" && (panels.started || returnWindow != null || openingWindow != null)) {
@@ -969,6 +1019,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     if (e.message == "UI_FOREGROUND_REQUIRED" && rootSteps == 1) {
                         val intent = packageManager.getLaunchIntentForPackage(PACKAGE) ?: return finish(null, "MISSING_SOURCE")
                         startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                        mark("launchMs")
                     }
                     main.postDelayed({ root() }, 250)
                 } else finish(null, e.message ?: "UI_UNEXPECTED_SCREEN")
