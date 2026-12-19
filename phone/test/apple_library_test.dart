@@ -469,6 +469,154 @@ void main() {
     });
   }
 
+  test('lost browse while scrolling only offers the current section', () async {
+    final b = FakeBridge();
+    final r = Remote(b)
+      ..accept(apple(frame: frame(section: 'Artists', end: false)));
+    addTearDown(r.dispose);
+    await r.enterTab(1);
+    r.userScrolled(1);
+    final read = r.extendLibrary();
+    expect(r.appending, isTrue);
+    r.accept(apple(frame: {'loading': true}));
+    r.accept(interrupted({}));
+    await read;
+    r.accept(apple());
+    expect(r.recoverySection, 'Artists');
+    expect(r.appending, isFalse);
+    expect(r.automaticLibrary, isFalse);
+    expect(r.libraryRows, isEmpty);
+    expect(b.calls, hasLength(1));
+    await r.enterTab(1);
+    expect(b.calls, hasLength(2));
+    expect(b.calls.last.$2, {'section': 'Artists', 'knownCovers': []});
+  });
+
+  // A native BROWSE replaces its page with {loading: true}. On link loss
+  // both bridges discard the loading frame, including its old revision.
+  for (final section in ['Albums', 'Artists', 'Songs']) {
+    test(
+      'lost browse offers $section again without repeating a read',
+      () async {
+        final b = FakeBridge();
+        final r = Remote(b)..accept(apple(frame: frame()));
+        addTearDown(r.dispose);
+        await r.enterTab(1);
+        await r.openSection(section);
+        r.accept(apple(frame: {'loading': true}));
+        r.accept(interrupted({}));
+        r.accept(interrupted({}, 'connecting'));
+        r.accept(apple());
+        expect(r.recoverySection, section);
+        expect(r.automaticLibrary, isFalse);
+        expect(r.libraryRows, isEmpty);
+        expect(b.calls, hasLength(1));
+        await r.enterTab(1);
+        expect(b.calls, hasLength(2));
+        expect(b.calls.last.$2, {'section': section, 'knownCovers': []});
+      },
+    );
+  }
+
+  for (final change in [
+    'same album',
+    'other player',
+    'missing player',
+    'other epoch',
+    'other source',
+    'wake lost',
+    'browsing lost',
+    'another page',
+    'background',
+    'left library',
+    'cancel',
+    'approval',
+    'failed',
+    'missing loading frame',
+    'unrelated loading frame',
+    'background before drop',
+    'left library before drop',
+    'pending action',
+    'pending on return',
+    'direct mode',
+    'completed read',
+    'connection restarted',
+  ]) {
+    test('lost browse into an album handles $change', () async {
+      final b = FakeBridge();
+      final r = Remote(b)..accept(apple(frame: frame(section: 'Albums')));
+      addTearDown(r.dispose);
+      await r.enterTab(1);
+      await r.open(r.libraryRows.first);
+      if (change != 'missing loading frame') {
+        r.accept(apple(frame: {'loading': true}));
+      }
+      if (change == 'completed read') r.accept(apple());
+      if (change == 'unrelated loading frame') {
+        r.accept(apple(frame: {'loading': true, 'revision': 'unexpected'}));
+      }
+      if (change == 'background before drop') {
+        r.setForeground(false);
+        r.setForeground(true);
+      }
+      if (change == 'left library before drop') {
+        await r.enterTab(0);
+        await r.enterTab(1);
+      }
+      if (change == 'pending action') {
+        r.accept(apple(frame: {'loading': true})..['mutationPending'] = true);
+      }
+      r.accept(interrupted({}));
+      r.accept(interrupted({}, 'waiting'));
+      var next = apple();
+      switch (change) {
+        case 'pending on return':
+          next['mutationPending'] = true;
+        case 'direct mode':
+          next['state']['capabilities']['browseMode'] = 'direct';
+          next['state']['capabilities']['canBrowseFolders'] = true;
+        case 'other player':
+          next = apple(scope: other);
+        case 'missing player':
+          next = apple(scope: '');
+        case 'other epoch':
+          next['state']['sourceEpoch'] = 'another';
+        case 'other source':
+          r.accept(page());
+        case 'wake lost':
+          next = apple(wake: false);
+        case 'browsing lost':
+          next = apple(browse: false);
+        case 'another page':
+          next = apple(
+            frame: frame(section: '', revision: 'another'),
+          );
+        case 'background':
+          r.setForeground(false);
+          r.setForeground(true);
+        case 'left library':
+          await r.enterTab(0);
+          await r.enterTab(1);
+        case 'cancel':
+          await r.cancelConnection();
+        case 'approval':
+        case 'failed':
+          r.accept(interrupted({}, change));
+      }
+      r.accept(next);
+      if (change == 'connection restarted') {
+        r.accept(interrupted({}));
+        r.accept(apple());
+      }
+      expect(
+        r.recoverySection,
+        change == 'same album' ? 'Albums' : 'Playlists',
+      );
+      expect(b.calls.where((c) => c.$1 == 'browse'), hasLength(1));
+      expect(b.calls.where((c) => c.$1 == 'send'), isEmpty);
+    });
+  }
+
   for (final section in ['Albums', 'Songs', 'Playlists', '']) {
     test('explicit Library tap renews an expired $section list once', () async {
       final b = FakeBridge();

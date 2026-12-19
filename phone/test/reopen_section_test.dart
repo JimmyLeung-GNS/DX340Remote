@@ -2165,6 +2165,38 @@ void main() {
     }
 
     testWidgets(
+      '$platform lost browse during song search offers unfiltered Songs',
+      (t) async {
+        final (r, b) = await openSearch(t);
+        await t.enterText(find.byType(EditableText), 'Aporia');
+        await t.pumpAndSettle();
+        await t.tap(find.text('Search downloads'));
+        await t.pump();
+        expect(b.calls.single.$2['songQuery'], 'Aporia');
+        r.accept(apple(frame: {'loading': true}));
+        await t.pump();
+        for (final phase in ['retrying', 'connecting', 'waiting']) {
+          r.accept(
+            apple(authorized: false)..['connectionSetup'] = {'phase': phase},
+          );
+        }
+        r.accept(apple());
+        await t.pumpAndSettle();
+        expect(find.text('Aporia'), findsNothing);
+        expect(find.text('Search downloads'), findsNothing);
+        expect(find.text('Open Songs').hitTestable(), findsOneWidget);
+        expect(b.calls, hasLength(1));
+        await t.tap(find.text('Open Songs'));
+        await t.pump();
+        expect(b.calls, hasLength(2));
+        expect(b.calls.last.$1, 'browse');
+        expect(b.calls.last.$2, {'section': 'Songs', 'knownCovers': []});
+        await t.pumpWidget(const SizedBox.shrink());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
       '$platform prefers Search downloads for a distant local match without sending a query',
       (t) async {
         final (r, b) = await openSearch(t, pages: 18);

@@ -123,29 +123,46 @@ class Remote extends ChangeNotifier {
   String _lastSection = 'Playlists';
   String get recoverySection =>
       appleSections.contains(appleSection) ? appleSection : _lastSection;
-  // The native bridges keep an expired detail page during a saved reconnect.
-  // It has no appleSection. Retain only its category and equality checks,
-  // never a row, navigation target or command to replay.
-  ({String player, String scope, String revision, String section})?
+  // A reconnect can leave an expired detail page, or no page if the
+  // bridges discarded a loading frame. Remember the section for a button
+  // only, never a search term, row, parent, gesture or command to replay.
+  ({String player, String scope, String? revision, String section})?
   _interruptedSection;
 
   void _rememberInterruptedSection() {
-    final revision = textValue(library['revision']);
-    if (_foreground &&
-        _tab == 1 &&
-        appleLibrary &&
-        appleSection.isEmpty &&
-        library['uiAssisted'] == true &&
-        revision.isNotEmpty &&
-        textValue(state['sourceEpoch']).isNotEmpty &&
-        RegExp(r'^[0-9a-f]{32}$').hasMatch(_coverScope)) {
-      _interruptedSection = (
-        player: _coverScope,
-        scope: scope,
-        revision: revision,
-        section: _lastSection,
-      );
+    if (!_foreground ||
+        _tab != 1 ||
+        _cancelling ||
+        !appleLibrary ||
+        textValue(state['sourceEpoch']).isEmpty ||
+        !RegExp(r'^[0-9a-f]{32}$').hasMatch(_coverScope)) {
+      return;
     }
+    final reading = appending || library['loading'] == true;
+    final revision = textValue(library['revision']);
+    if (reading) {
+      // A page extension retains its verified rows while the native bridge
+      // is busy. A new section or a search has only the loading flag.
+      if ((!_libraryIntent && !locating) ||
+          (!appending && library.length != 1) ||
+          caps['browseMode'] != 'ui-assisted' ||
+          !canWake ||
+          !assistedReady ||
+          libraryInvalidated ||
+          mutationPending) {
+        return;
+      }
+    } else if (appleSection.isNotEmpty ||
+        library['uiAssisted'] != true ||
+        revision.isEmpty) {
+      return;
+    }
+    _interruptedSection = (
+      player: _coverScope,
+      scope: scope,
+      revision: reading ? null : revision,
+      section: recoverySection,
+    );
   }
 
   void _resetSection(Json incoming) {
@@ -153,16 +170,20 @@ class Remote extends ChangeNotifier {
     final previous = _interruptedSection;
     if (previous == null) return;
     _interruptedSection = null;
-    if (_cancelling ||
-        previous.scope != scope ||
-        incoming['revision'] != previous.revision ||
+    if (_cancelling || previous.scope != scope) return;
+    if (previous.revision == null) {
+      if (incoming.isNotEmpty || mutationPending) return;
+    } else if (incoming['revision'] != previous.revision ||
         incoming['uiAssisted'] != true ||
         incoming['invalidated'] != true ||
         textValue(incoming['appleSection']).isNotEmpty) {
       return;
     }
     if (authorized) {
-      if (appleLibrary && can('canBrowse') && previous.player == _coverScope) {
+      if (appleLibrary &&
+          can('canBrowse') &&
+          previous.player == _coverScope &&
+          (previous.revision != null || (canWake && assistedReady))) {
         _lastSection = previous.section;
       }
     } else if (const {
