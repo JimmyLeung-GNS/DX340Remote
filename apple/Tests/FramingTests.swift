@@ -283,6 +283,31 @@ final class FramingTests: XCTestCase {
         }
     }
 
+    func testApplePlaylistRenewalRequiresTwoNewDistinctHeaderActions() {
+        let source = "com.apple.android.music"
+        let library: [String: Any] = ["revision": "v1", "parent": "ui:current", "backId": "ui:apple:1:back",
+            "items": [["id": "ui:apple:1:0"], ["id": "ui:apple:1:1"]], "appleLayout": "tracks",
+            "scopeSource": source, "scopeEpoch": "e", "uiAssisted": true,
+            "playlistPlayId": "ui:apple:1:play", "playlistShuffleId": "ui:apple:1:shuffle"]
+        let fresh: [String: Any] = ["previousRevision": "v1", "revision": "v2", "parent": "ui:current",
+            "backId": "ui:apple:2:back", "itemIds": ["ui:apple:2:0", "ui:apple:2:1"],
+            "playlistPlayId": "ui:apple:2:play", "playlistShuffleId": "ui:apple:2:shuffle"]
+        func update(_ data: [String: Any]) -> [String: Any]? {
+            MangoRenewal.updated(library: library, renewal: data, source: source, epoch: "e")
+        }
+        let result = update(fresh)
+        XCTAssertEqual(result?["playlistPlayId"] as? String, "ui:apple:2:play")
+        XCTAssertEqual(result?["playlistShuffleId"] as? String, "ui:apple:2:shuffle")
+        XCTAssertNil(update(fresh.filter { $0.key != "playlistPlayId" }))
+        let invalid: [Any] = [NSNull(), 4, "ui:apple:1:shuffle", "ui:apple:2:0", "ui:apple:2:shuffle",
+                              "ui:apple:1:back", "mango-ui:2:play"]
+        for value in invalid {
+            var changed = fresh
+            changed["playlistPlayId"] = value
+            XCTAssertNil(update(changed))
+        }
+    }
+
     func testSharedSelectionCompletionRetiresOnlyItsCurrentAssistedPage() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("protocol/fixtures/assisted-page-use.json"))) as! [[String: Any]]

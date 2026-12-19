@@ -20,8 +20,7 @@ RemoteBridge presentationFor(String mode) {
     'volume-high' => VolumeCaptureBridge(low: mode == 'volume-low'),
     'covers-seed' ||
     'covers-reopen' => AppleCoverCaptureBridge(reopen: mode == 'covers-reopen'),
-    'songs-result' ||
-    'songs-empty' => _SongResults(empty: mode == 'songs-empty'),
+    'songs-result' || 'songs-empty' || 'playlist-actions' => _Tracks(mode),
     'browsing-queue' ||
     'browsing-library' ||
     'browsing-expired' => BrowsingCaptureBridge(
@@ -43,11 +42,13 @@ RemoteBridge presentationFor(String mode) {
   };
 }
 
-/// The macOS runner can check the real Songs UI with made-up titles. No
-/// personal search, device data, cache or Bluetooth transport is involved.
-class _SongResults implements RemoteBridge {
-  const _SongResults({required this.empty});
-  final bool empty;
+/// The macOS runner checks the real Songs and playlist UI with made-up
+/// titles. No personal search, device data, cache or Bluetooth transport.
+class _Tracks implements RemoteBridge {
+  const _Tracks(this.mode);
+  final String mode;
+  bool get empty => mode == 'songs-empty';
+  bool get playlist => mode == 'playlist-actions';
 
   @override
   Stream<dynamic> get events => const Stream.empty();
@@ -80,17 +81,22 @@ class _SongResults implements RemoteBridge {
         'playing': false,
       },
       'library': {
-        'title': 'Songs',
-        'appleSection': 'Songs',
+        'title': playlist ? 'Evening Mix' : 'Songs',
         'appleLayout': 'tracks',
-        'appleSongSearch': true,
-        'appleSongQuery': empty ? 'Violet' : 'Silver',
+        if (playlist) ...{
+          'playlistPlayId': 'ui:fixture:play',
+          'playlistShuffleId': 'ui:fixture:shuffle',
+        } else ...{
+          'appleSection': 'Songs',
+          'appleSongSearch': true,
+          'appleSongQuery': empty ? 'Violet' : 'Silver',
+        },
         'scopeSource': Remote.appleMusic,
         'scopeEpoch': 'fixture',
         'uiAssisted': true,
         'continuous': true,
         'page': 0,
-        'requestedParent': 'ui:search-songs',
+        'requestedParent': playlist ? 'ui:fixture:playlist' : 'ui:search-songs',
         'parent': 'ui:current',
         'backId': 'test-back',
         'collectionId': 'test-songs',

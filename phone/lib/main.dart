@@ -1715,12 +1715,15 @@ class _PhoneShellState extends State<PhoneShell>
   void checkNext(ScrollMetrics metrics, int tab) {
     if (_nearEndScheduled || metrics.axis != Axis.vertical) return;
     final atTop = metrics.pixels <= metrics.minScrollExtent;
-    // A Songs page read also scrolls the player's live list. Leave its first
-    // rows ready for a tap or search until the user scrolls. Still fill short
-    // screens when the entire list fits except for the bottom padding.
-    final keepSongs =
-        atTop && tab == 1 && remote.page == 0 && remote.hasSongSearch;
-    final threshold = keepSongs
+    // A read also scrolls the player's live list. Keep search and playlist
+    // buttons ready at the top. Still fill short screens when the entire
+    // list fits except for the bottom padding.
+    final keepTop =
+        atTop &&
+        tab == 1 &&
+        remote.page == 0 &&
+        (remote.hasSongSearch || remote.hasPlaylistActions);
+    final threshold = keepTop
         ? AppleLibrary.bottomPadding
         : metrics.viewportDimension * (atTop ? 0.45 : 0.9);
     if (metrics.extentAfter > threshold) return;

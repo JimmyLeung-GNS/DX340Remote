@@ -31,6 +31,28 @@ class MangoPageUpdateTest {
         }
     }
 
+    @Test fun appleHeaderControlsAreRenewedAsOnePairDistinctFromAllRows() {
+        val apple = "com.apple.android.music"
+        fun appleData(input: JSONObject, n: Int) = JSONObject(input.toString().replace("mango-ui:", "ui:apple:"))
+            .put("playlistPlayId", "ui:apple:$n:play").put("playlistShuffleId", "ui:apple:$n:shuffle")
+        val old = appleData(page, 1).put("scopeSource", apple).put("appleLayout", "tracks")
+        fun fresh() = appleData(next(2), 2)
+        val before = old.toString()
+        for (bad in listOf(fresh().apply { remove("playlistShuffleId") }, fresh().put("playlistPlayId", 4),
+            fresh().put("playlistPlayId", "ui:apple:1:shuffle"), fresh().put("playlistShuffleId", "ui:apple:2:0"),
+            fresh().put("playlistPlayId", "ui:apple:2:shuffle"), fresh().put("playlistPlayId", "ui:apple:1:back"),
+            fresh().put("playlistShuffleId", "mango-ui:2:shuffle"), fresh().put("playlistShuffleId", JSONObject.NULL))) {
+            assertFalse(MangoPageUpdate.apply(old, bad, apple, "epoch"))
+            assertEquals(before, old.toString())
+        }
+        assertTrue(MangoPageUpdate.apply(old, fresh(), apple, "epoch"))
+        assertEquals("ui:apple:2:play", old.getString("playlistPlayId"))
+        assertEquals("ui:apple:2:shuffle", old.getString("playlistShuffleId"))
+        assertFalse(MangoPageUpdate.apply(old, fresh(), apple, "epoch"))
+        assertFalse(MangoPageUpdate.apply(page, next(2).put("playlistPlayId", "mango-ui:2:play")
+            .put("playlistShuffleId", "mango-ui:2:shuffle"), source, "epoch"))
+    }
+
     @Test fun badProofDoesNotPartiallyUpdateThePage() {
         val before = page.toString()
         assertFalse(MangoPageUpdate.apply(page, next(2), source, "new-epoch"))

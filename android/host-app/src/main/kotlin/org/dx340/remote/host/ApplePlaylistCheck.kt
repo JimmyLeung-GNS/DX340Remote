@@ -20,13 +20,13 @@ internal enum class ApplePlaylistCheck {
         private val blocked = setOf("message", "player_controls", "queue_main_content", "lyrics",
             "library_details_list", "toolbar_title", "main_title")
 
-        private fun playlistSurface(nodes: List<UiNode>) =
+        fun playlistSurface(nodes: List<UiNode>) =
             nodes.size in 1..400 && nodes.map { it.path }.distinct().size == nodes.size &&
                 ApplePageVisibility.surface(nodes.filter { it.parent == "0" }.map { it.id to it.className }) ==
                     ApplePageVisibility.Surface.PLAYLIST &&
                 nodes.none { it.id.removePrefix(ID) in blocked || it.id.startsWith("library_categories-") }
 
-        private fun completePaths(nodes: List<UiNode>, root: String): Boolean {
+        fun completePaths(nodes: List<UiNode>, root: String): Boolean {
             val paths = nodes.mapTo(mutableSetOf()) { it.path }
             return nodes.none { it.path.startsWith("$root.") &&
                 (it.parent != it.path.substringBeforeLast('.') || it.parent !in paths) }
@@ -88,7 +88,7 @@ internal enum class ApplePlaylistCheck {
 
         // Only the trailing row may lack its artist. This is evidence for
         // a single scroll, never a source of playback actions.
-        private fun track(edge: UiNode, row: UiRow, nodes: List<UiNode>, clipped: Boolean): Boolean {
+        fun track(edge: UiNode, row: UiRow, nodes: List<UiNode>, clipped: Boolean): Boolean {
             if (edge.path != row.path || edge.id != ID + "collection_list_item" ||
                 !edge.clickable || !edge.enabled || edge.className != "android.view.ViewGroup" ||
                 edge.text.isNotEmpty() || edge.description.isNotEmpty()) return false

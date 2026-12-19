@@ -19,6 +19,7 @@ void main() {
         'volume-high': 'player',
         'covers-seed': 'library',
         'covers-reopen': 'library',
+        'playlist-actions': 'library',
         'songs-result': 'library',
         'songs-empty': 'library',
         'browsing-queue': 'queue',
@@ -52,6 +53,23 @@ void main() {
         }
       }
     },
+  );
+
+  testWidgets(
+    'iPhone playlist fixture exposes both actions without search',
+    (tester) async {
+      final remote = Remote(presentationFor('playlist-actions'));
+      await tester.pumpWidget(DX340App(remote: remote));
+      await tester.pumpAndSettle();
+      expect(remote.hasPlaylistActions, isTrue);
+      expect(find.text('Evening Mix'), findsWidgets);
+      expect(find.text('Play from start'), findsOneWidget);
+      expect(find.text('Shuffle'), findsOneWidget);
+      expect(find.text('Silver Moon'), findsOneWidget);
+      expect(find.byType(CupertinoSearchTextField), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
   for (final empty in [false, true]) {

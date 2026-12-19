@@ -84,13 +84,15 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     private var lastNavigation = JSONObject()
     private data class Tree(val window: Int, val nodes: List<UiNode>, val bounds: Map<String, Rect>,
                             val trackText: Map<String, String>)
-    private data class Action(val path: String, val kind: String, val signature: String)
+    private data class Action(val path: String, val kind: String, val signature: String,
+                              val button: ApplePlaylistControls.Button? = null)
     private data class Frame(val revision: String, val window: Int, val parsed: ParsedAppleUi, val actions: Map<String, Action>,
                              val collection: String, val positions: Map<String, Int>,
                              val page: Int, val first: AppleSectionReturn?,
                              val surface: ApplePageVisibility.Surface?, val renewed: Boolean = false,
                              val firstPlaylistRead: Boolean = false, val walkBefore: Int? = null,
-                             val searchable: Boolean = false, val songQuery: String? = null) {
+                             val searchable: Boolean = false, val songQuery: String? = null,
+                             val opening: ApplePlaylistControls? = null, val controls: ApplePlaylistControls? = null) {
         fun songRows() = if (surface == ApplePageVisibility.Surface.SECTION &&
             first?.section == "Songs" && first.child == null)
             AppleSongWalk.rows(parsed, positions, page) else null
@@ -112,6 +114,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     fun invalidateLibrary() { last = null; coveredPage = null; offlineContext = false; cancelOperation?.invoke("STALE_LIBRARY") }
     fun libraryDiagnostic() = JSONObject().put("hasFrame", last != null).put("busy", busy)
         .put("playlistPage", last?.takeIf { it.checkable() }?.page ?: -1)
+        .put("playlistControls", last?.controls != null)
         .put("offlineContext", offlineContext).put("renewal", renewalState).put("lastReadMs", lastReadMs)
         .put("lastNavigation", lastNavigation).put("pageReadRetries", pageReadRetries)
         .put("lastPartialRead", lastPartialRead)
@@ -481,14 +484,36 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             require(searchable) { "STALE_LIBRARY" }
             songField(tree, parsed, songQuery)
         }
+        // Bind the pair only when a user actually opened a Downloaded
+        // playlist. A scrolled view or a similar title cannot grant it.
+        val candidate = if (offlineContext && parsed.playlist && songQuery == null &&
+            surface == ApplePageVisibility.Surface.PLAYLIST && AppleCovers.supported(this) &&
+            (page == 0 && parsed.previous == null ||
+                page == 1 && first?.child?.complete(parsed, positions) == true))
+            ApplePlaylistControls.capture(parsed, tree.nodes) else null
+        val opening = if (continued != null) continued.opening else candidate?.takeIf {
+            val source = origin?.parsed
+            source?.title == "Playlists" && !source.playlist && !source.downloadedRoot &&
+                folder != null && origin.window == tree.window && source.rows.any { row ->
+                    row.path == folder.path && row.browsable && !row.playable &&
+                        (row.title == parsed.title || row.title == "Favourite Songs" &&
+                            parsed.title == "Favourite Songs\u00a0\u00a0")
+                }
+        }
+        val controls = candidate?.takeIf { opening != null && it.covers(opening) }
+        if (controls != null) for (button in ApplePlaylistControls.Button.entries) {
+            val node = controls[button]
+            actions["ui:$session:playlist-${button.name.lowercase()}"] =
+                Action(node.path, "play", signature(node), button)
+        }
         return Frame(revision, tree.window, parsed, actions, continued?.collection ?: session, positions,
             page, first, surface, renewed, firstPlaylistRead = initialScroll && page == 1 &&
                 continued?.page == 0 && continued.actions[parent]?.kind == "scroll",
-            searchable = searchable, songQuery = songQuery)
+            searchable = searchable, songQuery = songQuery, opening = opening, controls = controls)
             .also { last = it; coveredPage = null }
     }
     private fun result(frame: Frame, page: Int, end: Boolean = false): JSONObject {
-        val entries = frame.actions.entries.filter { it.value.kind in setOf("play", "browse", "disabled") }
+        val entries = frame.actions.entries.filter { it.value.button == null && it.value.kind in setOf("play", "browse", "disabled") }
         val scroll = frame.actions.entries.firstOrNull { it.value.kind == "scroll" }?.key
         val previous = frame.actions.entries.firstOrNull { it.value.kind == "previous" }?.key
         val back = frame.actions.entries.firstOrNull { it.value.kind == "back" }?.key
@@ -498,6 +523,9 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             .put("parent", scroll ?: "ui:current").put("backId", back ?: JSONObject.NULL).put("nextPage", if (!end && scroll != null) page + 1 else JSONObject.NULL)
             .put("atEnd", end)
             .apply {
+                if (!end && frame.controls != null) frame.actions.forEach { (id, action) ->
+                    action.button?.let { put(it.key, id) }
+                }
                 if (frame.searchable && LibraryWake.permitted(this@AppleMusicAccessibilityService) &&
                     AppleCovers.supported(this@AppleMusicAccessibilityService)) {
                     put("appleSongSearch", true)
@@ -682,7 +710,9 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             "previous" -> path == parsed.previous
             "scroll" -> path == parsed.scroll
             "browse" -> parsed.rows.any { it.path == path && it.browsable }
-            "play" -> parsed.rows.any { it.path == path && it.playable }
+            "play" -> if (action.button == null) parsed.rows.any { it.path == path && it.playable }
+                else kind == "play" && offlineContext && AppleCovers.supported(this) &&
+                    previous.controls?.get(action.button)?.path == path && previous.controls.matches(parsed, current.nodes)
             else -> false
         }) { "STALE_LIBRARY" }
         if (extended) last = previous.copy(parsed = parsed)
@@ -727,16 +757,24 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 { stillAuthorized() && readiness() == null },
                 {
                     val current = tree()
+                    // Header and owner are outside the song fingerprint.
+                    // Require the same pair on both renewal observations.
+                    if (original.controls != null && AppleUiModel.postDispatchFailure(current.nodes) == null)
+                        require(original.controls.matches(AppleUiModel.parse(current.nodes, offlineContext, before), current.nodes))
                     ApplePageRefresh.Sample(current, current.window, current.nodes, focused(current.window), offlineContext)
                 },
                 { current ->
-                    val renewed = result(frame(current, original, renewed = true), 0)
+                    val fresh = frame(current, original, renewed = true)
+                    require(original.controls == fresh.controls) { "STALE_LIBRARY" }
+                    val renewed = result(fresh, fresh.page)
                     val rows = renewed.getJSONArray("items")
                     JSONObject().put("previousRevision", revision)
                         .put("revision", renewed.getString("revision"))
                         .put("parent", renewed.getString("parent"))
                         .put("backId", renewed.getString("backId"))
                         .put("previousId", renewed.opt("previousId"))
+                        .apply { for (button in ApplePlaylistControls.Button.entries)
+                            if (renewed.has(button.key)) put(button.key, renewed.getString(button.key)) }
                         .put("itemIds", JSONArray().apply {
                             for (index in 0 until rows.length()) put(rows.getJSONObject(index).getString("id"))
                         })
@@ -761,7 +799,15 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             // layout as the baseline. Keep the issued revision and collection.
             val (current, action, before) = validate(item, revision, "play")
             require(stillAuthorized()) { "AUTHORIZATION_DENIED" }
-            perform(current, action.path, "play", action.signature)
+            perform(current, action.path, "play", action.signature) { live ->
+                if (action.button != null) {
+                    require(last === original && live.windowId == current.window &&
+                        live.packageName?.toString() == PACKAGE && live.isClickable &&
+                        !live.isEditable && !live.isPassword && !live.isSelected &&
+                        live.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK } &&
+                        focused(current.window) && stillAuthorized()) { "STALE_LIBRARY" }
+                }
+            }
             val observation = UiPostDispatchCheck({ android.os.SystemClock.elapsedRealtime() },
                 { delay, task -> main.postDelayed(task, delay) },
                 { if (stillAuthorized()) readiness() else "AUTHORIZATION_DENIED" },
@@ -773,7 +819,8 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     else if (refresh != null && original?.window == read.window && focused(read.window)) {
                         observationFrame = runCatching {
                             AppleUiModel.parse(read.nodes, offlineContext, before)
-                        }.getOrNull()?.takeIf(before::canRenew)
+                        }.getOrNull()?.takeIf { before.canRenew(it) &&
+                            original.controls?.matches(it, read.nodes) != false }
                     }
                     dialog
                 }, { finish(it, before) })

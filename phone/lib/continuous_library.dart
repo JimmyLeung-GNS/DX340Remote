@@ -1,5 +1,13 @@
 part of 'remote.dart';
 
+enum PlaylistAction {
+  start('playlistPlayId'),
+  shuffle('playlistShuffleId');
+
+  const PlaylistAction(this.key);
+  final String key;
+}
+
 /// One visible list. Only the most recent assisted viewport has live actions.
 /// Old rows retain their display identity, never authority to click an old ID.
 class _LibraryRun {
@@ -406,6 +414,88 @@ class _LibraryRun {
     return true;
   }
 
+  // A header button is never a song or a queue setting. Keep the layout
+  // from the opening page, but use only this live page's paired actions.
+  static bool _playlistPair(Json page) {
+    if (page['uiAssisted'] != true ||
+        page['scopeSource'] != Remote.appleMusic ||
+        textValue(page['scopeEpoch']).isEmpty ||
+        page['appleLayout'] != 'tracks' ||
+        page['appleSection'] != null ||
+        page['albumTracks'] == true ||
+        page['appleSongQuery'] != null ||
+        page['appleSongSearch'] == true ||
+        page['atEnd'] == true ||
+        textValue(page['title']).trim().isEmpty ||
+        textValue(page['backId']).isEmpty) {
+      return false;
+    }
+    final tracks = objects(page['items']);
+    if (tracks.length < 2 ||
+        tracks.any(
+          (row) => row['playable'] != true || row['browsable'] != false,
+        )) {
+      return false;
+    }
+    final used = {
+      page['parent'],
+      page['backId'],
+      page['previousId'],
+      page['requestedParent'],
+      checkPlaylist,
+      'ui:current',
+      ...tracks.map((row) => row['id']),
+    };
+    for (final button in PlaylistAction.values) {
+      final id = textValue(page[button.key]);
+      if (!id.startsWith('ui:') ||
+          id.length < 10 ||
+          id.length > 128 ||
+          !used.add(id)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool get playlist => fromBeginning && assisted && _playlistPair(_first);
+
+  bool get livePlaylist =>
+      playlist &&
+      !expired &&
+      _start == 0 &&
+      _first['scopeEpoch'] == frame['scopeEpoch'] &&
+      ((page == 0 && !canReturn) || _completePlaylist) &&
+      _playlistPair(frame) &&
+      (identical(frame, _first) ||
+          PlaylistAction.values.every(
+            (action) =>
+                !PlaylistAction.values.any(
+                  (old) => _first[old.key] == frame[action.key],
+                ) &&
+                !_retiredPlaylistIds.contains(frame[action.key]),
+          ));
+
+  // A normal scroll may lose the header. Renewal and a checked read of
+  // the same page must exchange the entire pair along with all row IDs.
+  bool _replacedButtons(Json next) {
+    if (!PlaylistAction.values.any(
+      (b) => frame.containsKey(b.key) || next.containsKey(b.key),
+    )) {
+      return true;
+    }
+    if (!_playlistPair(frame) || !_playlistPair(next)) return false;
+    final old = {
+      frame['parent'],
+      frame['previousId'],
+      frame['backId'],
+      ..._live.map((row) => row['id']),
+      ..._retiredPlaylistIds,
+      for (final b in PlaylistAction.values) ...[frame[b.key], _first[b.key]],
+    };
+    return PlaylistAction.values.every((b) => !old.contains(next[b.key]));
+  }
+
   static const checkPlaylist = 'ui:check-playlist';
   // The displayed rows may start on page zero. Remember the pre-play
   // controls of the whole live page as forbidden IDs, never as actions.
@@ -467,6 +557,7 @@ class _LibraryRun {
   bool refreshPlaylist(Json next) {
     if (!canCheckPlaylist ||
         !_sameCollection(next) ||
+        !_replacedButtons(next) ||
         next['requestedParent'] != checkPlaylist ||
         next['applePlaylistReturn'] != true ||
         next['applePlaylistFirstRead'] == true ||
@@ -486,6 +577,7 @@ class _LibraryRun {
       frame['previousId'],
       frame['viewParent'],
       ..._retiredPlaylistIds,
+      for (final b in PlaylistAction.values) ...[frame[b.key], _first[b.key]],
       _first['parent'],
       _first['backId'],
       ...rows.map((row) => row['id']),
@@ -528,6 +620,7 @@ class _LibraryRun {
         next['backId'] != frame['backId'] ||
         next['nextPage'] != frame['nextPage'] ||
         next['previousId'] != frame['previousId'] ||
+        PlaylistAction.values.any((b) => next[b.key] != frame[b.key]) ||
         next['continuous'] != true) {
       return false;
     }
@@ -548,6 +641,7 @@ class _LibraryRun {
         expired ||
         !_sameCollection(next) ||
         next['page'] != page ||
+        !_replacedButtons(next) ||
         next['revision'] == frame['revision'] ||
         next['viewRevision'] != (frame['viewRevision'] ?? frame['revision'])) {
       return false;
@@ -563,6 +657,7 @@ class _LibraryRun {
     }
     if (frame['applePlaylistReturn'] == true) {
       _retiredPlaylistIds = {
+        for (final b in PlaylistAction.values) frame[b.key],
         frame['parent'],
         frame['backId'],
         frame['previousId'],

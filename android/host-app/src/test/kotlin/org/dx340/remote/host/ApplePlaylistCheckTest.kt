@@ -57,6 +57,58 @@ class ApplePlaylistCheckTest {
         UiNode("0.2.2.1.0", "0.2.2.1", id + "error_page_title", "No Songs Added", className = text),
         UiNode("0.2.2.1.1", "0.2.2.1", id + "error_page_description", "Songs you favourite will appear here.", className = text))
 
+    private val bar = "0.2.2.0.3"
+    private val buttons = listOf(
+        UiNode(bar, "0.2.2.0", id + "playback_buttons", className = "android.widget.LinearLayout", clickable = true),
+        UiNode("$bar.0", bar, id + "button_shuffle", className = "android.widget.FrameLayout",
+            description = "play shuffled", clickable = true),
+        UiNode("$bar.1", bar, id + "button_play", className = "android.widget.LinearLayout",
+            description = "Play", clickable = true),
+        UiNode("$bar.1.0", "$bar.1", id + "button_label", "Play", className = text))
+    private val controls = full + buttons
+
+    @Test fun onlyTheMatchedPlaylistHeaderIssuesBothActions() {
+        val proof = ApplePlaylistControls.capture(issued, controls)!!
+        assertEquals("$bar.1", proof.play.path)
+        assertEquals("$bar.0", proof.shuffle.path)
+        assertNull(ApplePlaylistControls.capture(issued, full))
+        for (node in buttons) {
+            assertNull(ApplePlaylistControls.capture(issued, controls - node))
+            assertNull(ApplePlaylistControls.capture(issued, controls - node + node.copy(enabled = false)))
+            assertNull(ApplePlaylistControls.capture(issued, controls - node + node.copy(clickable = !node.clickable)))
+            assertNull(ApplePlaylistControls.capture(issued, controls + node.copy(path = "0.4.1")))
+        }
+        val toggle = buttons[1].copy(className = "androidx.cardview.widget.CardView", description = "Shuffle On")
+        assertNull(ApplePlaylistControls.capture(issued, controls - buttons[1] + toggle))
+        assertNull(ApplePlaylistControls.capture(issued, controls - buttons[1] + buttons[1].copy(parent = "0.4")))
+        assertNull(ApplePlaylistControls.capture(issued, controls + UiNode("0.4.0", "0.4", id + "player_controls")))
+        assertNull(ApplePlaylistControls.capture(issued, controls + UiNode("0.0.0", "0.0", id + "message")))
+        assertNull(ApplePlaylistControls.capture(issued, controls.map {
+            if (it.id == id + "top_level_library_page") it.copy(selected = false) else it
+        }))
+    }
+
+    @Test fun titleOwnerAndFullLiveSongOrderMustRemainBound() {
+        val proof = ApplePlaylistControls.capture(issued, controls)!!
+        assertFalse(proof.matches(issued, controls.map { if (it.text == "Owner") it.copy(text = "Other") else it }))
+        assertFalse(proof.matches(issued, controls.map { if (it.text == "My list") it.copy(text = "Similar") else it }))
+        assertFalse(proof.matches(issued, controls.map { if (it.text == "Song 4") it.copy(text = "Other") else it }))
+        assertFalse(proof.matches(issued, controls.map {
+            if (it.description == "Downloaded Song") it.copy(description = "Download") else it
+        }))
+        for (v in listOf(issued.copy(playlist = false), issued.copy(hiddenTitle = true), issued.copy(back = null),
+            issued.copy(rows = emptyList()), issued.copy(rows = issued.rows.reversed()), issued.copy(previous = list.path),
+            issued.copy(rows = issued.rows.map { it.copy(playable = false) }))) {
+            assertNull(ApplePlaylistControls.capture(v, controls))
+        }
+        assertNotNull(ApplePlaylistControls.capture(first, clipped + menu + buttons))
+        assertNotNull(ApplePlaylistControls.capture(complete, all + buttons))
+        assertNull(ApplePlaylistControls.capture(complete.copy(playlistFooter = null), all + buttons))
+        assertNull(ApplePlaylistControls.capture(complete, all.map {
+            if (it.text == "7 songs, 31 minutes") it.copy(text = "9 songs, 31 minutes") else it
+        } + buttons))
+    }
+
     @Test fun fullSecondViewRequiresTheFirstFiveAndEveryPositionThroughTheFooter() {
         assertTrue(favourites.complete(complete, positions))
         assertFalse(favourites.canCheck(complete))

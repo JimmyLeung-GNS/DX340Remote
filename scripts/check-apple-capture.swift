@@ -9,13 +9,25 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
     // Accept only those specific control-label spellings; navigation titles stay exact.
     let allowed = heading == "volume up" ? [heading, "• " + heading, "· " + heading, "» " + heading] : [heading]
     let songs = heading == "songs-result" || heading == "songs-empty"
-    let count = lines.filter { songs ? $0 == "songs" : allowed.contains($0) }.count
-    let requiredCount = songs || ["dx340", "volume up", "playlists"].contains(heading) ? 1 : 2
+    let playlist = heading == "playlist-actions"
+    let count = lines.filter {
+        if songs { return $0 == "songs" }
+        if playlist { return $0 == "evening mix" }
+        return allowed.contains($0)
+    }.count
+    let requiredCount = songs || playlist || ["dx340", "volume up", "playlists"].contains(heading) ? 1 : 2
     let tabs = ["player", "library", "queue", "setup"].allSatisfy { lines.contains($0) }
     // The new collection screen shows Playlists in the title bar and
     // Library only in the tab bar. Require its unique fixture row as well.
     let content: Bool
     switch heading {
+    case "playlist-actions":
+        // Vision can place the leading play or shuffle symbol in the same
+        // text observation. Both full labels and an actual row are required.
+        func button(_ label: String) -> Bool {
+            lines.contains { $0 == label || ($0.hasSuffix(" " + label) && $0.count <= label.count + 3) }
+        }
+        content = button("play from start") && button("shuffle") && lines.contains("silver moon")
     case "songs-result":
         content = lines.contains("silver moon") && lines.contains("silver lake") &&
             !lines.contains("no downloaded songs found.")
@@ -43,6 +55,11 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
         ("playlist visible", ["Playlists", "Color bars"] + tabs, "playlists", true),
         ("playlist title only", ["Playlists", "Playlists"] + tabs, "playlists", false),
         ("playlist row only", ["Color bars"] + tabs, "playlists", false),
+        ("playlist", ["Evening Mix", "Play from start", "Shuffle", "Silver Moon"] + tabs, "playlist-actions", true),
+        ("playlist symbols", ["Evening Mix", "▶ Play from start", "⤨ Shuffle", "Silver Moon"] + tabs, "playlist-actions", true),
+        ("playlist missing shuffle", ["Evening Mix", "Play from start", "Silver Moon"] + tabs, "playlist-actions", false),
+        ("playlist first song only", ["Evening Mix", "Play first song", "Shuffle", "Silver Moon"] + tabs, "playlist-actions", false),
+        ("playlist missing row", ["Evening Mix", "Play from start", "Shuffle"] + tabs, "playlist-actions", false),
         ("two filtered songs", ["Songs", "Silver Moon", "Silver Lake"] + tabs, "songs-result", true),
         ("songs heading only", ["Songs", "Songs"] + tabs, "songs-result", false),
         ("one filtered song missing", ["Songs", "Silver Lake"] + tabs, "songs-result", false),

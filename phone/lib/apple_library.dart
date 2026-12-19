@@ -490,7 +490,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
     );
   }
 
-  VoidCallback? _select(int i) {
+  VoidCallback? _select(int i, {PlaylistAction? playlist}) {
     final identity = remote.listIdentity;
     final row = remote.libraryRows[i];
     if (identity == null ||
@@ -504,8 +504,99 @@ class _AppleLibraryState extends State<AppleLibrary> {
     }
     return () {
       FocusScope.of(context).unfocus();
-      remote.activateRow(identity, i, row);
+      remote.activateRow(identity, i, row, playlist: playlist);
     };
+  }
+
+  Widget _playlistButtons() {
+    final colors = Theme.of(context).colorScheme;
+    final accent = CupertinoTheme.of(context).primaryColor;
+    Widget button(PlaylistAction action) {
+      final play = action == PlaylistAction.start;
+      final tap = _select(0, playlist: action);
+      final waiting = remote.playlistPending(action);
+      final label = play ? 'Play from start' : 'Shuffle';
+      final icon = widget.ios
+          ? (play ? CupertinoIcons.play_fill : CupertinoIcons.shuffle)
+          : (play ? Icons.play_arrow_rounded : Icons.shuffle_rounded);
+      final content = Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox.square(
+            dimension: 20,
+            child: waiting
+                ? const Center(
+                    child: SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator.adaptive(strokeWidth: 2),
+                    ),
+                  )
+                : Icon(icon, size: 20),
+          ),
+          const SizedBox(width: 6),
+          Flexible(child: Text(label, textAlign: TextAlign.center)),
+        ],
+      );
+      const padding = EdgeInsets.symmetric(vertical: 10, horizontal: 8);
+      return Semantics(
+        key: ValueKey((remote.listIdentity, action)),
+        label: play ? 'Play from beginning' : 'Shuffle playlist',
+        value: waiting ? 'Starting' : null,
+        button: true,
+        enabled: tap != null,
+        onTap: tap,
+        excludeSemantics: true,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: widget.ios
+              ? CupertinoButton(
+                  onPressed: tap,
+                  padding: padding,
+                  borderRadius: BorderRadius.circular(12),
+                  color: CupertinoColors.tertiarySystemFill.resolveFrom(
+                    context,
+                  ),
+                  foregroundColor: accent,
+                  child: content,
+                )
+              : FilledButton(
+                  onPressed: tap,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: play
+                        ? colors.onSurface
+                        : colors.secondaryContainer,
+                    foregroundColor: play
+                        ? colors.surface
+                        : colors.onSecondaryContainer,
+                    minimumSize: const Size(0, 48),
+                    padding: padding,
+                  ),
+                  child: content,
+                ),
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final start = button(PlaylistAction.start);
+        final shuffle = button(PlaylistAction.shuffle);
+        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        if (bounds.maxWidth < 294 * scale || scale > 1.35) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [start, const SizedBox(height: 8), shuffle],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(flex: 6, child: start),
+            const SizedBox(width: 10),
+            Expanded(flex: 5, child: shuffle),
+          ],
+        );
+      },
+    );
   }
 
   Widget _collection() {
@@ -529,7 +620,10 @@ class _AppleLibraryState extends State<AppleLibrary> {
             context,
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
         ),
-        if (canStart) ...[
+        if (remote.hasPlaylistActions) ...[
+          const SizedBox(height: 10),
+          _playlistButtons(),
+        ] else if (canStart) ...[
           const SizedBox(height: 10),
           KeyedSubtree(
             key: ValueKey((remote.listIdentity, 'playFirst')),

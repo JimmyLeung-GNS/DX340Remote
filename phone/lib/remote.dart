@@ -247,6 +247,11 @@ class Remote extends ChangeNotifier {
       (textValue(_collectionCover!['thumbKey']).isNotEmpty ||
           textValue(_collectionCover!['headerKey']).isNotEmpty);
   bool get fromBeginning => _run?.fromBeginning == true;
+  bool get hasPlaylistActions => appleLibrary && _run?.playlist == true;
+  PlaylistAction? _playlistTarget;
+  bool playlistPending(PlaylistAction action) =>
+      _playlistTarget == action ||
+      waitingForRow(queue: false, id: textValue(library[action.key]));
   Uint8List? get collectionCover {
     if (!_previews || !_matchesCollection) return null;
     final live = textValue(_collectionCover!['headerKey']);
@@ -1074,6 +1079,7 @@ class Remote extends ChangeNotifier {
     _findAge.stop();
     _finding = null;
     _target = null;
+    _playlistTarget = null;
   }
 
   void _clearList() {
@@ -1278,7 +1284,12 @@ class Remote extends ChangeNotifier {
   // read-only BROWSE requests to the tapped row, then dispatch exactly once
   // using the newly verified current frame. Losing the tab, foreground,
   // authorization, source, capability or gesture deadline cancels the tap.
-  Future<void> activateRow(Object identity, int index, Json item) async {
+  Future<void> activateRow(
+    Object identity,
+    int index,
+    Json item, {
+    PlaylistAction? playlist,
+  }) async {
     final run = _run;
     if (run == null ||
         !identical(run.gesture, identity) ||
@@ -1289,7 +1300,13 @@ class Remote extends ChangeNotifier {
         _tab != 1 ||
         index < 0 ||
         index >= run.rows.length ||
-        !identical(run.rows[index], item)) {
+        !identical(run.rows[index], item) ||
+        playlist != null &&
+            (index != 0 ||
+                !hasPlaylistActions ||
+                !can('canPlayItem') ||
+                !assistedReady ||
+                run.frame['scopeEpoch'] != state['sourceEpoch'])) {
       return;
     }
     final folder = item['browsable'] == true;
@@ -1297,7 +1314,8 @@ class Remote extends ChangeNotifier {
     _cancelCoverBatch();
     final ticket = Object();
     _finding = ticket;
-    _target = index;
+    _playlistTarget = playlist;
+    _target = playlist == null ? index : null;
     _findAge
       ..reset()
       ..start();
@@ -1312,6 +1330,10 @@ class Remote extends ChangeNotifier {
         identical(_run, replacement ?? run) &&
         player == _coverScope &&
         scope == run.scope &&
+        (playlist == null ||
+            (hasPlaylistActions &&
+                run.frame['scopeSource'] == appleMusic &&
+                run.frame['scopeEpoch'] == state['sourceEpoch'])) &&
         !libraryInvalidated &&
         !mutationPending &&
         !_dispatchingMutation &&
@@ -1324,8 +1346,9 @@ class Remote extends ChangeNotifier {
     void stop() {
       if (!identical(ticket, _finding)) return;
       _cancelFind();
-      listIssue =
-          'Couldn’t verify this row. Tap it again or reopen the library.';
+      listIssue = playlist != null
+          ? 'Couldn’t verify this playlist. Reopen it and try again.'
+          : 'Couldn’t verify this row. Tap it again or reopen the library.';
       if (!_disposed) notifyListeners();
     }
 
@@ -1347,7 +1370,9 @@ class Remote extends ChangeNotifier {
       }
     });
     listIssue = null;
-    if (appending || run.live(index) == null) notifyListeners();
+    if (playlist != null || appending || run.live(index) == null) {
+      notifyListeners();
+    }
     try {
       if (_reading case final pending?) {
         if (!await pending.result.future) return;
@@ -1418,6 +1443,7 @@ class Remote extends ChangeNotifier {
           canWake &&
           can('appleCheckPage') &&
           run.canRetrace &&
+          (playlist == null || !run.livePlaylist) &&
           run.live(index) != null &&
           run.frame['scopeEpoch'] == state['sourceEpoch'] &&
           RegExp(r'^[0-9a-f]{32}$').hasMatch(player)) {
@@ -1438,8 +1464,9 @@ class Remote extends ChangeNotifier {
         }
       }
       final visited = <(int, int)>{};
-      while (current() && run.live(index) == null) {
-        final forward = run.directionTo(index) > 0;
+      while (current() &&
+          (playlist == null ? run.live(index) == null : !run.livePlaylist)) {
+        final forward = playlist == null && run.directionTo(index) > 0;
         if (!visited.add((run._start, run.end)) ||
             songReturn != null && (!canWake || !appleLibrary || !forward) ||
             !await _moveList(run, forward: forward, songReturn: songReturn)) {
@@ -1472,6 +1499,26 @@ class Remote extends ChangeNotifier {
         return;
       }
       final revision = textValue(library['revision']);
+      if (playlist != null) {
+        // The first row anchors the return to this list. Never play that
+        // row as a substitute when the requested header action is gone.
+        final id = textValue(run.frame[playlist.key]);
+        if (!run.livePlaylist ||
+            !run.sameFrame(library) ||
+            libraryLoading ||
+            revision.isEmpty ||
+            library[playlist.key] != id ||
+            library['scopeSource'] != appleMusic ||
+            library['scopeEpoch'] != state['sourceEpoch']) {
+          return;
+        }
+        _cancelFind();
+        await command('PLAY_ITEM', {
+          'item': id,
+          'revision': revision,
+        }, 'canPlayItem');
+        return;
+      }
       _cancelFind();
       if (folder) {
         // Copy display metadata only after the fresh source control matched.

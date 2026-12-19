@@ -158,8 +158,12 @@ public enum MangoRenewal {
     public struct Frame {
         public let revision: String, parent: String, back: String, ids: [String]
         public let previousId: String?
-        public init(revision: String, parent: String, back: String, ids: [String], previousId: String? = nil) {
+        public let playlistPlayId: String?, playlistShuffleId: String?
+        public init(revision: String, parent: String, back: String, ids: [String], previousId: String? = nil,
+                    playlistPlayId: String? = nil, playlistShuffleId: String? = nil) {
             self.previousId = previousId
+            self.playlistPlayId = playlistPlayId
+            self.playlistShuffleId = playlistShuffleId
             self.revision = revision; self.parent = parent; self.back = back; self.ids = ids
         }
     }
@@ -169,12 +173,16 @@ public enum MangoRenewal {
         let end = apple ? "ui:current" : "mango-ui:root"
         guard apple || source == "com.ibasso.music", previous == old.revision, old.revision != fresh.revision,
               old.ids.count == fresh.ids.count, (old.previousId == nil) == (fresh.previousId == nil),
+              (old.playlistPlayId == nil) == (fresh.playlistPlayId == nil),
               (old.parent == end) == (fresh.parent == end) else { return false }
         func controls(_ frame: Frame) -> Set<String>? {
             guard !frame.revision.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   frame.revision.utf16.count <= 256, (1...50).contains(frame.ids.count) else { return nil }
             var values = frame.ids + [frame.back] + (frame.parent == end ? [] : [frame.parent])
             if let previous = frame.previousId { values.append(previous) }
+            let playlist = [frame.playlistPlayId, frame.playlistShuffleId].compactMap { $0 }
+            guard playlist.isEmpty || (apple && playlist.count == 2 && frame.ids.count >= 2) else { return nil }
+            values.append(contentsOf: playlist)
             guard values.allSatisfy({ (10...128).contains($0.utf16.count) && $0.hasPrefix(prefix) &&
                 $0 != end && $0 != "mango-ui:playlists" }) else { return nil }
             let unique = Set(values)
@@ -191,12 +199,19 @@ public enum MangoRenewal {
               library["invalidated"] as? Bool != true, var rows = library["items"] as? [[String: Any]],
               (1...50).contains(rows.count), let ids = renewal["itemIds"] as? [String], ids.count == rows.count,
               let previous = renewal["previousRevision"] as? String else { return nil }
+        let buttons = ["playlistPlayId", "playlistShuffleId"]
         for page in [library, renewal] {
             if let token = page["previousId"], !(token is NSNull), !(token is String) { return nil }
+            for key in buttons where page[key] != nil && !(page[key] is String) { return nil }
+        }
+        if buttons.contains(where: { library[$0] != nil }) {
+            guard library["appleLayout"] as? String == "tracks", library["albumTracks"] as? Bool != true,
+                  library["appleSection"] == nil || library["appleSection"] is NSNull else { return nil }
         }
         func frame(_ page: [String: Any], _ controls: [String]) -> Frame {
             Frame(revision: page["revision"] as? String ?? "", parent: page["parent"] as? String ?? "",
-                  back: page["backId"] as? String ?? "", ids: controls, previousId: page["previousId"] as? String)
+                  back: page["backId"] as? String ?? "", ids: controls, previousId: page["previousId"] as? String,
+                  playlistPlayId: page["playlistPlayId"] as? String, playlistShuffleId: page["playlistShuffleId"] as? String)
         }
         let old = frame(library, rows.map { $0["id"] as? String ?? "" })
         let fresh = frame(renewal, ids)
@@ -208,6 +223,8 @@ public enum MangoRenewal {
         value["parent"] = fresh.parent
         value["backId"] = fresh.back
         value["previousId"] = fresh.previousId
+        value["playlistPlayId"] = fresh.playlistPlayId
+        value["playlistShuffleId"] = fresh.playlistShuffleId
         for index in rows.indices { rows[index]["id"] = ids[index] }
         value["items"] = rows
         return value

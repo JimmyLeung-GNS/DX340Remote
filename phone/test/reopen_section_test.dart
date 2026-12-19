@@ -1,3 +1,4 @@
+import 'package:dx340_phone/apple_library.dart' show AppleLibrary;
 import 'package:dx340_phone/main.dart' show DX340App;
 import 'package:dx340_phone/remote.dart';
 import 'package:flutter/foundation.dart';
@@ -172,6 +173,27 @@ Json _searchable({int page = 0, String? query}) {
     if (page == 0) data['requestedParent'] = 'ui:search-songs';
   }
   return data;
+}
+
+Json _buttons(Json page) => page
+  ..['playlistPlayId'] = 'ui:${page['revision']}:play'
+  ..['playlistShuffleId'] = 'ui:${page['revision']}:shuffle';
+
+Future<Remote> _withButtons(FakeBridge b) async {
+  final r = Remote(b)..accept(apple(frame: _buttons(_shortPlaylist('top'))));
+  addTearDown(r.dispose);
+  await r.enterTab(1);
+  r.userScrolled(1);
+  final read = r.extendLibrary();
+  r.accept(
+    apple(
+      frame: _buttons(_shortPlaylist('full'))
+        ..['applePlaylistFirstRead'] = true,
+    ),
+  );
+  await read;
+  b.calls.clear();
+  return r;
 }
 
 void main() {
@@ -622,6 +644,241 @@ void main() {
       },
     );
   }
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    for (final option in PlaylistAction.values) {
+      testWidgets(
+        '$platform playlist actions dispatch only the selected ${option.name} control',
+        (t) async {
+          final b = FakeBridge();
+          final r = Remote(b)
+            ..accept(apple(frame: _buttons(_playlist('first'))));
+          addTearDown(r.dispose);
+          await r.enterTab(1);
+          b.calls.clear();
+          Future<void> layout(double width, double scale) async {
+            await t.pumpWidget(
+              MaterialApp(
+                home: Scaffold(
+                  body: MediaQuery(
+                    data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                    child: SizedBox(
+                      width: width,
+                      child: AppleLibrary(
+                        remote: r,
+                        ios: platform == TargetPlatform.iOS,
+                        location: r.listLocation!,
+                        onNext: (_) {},
+                        footer: const [],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await t.pumpAndSettle();
+          }
+
+          await layout(385, 1);
+          final start = find.text('Play from start');
+          final shuffle = find.text('Shuffle');
+          expect(find.text('Play first song'), findsNothing);
+          expect(t.getCenter(start).dy, closeTo(t.getCenter(shuffle).dy, 1));
+          await layout(300, 2);
+          expect(t.getCenter(start).dy, lessThan(t.getCenter(shuffle).dy));
+          expect(t.takeException(), isNull);
+          await t.tap(option == PlaylistAction.start ? start : shuffle);
+          await t.pumpAndSettle();
+          expect(b.calls.single.$2, {
+            'type': 'PLAY_ITEM',
+            'args': {
+              'item': option == PlaylistAction.start
+                  ? 'ui:first:play'
+                  : 'ui:first:shuffle',
+              'revision': 'first',
+            },
+          });
+          expect(t.takeException(), isNull);
+        },
+      );
+    }
+  }
+
+  test(
+    'playlist actions recheck the complete page and never replay an old tap',
+    () async {
+      final b = FakeBridge();
+      final r = await _withButtons(b);
+      final location = r.listLocation;
+      final previous = r.listIdentity!;
+      final row = r.libraryRows.first;
+      for (final action in [PlaylistAction.shuffle, PlaylistAction.start]) {
+        final identity = r.listIdentity!;
+        final tap = r.activateRow(identity, 0, row, playlist: action);
+        expect(r.playlistPending(action), isTrue);
+        expect(r.rowPending(0), isFalse);
+        await r.activateRow(identity, 0, row, playlist: action);
+        await r.activateRow(identity, 0, row);
+        expect(b.calls.single.$2, {'parent': 'ui:check-playlist', 'page': 1});
+        final id = 'new${action.name}';
+        r.accept(apple(frame: _buttons(_shortPlaylist(id))));
+        await tap;
+        expect(b.calls, hasLength(2));
+        expect(b.calls.last.$2, {
+          'type': 'PLAY_ITEM',
+          'args': {
+            'item': action == PlaylistAction.shuffle
+                ? 'ui:$id:shuffle'
+                : 'ui:$id:play',
+            'revision': id,
+          },
+        });
+        r.accept(
+          apple(
+            frame: _buttons(_shortPlaylist('newRenew${action.name}', view: id)),
+          ),
+        );
+        expect(r.listLocation, same(location));
+        expect(r.listIdentity, isNot(same(identity)));
+        b.calls.clear();
+        await r.activateRow(previous, 0, row, playlist: action);
+        expect(b.calls, isEmpty);
+      }
+    },
+  );
+
+  for (final changed in [
+    'owner page',
+    'order',
+    'old id',
+    'aliased row',
+    'lost button',
+    'capability',
+    'source',
+    'player',
+    'disconnect',
+    'tab',
+  ]) {
+    test(
+      'playlist actions cancel a shuffle on changed $changed without playing the first song',
+      () async {
+        final b = FakeBridge();
+        final r = await _withButtons(b);
+        final tap = r.activateRow(
+          r.listIdentity!,
+          0,
+          r.libraryRows.first,
+          playlist: PlaylistAction.shuffle,
+        );
+        final next = _buttons(_shortPlaylist('new'));
+        final event = apple(
+          frame: next,
+          authorized: changed != 'disconnect',
+          scope: changed == 'player' ? other : null,
+        );
+        switch (changed) {
+          case 'owner page':
+            next['collectionId'] = 'other';
+          case 'order':
+            next['items'][6]['title'] = 'changed';
+          case 'old id':
+            next['playlistShuffleId'] = 'ui:top:play';
+          case 'aliased row':
+            next['playlistShuffleId'] = next['items'][5]['id'];
+          case 'lost button':
+            next.remove('playlistShuffleId');
+          case 'capability':
+            event['state']['capabilities']['canPlayItem'] = false;
+          case 'source':
+            next['scopeSource'] = Remote.mango;
+          case 'tab':
+            await r.enterTab(0);
+        }
+        r.accept(event);
+        await tap;
+        expect(b.calls.map((v) => v.$1), ['browse']);
+        expect(r.busy, isFalse);
+      },
+    );
+  }
+
+  test(
+    'playlist actions return to a scrolled header on a fresh revision',
+    () async {
+      final b = FakeBridge();
+      final r = Remote(b)
+        ..accept(apple(frame: _buttons(_shortPlaylist('top'))));
+      addTearDown(r.dispose);
+      await r.enterTab(1);
+      r.userScrolled(1);
+      final read = r.extendLibrary();
+      final next = _shortPlaylist('full')..remove('applePlaylistReturn');
+      next['items'] = (next['items'] as List).skip(4).toList();
+      r.accept(apple(frame: next));
+      await read;
+      b.calls.clear();
+      final tap = r.activateRow(
+        r.listIdentity!,
+        0,
+        r.libraryRows.first,
+        playlist: PlaylistAction.shuffle,
+      );
+      expect(b.calls.single.$2, {'parent': 'ui:full:previous', 'page': 0});
+      final top = _buttons(_playlist('again'))
+        ..['requestedParent'] = 'ui:full:previous';
+      top['items'] = (top['items'] as List).take(5).toList();
+      r.accept(apple(frame: top));
+      await tap;
+      expect(b.calls.last.$2, {
+        'type': 'PLAY_ITEM',
+        'args': {'item': 'ui:again:shuffle', 'revision': 'again'},
+      });
+    },
+  );
+
+  for (final kind in [
+    'album',
+    'section',
+    'one button',
+    'aliased',
+    'wrong scope',
+    'old companion',
+    'non-playable',
+  ]) {
+    test('playlist actions are absent for $kind', () async {
+      final b = FakeBridge();
+      final v = _buttons(_playlist('first'));
+      switch (kind) {
+        case 'album':
+          v['albumTracks'] = true;
+        case 'section':
+          v['appleSection'] = 'Songs';
+        case 'one button':
+          v.remove('playlistPlayId');
+        case 'aliased':
+          v['playlistPlayId'] = v['playlistShuffleId'];
+        case 'wrong scope':
+          v['scopeSource'] = Remote.mango;
+        case 'old companion':
+          v.remove('playlistPlayId');
+          v.remove('playlistShuffleId');
+        case 'non-playable':
+          v['items'][1]['playable'] = false;
+      }
+      final r = Remote(b)..accept(apple(frame: v));
+      addTearDown(r.dispose);
+      await r.enterTab(1);
+      expect(r.hasPlaylistActions, isFalse);
+      b.calls.clear();
+      await r.activateRow(
+        r.listIdentity!,
+        0,
+        r.libraryRows.first,
+        playlist: PlaylistAction.shuffle,
+      );
+      expect(b.calls, isEmpty);
+    });
+  }
+
   test(
     'a capable player checks the full playlist before the first play',
     () async {
