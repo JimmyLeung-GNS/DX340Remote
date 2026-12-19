@@ -952,6 +952,9 @@ class Remote extends ChangeNotifier {
   Json get caps => object(state['capabilities']);
   _LibraryRun? _run;
   _PageRead? _reading;
+  // A read may finish after the gesture expires. Its only remaining
+  // effect can be to restore the checked viewport for a fresh tap.
+  _PageRead? _finishingSongRead;
   int _tab = 0;
   bool _foreground = true;
   bool _libraryIntent = false;
@@ -965,6 +968,19 @@ class Remote extends ChangeNotifier {
   bool get appending => _reading != null;
   bool get showingRun => _run != null;
   int? get locatingIndex => _target;
+  String get selectionProgress {
+    final read = _reading;
+    final index = _target;
+    if (read != null &&
+        read.songReturn != null &&
+        read.forward &&
+        index != null &&
+        index >= read.run.end) {
+      return 'Checking songs… ${read.run.end} of ${index + 1}';
+    }
+    return 'Finding your selection…';
+  }
+
   Object? get listIdentity => _run?.gesture;
   Object? get listLocation => _run?.location;
   // A tap can start on an empty library. Keep it through ordinary state
@@ -1005,6 +1021,7 @@ class Remote extends ChangeNotifier {
       queueNextOffset! > 0;
 
   void _cancelFind() {
+    _finishingSongRead = null;
     _findTimeout?.cancel();
     _findTimeout = null;
     _findAge.stop();
@@ -1064,8 +1081,13 @@ class Remote extends ChangeNotifier {
           return;
         }
         if (read.songReturn case final lookup?) {
-          if (!locating ||
-              _target != lookup.index ||
+          final readOnly = identical(_finishingSongRead, read);
+          if (!_foreground ||
+              _tab != 1 ||
+              (!readOnly &&
+                  (!locating ||
+                      !identical(_finding, read.requestGesture) ||
+                      _target != lookup.index)) ||
               mutationPending ||
               !appleLibrary ||
               !canWake ||
@@ -1074,6 +1096,12 @@ class Remote extends ChangeNotifier {
               !run.returnToSongs(next, lookup, read.forward)) {
             _expireList();
             return;
+          }
+          if (readOnly) {
+            _finishingSongRead = null;
+            _libraryIntent = false;
+            run.gesture = Object();
+            listIssue = 'Song unchanged. Tap a song to continue.';
           }
         } else if (read.verifyPlaylist) {
           if (!locating ||
@@ -1144,14 +1172,18 @@ class Remote extends ChangeNotifier {
         ? null
         : run.continuation;
     final number = forward ? nextPage! : (page - 1).clamp(0, page);
+    final walk = songReturn != null && forward
+        ? run.walkParent(songReturn.index)
+        : null;
     return _readPage(_PageRead(run, forward, songReturn: songReturn), {
-      'parent': parent,
+      'parent': walk ?? parent,
       'page': number,
     });
   }
 
   Future<bool> _readPage(_PageRead read, Json args) async {
     final gesture = _finding;
+    read.requestGesture = gesture;
     _reading = read;
     read.deadline = Timer(const Duration(seconds: 13), () {
       if (!identical(_reading, read)) return;
@@ -1250,7 +1282,23 @@ class Remote extends ChangeNotifier {
       if (!_disposed) notifyListeners();
     }
 
-    _findTimeout = Timer(budget, stop);
+    _findTimeout = Timer(budget, () {
+      final read = _reading;
+      if (identical(ticket, _finding) &&
+          read != null &&
+          read.songReturn != null &&
+          identical(ticket, read.requestGesture) &&
+          read.forward &&
+          run.frame['appleSongWalk'] == true) {
+        _cancelFind();
+        _finishingSongRead = read;
+        _libraryIntent = false;
+        listIssue = 'Song unchanged. Finishing the check…';
+        if (!_disposed) notifyListeners();
+      } else {
+        stop();
+      }
+    });
     listIssue = null;
     if (appending || run.live(index) == null) notifyListeners();
     try {
@@ -1301,6 +1349,17 @@ class Remote extends ChangeNotifier {
             !canWake) {
           return;
         }
+      }
+      // After a timeout, only a new tap can start another lookup.
+      if (songReturn == null &&
+          current() &&
+          !folder &&
+          appleLibrary &&
+          canWake &&
+          run.canContinueSongs(index) &&
+          run.frame['scopeEpoch'] == state['sourceEpoch'] &&
+          RegExp(r'^[0-9a-f]{32}$').hasMatch(player)) {
+        songReturn = _SongReturn(run, index);
       }
       // A just-started Apple Music can recreate its window on the first
       // wake. For a row that is already on the live second page, reacquire
@@ -1466,6 +1525,7 @@ class Remote extends ChangeNotifier {
   }
 
   bool get busy =>
+      _finishingSongRead != null ||
       _navigation != null ||
       locating ||
       _opening != null ||
@@ -1671,6 +1731,13 @@ class Remote extends ChangeNotifier {
         _readCovers(received);
       }
       _acceptQueue(data, reset);
+      if (_reading?.songReturn != null &&
+          (mutationPending ||
+              !canWake ||
+              !can('canPlayItem') ||
+              !appleLibrary)) {
+        _expireList();
+      }
       if (locating &&
           (mutationPending ||
               !can('canBrowse') ||

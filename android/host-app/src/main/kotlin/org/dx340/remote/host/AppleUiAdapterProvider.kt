@@ -80,11 +80,13 @@ class AppleUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
             bound.preparingPlaylist()
         }
         preparePage(parent, revision.orEmpty(), false, stillAuthorized, page) { issue ->
-            if (parent == ApplePlaylistCheck.PARENT || parent == AppleSectionReturn.FIRST_SONGS) {
+            if (parent == ApplePlaylistCheck.PARENT || parent == AppleSectionReturn.FIRST_SONGS ||
+                parent.startsWith(AppleSongWalk.PREFIX)) {
                 val allowed = { service === bound && wakeEnabled && supportsAppleSections && stillAuthorized() }
                 if (issue != null) done(null, issue)
                 else if (!allowed()) done(null, "STALE_LIBRARY")
                 else if (parent == AppleSectionReturn.FIRST_SONGS) bound.firstSongs(revision.orEmpty(), allowed, done)
+                else if (parent.startsWith(AppleSongWalk.PREFIX)) bound.walkSongs(parent, page, revision.orEmpty(), allowed, done)
                 else bound.checkPlaylist(revision.orEmpty(), page, allowed, done, waking)
             } else if (issue == "STALE_LIBRARY" && waking && page == 0 && service === bound &&
                 stillAuthorized() && wakeEnabled && supportsAppleSections) {

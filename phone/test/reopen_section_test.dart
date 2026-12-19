@@ -1,4 +1,7 @@
+import 'package:dx340_phone/main.dart' show DX340App;
 import 'package:dx340_phone/remote.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'apple_library_test.dart' show apple;
 import 'cover_store_test.dart' show other;
@@ -890,6 +893,372 @@ void main() {
   Json songPage(int page) =>
       _retraced(page, 'Songs')
         ..['requestedParent'] = 'ui:check${page - 1}:scroll';
+
+  Json walkStart() => returnedSongs()..['appleSongWalk'] = true;
+
+  Json walked(int start, int end, int target) {
+    final page = songPage(end);
+    page['requestedParent'] = 'ui:songs-toward:$target';
+    if (target >= (end + 1) * 12) page['appleSongWalk'] = true;
+    page['appleSongTrail'] = [
+      for (int n = start; n < end; n++)
+        <dynamic>[
+          for (final row in objects(songPage(n)['items']))
+            <dynamic>[row['position'], row['rowKey']],
+        ],
+    ];
+    return page;
+  }
+
+  test(
+    'Three checked screens at a time, one live Play and no list movement',
+    () async {
+      final b = FakeBridge();
+      final r = await distantSongs(b);
+      final rows = r.libraryRows;
+      final identity = r.listIdentity!;
+      final tap = r.activateRow(identity, 64, rows[64]);
+      expect(b.calls.single.$2, {'parent': 'ui:first-songs', 'page': 0});
+      r.accept(apple(frame: walkStart()));
+      await Future<void>.delayed(Duration.zero);
+      expect(b.calls.last.$2, {'parent': 'ui:songs-toward:64', 'page': 1});
+      final next = walked(1, 3, 64);
+      next['appleSongTrail'][0].insert(0, [11, rows[11]['rowKey']]);
+      next['appleSongTrail'][1].insert(0, [23, rows[23]['rowKey']]);
+      next['items'] = [
+        {...rows[35], 'id': 'ui:check3:35'},
+        ...objects(next['items']),
+      ];
+      r.accept(apple(frame: next));
+      await Future<void>.delayed(Duration.zero);
+      expect(r.libraryRows, same(rows));
+      expect(r.rowPending(64), isTrue);
+      await r.activateRow(identity, 63, rows[63]);
+      expect(b.calls.last.$2, {'parent': 'ui:songs-toward:64', 'page': 4});
+      r.accept(apple(frame: walked(4, 5, 64)));
+      await tap;
+      expect(r.libraryRows, same(rows));
+      expect(r.listIdentity, same(identity));
+      expect(b.calls.map((e) => e.$1), ['browse', 'browse', 'browse', 'send']);
+      expect(b.calls.last.$2, {
+        'type': 'PLAY_ITEM',
+        'args': {'item': 'ui:check5:64', 'revision': 'check5'},
+      });
+    },
+  );
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('$platform checked song count keeps the filtered row still', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(355, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final b = FakeBridge();
+      final r = Remote(b);
+      await tester.pumpWidget(DX340App(remote: r));
+      await tester.pumpAndSettle();
+      r.accept(apple(frame: _page(0, 'Songs')));
+      await tester.tap(find.text('Library').last);
+      await tester.pumpAndSettle();
+      r.userScrolled(1);
+      for (var n = 1; n <= 13; n++) {
+        final read = r.extendLibrary();
+        final page = _page(n, 'Songs');
+        if (n == 13) page['appleFirstSongs'] = true;
+        r.accept(apple(frame: page));
+        await read;
+      }
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText), 'Track 64');
+      await tester.pumpAndSettle();
+      final song = find.byWidgetPredicate(
+        (w) => w is Text && w.data == 'Track 64',
+      );
+      final box = tester.getRect(song);
+      b.calls.clear();
+      await tester.tap(song);
+      await tester.pump();
+      expect(b.calls.single.$2['parent'], 'ui:first-songs');
+      r.accept(apple(frame: walkStart()));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Checking songs… 12 of 65'), findsOneWidget);
+      expect(tester.getRect(song), box);
+      r.accept(apple(frame: walked(1, 3, 64)));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Checking songs… 48 of 65'), findsOneWidget);
+      expect(tester.getRect(song), box);
+      r.accept(apple(frame: walked(4, 5, 64)));
+      await tester.pump();
+      await tester.pump();
+      expect(b.calls.last.$2['type'], 'PLAY_ITEM');
+      expect(tester.getRect(song), box);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  for (final breakInLookup in [
+    'background',
+    'switch tab',
+    'lost wake',
+    'lost playback',
+  ]) {
+    test(
+      'No new gesture inherits the pending song read after $breakInLookup',
+      () async {
+        final b = FakeBridge();
+        final r = await distantSongs(b);
+        final id = r.listIdentity!;
+        final row = r.libraryRows[25];
+        final first = r.activateRow(id, 25, row);
+        r.accept(apple(frame: walkStart()));
+        await Future<void>.delayed(Duration.zero);
+        expect(b.calls.last.$2, {'parent': 'ui:songs-toward:25', 'page': 1});
+        switch (breakInLookup) {
+          case 'background':
+            r.setForeground(false);
+            r.setForeground(true);
+          case 'switch tab':
+            await r.enterTab(0);
+            await r.enterTab(1);
+          default:
+            final event = apple(frame: {'loading': true});
+            event['state']['capabilities'][breakInLookup == 'lost wake'
+                    ? 'canWakeForLibrary'
+                    : 'canPlayItem'] =
+                false;
+            r.accept(event);
+            r.accept(apple(frame: {'loading': true}));
+        }
+        expect(r.locating, isFalse);
+        final second = r.activateRow(id, 25, row);
+        r.accept(apple(frame: walked(1, 2, 25)));
+        await Future.wait([first, second]);
+        expect(b.calls.map((e) => e.$1), ['browse', 'browse']);
+        expect(r.busy, isFalse);
+        expect(r.listIssue, isNull);
+      },
+    );
+  }
+
+  test('The host can stop early between complete screens', () async {
+    final b = FakeBridge();
+    final r = await distantSongs(b);
+    final tap = r.activateRow(r.listIdentity!, 24, r.libraryRows[24]);
+    r.accept(apple(frame: walkStart()));
+    await Future<void>.delayed(Duration.zero);
+    r.accept(apple(frame: walked(1, 1, 24)));
+    await Future<void>.delayed(Duration.zero);
+    expect(b.calls.last.$2, {'parent': 'ui:songs-toward:24', 'page': 2});
+    r.accept(apple(frame: walked(2, 2, 24)));
+    await tap;
+    expect(b.calls.last.$2['args'], {
+      'item': 'ui:check2:24',
+      'revision': 'check2',
+    });
+  });
+
+  testWidgets('A delayed final group cannot outlive the tap', (tester) async {
+    final b = FakeBridge();
+    final r = await distantSongs(b);
+    final tap = r.activateRow(r.listIdentity!, 61, r.libraryRows[61]);
+    await tester.pump(const Duration(seconds: 11));
+    r.accept(apple(frame: walkStart()));
+    await tester.pump(const Duration(seconds: 9));
+    r.accept(apple(frame: walked(1, 3, 61)));
+    await tester.pump();
+    expect(b.calls.last.$2, {'parent': 'ui:songs-toward:61', 'page': 4});
+    await tester.pump(const Duration(seconds: 6));
+    expect(r.locating, isFalse);
+    expect(r.busy, isTrue);
+    final rows = r.libraryRows;
+    final id = r.listIdentity!;
+    await r.activateRow(id, 62, rows[62]);
+    r.accept(apple(frame: walked(4, 5, 61)));
+    await tester.pump();
+    await tap;
+    expect(b.calls.map((e) => e.$1), ['browse', 'browse', 'browse']);
+    expect(r.libraryInvalidated, isFalse);
+    expect(r.libraryRows, same(rows));
+    expect(r.listIdentity, isNot(same(id)));
+    expect(r.listIssue, contains('Tap a song'));
+    expect(r.busy, isFalse);
+    await r.activateRow(id, 61, rows[61]);
+    expect(b.calls, hasLength(3));
+    await r.activateRow(r.listIdentity!, 61, rows[61]);
+    expect(b.calls.last.$2, {
+      'type': 'PLAY_ITEM',
+      'args': {'item': 'ui:check5:61', 'revision': 'check5'},
+    });
+  });
+
+  for (final reason in [
+    'continue',
+    'tab',
+    'background',
+    'timeout',
+    'permission',
+    'list',
+  ]) {
+    testWidgets(
+      'An expired Songs lookup only keeps checked progress on $reason',
+      (tester) async {
+        final b = FakeBridge();
+        final r = await distantSongs(b);
+        final rows = r.libraryRows;
+        final tap = r.activateRow(r.listIdentity!, 65, rows[65]);
+        await tester.pump(const Duration(seconds: 10));
+        r.accept(apple(frame: walkStart()));
+        await tester.pump(const Duration(seconds: 9));
+        r.accept(apple(frame: walked(1, 1, 65)));
+        await tester.pump();
+        expect(b.calls.last.$2, {'parent': 'ui:songs-toward:65', 'page': 2});
+        await tester.pump(const Duration(seconds: 7));
+        expect(r.locating, isFalse);
+        final page = walked(2, 4, 65);
+        switch (reason) {
+          case 'tab':
+            await r.enterTab(0);
+            await r.enterTab(1);
+          case 'background':
+            r.setForeground(false);
+            r.setForeground(true);
+          case 'timeout':
+            await tester.pump(const Duration(seconds: 7));
+          case 'permission':
+            final e = apple(frame: {'loading': true});
+            e['state']['capabilities']['canWakeForLibrary'] = false;
+            r.accept(e);
+          case 'list':
+            page['appleSongTrail'][1][2][1] = 'new';
+        }
+        if (reason != 'timeout') r.accept(apple(frame: page));
+        await tester.pump();
+        await tap;
+        expect(r.busy, isFalse);
+        expect(b.calls.map((e) => e.$1), ['browse', 'browse', 'browse']);
+        if (reason != 'continue') {
+          expect(r.listIssue, isNull);
+          return;
+        }
+        expect(r.libraryInvalidated, isFalse);
+        expect(r.listIssue, contains('Tap a song'));
+        expect(r.canExtendLibrary, isFalse);
+        final retry = r.activateRow(r.listIdentity!, 65, rows[65]);
+        expect(b.calls.last.$2, {'parent': 'ui:songs-toward:65', 'page': 5});
+        r.accept(apple(frame: walked(5, 5, 65)));
+        await retry;
+        expect(b.calls.last.$2, {
+          'type': 'PLAY_ITEM',
+          'args': {'item': 'ui:check5:65', 'revision': 'check5'},
+        });
+        expect(r.listIssue, isNull);
+        expect(r.libraryRows, same(rows));
+      },
+    );
+  }
+
+  for (final issue in [
+    'unrequested',
+    'wrong target',
+    'changed key',
+    'truncated row',
+    'non-numeric position',
+    'skipped screen',
+    'gap',
+    'reordered screens',
+    'no progress',
+    'extra screens',
+    'jump past target',
+    'wrong page',
+    'no proof',
+    'extra action',
+    'stale ID',
+    'old revision',
+    'wrong collection',
+    'unpositioned neighbor',
+    'changed title',
+    'final gap',
+    'bad continuation',
+    'wrong epoch',
+    'disabled wake',
+    'background',
+  ]) {
+    test('Discard a grouped lookup with $issue', () async {
+      final b = FakeBridge();
+      final r = await distantSongs(b);
+      final tap = r.activateRow(r.listIdentity!, 38, r.libraryRows[38]);
+      r.accept(
+        apple(frame: issue == 'unrequested' ? returnedSongs() : walkStart()),
+      );
+      await Future<void>.delayed(Duration.zero);
+      final page = walked(1, 3, 38);
+      final event = apple(frame: page);
+      final trail = page['appleSongTrail'];
+      switch (issue) {
+        case 'unrequested':
+          page['requestedParent'] = 'ui:check0:scroll';
+        case 'wrong target':
+          page['requestedParent'] = 'ui:songs-toward:37';
+        case 'changed key':
+          trail[1][3][1] = r.libraryRows[28]['rowKey'];
+        case 'truncated row':
+          trail[1][2].removeLast();
+        case 'non-numeric position':
+          trail[0][1][0] = '13';
+        case 'skipped screen':
+          trail.removeLast();
+        case 'gap':
+          trail[0].removeAt(0);
+        case 'reordered screens':
+          page['appleSongTrail'] = [trail[1], trail[0]];
+        case 'no progress':
+          trail[1] = trail[0];
+        case 'extra screens':
+          page.addAll(walked(1, 4, 38));
+        case 'jump past target':
+          trail[1].addAll(walked(3, 4, 38)['appleSongTrail'][0]);
+        case 'wrong page':
+          page['page'] = 4;
+          page['nextPage'] = 5;
+        case 'no proof':
+          page.remove('appleSongTrail');
+        case 'extra action':
+          trail[0][2].add('ui:click');
+        case 'stale ID':
+          page['items'][2]['id'] = r.libraryRows[38]['id'];
+        case 'old revision':
+          page['revision'] = 'check0';
+        case 'wrong collection':
+          page['collectionId'] = 'other';
+        case 'unpositioned neighbor':
+          page['items'][1].remove('position');
+        case 'changed title':
+          page['items'][2]['title'] = 'Wrong song';
+        case 'final gap':
+          page['items'].removeAt(0);
+        case 'bad continuation':
+          page['appleSongWalk'] = true;
+        case 'wrong epoch':
+          page['scopeEpoch'] = 'changed';
+        case 'disabled wake':
+          event['state']['capabilities']['canWakeForLibrary'] = false;
+        case 'background':
+          r.setForeground(false);
+      }
+      r.accept(event);
+      await tap;
+      expect(r.locating, isFalse);
+      expect(b.calls.map((c) => c.$1), ['browse', 'browse']);
+    });
+  }
 
   test('A song near the start uses the shorter verified route', () async {
     final b = FakeBridge();

@@ -262,6 +262,99 @@ class _LibraryRun {
         );
   }
 
+  static const songWalkPrefix = 'ui:songs-toward:';
+  int _walkLimit = 0;
+
+  bool canContinueSongs(int index) =>
+      index < _walkLimit &&
+      walkParent(index) != null &&
+      rows.take(index + 1).every((row) => row['position'] is int);
+
+  // Only a checked return to the beginning can offer a shorter forward
+  // lookup. The position is a stopping point for reads, never a play ID.
+  String? walkParent(int index) {
+    if (frame['appleSongWalk'] != true ||
+        page >= 10000 ||
+        index < end ||
+        _live.isEmpty) {
+      return null;
+    }
+    final target = rows[index]['position'];
+    final current = _live.last['position'];
+    if (target is! int ||
+        current is! int ||
+        target <= current ||
+        target > 999999 ||
+        _positions[target] != index) {
+      return null;
+    }
+    return '$songWalkPrefix$target';
+  }
+
+  // Check every intermediate screen before adopting the final controls.
+  // There can be overlap but no gap, reorder, stalled read or new row.
+  bool _acceptWalk(Json next, List<Json> items, int index, String parent) {
+    final trail = next['appleSongTrail'];
+    if (next['requestedParent'] != parent ||
+        trail is! List ||
+        trail.length > 2 ||
+        next['page'] != page + 1 + trail.length ||
+        items.length < 2) {
+      return false;
+    }
+    var left = _start;
+    var right = end;
+    for (final screen in trail) {
+      if (screen is! List || screen.length < 2 || screen.length > 50) {
+        return false;
+      }
+      final first = screen.first;
+      if (first is! List || first.length != 2 || first[0] is! int) return false;
+      final start = _positions[first[0]];
+      if (start == null ||
+          start < left ||
+          start > right ||
+          start + screen.length <= right ||
+          start + screen.length > index) {
+        return false;
+      }
+      for (var i = 0; i < screen.length; i++) {
+        final pair = screen[i];
+        final row = rows[start + i];
+        if (pair is! List ||
+            pair.length != 2 ||
+            pair[0] is! int ||
+            pair[0] != row['position'] ||
+            pair[1] != row['rowKey'] ||
+            row['playable'] != true ||
+            row['browsable'] != false) {
+          return false;
+        }
+      }
+      left = start;
+      right = start + screen.length;
+    }
+    final start = _positions[items.first['position']];
+    if (start == null ||
+        start < left ||
+        start > right ||
+        start + items.length <= right ||
+        start + items.length > rows.length ||
+        (next['appleSongWalk'] == true) != (start + items.length <= index) ||
+        !_agrees(start, items) ||
+        items.asMap().entries.any(
+          (e) =>
+              e.value['position'] == null ||
+              e.value['position'] != rows[start + e.key]['position'],
+        )) {
+      return false;
+    }
+    _start = start;
+    _live = items;
+    frame = next;
+    return true;
+  }
+
   bool returnToSongs(Json next, _SongReturn lookup, bool forward) {
     if ((forward ? lookup.index < end : !canReturnToSongs(lookup.index)) ||
         !_sameCollection(next) ||
@@ -274,7 +367,10 @@ class _LibraryRun {
       return false;
     }
     final items = objects(next['items']);
-    if (!lookup.fresh(next, items, forward)) return false;
+    if (items.isEmpty || !lookup.fresh(next, items, forward)) return false;
+    final walk = forward ? walkParent(lookup.index) : null;
+    if (walk != null) return _acceptWalk(next, items, lookup.index, walk);
+    if (next.containsKey('appleSongTrail')) return false;
     if (forward) {
       // These are already displayed rows. Do not bridge a gap, extend the
       // list, or fall back to title matching if an index disappears.
@@ -295,6 +391,7 @@ class _LibraryRun {
         !_samePage(_first, next, items)) {
       return false;
     }
+    _walkLimit = _start;
     _start = 0;
     _live = items;
     frame = next;
@@ -641,6 +738,7 @@ class _SongReturn {
             id is String &&
             id.startsWith('ui:') &&
             id != _LibraryRun.firstSongs &&
+            !id.startsWith(_LibraryRun.songWalkPrefix) &&
             id != 'ui:current' &&
             id != _LibraryRun.checkPlaylist &&
             _seen.add(id),
@@ -660,6 +758,7 @@ class _PageRead {
   final bool reopen;
   final bool verifyPlaylist;
   final _SongReturn? songReturn;
+  Object? requestGesture;
   Object? replacementGesture;
   final result = Completer<bool>();
   Timer? deadline;

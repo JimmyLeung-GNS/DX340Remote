@@ -54,6 +54,8 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     private var pageReadRetries = 0
     private var lastPartialRead = "none"
     private var sectionReturns = 0
+    private var songWalks = 0
+    private var songScreens = 0
     private var collectionReturns = 0
     private var playlistChecks = 0
     private var emptyPlaylists = 0
@@ -79,7 +81,13 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                              val collection: String, val positions: Map<String, Int>,
                              val page: Int, val first: AppleSectionReturn?,
                              val surface: ApplePageVisibility.Surface?, val renewed: Boolean = false,
-                             val firstPlaylistRead: Boolean = false) {
+                             val firstPlaylistRead: Boolean = false, val walkBefore: Int? = null) {
+        fun songRows() = if (surface == ApplePageVisibility.Surface.SECTION &&
+            first?.section == "Songs" && first.child == null)
+            AppleSongWalk.rows(parsed, positions, page) else null
+        fun acceptsWalk(target: Int, requestedPage: Int?) = walkBefore != null && target < walkBefore &&
+            page < 10000 && (requestedPage == null || requestedPage == page + 1) &&
+            songRows()?.last()?.position?.let { it < target } == true
         fun mayReturnToSongs() = surface == ApplePageVisibility.Surface.SECTION &&
             first?.canReturnToSongs(page, parsed, parsed) == true
         fun mayCheckPlaylist() = (renewed || firstPlaylistRead && page == 1) && checkable()
@@ -102,6 +110,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         .put("interruptedSelections", interruptedSelections).put("recoveredSelections", recoveredSelections)
         .put("discScrolls", discScrolls).put("discJoins", discJoins)
         .put("sectionReturns", sectionReturns).put("collectionReturns", collectionReturns)
+        .put("songWalks", songWalks).put("songScreens", songScreens)
         .put("playlistChecks", playlistChecks).put("emptyPlaylists", emptyPlaylists)
         .put("playlistTopReturns", playlistTopReturns)
         .put("playlistScrolls", playlistScrolls).put("lastPlaylistView", lastPlaylistView)
@@ -358,6 +367,11 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             return if (it.second == ApplePageVisibility.Surface.PLAYER) "UI_PLAYER_COVERED" else "STALE_LIBRARY"
         }
         val page = last?.takeIf { it.revision == revision } ?: return "STALE_LIBRARY"
+        if (item.startsWith(AppleSongWalk.PREFIX)) {
+            val target = AppleSongWalk.target(item) ?: return "STALE_LIBRARY"
+            return if (!play && offlineContext && page.acceptsWalk(target, requestedPage) &&
+                LibraryWake.permitted(this) && AppleCovers.supported(this)) null else "STALE_LIBRARY"
+        }
         if (item == AppleSectionReturn.FIRST_SONGS)
             return if (!play && (requestedPage == null || requestedPage == 0) &&
                 page.mayReturnToSongs() && offlineContext &&
@@ -649,7 +663,58 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         val current = runCatching { validate(previous.key, revision, "previous").page }.getOrNull()
         if (current == null || !proof.canReturnToSongs(issued.page, issued.parsed, current))
             return done(null, "STALE_LIBRARY")
-        reopenFirst(issued, proof, issued.window, authorized, done = done)
+        val before = issued.songRows()?.first()?.position
+        reopenFirst(issued, proof, issued.window, authorized, walkBefore = before, done = done)
+    }
+
+    // One read can walk at most three screens after a verified firstSongs
+    // return. Each step takes only the new scroll control, validates the
+    // live tree again and waits for settled rows. No song is clicked here.
+    fun walkSongs(parent: String, page: Int, revision: String, authorized: () -> Boolean,
+                  done: (JSONObject?, String?) -> Unit) {
+        pageIssue(parent, revision, false, page)?.let { return done(null, it) }
+        val start = last ?: return done(null, "STALE_LIBRARY")
+        val limit = start.walkBefore ?: return done(null, "STALE_LIBRARY")
+        val target = AppleSongWalk.target(parent) ?: return done(null, "STALE_LIBRARY")
+        val began = SystemClock.elapsedRealtime()
+        val trail = JSONArray()
+        fun elapsed() = SystemClock.elapsedRealtime() - began
+        fun live() = elapsed() < AppleSongWalk.DEADLINE_MS && offlineContext && authorized() &&
+            readiness() == null && focused(start.window)
+        fun fail(reason: String? = null) {
+            last = null
+            done(null, reason ?: "STALE_LIBRARY")
+        }
+        fun advance(from: Frame, before: List<AppleSongWalk.Row>) {
+            if (last !== from || !live() || from.page >= 10000) return fail()
+            val scroll = from.actions.entries.singleOrNull { it.value.kind == "scroll" }?.key ?: return fail()
+            browseInternal(scroll, from.page + 1, from.revision, ::live, step@{ result, issue ->
+                val next = last
+                if (issue != null || next == null || result == null || !live() ||
+                    next.window != start.window || next.first !== start.first || next.collection != start.collection ||
+                    next.page != from.page + 1 || next.revision == from.revision ||
+                    result.optString("revision") != next.revision || result.optBoolean("atEnd") ||
+                    result.optString("appleSection") != "Songs" || result.optString("appleLayout") != "tracks")
+                    return@step fail(issue)
+                val after = next.songRows() ?: return@step fail()
+                if (!AppleSongWalk.advanced(before, after, target)) return@step fail()
+                songScreens++
+                if (AppleSongWalk.more(next.page, trail.length() + 1, after.last().position, target, elapsed())) {
+                    trail.put(JSONArray().apply {
+                        for (row in after) put(JSONArray().put(row.position).put(row.key))
+                    })
+                    advance(next, after)
+                } else {
+                    if (after.last().position < target) {
+                        last = next.copy(walkBefore = limit)
+                        result.put("appleSongWalk", true)
+                    }
+                    songWalks++
+                    done(result.put("appleSongTrail", trail), null)
+                }
+            }, null, start.window)
+        }
+        advance(start, start.songRows() ?: return fail())
     }
 
     // Only an outstanding, read-only previous-page request can enter this
@@ -782,7 +847,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     }
 
     private fun reopenFirst(issued: Frame, proof: AppleSectionReturn, window: Int,
-                            authorized: () -> Boolean, restoreComplete: Boolean = false,
+                            authorized: () -> Boolean, restoreComplete: Boolean = false, walkBefore: Int? = null,
                             done: (JSONObject?, String?) -> Unit) {
         val revision = issued.revision
         val collection = issued.collection
@@ -798,7 +863,11 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 it.revision != revision && it.revision == value.optString("revision") && live()
         }
         fun publish(fresh: Frame, value: JSONObject) {
-            last = fresh.copy(collection = collection)
+            val before = walkBefore?.takeIf { limit ->
+                fresh.songRows()?.last()?.position?.let { it < limit } == true
+            }
+            last = fresh.copy(collection = collection, walkBefore = before)
+            if (before != null) value.put("appleSongWalk", true)
             if (proof.child == null) sectionReturns++ else collectionReturns++
             done(value.put("collectionId", collection), null)
         }

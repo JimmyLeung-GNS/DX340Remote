@@ -1634,7 +1634,7 @@ class _PhoneShellState extends State<PhoneShell>
               ),
             )
           else if (_tab.value == 1 && remote.locating)
-            const Text('Finding your selection…')
+            Text(remote.selectionProgress)
           else if (_tab.value == 1 && remote.listIssue != null)
             Text(remote.listIssue!)
           else if (remote.busy)
