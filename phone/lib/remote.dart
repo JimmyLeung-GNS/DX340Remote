@@ -746,7 +746,7 @@ class Remote extends ChangeNotifier {
     _parents.clear();
     _collectionCover = null;
     _lastSection = 'Songs';
-    await _browse({'parent': 'ui:search-songs', 'songQuery': query});
+    await _browse({'parent': _LibraryRun.searchSongs, 'songQuery': query});
   }
 
   Future<void> _openingPage() =>
@@ -1644,7 +1644,7 @@ class Remote extends ChangeNotifier {
     if (_startingApple != null && can('appleSessionPending')) {
       return 'Starting Apple Music…';
     }
-    if (_requestedSection == 'ui:search-songs') {
+    if (_requestedSection == _LibraryRun.searchSongs) {
       return 'Searching downloaded songs…';
     }
     return appleSections.contains(_requestedSection)
@@ -2196,7 +2196,7 @@ class Remote extends ChangeNotifier {
     _requestedSection = args['songQuery'] == ''
         ? 'Songs'
         : args.containsKey('songQuery')
-        ? 'ui:search-songs'
+        ? _LibraryRun.searchSongs
         : section;
     final epoch = textValue(state['sourceEpoch']);
     if (_libraryIntent &&

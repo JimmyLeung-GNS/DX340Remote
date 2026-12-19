@@ -1150,6 +1150,58 @@ void main() {
       _retraced(0, 'Songs')..['requestedParent'] = 'ui:first-songs';
 
   test(
+    'All songs after clearing a search can revisit the first page',
+    () async {
+      final b = FakeBridge();
+      final first = _searchable()..['requestedParent'] = 'ui:search-songs';
+      final r = await distantSongs(b, first: first);
+      final tap = r.activateRow(r.listIdentity!, 0, r.libraryRows.first);
+      expect(b.calls.single.$2, {'parent': 'ui:first-songs', 'page': 0});
+      r.accept(apple(frame: returnedSongs()));
+      await tap;
+      expect(b.calls.map((call) => call.$1), ['browse', 'send']);
+      expect(b.calls.last.$2, {
+        'type': 'PLAY_ITEM',
+        'args': {'item': 'ui:check0:0', 'revision': 'check0'},
+      });
+    },
+  );
+
+  for (final reason in ['active filter', 'missing search proof', 'child']) {
+    test('All songs shortcut excludes $reason', () async {
+      final b = FakeBridge();
+      final query = reason == 'active filter' ? 'AAA' : null;
+      final first = _searchable(query: query)
+        ..['requestedParent'] = reason == 'child'
+            ? 'ui:child'
+            : 'ui:search-songs';
+      if (reason == 'missing search proof') first.remove('appleSongSearch');
+      final r = Remote(b)..accept(apple(frame: first));
+      addTearDown(r.dispose);
+      await r.enterTab(1);
+      r.userScrolled(1);
+      for (var i = 1; i <= 5; i++) {
+        final load = r.extendLibrary();
+        r.accept(
+          apple(
+            frame: _searchable(page: i, query: query)
+              ..['appleFirstSongs'] = true,
+          ),
+        );
+        await load;
+      }
+      expect(r.libraryRows, hasLength(72));
+      b.calls.clear();
+      final tap = r.activateRow(r.listIdentity!, 0, r.libraryRows.first);
+      expect(b.calls.single.$2, {'parent': 'ui:p5:previous', 'page': 4});
+      r.setForeground(false);
+      r.accept(apple(frame: {'invalidated': true}));
+      await tap;
+      expect(b.calls, hasLength(1));
+    });
+  }
+
+  test(
     'A distant first song needs one read and one freshly verified Play',
     () async {
       final b = FakeBridge();

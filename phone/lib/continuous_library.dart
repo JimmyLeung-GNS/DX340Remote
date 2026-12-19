@@ -221,6 +221,7 @@ class _LibraryRun {
   }
 
   static const firstSongs = 'ui:first-songs';
+  static const searchSongs = 'ui:search-songs';
 
   // The host holds a proof of the first Downloaded Songs page and can
   // revisit it without walking back through every intervening viewport.
@@ -230,7 +231,12 @@ class _LibraryRun {
         page < 3 ||
         index >= _start ||
         !canReturn ||
-        parent.isNotEmpty ||
+        // All songs issues a new unfiltered section. The native bridges
+        // retain its search request as the parent, even after clearing.
+        (parent.isNotEmpty &&
+            !(parent == searchSongs &&
+                _first['appleSongSearch'] == true &&
+                _first['appleSongQuery'] == null)) ||
         frame['appleFirstSongs'] != true ||
         frame['appleSongQuery'] != null ||
         frame['scopeSource'] != Remote.appleMusic ||
@@ -741,6 +747,7 @@ class _SongReturn {
             id is String &&
             id.startsWith('ui:') &&
             id != _LibraryRun.firstSongs &&
+            id != _LibraryRun.searchSongs &&
             !id.startsWith(_LibraryRun.songWalkPrefix) &&
             id != 'ui:current' &&
             id != _LibraryRun.checkPlaylist &&
