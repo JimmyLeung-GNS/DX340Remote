@@ -56,6 +56,9 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     private var sectionReturns = 0
     private var songWalks = 0
     private var songScreens = 0
+    private var songReadCount = 0
+    private var songReadMs = 0L
+    private var songScrollReuses = 0
     private var collectionReturns = 0
     private var playlistChecks = 0
     private var emptyPlaylists = 0
@@ -111,6 +114,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         .put("discScrolls", discScrolls).put("discJoins", discJoins)
         .put("sectionReturns", sectionReturns).put("collectionReturns", collectionReturns)
         .put("songWalks", songWalks).put("songScreens", songScreens)
+        .put("songReadCount", songReadCount).put("songReadMs", songReadMs).put("songScrollReuses", songScrollReuses)
         .put("playlistChecks", playlistChecks).put("emptyPlaylists", emptyPlaylists)
         .put("playlistTopReturns", playlistTopReturns)
         .put("playlistScrolls", playlistScrolls).put("lastPlaylistView", lastPlaylistView)
@@ -296,8 +300,8 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     }
     private fun frame(tree: Tree, continued: Frame? = null, since: Long = Long.MAX_VALUE,
                       page: Int = continued?.page ?: 0, section: String? = null, parent: String? = null,
-                      renewed: Boolean = false, initialScroll: Boolean = false): Frame {
-        val parsed = AppleUiModel.parse(tree.nodes, offlineContext, continued?.parsed)
+                      renewed: Boolean = false, initialScroll: Boolean = false,
+                      parsed: ParsedAppleUi = AppleUiModel.parse(tree.nodes, offlineContext, continued?.parsed)): Frame {
         if (continued != null) {
             require(!parsed.downloadedRoot && tree.window == continued.window &&
                 parsed.title == continued.parsed.title && parsed.playlist == continued.parsed.playlist &&
@@ -667,9 +671,15 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         reopenFirst(issued, proof, issued.window, authorized, walkBefore = before, done = done)
     }
 
+    // Exists only on the stack of a single walk. A settled page may supply
+    // the next scroll in the same callback. It never serves a later request.
+    private class SongStep(val from: Frame, val justRead: Tree?) {
+        val samples = AppleSongWalk.Settling()
+        var confirmed: Tree? = null
+    }
+
     // One read can walk at most three screens after a verified firstSongs
-    // return. Each step takes only the new scroll control, validates the
-    // live tree again and waits for settled rows. No song is clicked here.
+    // return. Check the live scroll control at each step. No song is clicked.
     fun walkSongs(parent: String, page: Int, revision: String, authorized: () -> Boolean,
                   done: (JSONObject?, String?) -> Unit) {
         pageIssue(parent, revision, false, page)?.let { return done(null, it) }
@@ -680,14 +690,16 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         val trail = JSONArray()
         fun elapsed() = SystemClock.elapsedRealtime() - began
         fun live() = elapsed() < AppleSongWalk.DEADLINE_MS && offlineContext && authorized() &&
+            instance === this && LibraryWake.permitted(this) && AppleCovers.supported(this) &&
             readiness() == null && focused(start.window)
         fun fail(reason: String? = null) {
             last = null
             done(null, reason ?: "STALE_LIBRARY")
         }
-        fun advance(from: Frame, before: List<AppleSongWalk.Row>) {
+        fun advance(from: Frame, before: List<AppleSongWalk.Row>, justRead: Tree? = null) {
             if (last !== from || !live() || from.page >= 10000) return fail()
             val scroll = from.actions.entries.singleOrNull { it.value.kind == "scroll" }?.key ?: return fail()
+            val scrollStep = SongStep(from, justRead)
             browseInternal(scroll, from.page + 1, from.revision, ::live, step@{ result, issue ->
                 val next = last
                 if (issue != null || next == null || result == null || !live() ||
@@ -703,7 +715,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     trail.put(JSONArray().apply {
                         for (row in after) put(JSONArray().put(row.position).put(row.key))
                     })
-                    advance(next, after)
+                    advance(next, after, scrollStep.confirmed ?: return@step fail())
                 } else {
                     if (after.last().position < target) {
                         last = next.copy(walkBefore = limit)
@@ -712,7 +724,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     songWalks++
                     done(result.put("appleSongTrail", trail), null)
                 }
-            }, null, start.window)
+            }, null, start.window, songStep = scrollStep)
         }
         advance(start, start.songRows() ?: return fail())
     }
@@ -916,7 +928,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     private fun browseInternal(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean,
                                done: (JSONObject?, String?) -> Unit, known: Set<String>?, returnWindow: Int?,
                                onFirstReturn: (() -> Unit)? = null, waking: Boolean = false, gridReturn: Boolean = false,
-                               resumePlaylist: ApplePlaylistCheck? = null) {
+                               resumePlaylist: ApplePlaylistCheck? = null, songStep: SongStep? = null) {
         if (busy) { done(null, "UI_BUSY"); return }
         busy = true
         var finished = false
@@ -1058,18 +1070,33 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             if (finished) return
             if (!stillAuthorized()) { finish(null, "AUTHORIZATION_DENIED"); return }
             try {
-                val current = tree(); val parsed = AppleUiModel.parse(current.nodes, offlineContext, continued?.parsed)
+                if (songStep != null && last !== songStep.from) return finish(null, "STALE_LIBRARY")
+                val current = tree()
+                if (songStep != null) {
+                    songReadCount++
+                    songReadMs += lastReadMs
+                    if (current.window != returnWindow) return finish(null, "STALE_LIBRARY")
+                }
+                val parsed = AppleUiModel.parse(current.nodes, offlineContext, continued?.parsed)
                 // Apple can publish the header several times while the first
                 // real rows are still loading. It isn't a usable scroll page.
                 if (parsed.fingerprint != before && (parsed.rows.isNotEmpty() || parsed.scroll == null && !parsed.playlist)) {
                     val now = android.os.SystemClock.elapsedRealtime()
-                    if (settlingFingerprint != parsed.fingerprint) {
+                    val settled = if (songStep != null) {
+                        val positions = scrollReport?.positions(current.nodes, current.window, started).orEmpty()
+                        if (AppleSongWalk.rows(parsed, positions, page) == null) {
+                            songStep.samples.reset()
+                            false
+                        } else songStep.samples.ready(parsed, positions, now)
+                    } else if (settlingFingerprint != parsed.fingerprint) {
                         settlingFingerprint = parsed.fingerprint; settlingSince = now
-                    } else if (now - settlingSince >= when {
+                        false
+                    } else now - settlingSince >= when {
                         parsed.visibleAlbumFingerprint != null && continued == null -> 1050L
                         parsed.playlist && !parsed.hiddenTitle -> 720L
                         else -> 450L
-                    }) {
+                    }
+                    if (settled) {
                         discRead?.let { proof ->
                             val top = continued ?: return finish(null, "STALE_LIBRARY")
                             if (current.window != top.window || !focused(top.window) ||
@@ -1077,23 +1104,29 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                                 return finish(null, "STALE_LIBRARY")
                             discJoins++
                         }
+                        songStep?.confirmed = current
                         send(current, frame(current, continued, started, page, section, parent,
-                            initialScroll = returnWindow == null))
+                            initialScroll = returnWindow == null, parsed = parsed))
                         return
                     }
-                } else { settlingFingerprint = null }
+                } else {
+                    settlingFingerprint = null
+                    songStep?.samples?.reset()
+                }
                 if (SystemClock.elapsedRealtime() >= deadline) {
-                    if (discRead == null && parent?.endsWith(":scroll") == true) publish(true)
+                    if (songStep == null && discRead == null && parent?.endsWith(":scroll") == true) publish(true)
                     else finish(null, "UI_ACTION_TIMEOUT")
                     return
                 }
-                main.postDelayed({ waitChanged(before) }, 150)
+                val delay = songStep?.samples?.delayMs(SystemClock.elapsedRealtime(), lastReadMs) ?: 150L
+                main.postDelayed({ waitChanged(before) }, delay)
             } catch (e: Exception) {
                 // A transitioning window can be read again. Lost readiness is terminal and
                 // must retain its actionable error rather than waiting out the UI deadline.
                 val error = e.message ?: "UI_UNEXPECTED_SCREEN"
                 if (error in setOf("UI_FOREGROUND_REQUIRED", "UI_UNEXPECTED_SCREEN", "UI_DOWNLOADED_CONTEXT_REQUIRED", "STALE_LIBRARY", "UI_TREE_CHANGED") && android.os.SystemClock.elapsedRealtime() < deadline) {
                     settlingFingerprint = null
+                    songStep?.samples?.reset()
                     main.postDelayed({ waitChanged(before) }, 150)
                 } else finish(null, error)
             }
@@ -1361,7 +1394,16 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             } else {
                 var sample: Tree? = null
                 val (current, action) = try {
-                    validate(parent, revision.orEmpty(), observe = { sample = it })
+                    if (songStep?.justRead != null) {
+                        val from = songStep.from
+                        val scroll = from.actions[parent] ?: error("EXPIRED_ITEM")
+                        require(last === from && from.revision == revision && from.window == returnWindow &&
+                            songStep.justRead.window == from.window && page == from.page + 1 &&
+                            scroll.kind == "scroll" && scroll.path == from.parsed.scroll &&
+                            stillAuthorized()) { "STALE_LIBRARY" }
+                        songScrollReuses++
+                        Validated(songStep.justRead, scroll, from.parsed)
+                    } else validate(parent, revision.orEmpty(), observe = { sample = it })
                 } catch (error: Exception) {
                     val issued = last ?: throw error
                     val proof = issued.first ?: throw error
@@ -1427,7 +1469,16 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 started = SystemClock.uptimeMillis()
                 val before = last!!.parsed.fingerprint
                 require(stillAuthorized()) { "AUTHORIZATION_DENIED" }
-                perform(current, action.path, action.kind, action.signature)
+                perform(current, action.path, action.kind, action.signature) { live ->
+                    if (songStep != null) {
+                        require(!finished && last === songStep.from && action.kind == "scroll" &&
+                            live.windowId == returnWindow && live.packageName?.toString() == PACKAGE &&
+                            !live.isClickable && !live.isEditable && !live.isPassword &&
+                            live.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD } &&
+                            stillAuthorized()) { "STALE_LIBRARY" }
+                        started = SystemClock.uptimeMillis()
+                    }
+                }
                 main.postDelayed({ waitChanged(before) }, 200)
             }
         } catch (e: Exception) { finish(null, e.message ?: "UI_UNEXPECTED_SCREEN") }

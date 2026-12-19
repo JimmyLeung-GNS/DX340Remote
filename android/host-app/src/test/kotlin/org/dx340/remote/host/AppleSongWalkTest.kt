@@ -59,6 +59,34 @@ class AppleSongWalkTest {
         assertFalse(AppleSongWalk.advanced(initial, view(4, 5, 6), 4))
     }
 
+    @Test fun schedulingNeverShortensTheTwoSampleCheck() {
+        val samples = AppleSongWalk.Settling()
+        assertEquals(150L, samples.delayMs(100, 10))
+        assertFalse(samples.ready(page, positions, 100))
+        assertEquals(450L, samples.delayMs(100, -1))
+        assertEquals(260L, samples.delayMs(100, 190))
+        assertEquals(200L, samples.delayMs(100, 670))
+        assertFalse(samples.ready(page, positions, 540))
+        assertEquals(20L, samples.delayMs(540, 90))
+        assertFalse(samples.ready(page, positions, 549))
+        assertTrue(samples.ready(page, positions, 550))
+    }
+
+    @Test fun changedRowsOffsetsOrInterruptedReadRestartTheInterval() {
+        val samples = AppleSongWalk.Settling()
+        val moved = positions.mapValues { it.value + 30 }
+        val changed = page.copy(identities = listOf("one", "one", "two"))
+        assertFalse(samples.ready(page, positions, 200))
+        assertFalse(samples.ready(page, moved, 700))
+        assertFalse(samples.ready(changed, moved, 1200))
+        assertFalse(samples.ready(changed, moved, 1600))
+        samples.reset()
+        assertFalse(samples.ready(changed, moved, 2000))
+        assertFalse(samples.ready(changed, moved, 1999))
+        assertFalse(samples.ready(changed, moved, 2448))
+        assertTrue(samples.ready(changed, moved, 2449))
+    }
+
     @Test fun threeScreensAtMostAndRoomForTheLastRead() {
         assertTrue(AppleSongWalk.more(1, 1, 30, 40, 0))
         assertTrue(AppleSongWalk.more(9999, 2, 30, 31, 3599))

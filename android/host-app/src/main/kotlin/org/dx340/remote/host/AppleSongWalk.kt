@@ -45,6 +45,32 @@ internal object AppleSongWalk {
             after.takeWhile { it.position <= before.last().position }
     }
 
+    // Require two complete, equal views at least 450 ms apart. The last read
+    // duration helps schedule the next sample, never decides whether it passes.
+    class Settling {
+        private var view: ParsedAppleUi? = null
+        private var offsets: Map<String, Int> = emptyMap()
+        private var since = 0L
+
+        fun reset() {
+            view = null
+            offsets = emptyMap()
+        }
+
+        fun ready(current: ParsedAppleUi, positions: Map<String, Int>, now: Long): Boolean {
+            if (view != current || offsets != positions || now < since) {
+                view = current
+                offsets = positions
+                since = now
+                return false
+            }
+            return now - since >= 450L
+        }
+
+        fun delayMs(now: Long, readMs: Long): Long = if (view == null) 150L
+            else (450L - (now - since).coerceAtLeast(0L) - readMs.coerceIn(0L, 250L)).coerceAtLeast(20L)
+    }
+
     fun more(page: Int, steps: Int, lastPosition: Int, target: Int, elapsedMs: Long) =
         steps in 1..2 && page in 1..9999 && lastPosition < target && elapsedMs in 0 until 3600L
 }
