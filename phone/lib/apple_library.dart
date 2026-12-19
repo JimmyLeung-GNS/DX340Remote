@@ -267,6 +267,7 @@ class Cover extends StatelessWidget {
 }
 
 class AppleLibrary extends StatefulWidget {
+  static const bottomPadding = 32.0;
   const AppleLibrary({
     super.key,
     required this.remote,
@@ -752,7 +753,12 @@ class _AppleLibraryState extends State<AppleLibrary> {
               key: PageStorageKey(widget.location),
               physics: const AlwaysScrollableScrollPhysics(),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(18, 6, 18, 32),
+              padding: const EdgeInsets.fromLTRB(
+                18,
+                6,
+                18,
+                AppleLibrary.bottomPadding,
+              ),
               itemCount: header.length + length + footer.length,
               itemBuilder: (context, n) {
                 if (n < header.length) return header[n];

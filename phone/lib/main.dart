@@ -1711,13 +1711,17 @@ class _PhoneShellState extends State<PhoneShell>
   // segment at a time as the user nears the end. No timer polls the player.
   bool _nearEndScheduled = false;
   void checkNext(ScrollMetrics metrics, int tab) {
-    if (_nearEndScheduled ||
-        metrics.axis != Axis.vertical ||
-        metrics.extentAfter >
-            metrics.viewportDimension *
-                (metrics.pixels <= metrics.minScrollExtent ? 0.45 : 0.9)) {
-      return;
-    }
+    if (_nearEndScheduled || metrics.axis != Axis.vertical) return;
+    final atTop = metrics.pixels <= metrics.minScrollExtent;
+    // A Songs page read also scrolls the player's live list. Leave its first
+    // rows ready for a tap or search until the user scrolls. Still fill short
+    // screens when the entire list fits except for the bottom padding.
+    final keepSongs =
+        atTop && tab == 1 && remote.page == 0 && remote.hasSongSearch;
+    final threshold = keepSongs
+        ? AppleLibrary.bottomPadding
+        : metrics.viewportDimension * (atTop ? 0.45 : 0.9);
+    if (metrics.extentAfter > threshold) return;
     final identity = tab == 1 ? remote.listIdentity : remote.queueRevision;
     final count = tab == 1 ? remote.libraryRows.length : remote.queue.length;
     if (tab == 1 ? !remote.canExtendLibrary : !remote.canExtendQueue) return;

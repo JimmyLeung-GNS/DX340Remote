@@ -176,6 +176,81 @@ Json _searchable({int page = 0, String? query}) {
 
 void main() {
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    for (final query in [null, 'Artist']) {
+      testWidgets(
+        '$platform keeps a full Songs page ready until scrolling ($query)',
+        (tester) async {
+          debugDefaultTargetPlatformOverride = platform;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          tester.view.physicalSize = const Size(400, 834);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final b = FakeBridge();
+          final r = Remote(b);
+          await tester.pumpWidget(DX340App(remote: r));
+          await tester.pumpAndSettle();
+          r.accept(apple(frame: _searchable()));
+          await tester.tap(find.text('Library').last);
+          await tester.pumpAndSettle();
+          if (query == null) {
+            await r.openSection('Songs');
+          } else {
+            await r.searchSongs(r.sectionLocation, query);
+          }
+          b.calls.clear();
+          final page = _searchable(query: query)
+            ..['revision'] = 'issued'
+            ..['collectionId'] = 'issued-collection';
+          page['items'] = (page['items'] as List).take(8).toList();
+          r.accept(apple(frame: page));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 320));
+          await tester.pump();
+          expect(r.hasSongSearch, isTrue);
+          expect(b.calls, isEmpty);
+          expect(r.canExtendLibrary, isTrue);
+          await tester.drag(find.text('Track 1'), const Offset(0, -80));
+          await tester.pump();
+          expect(b.calls.single.$1, 'browse');
+          expect(b.calls.single.$2['page'], 1);
+          await tester.pumpWidget(const SizedBox());
+          debugDefaultTargetPlatformOverride = null;
+        },
+      );
+    }
+
+    testWidgets('$platform fills a short Songs page without a swipe', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(440, 930);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final b = FakeBridge();
+      final r = Remote(b);
+      await tester.pumpWidget(DX340App(remote: r));
+      await tester.pumpAndSettle();
+      r.accept(apple(frame: _searchable()));
+      await tester.tap(find.text('Library').last);
+      await tester.pumpAndSettle();
+      await r.openSection('Songs');
+      b.calls.clear();
+      final page = _searchable()
+        ..['revision'] = 'short-page'
+        ..['collectionId'] = 'short-collection';
+      page['items'] = (page['items'] as List).take(3).toList();
+      r.accept(apple(frame: page));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 320));
+      await tester.pump();
+      expect(r.hasSongSearch, isTrue);
+      expect(b.calls.single.$1, 'browse');
+      expect(b.calls.single.$2['page'], 1);
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    });
+
     testWidgets('$platform keeps search rows fixed when live actions expire', (
       tester,
     ) async {
