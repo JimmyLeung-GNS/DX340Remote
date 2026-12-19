@@ -116,6 +116,48 @@ class AppleSongSearchTest {
         }
     }
 
+    private fun letterBoundary() = scrolled().filterNot {
+        it.path == "0.3.1.1" || it.path.startsWith("0.3.2.3.")
+    }.map {
+        if (it.path != "0.3.2.3") it else it.copy(id = id + "header_layout_parent",
+            className = "android.widget.LinearLayout", clickable = false)
+    } + UiNode("0.3.2.3.0", "0.3.2.3", id + "header_main_title_textview",
+        "B", "B Heading", "android.widget.TextView")
+
+    @Test fun downloadedSongsIncludeAPassiveLetterHeadingBetweenTracks() {
+        val nodes = letterBoundary()
+        val issued = AppleUiModel.parse(nodes, true)
+        assertTrue(available(nodes, filtered = false))
+        assertEquals(9, issued.rows.size)
+        assertEquals("0.3.2.4", issued.rows[3].path)
+        assertFalse(issued.rows.any { it.title == "B" })
+        assertNull(ApplePageRead.incompleteSongs(issued, nodes))
+        // Accepting the layout does not grant authority to reuse changed IDs.
+        val changed = nodes.map { if (it.path == "0.3.2.4.0") it.copy(text = "Another song") else it }
+        assertFalse(issued.sameControls(AppleUiModel.parse(changed, true, issued)))
+    }
+
+    @Test fun letterHeadingCannotMaskMissingSongContent() {
+        val complete = letterBoundary()
+        val issued = AppleUiModel.parse(complete, true)
+        val label = complete.last()
+        for (broken in listOf(
+            complete - label,
+            complete + label.copy(path = "0.3.2.3.1"),
+            complete - label + label.copy(clickable = true),
+            complete - label + label.copy(description = "Play"),
+            complete - label + label.copy(id = id + "title"),
+            complete.map { if (it.path == "0.3.2.3") it.copy(clickable = true) else it },
+            complete.map { if (it.path == "0.3.2.3") it.copy(id = id + "other") else it },
+            complete.filterNot { it.path.startsWith("0.3.2.4") },
+            complete + sample(true).single { it.id == id + "search_close_btn" }
+        )) assertEquals("songs-gap", ApplePageRead.incompleteSongs(issued, broken))
+        assertEquals("songs-badge", ApplePageRead.incompleteSongs(issued,
+            complete.filterNot { it.path == "0.3.2.4.2" }))
+        assertEquals("songs-title", ApplePageRead.incompleteSongs(issued,
+            complete.filterNot { it.path == "0.3.2.2.0" }))
+    }
+
     @Test fun partialSongsDiscardTheEntireSnapshotEvenWhenTheFirstRowsMatch() {
         val full = scrolled()
         val issued = AppleUiModel.parse(full, true)

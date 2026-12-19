@@ -9,6 +9,22 @@ import org.dx340.remote.sources.UiNode
 internal object ApplePageRead {
     private const val ID = "com.apple.android.music:id/"
 
+    // Downloaded Songs puts a non-interactive heading between groups of
+    // tracks. It occupies one real list position (for example, "B" after
+    // the last A row). Never bridge an absent child or invent a song index.
+    private fun groupHeading(nodes: List<UiNode>, list: UiNode, index: Int): Boolean {
+        if (nodes.any { it.id == ID + "search_close_btn" }) return false
+        val path = "${list.path}.$index"
+        val heading = nodes.singleOrNull { it.path == path } ?: return false
+        if (heading.parent != list.path || heading.id != ID + "header_layout_parent" ||
+            heading.className != "android.widget.LinearLayout" || !heading.enabled || heading.clickable ||
+            heading.text.isNotEmpty() || heading.description.isNotEmpty()) return false
+        val label = nodes.singleOrNull { it.path.startsWith("$path.") } ?: return false
+        return label.parent == path && label.path == "$path.0" && label.id == ID + "header_main_title_textview" &&
+            label.className == "android.widget.TextView" && label.enabled && !label.clickable &&
+            label.text.isNotBlank() && label.description == "${label.text} Heading"
+    }
+
     // On wake Android 13 can splice two sets of children into one Songs
     // list. For example rows 0..3, 6..10 with the title of row 0 again at 6.
     // Never deduplicate names or splice rows back together. Only request one
@@ -29,7 +45,10 @@ internal object ApplePageRead {
         val rows = nodes.filter { it.parent == list.path && it.id == ID + "small_list_d_item" }
         if (rows.size < 3) return null
         val indexes = rows.map { it.path.substringAfterLast('.').toIntOrNull() ?: return null }
-        if (indexes.zipWithNext().any { (a, b) -> b != a + 1 }) return "songs-gap"
+        for ((a, b) in indexes.zipWithNext()) {
+            if (b == a + 1 || b == a + 2 && groupHeading(nodes, list, a + 1)) continue
+            return "songs-gap"
+        }
         // Apple can clip a badge or artist at either boundary. A hole
         // inside a complete row is different. Keep both edges untouched.
         for (i in 1 until rows.lastIndex) {
