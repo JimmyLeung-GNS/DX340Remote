@@ -4,6 +4,7 @@ import 'package:dx340_phone/apple_library.dart';
 import 'package:dx340_phone/lyrics_sheet.dart';
 import 'package:dx340_phone/main.dart';
 import 'package:dx340_phone/remote.dart';
+import 'package:flutter/cupertino.dart' show CupertinoButton;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -952,6 +953,170 @@ void main() {
       expect(find.text('Opening Playlists…'), findsNothing);
       expect(find.text('Track 0'), findsOneWidget);
       expect(b.calls.where((c) => c.$1 == 'browse'), hasLength(2));
+      expect(t.takeException(), isNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    for (final section in ['Albums', 'Playlists', 'Artists', 'Songs']) {
+      testWidgets(
+        '$platform names the expired $section action above retained rows',
+        (t) async {
+          debugDefaultTargetPlatformOverride = platform;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          t.view.physicalSize = const Size(360, 740);
+          t.view.devicePixelRatio = 1;
+          addTearDown(t.view.reset);
+          final bridge = FakeBridge();
+          final remote = Remote(bridge);
+          await t.pumpWidget(DX340App(remote: remote));
+          await t.pumpAndSettle();
+          final original = frame(section: section);
+          remote.accept(apple(frame: original));
+          await t.pump();
+          await t.tap(find.text('Library').last);
+          await t.pumpAndSettle();
+          final first = find.text('Track 0').first;
+          final before = t.getRect(first);
+          final old = {...original, 'invalidated': true};
+          const issue =
+              'The list changed. Tap Library and choose the song again.';
+          remote.accept(apple(frame: old)..['status'] = issue);
+          await t.pumpAndSettle();
+          expect(t.getRect(first), before);
+          expect(find.text(issue), findsNothing);
+          expect(find.text('List changed'), findsOneWidget);
+          final button = find.text('Reload $section').hitTestable();
+          expect(button, findsOneWidget);
+          expect(
+            t
+                .getSize(
+                  find.byKey(ValueKey((remote.scope, section, 'reload'))),
+                )
+                .height,
+            48,
+          );
+          final count = bridge.calls.length;
+          await t.tap(first);
+          await t.pumpAndSettle();
+          expect(bridge.calls, hasLength(count));
+          await t.tap(button);
+          await t.pump();
+          expect(bridge.calls, hasLength(count + 1));
+          expect(bridge.calls.last.$1, 'browse');
+          expect(bridge.calls.last.$2, {'section': section, 'knownCovers': []});
+          expect(t.takeException(), isNull);
+          debugDefaultTargetPlatformOverride = null;
+        },
+      );
+    }
+
+    testWidgets(
+      '$platform compact expired page preserves the accessible action',
+      (t) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        t.view.physicalSize = const Size(340, 780);
+        t.view.devicePixelRatio = 1;
+        t.platformDispatcher.textScaleFactorTestValue = 1.7;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        addTearDown(t.view.reset);
+        final bridge = FakeBridge();
+        final remote = Remote(bridge);
+        await t.pumpWidget(DX340App(remote: remote));
+        await t.pumpAndSettle();
+        remote.accept(apple(frame: frame(section: 'Songs')));
+        await t.pump();
+        await t.tap(find.text('Library').last);
+        await t.pumpAndSettle();
+        final before = t.getRect(find.text('Track 0').first);
+        remote.accept(
+          apple(frame: frame(section: 'Songs')..['invalidated'] = true),
+        );
+        await t.pumpAndSettle();
+        final key = ValueKey((remote.scope, 'Songs', 'reload'));
+        expect(t.getRect(find.text('Track 0').first), before);
+        expect(t.getSize(find.byKey(key)), const Size(48, 48));
+        expect(find.text('Reload Songs'), findsNothing);
+        await t.tap(find.byKey(key));
+        await t.pump();
+        expect(bridge.calls.last.$1, 'browse');
+        expect(bridge.calls.last.$2['section'], 'Songs');
+        expect(t.takeException(), isNull);
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets('$platform old expired action cannot reload a newer list', (
+      t,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      t.view.physicalSize = const Size(400, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final bridge = FakeBridge();
+      final remote = Remote(bridge);
+      await t.pumpWidget(DX340App(remote: remote));
+      await t.pumpAndSettle();
+      remote.accept(apple(frame: frame(section: 'Songs')));
+      await t.pump();
+      await t.tap(find.text('Library').last);
+      await t.pumpAndSettle();
+      remote.accept(
+        apple(frame: frame(section: 'Songs')..['invalidated'] = true),
+      );
+      await t.pumpAndSettle();
+      final button = t.widget(
+        find.ancestor(
+          of: find.text('Reload Songs'),
+          matching: find.byWidgetPredicate(
+            (w) => w is ButtonStyleButton || w is CupertinoButton,
+          ),
+        ),
+      );
+      final callback = switch (button) {
+        ButtonStyleButton b => b.onPressed!,
+        CupertinoButton b => b.onPressed!,
+        _ => throw StateError('Missing reload action'),
+      };
+      final count = bridge.calls.length;
+      remote.accept(
+        apple(
+          frame: frame(section: 'Songs', revision: 'b'),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(remote.libraryInvalidated, isFalse);
+      callback();
+      await t.pumpAndSettle();
+      expect(bridge.calls, hasLength(count));
+      expect(t.takeException(), isNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('$platform expired songs still show a specific player warning', (
+      t,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final remote = Remote(FakeBridge());
+      await t.pumpWidget(DX340App(remote: remote));
+      await t.pumpAndSettle();
+      remote.accept(apple(frame: frame(section: 'Songs')));
+      await t.pump();
+      await t.tap(find.text('Library').last);
+      await t.pumpAndSettle();
+      const message =
+          'Apple Music has a region notice. Dismiss it on the player, then reload.';
+      final expired = frame(section: 'Songs')..['invalidated'] = true;
+      remote.accept(apple(frame: expired)..['status'] = message);
+      await t.pumpAndSettle();
+      expect(find.text(message), findsOneWidget);
+      expect(find.text('Reload Songs'), findsNothing);
+      expect(
+        find.byKey(ValueKey((remote.scope, 'Songs', 'reload'))),
+        findsOneWidget,
+      );
       expect(t.takeException(), isNull);
       debugDefaultTargetPlatformOverride = null;
     });

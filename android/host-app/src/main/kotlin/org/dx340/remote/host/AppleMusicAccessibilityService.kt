@@ -64,6 +64,8 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     private var playlistWakeWaits = 0
     private var playlistRedraws = 0
     private var settledPlaylistReads = 0
+    private var discScrolls = 0
+    private var discJoins = 0
     private var previousChecks = 0
     private var previousReturns = 0
     private var rootSettlingWaits = 0
@@ -96,6 +98,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         .put("lastPartialRead", lastPartialRead)
         .put("discardedRedraws", discardedRedraws)
         .put("interruptedSelections", interruptedSelections).put("recoveredSelections", recoveredSelections)
+        .put("discScrolls", discScrolls).put("discJoins", discJoins)
         .put("sectionReturns", sectionReturns).put("collectionReturns", collectionReturns)
         .put("playlistChecks", playlistChecks).put("emptyPlaylists", emptyPlaylists)
         .put("playlistTopReturns", playlistTopReturns)
@@ -851,6 +854,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 lastNavigation.put(stage, SystemClock.elapsedRealtime() - openedAt)
         }
         var continued: Frame? = null
+        var discRead: AppleDiscHeader? = null
         var started = SystemClock.uptimeMillis()
         fun send(read: Tree, value: Frame, end: Boolean = false) {
             require(stillAuthorized() && last === value) { "STALE_LIBRARY" }
@@ -972,12 +976,23 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                         parsed.playlist && !parsed.hiddenTitle -> 720L
                         else -> 450L
                     }) {
+                        discRead?.let { proof ->
+                            val top = continued ?: return finish(null, "STALE_LIBRARY")
+                            if (current.window != top.window || !focused(top.window) ||
+                                !proof.joined(top.parsed, parsed, current.nodes))
+                                return finish(null, "STALE_LIBRARY")
+                            discJoins++
+                        }
                         send(current, frame(current, continued, started, page, section, parent,
                             initialScroll = returnWindow == null))
                         return
                     }
                 } else { settlingFingerprint = null }
-                if (android.os.SystemClock.elapsedRealtime() >= deadline) { if (parent?.endsWith(":scroll") == true) publish(true) else finish(null, "UI_ACTION_TIMEOUT"); return }
+                if (SystemClock.elapsedRealtime() >= deadline) {
+                    if (discRead == null && parent?.endsWith(":scroll") == true) publish(true)
+                    else finish(null, "UI_ACTION_TIMEOUT")
+                    return
+                }
                 main.postDelayed({ waitChanged(before) }, 150)
             } catch (e: Exception) {
                 // A transitioning window can be read again. Lost readiness is terminal and
@@ -1257,13 +1272,37 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     val issued = last ?: throw error
                     val proof = issued.first ?: throw error
                     val read = sample ?: throw error
-                    if (issued.revision != revision || issued.surface != ApplePageVisibility.Surface.PLAYLIST ||
-                        returnWindow != null) throw error
-                    val check = ApplePlaylistReturn.start(waking, issued.actions[parent]?.kind, issued.page,
-                        page, error.message, proof.child, issued.parsed) ?: throw error
-                    previousChecks++
+                    if (issued.revision != revision || returnWindow != null || read.window != issued.window ||
+                        !offlineContext || last !== issued) throw error
                     fun allowed() = instance === this && stillAuthorized() && LibraryWake.permitted(this) &&
                         AppleCovers.supported(this) && readiness() == null && focused(issued.window)
+                    val kind = issued.actions[parent]?.kind
+                    if (issued.surface == ApplePageVisibility.Surface.COMPOSE_PAGE && allowed()) {
+                        val disc = proof.child?.disc ?: throw error
+                        val top = disc.shifted(kind, issued.page, page, error.message, issued.parsed, read.nodes)
+                            ?: throw error
+                        // Use only the newly read list. Retire all old actions and
+                        // the original first-page proof, which no longer matches.
+                        val path = top.scroll ?: throw error
+                        continued = issued.copy(parsed = top, actions = emptyMap(), first = null)
+                        discRead = disc
+                        perform(read, path, "scroll") { live ->
+                            require(!finished && last === issued && allowed() && live.windowId == issued.window &&
+                                live.packageName?.toString() == PACKAGE && !live.isClickable && !live.isEditable &&
+                                !live.isPassword && live.collectionInfo?.rowCount == top.collectionSize &&
+                                live.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD } &&
+                                live.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD }
+                            ) { "STALE_LIBRARY" }
+                            started = SystemClock.uptimeMillis()
+                        }
+                        discScrolls++
+                        main.postDelayed({ waitChanged(top.fingerprint) }, 200)
+                        return
+                    }
+                    if (issued.surface != ApplePageVisibility.Surface.PLAYLIST) throw error
+                    val check = ApplePlaylistReturn.start(waking, kind, issued.page,
+                        page, error.message, proof.child, issued.parsed) ?: throw error
+                    previousChecks++
                     fun verify(current: Tree?) {
                         if (finished) return
                         if (current?.window != issued.window || !offlineContext || last !== issued || !allowed() ||

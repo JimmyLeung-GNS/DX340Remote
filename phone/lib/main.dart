@@ -1833,21 +1833,82 @@ class _PhoneShellState extends State<PhoneShell>
     final section = remote.recoverySection;
     final scope = remote.scope;
     final label = 'Reload $section';
+    final key = ValueKey((scope, section, 'reload'));
+    final location = remote.listLocation;
+    // A failed read can leave the same rows on screen, disabled. Put the
+    // way back where the tabs were. Keep specific player warnings intact.
+    final expired = remote.libraryInvalidated && remote.showingRun;
     final onTap = perform(
       remote.action('canBrowse') &&
           remote.assistedReady &&
           !remote.libraryLoading,
       () async {
-        if (scope == remote.scope && section == remote.recoverySection) {
+        if (scope == remote.scope &&
+            section == remote.recoverySection &&
+            (!expired ||
+                (remote.libraryInvalidated &&
+                    identical(location, remote.listLocation)))) {
           await remote.openSection(section);
         }
       },
     );
-    return Row(
+    Widget status() => Row(
       children: [
         Expanded(child: statusPanel(height)),
-        reloadButton(ValueKey((scope, section, 'reload')), label, onTap),
+        reloadButton(key, label, onTap),
       ],
+    );
+    final canExplain =
+        expired &&
+        onTap != null &&
+        remote.error == null &&
+        remote.listIssue == null &&
+        !remote.locating &&
+        const {
+          '',
+          'The list changed. Tap Library and choose the song again.',
+          'This page expired. Browse the library again.',
+          'Playback request sent.',
+          'Waiting for source…',
+        }.contains(pageMessage);
+    if (!canExplain) return status();
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final size = MediaQuery.textScalerOf(context).scale(16);
+        if (height < 48 || size > 21 || bounds.maxWidth < size * 15 + 44) {
+          return status();
+        }
+        return Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: const Text('List changed'),
+              ),
+            ),
+            SizedBox(
+              height: 48,
+              key: key,
+              child: apple
+                  ? CupertinoButton(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      onPressed: onTap,
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          color: _readableActionBlue.resolveFrom(context),
+                        ),
+                      ),
+                    )
+                  : TextButton.icon(
+                      onPressed: onTap,
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: Text(label),
+                    ),
+            ),
+          ],
+        );
+      },
     );
   }
 

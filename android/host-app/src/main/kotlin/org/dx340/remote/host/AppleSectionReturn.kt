@@ -36,7 +36,8 @@ internal class AppleSectionReturn private constructor(
     }
 
     class Child internal constructor(val index: Int, private val tracks: ParsedAppleUi, private val artist: String,
-                                     private val sequence: List<Int>, private val starred: Boolean = false) {
+                                     private val sequence: List<Int>, private val starred: Boolean = false,
+                                     val disc: AppleDiscHeader? = null) {
         fun accepts(issued: ParsedAppleUi) = issued.title == tracks.title &&
             issued.playlist == tracks.playlist && issued.collectionSize == tracks.collectionSize &&
             issued.rows.all { it.playable && !it.browsable }
@@ -122,7 +123,8 @@ internal class AppleSectionReturn private constructor(
                 tracks.trackNumbers != (1..tracks.rows.size).map(Int::toString)) return null
             (1..tracks.rows.size).toList()
         }
-        return AppleSectionReturn(section, first, positions, Child(index, tracks, artist, sequence, starred))
+        val disc = if (tracks.playlist) null else AppleDiscHeader.capture(tracks, artist, nodes)
+        return AppleSectionReturn(section, first, positions, Child(index, tracks, artist, sequence, starred, disc))
     }
 
     fun acceptsOrigin(kind: String?, page: Int, issued: ParsedAppleUi, live: ParsedAppleUi): Boolean =
