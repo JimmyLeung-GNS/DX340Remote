@@ -119,6 +119,91 @@ class ApplePlayerPanelTest {
         assertNull(ApplePlayerPanel.inspect(7, base + match, track.copy(title = "Other")))
         assertNull(inspect(match.map { if (it.id == id + "queue_main_content") it.copy(enabled = false) else it }))
     }
+    // Back revealed a scrolled Library behind Queue. Neither the Library
+    // heading nor Playlists was visible. The panel and seek bar also scroll.
+    private fun recent(visible: List<String>): List<UiNode> {
+        fun box(p: String, button: Boolean = false) =
+            node(p, "", "android.view.View").copy(clickable = button)
+        val layer = "0.2"
+        val list = "$layer.0.0"
+        val toolbar = "$layer.0.1"
+        val header = if (visible.isEmpty()) 0 else visible.size + 1
+        return listOf(
+            node(layer, "", compose), box("$layer.0"), box(list).copy(backward = true, forward = true),
+            box(toolbar), box("$toolbar.0", true), box("$toolbar.0.0").copy(description = "New Playlist"),
+            box("$toolbar.1", true), box("$toolbar.1.0").copy(description = "More Options")
+        ) + visible.flatMapIndexed { i, name ->
+            listOf(box("$list.$i", true), node("$list.$i.1", "", label, name).copy(id = "library_categories-$name"))
+        } + listOfNotNull(node("$list.${visible.size}", "", label, "Recently Added")
+            .copy(id = "recently_added_header").takeIf { visible.isNotEmpty() }) +
+            listOf("A", "B").flatMapIndexed { i, name ->
+                val path = "$list.${header + i}"
+                listOf(box(path, true), node("$path.1", "", label, "Record $i"),
+                    node("$path.2", "", label, name).copy(id = "recently_added_subtitle-$name"))
+            }
+    }
+    private val partial = listOf("Artists", "Albums", "Songs", "Downloaded", "TV & Movies")
+
+    @Test fun queueOverScrolledLibraryRequiresMoreThanTheDownloadedLabel() {
+        val panel = queue.map { if (it.id == id + "queue_main_content") it.copy(backward = true) else it } +
+            node("0.4.8", "progress", "android.widget.SeekBar").copy(backward = true)
+        for (labels in listOf(partial, listOf("TV & Movies"), emptyList())) {
+            val nodes = recent(labels) + panel
+            val view = requireNotNull(inspect(nodes))
+            assertEquals(Page.LIBRARY, view.page)
+            assertEquals(Panel.QUEUE, view.panel)
+            assertThrows(IllegalArgumentException::class.java) { AppleUiModel.parse(base + nodes, true) }
+        }
+    }
+
+    @Test fun refuseAnUnverifiedGridOrOtherPanelOnAListScrolledBehindThePlayer() {
+        val visible = recent(partial)
+        val sample = visible + queue
+        for (n in visible.filterNot { it.text.startsWith("Record ") }) {
+            assertNull(n.path, inspect(sample - n))
+            assertNull(n.path, inspect(sample + n))
+            assertNull(n.path, inspect(sample - n + n.copy(enabled = false)))
+        }
+        for (extra in listOf(up, node("0.7", "message", label),
+            node("0.2.0.0.9", "", label, "Library").copy(id = "library_header"),
+            node("0.2.0.0.9", "", label, "Recently Downloaded").copy(id = "recently_added_header"),
+            node("0.2.0.5", "", "android.view.View").copy(backward = true),
+            node("0.2.0.0.9", "library_details_list", list),
+            node("0.2.0.0.9", "", "android.widget.Button", "OK"),
+            node("0.2.0.0.9", "", "android.view.View", description = "Confirm").copy(clickable = true),
+            node("0.2.0.0.9", "", label, "Another tab").copy(id = "library_categories-Another tab"))) {
+            assertNull(extra.path, inspect(sample + extra))
+        }
+        for (bad in listOf(partial.dropLast(1), partial.reversed(), listOf("Downloads", "TV & Movies"))) {
+            assertNull(inspect(recent(bad) + queue))
+        }
+        assertNull(inspect(visible + queue.dropLast(1)))
+        assertNull(ApplePlayerPanel.inspect(7, base + sample, track.copy(title = "Other song")))
+    }
+
+    @Test fun requireConsecutiveSamplesEvenWhenTheCoveredScreenIsMoving() {
+        val nav = Navigation()
+        val previous = requireNotNull(inspect(categories(false) + queue))
+        val current = requireNotNull(inspect(recent(partial) + queue))
+        val changed = requireNotNull(inspect(recent(emptyList()) + queue))
+        val moved = requireNotNull(inspect(recent(partial).map {
+            if (it.text == "Record 1") it.copy(text = "Next record") else it
+        } + queue))
+        assertFalse(nav.ready(previous, 0))
+        assertTrue(nav.ready(previous, 201))
+        nav.sent(previous)
+        assertFalse(nav.ready(current, 500))
+        assertFalse(nav.ready(moved, 701))
+        assertFalse(nav.ready(current, 902))
+        assertFalse(nav.ready(current.copy(track = "other"), 1103))
+        assertFalse(nav.ready(current, 1304))
+        assertFalse(nav.ready(changed, 1505))
+        assertTrue(nav.ready(changed, 1706))
+        nav.sent(changed)
+        assertFalse(nav.ready(current, 2007))
+        assertFalse(nav.ready(current, 2208))
+    }
+
     @Test fun oneBackPerStableSuccessivePageNeverRepeatedOnDelayOrContextChanges() {
         val nav = Navigation()
         fun accept(view: View) {

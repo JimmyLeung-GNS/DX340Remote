@@ -231,7 +231,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             .put("rootNavigationWaits", rootNavigationWaits).put("lastNavigation", lastNavigation).put("nodes", JSONArray().apply { current.nodes.forEach { n ->
             put(JSONObject().put("path", n.path).put("bounds", current.bounds[n.path]?.flattenToString())
                 .put("id", n.id).put("text", n.text).put("description", n.description)
-                .put("class", n.className).put("clickable", n.clickable).put("selected", n.selected).put("forward", n.forward)
+                .put("class", n.className).put("enabled", n.enabled).put("clickable", n.clickable).put("selected", n.selected).put("forward", n.forward)
                 .put("backward", n.backward).put("row", n.row).put("column", n.column)
                 .put("count", n.count))
         } })
@@ -386,6 +386,15 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     }
 
     private data class Validated(val tree: Tree, val action: Action, val page: ParsedAppleUi)
+    private fun discardInterruptedRead(window: Int) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            val root = getRootInActiveWindow(0)
+            require(root?.windowId == window && root.packageName?.toString() == PACKAGE) { "STALE_LIBRARY" }
+            clearCachedSubtree(root)
+        }
+        pageReadRetries++
+    }
+
     private fun validate(item: String, revision: String, kind: String? = null,
                          observe: ((Tree?) -> Unit)? = null): Validated {
         val previous = last ?: error("STALE_LIBRARY")
@@ -401,12 +410,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             lastPartialRead = reason ?: "unrecognized"
             if (reason == null || last !== previous || !offlineContext || !focused(previous.window)) false
             else {
-                if (Build.VERSION.SDK_INT >= 33) {
-                    val root = getRootInActiveWindow(0)
-                    require(root?.windowId == previous.window && root.packageName?.toString() == PACKAGE) { "STALE_LIBRARY" }
-                    clearCachedSubtree(root)
-                }
-                pageReadRetries++
+                discardInterruptedRead(previous.window)
                 true
             }
         }) {
@@ -633,10 +637,14 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         fun valid() = last === issued && offlineContext && authorized() && readiness() == null &&
             focused(issued.window)
         fun sample(): Pair<Tree, ApplePlaylistCheck>? = runCatching {
-            if (!valid()) return null
-            val read = tree()
-            if (read.window != issued.window || !valid()) return null
-            read to (child.inspectPlaylist(issued.parsed, read.nodes, issued.positions) ?: return null)
+            ApplePageRead.playlist(::valid, {
+                lastPartialRead = "tree"
+                discardInterruptedRead(issued.window)
+            }) {
+                val read = tree()
+                if (read.window != issued.window) null
+                else child.inspectPlaylist(issued.parsed, read.nodes, issued.positions)?.let { read to it }
+            }
         }.getOrNull()
         fun finish(read: Tree) {
             if (!valid()) return done(null, "STALE_LIBRARY")
@@ -1010,6 +1018,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     else if (panels.ready(view, SystemClock.elapsedRealtime())) {
                         stepBack(view) { !finished && stillAuthorized() && SystemClock.elapsedRealtime() < deadline }
                         panels.sent(view)
+                        if (view.scrolled != null) lastNavigation.put("scrolledLibraryBehindPanel", true)
                         mark("back${++panelSteps}Ms")
                     }
                     main.postDelayed({ root() }, 205)

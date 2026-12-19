@@ -88,6 +88,66 @@ class ApplePlaylistCheckTest {
         for (node in missing) assertNull(node.path, favourites.inspectPlaylist(complete, missing - node, positions))
     }
 
+    @Test fun aTornReadCanBeReplacedOnceButACorrectlyReadChangeIsFinal() {
+        for ((sample, expected) in listOf(all to ApplePlaylistCheck.INTACT, missing to ApplePlaylistCheck.EMPTY,
+            (missing - missing.last()) to null, (all + UiNode("0.4.3", "0.4", id + "message")) to null)) {
+            var reads = 0
+            var discarded = 0
+            val verdict = ApplePageRead.playlist({ true }, { discarded++ }) {
+                if (++reads == 1) error("UI_TREE_CHANGED")
+                favourites.inspectPlaylist(complete, sample, positions)
+            }
+            assertEquals(expected, verdict)
+            assertEquals(2, reads)
+            assertEquals(1, discarded)
+        }
+        var reads = 0
+        assertNull(ApplePageRead.playlist({ true }, { fail() }) {
+            reads++
+            favourites.inspectPlaylist(complete, all.dropLast(1), positions)
+        })
+        assertEquals(1, reads)
+    }
+
+    @Test fun aPlaylistReadCannotOutliveItsWindowOrRetryAnythingElse() {
+        for (cut in 0..3) {
+            var current = cut != 0
+            var reads = 0
+            var discarded = 0
+            val verdict = runCatching {
+                ApplePageRead.playlist({ current }, {
+                    discarded++
+                    if (cut == 2) current = false
+                }) {
+                    if (++reads == 1) {
+                        if (cut == 1) current = false
+                        error("UI_TREE_CHANGED")
+                    }
+                    current = false
+                    ApplePlaylistCheck.EMPTY
+                }
+            }
+            assertNull(verdict.getOrNull())
+            assertEquals(if (cut == 1) "UI_TREE_CHANGED" else null, verdict.exceptionOrNull()?.message)
+            assertEquals(listOf(0, 1, 1, 2)[cut], reads)
+            assertEquals(if (cut >= 2) 1 else 0, discarded)
+        }
+        for (code in listOf("UI_TREE_CHANGED", "UI_UNEXPECTED_SCREEN", "STALE_LIBRARY", "UI_ACTION_FAILED")) {
+            var reads = 0
+            var discarded = 0
+            val result = runCatching {
+                ApplePageRead.playlist<ApplePlaylistCheck>({ true }, { discarded++ }) {
+                    reads++
+                    if (code == "UI_UNEXPECTED_SCREEN") throw IllegalArgumentException(code)
+                    error(code)
+                }
+            }
+            assertEquals(code, result.exceptionOrNull()?.message)
+            assertEquals(if (code == "UI_TREE_CHANGED") 2 else 1, reads)
+            assertEquals(reads - 1, discarded)
+        }
+    }
+
     @Test fun partialConflictingOrActionableErrorsCannotLeadToNavigation() {
         for (extra in listOf("error_page_title", "error_page_description", "message", "player_controls",
             "collection_list_item", "playlist_footer_container", "track_action_button", "new_playlist_add_music_container"))

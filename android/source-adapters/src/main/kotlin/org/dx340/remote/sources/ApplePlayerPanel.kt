@@ -15,7 +15,8 @@ object ApplePlayerPanel {
 
     enum class Page { PLAYLIST, ALBUM, SECTION, DOWNLOADED, LIBRARY }
     enum class Panel { QUEUE, PLAYER, LYRICS }
-    data class View(val window: Int, val track: String, val panel: Panel, val page: Page, val section: String?)
+    data class View(val window: Int, val track: String, val panel: Panel, val page: Page, val section: String?,
+                    val scrolled: AppleRecentGrid.Covered? = null)
 
     fun inspect(window: Int, nodes: List<UiNode>, playing: AppleLyrics.Track): View? {
         if (nodes.size !in 1..400 || nodes.map { it.path }.distinct().size != nodes.size ||
@@ -111,6 +112,11 @@ object ApplePlayerPanel {
             return view(Page.ALBUM)
         }
         if (buttons.isNotEmpty()) return null
+        if (up == null && nodes.none { it.id == "library_header" || it.id == ID + "library_details_list" }) {
+            AppleRecentGrid.covered(nodes, layer)?.let {
+                return view(Page.LIBRARY).copy(scrolled = it)
+            }
+        }
         val recent = nodes.singleOrNull { it.id == "recently_added_header" && it.className == LABEL &&
             it.path.startsWith(layer.path + ".") } ?: return null
         val list = recent.parent ?: return null
@@ -140,7 +146,10 @@ object ApplePlayerPanel {
         fun ready(view: View, now: Long): Boolean {
             val previous = last
             if (previous != null && (previous.window != view.window || previous.track != view.track ||
-                    previous.panel != view.panel || !follows(previous, view))) return false
+                    previous.panel != view.panel || !follows(previous, view))) {
+                resetSample()
+                return false
+            }
             if (seen != view || now < since) { seen = view; since = now; return false }
             return now - since >= 200
         }

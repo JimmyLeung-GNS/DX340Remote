@@ -32,6 +32,20 @@ internal object ApplePageRead {
         }
     }
 
+    // A playlist check includes the passive empty-state classifier. A
+    // rejected or changed layout is final. Only a torn framework read can
+    // be discarded once, before any action or decision to reopen the list.
+    fun <T> playlist(current: () -> Boolean, discard: () -> Unit, read: () -> T?): T? =
+        onceMore(ifCurrent = { issue ->
+            if (issue != "UI_TREE_CHANGED" || !current()) false
+            else {
+                discard()
+                true
+            }
+        }) {
+            if (!current()) null else read()?.takeIf { current() }
+        }
+
     fun <T> onceMore(ifCurrent: (String) -> Boolean, read: () -> T): T {
         val failure = try { return read() } catch (e: IllegalStateException) {
             if (e.message != "UI_TREE_CHANGED") throw e

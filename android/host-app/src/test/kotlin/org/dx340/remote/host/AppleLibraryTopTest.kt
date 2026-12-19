@@ -1,7 +1,7 @@
 package org.dx340.remote.host
 
 import org.dx340.remote.sources.UiNode
-import org.dx340.remote.host.AppleLibraryTop.Tile
+import org.dx340.remote.sources.AppleRecentGrid.Tile
 import org.junit.Assert.*
 import org.junit.Test
 
