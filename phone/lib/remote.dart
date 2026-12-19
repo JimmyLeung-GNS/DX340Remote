@@ -123,6 +123,58 @@ class Remote extends ChangeNotifier {
   String _lastSection = 'Playlists';
   String get recoverySection =>
       appleSections.contains(appleSection) ? appleSection : _lastSection;
+  // The native bridges keep an expired detail page during a saved reconnect.
+  // It has no appleSection. Retain only its category and equality checks,
+  // never a row, navigation target or command to replay.
+  ({String player, String scope, String revision, String section})?
+  _interruptedSection;
+
+  void _rememberInterruptedSection() {
+    final revision = textValue(library['revision']);
+    if (_foreground &&
+        _tab == 1 &&
+        appleLibrary &&
+        appleSection.isEmpty &&
+        library['uiAssisted'] == true &&
+        revision.isNotEmpty &&
+        textValue(state['sourceEpoch']).isNotEmpty &&
+        RegExp(r'^[0-9a-f]{32}$').hasMatch(_coverScope)) {
+      _interruptedSection = (
+        player: _coverScope,
+        scope: scope,
+        revision: revision,
+        section: _lastSection,
+      );
+    }
+  }
+
+  void _resetSection(Json incoming) {
+    _lastSection = 'Playlists';
+    final previous = _interruptedSection;
+    if (previous == null) return;
+    _interruptedSection = null;
+    if (_cancelling ||
+        previous.scope != scope ||
+        incoming['revision'] != previous.revision ||
+        incoming['uiAssisted'] != true ||
+        incoming['invalidated'] != true ||
+        textValue(incoming['appleSection']).isNotEmpty) {
+      return;
+    }
+    if (authorized) {
+      if (appleLibrary && can('canBrowse') && previous.player == _coverScope) {
+        _lastSection = previous.section;
+      }
+    } else if (const {
+      'retrying',
+      'connecting',
+      'waiting',
+      'searching',
+    }.contains(connectionPhase)) {
+      _interruptedSection = previous;
+    }
+  }
+
   String get appleLayout => textValue(library['appleLayout']);
   String get _coverScope => authorized && !_cancelling
       ? textValue(connectionSetup['coverScope'])
@@ -812,6 +864,7 @@ class Remote extends ChangeNotifier {
   }
 
   void cancelLibrarySwitch() {
+    _interruptedSection = null;
     _navigation = null;
     _openTimer?.cancel();
     _openTimer = null;
@@ -1527,6 +1580,10 @@ class Remote extends ChangeNotifier {
       final previousScope = scope;
       final previousPlayer = _coverScope;
       final wasAuthorized = authorized;
+      if (wasAuthorized && data['authorized'] == false) {
+        _rememberInterruptedSection();
+      }
+      final received = object(data['library']);
       state = object(data['state']);
       authorized = data['authorized'] == true;
       controlRequestAvailable =
@@ -1541,11 +1598,12 @@ class Remote extends ChangeNotifier {
       final reset =
           previousScope != scope ||
           previousPlayer != _coverScope ||
+          !wasAuthorized ||
           !authorized ||
           _cancelling;
       if (mutationPending) _navigation = null;
       if (reset) {
-        _lastSection = 'Playlists';
+        _resetSection(received);
         _clearList();
         _finishQueueRead();
         if (!authorized || _cancelling) _libraryIntent = false;
@@ -1559,7 +1617,6 @@ class Remote extends ChangeNotifier {
         _thumbRevision = null;
         _collectionCover = null;
       }
-      final received = object(data['library']);
       final nextLibrary = Json.of(received)..remove('thumb');
       if (nextLibrary['items'] is List) {
         nextLibrary['items'] = objects(nextLibrary['items'])
@@ -1774,6 +1831,7 @@ class Remote extends ChangeNotifier {
         (authorized && !choose)) {
       return;
     }
+    _interruptedSection = null;
     final ticket = ++_connectionGeneration;
     final wasAuthorized = authorized;
     final initialPhase = connectionSetup['phase'];
@@ -1828,6 +1886,7 @@ class Remote extends ChangeNotifier {
         !devices.any((device) => device['id'] == id)) {
       return;
     }
+    _interruptedSection = null;
     final ticket = ++_connectionGeneration;
     _dispatchingConnection = true;
     notifyListeners();

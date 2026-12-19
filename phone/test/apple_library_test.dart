@@ -373,6 +373,102 @@ void main() {
     },
   );
 
+  Json interrupted(Json expired, [String phase = 'retrying']) =>
+      apple(authorized: false, frame: expired)
+        ..['connectionSetup'] = {'phase': phase};
+
+  for (final boundary in [
+    'same player',
+    'different player',
+    'missing player',
+    'unknown at start',
+    'new session',
+    'missing session',
+    'other source',
+    'different page',
+    'fresh page',
+    'empty page',
+    'lost browsing',
+    'background',
+    'leave Library',
+    'cancel',
+    'idle',
+    'failed',
+    'control moved',
+    'approval',
+  ]) {
+    test('interrupted Apple detail handles $boundary', () async {
+      final b = FakeBridge();
+      Json original(Json f) {
+        final value = apple(
+          frame: f,
+          scope: boundary == 'unknown at start' ? '' : player,
+        );
+        if (boundary == 'missing session') value['state']['sourceEpoch'] = '';
+        return value;
+      }
+
+      final r = Remote(b)..accept(original(frame(section: 'Artists')));
+      addTearDown(r.dispose);
+      await r.enterTab(1);
+      await r.open(r.libraryRows.first);
+      final detail = frame(section: '', revision: 'artist');
+      final old = {...detail, 'invalidated': true};
+      r.accept(original(detail));
+      expect(r.recoverySection, 'Artists');
+      r.accept(interrupted(old));
+      r.accept(interrupted(old, 'connecting'));
+      expect(r.recoverySection, 'Playlists');
+      var next = apple(frame: old);
+      switch (boundary) {
+        case 'different player':
+          next = apple(frame: old, scope: other);
+        case 'missing player':
+          next = apple(frame: old, scope: '');
+        case 'new session':
+          next['state']['sourceEpoch'] = 'other';
+        case 'missing session':
+          next['state']['sourceEpoch'] = '';
+        case 'other source':
+          r.accept(page());
+        case 'different page':
+          next['library'] = {...old, 'revision': 'another'};
+        case 'fresh page':
+          next = apple(frame: detail);
+        case 'empty page':
+          next = apple();
+        case 'lost browsing':
+          next = apple(frame: old, browse: false);
+        case 'background':
+          r.setForeground(false);
+          r.setForeground(true);
+        case 'leave Library':
+          await r.enterTab(0);
+          await r.enterTab(1);
+        case 'cancel':
+          await r.cancelConnection();
+        case 'idle':
+        case 'failed':
+        case 'approval':
+        case 'control moved':
+          r.accept(
+            interrupted(old, boundary == 'control moved' ? 'moved' : boundary),
+          );
+      }
+      final count = b.calls.length;
+      r.accept(next);
+      expect(
+        r.recoverySection,
+        boundary == 'same player' ? 'Artists' : 'Playlists',
+      );
+      expect(b.calls, hasLength(count));
+      if (boundary != 'same player') {
+        r.accept(apple(frame: old));
+        expect(r.recoverySection, 'Playlists');
+      }
+    });
+  }
+
   for (final section in ['Albums', 'Songs', 'Playlists', '']) {
     test('explicit Library tap renews an expired $section list once', () async {
       final b = FakeBridge();
@@ -877,6 +973,51 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       },
     );
+    testWidgets('$platform interrupted Apple detail only offers fresh Albums', (
+      t,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final b = FakeBridge();
+      final r = Remote(b);
+      await t.pumpWidget(DX340App(remote: r));
+      await t.pumpAndSettle();
+      r.accept(apple(frame: frame(section: 'Albums')));
+      await t.pump();
+      await t.tap(find.text('Library').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Track 0').first);
+      await t.pump();
+      final detail = frame(section: '', revision: 'album-tracks')
+        ..['albumTracks'] = true;
+      r.accept(apple(frame: detail));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Track 1').last);
+      await t.pump();
+      final sent = b.calls.where((c) => c.$1 == 'browse' || c.$1 == 'send');
+      expect(sent.last.$2['type'], 'PLAY_ITEM');
+      r.accept(apple(frame: detail)..['mutationPending'] = true);
+      await t.pump();
+      final old = {...detail, 'invalidated': true};
+      r.accept(interrupted(old));
+      await t.pump();
+      r.accept(interrupted(old, 'waiting'));
+      r.accept(apple(frame: old));
+      await t.pumpAndSettle();
+      expect(sent, hasLength(2));
+      expect(find.text('Track 1'), findsNothing);
+      expect(find.text('Open Playlists'), findsNothing);
+      expect(find.text('Page expired. Reload Albums.'), findsOneWidget);
+      await t.tap(find.text('Open Albums'));
+      await t.pump();
+      expect(sent, hasLength(3));
+      expect(sent.last.$1, 'browse');
+      expect(sent.last.$2, {'section': 'Albums', 'knownCovers': []});
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox.shrink());
+      debugDefaultTargetPlatformOverride = null;
+    });
+
     testWidgets('$platform a new Apple connection retires section gestures', (
       t,
     ) async {
@@ -1116,12 +1257,20 @@ void main() {
           await t.pumpAndSettle();
           final first = find.text('Track 0').first;
           final before = t.getRect(first);
+          final muted = find.ancestor(
+            of: first,
+            matching: find.byWidgetPredicate(
+              (w) => w is Opacity && w.opacity > 0 && w.opacity < 1,
+            ),
+          );
+          expect(muted, findsNothing);
           final old = {...original, 'invalidated': true};
           const issue =
               'The list changed. Tap Library and choose the song again.';
           remote.accept(apple(frame: old)..['status'] = issue);
           await t.pumpAndSettle();
           expect(t.getRect(first), before);
+          expect(muted, findsOneWidget);
           expect(find.text(issue), findsNothing);
           expect(find.text('List changed'), findsOneWidget);
           final button = find.text('Reload $section').hitTestable();

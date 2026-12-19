@@ -536,6 +536,11 @@ class _AppleLibraryState extends State<AppleLibrary> {
                 Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
             ],
           );
+    // A changed list stays where it was while the user reaches Reload.
+    // Distinguish expired controls from rows paused by a short pending tap.
+    final visibleRow = remote.libraryInvalidated && !pending
+        ? Opacity(opacity: .58, child: content)
+        : content;
     final label = [
       if (numbered && number is int && number > 0 && number <= 10000)
         'Track $number',
@@ -554,12 +559,12 @@ class _AppleLibraryState extends State<AppleLibrary> {
           ? CupertinoButton(
               onPressed: onTap,
               padding: EdgeInsets.zero,
-              child: content,
+              child: visibleRow,
             )
           : InkWell(
               onTap: onTap,
               borderRadius: BorderRadius.circular(8),
-              child: content,
+              child: visibleRow,
             ),
     );
   }
