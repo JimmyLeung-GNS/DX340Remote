@@ -24,6 +24,26 @@ class AppleSectionReturnTest {
         assertTrue(proof.matches(first, positions))
     }
 
+    @Test fun distantSongsRequireTheSameVisibleDownloadedListBeforeReturning() {
+        val issued = next.copy(identities = listOf("four", "five", "six"))
+        assertTrue(proof.canReturnToSongs(3, issued, issued))
+        assertTrue(proof.canReturnToSongs(28, issued, issued))
+        for (page in -1..2) assertFalse(proof.canReturnToSongs(page, issued, issued))
+        for (bad in listOf(
+            issued.copy(title = "Album"), issued.copy(playlist = true), issued.copy(hiddenTitle = true),
+            issued.copy(downloadedRoot = true), issued.copy(previous = null), issued.copy(back = null),
+            issued.copy(layer = "0.1"), issued.copy(identities = issued.identities.reversed()),
+            issued.copy(rows = issued.rows.reversed()), issued.copy(fingerprint = "replaced"),
+            issued.copy(rows = issued.rows.map { it.copy(playable = false) }),
+            issued.copy(rows = emptyList()), issued.copy(identities = emptyList())
+        )) assertFalse(bad.toString(), proof.canReturnToSongs(6, issued, bad))
+        assertFalse(folders().canReturnToSongs(4, issued, issued))
+        assertFalse(proof.canReturnToSongs(4, issued, issued.copy(scroll = null)))
+        // The last page has Previous but can have no forward control.
+        val end = issued.copy(scroll = null)
+        assertTrue(proof.canReturnToSongs(4, end, end))
+    }
+
     @Test fun noGuessesAtPositionsOrActionKinds() {
         val invalid = listOf(emptyMap(), positions - "1.0", positions + ("1.1" to 2),
             positions + ("1.2" to 1), positions + ("1.0" to -1))

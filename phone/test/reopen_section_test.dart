@@ -771,6 +771,148 @@ void main() {
     },
   );
 
+  Future<Remote> distantSongs(
+    FakeBridge b, {
+    Json? first,
+    bool hint = true,
+  }) async {
+    final r = await _loaded(b, 'Songs', first: first, depth: 12);
+    final load = r.extendLibrary();
+    final page = _page(13, 'Songs');
+    if (hint) page['appleFirstSongs'] = true;
+    r.accept(apple(frame: page));
+    await load;
+    b.calls.clear();
+    return r;
+  }
+
+  Json returnedSongs() =>
+      _retraced(0, 'Songs')..['requestedParent'] = 'ui:first-songs';
+
+  test(
+    'A distant first song needs one read and one freshly verified Play',
+    () async {
+      final b = FakeBridge();
+      final r = await distantSongs(b);
+      final rows = r.libraryRows;
+      final identity = r.listIdentity!;
+      final tap = r.activateRow(identity, 1, rows[1]);
+      expect(b.calls.single.$2, {'parent': 'ui:first-songs', 'page': 0});
+      expect(r.rowPending(1), isTrue);
+      await r.activateRow(identity, 2, rows[2]);
+      r.accept(apple(frame: {'loading': true}));
+      expect(r.libraryRows, same(rows));
+      r.accept(apple(frame: returnedSongs()));
+      await tap;
+      expect(r.libraryRows, same(rows));
+      expect(r.libraryRows, hasLength(168));
+      expect(b.calls.map((e) => e.$1), ['browse', 'send']);
+      expect(b.calls.last.$2, {
+        'type': 'PLAY_ITEM',
+        'args': {'item': 'ui:check0:1', 'revision': 'check0'},
+      });
+      expect(r.locating, isFalse);
+    },
+  );
+
+  for (final fault in [
+    'collection',
+    'neighbor',
+    'duplicate',
+    'stale',
+    'position',
+    'revision',
+    'parent',
+    'page',
+    'source',
+    'order',
+    'end',
+    'scope',
+    'wake',
+    'foreground',
+    'different tab',
+    'different phone',
+    'invalidated',
+    'disabled',
+  ]) {
+    test('Returning directly to Songs cannot play with $fault', () async {
+      final b = FakeBridge();
+      final r = await distantSongs(b);
+      final tap = r.activateRow(r.listIdentity!, 1, r.libraryRows[1]);
+      expect(b.calls.single.$2, {'parent': 'ui:first-songs', 'page': 0});
+      final v = returnedSongs();
+      final event = apple(frame: v);
+      switch (fault) {
+        case 'collection':
+          v['collectionId'] = 'another';
+        case 'neighbor':
+          v['items'][3]['subtitle'] = 'Other artist';
+        case 'duplicate':
+          v['items'][1]['id'] = v['items'][2]['id'];
+        case 'stale':
+          v['items'][1]['id'] = 'ui:p13:157';
+        case 'position':
+          v['items'].last['position'] = 27;
+        case 'revision':
+          v['revision'] = 'p13';
+        case 'parent':
+          v['requestedParent'] = 'ui:p13:previous';
+        case 'page':
+          v['page'] = 1;
+        case 'source':
+          v['scopeSource'] = 'other';
+        case 'order':
+          v['items'] = v['items'].reversed.toList();
+        case 'end':
+          v['atEnd'] = true;
+        case 'scope':
+          v['scopeEpoch'] = 'later';
+        case 'wake':
+          event['state']['capabilities']['canWakeForLibrary'] = false;
+        case 'foreground':
+          r.setForeground(false);
+        case 'different tab':
+          r.restoreTab(0);
+        case 'different phone':
+          event['connectionSetup']['coverScope'] = other;
+        case 'invalidated':
+          v['invalidated'] = true;
+        case 'disabled':
+          v['items'][1]['playable'] = false;
+      }
+      r.accept(event);
+      await tap;
+      expect(b.calls, hasLength(1));
+      expect(r.locating, isFalse);
+    });
+  }
+
+  for (final missing in [
+    'hint',
+    'position',
+    'distinct',
+    'first row',
+    'section',
+  ]) {
+    test('Songs without $missing uses the existing previous page', () async {
+      final first = _page(0, 'Songs');
+      if (missing == 'position') first['items'][5].remove('position');
+      if (missing == 'distinct') {
+        first['items'][4]['rowKey'] = first['items'][2]['rowKey'];
+      }
+      if (missing == 'section') first['requestedParent'] = 'ui:child';
+      final b = FakeBridge();
+      final r = await distantSongs(b, first: first, hint: missing != 'hint');
+      final i = missing == 'first row' ? 24 : 1;
+      final tap = r.activateRow(r.listIdentity!, i, r.libraryRows[i]);
+      expect(b.calls.single.$2, {'parent': 'ui:p13:previous', 'page': 12});
+      r.setForeground(false);
+      r.accept(apple(frame: {'invalidated': true}));
+      await tap;
+      expect(b.calls, hasLength(1));
+    });
+  }
+
   test(
     'Returning to a loaded song uses only fresh controls and plays it once',
     () async {

@@ -80,6 +80,8 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                              val page: Int, val first: AppleSectionReturn?,
                              val surface: ApplePageVisibility.Surface?, val renewed: Boolean = false,
                              val firstPlaylistRead: Boolean = false) {
+        fun mayReturnToSongs() = surface == ApplePageVisibility.Surface.SECTION &&
+            first?.canReturnToSongs(page, parsed, parsed) == true
         fun mayCheckPlaylist() = (renewed || firstPlaylistRead && page == 1) && checkable()
         fun checkable() = surface == ApplePageVisibility.Surface.PLAYLIST && when (page) {
             0 -> first?.child?.canCheck(parsed) == true
@@ -356,6 +358,10 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             return if (it.second == ApplePageVisibility.Surface.PLAYER) "UI_PLAYER_COVERED" else "STALE_LIBRARY"
         }
         val page = last?.takeIf { it.revision == revision } ?: return "STALE_LIBRARY"
+        if (item == AppleSectionReturn.FIRST_SONGS)
+            return if (!play && (requestedPage == null || requestedPage == 0) &&
+                page.mayReturnToSongs() && offlineContext &&
+                LibraryWake.permitted(this) && AppleCovers.supported(this)) null else "STALE_LIBRARY"
         if (item == ApplePlaylistCheck.PARENT)
             return if (!play && (requestedPage == null || requestedPage == page.page) &&
                 page.mayCheckPlaylist() && offlineContext &&
@@ -630,6 +636,22 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         operation.start()
     }
 
+    // One read instead of walking back through every intervening viewport.
+    // No song ID is accepted here. After validating the current viewport,
+    // reopenFirst checks the full original page and issues fresh controls.
+    fun firstSongs(revision: String, authorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {
+        pageIssue(AppleSectionReturn.FIRST_SONGS, revision, false, 0)?.let { return done(null, it) }
+        val issued = last ?: return done(null, "STALE_LIBRARY")
+        val proof = issued.first ?: return done(null, "STALE_LIBRARY")
+        if (!authorized() || readiness() != null) return done(null, "STALE_LIBRARY")
+        val previous = issued.actions.entries.singleOrNull { it.value.kind == "previous" }
+            ?: return done(null, "STALE_LIBRARY")
+        val current = runCatching { validate(previous.key, revision, "previous").page }.getOrNull()
+        if (current == null || !proof.canReturnToSongs(issued.page, issued.parsed, current))
+            return done(null, "STALE_LIBRARY")
+        reopenFirst(issued, proof, issued.window, authorized, done = done)
+    }
+
     // Only an outstanding, read-only previous-page request can enter this
     // recovery. Do not use the old previous control, or any old click target.
     fun returnToSection(item: String, revision: String, authorized: () -> Boolean,
@@ -892,6 +914,9 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             if (value.first != null && page == 1 && parsed.previous != null &&
                 value.first.acceptsOrigin("previous", page, parsed, parsed))
                 payload.put("appleCanRetrace", true)
+            if (librarySection == "Songs" && layout == "tracks" && value.mayReturnToSongs() &&
+                LibraryWake.permitted(this) && AppleCovers.supported(this))
+                payload.put("appleFirstSongs", true)
             if (layout == "tracks" && parsed.collectionSize != null && !parsed.playlist) {
                 payload.put("albumTracks", true)
                 parsed.trackNumbers.forEachIndexed { i, number ->

@@ -219,6 +219,87 @@ class _LibraryRun {
         });
   }
 
+  static const firstSongs = 'ui:first-songs';
+
+  // The host holds a proof of the first Downloaded Songs page and can
+  // revisit it without walking back through every intervening viewport.
+  bool canReturnToSongs(int index) {
+    if (!assisted ||
+        !fromBeginning ||
+        page < 3 ||
+        index >= _start ||
+        !canReturn ||
+        parent.isNotEmpty ||
+        frame['appleFirstSongs'] != true ||
+        frame['scopeSource'] != Remote.appleMusic ||
+        _first['scopeSource'] != Remote.appleMusic ||
+        _first['scopeEpoch'] != frame['scopeEpoch'] ||
+        _first['title'] != 'Songs' ||
+        _first['appleSection'] != 'Songs' ||
+        _first['appleLayout'] != 'tracks' ||
+        _first['nextPage'] != 1 ||
+        !_sameCollection(_first)) {
+      return false;
+    }
+    final first = objects(_first['items']);
+    final keys = <String>{};
+    final key = RegExp(r'^[0-9a-f]{32}$');
+    return first.length >= 2 &&
+        index < first.length &&
+        first.every(
+          (row) =>
+              row['playable'] == true &&
+              row['browsable'] == false &&
+              row['position'] is int &&
+              textValue(row['title']).trim().isNotEmpty &&
+              key.hasMatch(textValue(row['rowKey'])) &&
+              keys.add(row['rowKey']),
+        );
+  }
+
+  bool returnToSongs(Json next, int index) {
+    if (!canReturnToSongs(index) ||
+        !_sameCollection(next) ||
+        next['requestedParent'] != firstSongs ||
+        next['viewRevision'] != null ||
+        next['revision'] == frame['revision'] ||
+        next['atEnd'] == true) {
+      return false;
+    }
+    final items = objects(next['items']);
+    if (!_samePage(_first, next, items)) return false;
+    final old = {
+      frame['parent'],
+      frame['previousId'],
+      frame['backId'],
+      _first['parent'],
+      _first['backId'],
+      ...rows.map((row) => row['id']),
+      ..._live.map((row) => row['id']),
+    };
+    final controls = {
+      next['parent'],
+      next['backId'],
+      ...items.map((row) => row['id']),
+    };
+    if (controls.length != items.length + 2 ||
+        controls.any(
+          (id) =>
+              id is! String ||
+              !id.startsWith('ui:') ||
+              id == firstSongs ||
+              id == 'ui:current' ||
+              id == checkPlaylist ||
+              old.contains(id),
+        )) {
+      return false;
+    }
+    _start = 0;
+    _live = items;
+    frame = next;
+    return true;
+  }
+
   static const checkPlaylist = 'ui:check-playlist';
   // The displayed rows may start on page zero. Remember the pre-play
   // controls of the whole live page as forbidden IDs, never as actions.
@@ -534,11 +615,13 @@ class _PageRead {
     this.forward, {
     this.reopen = false,
     this.verifyPlaylist = false,
+    this.firstSong,
   });
   final _LibraryRun run;
   final bool forward;
   final bool reopen;
   final bool verifyPlaylist;
+  final int? firstSong;
   Object? replacementGesture;
   final result = Completer<bool>();
   Timer? deadline;

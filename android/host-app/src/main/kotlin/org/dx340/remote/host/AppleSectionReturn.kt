@@ -4,9 +4,8 @@ import org.dx340.remote.sources.ParsedAppleUi
 import org.dx340.remote.sources.UiNode
 
 /**
- * Android can recreate Apple Music on the first wake after a cold launch.
- * A backward read from page one can then get to the same first viewport by
- * navigating Downloaded again. Retain no old action IDs in this proof.
+ * Re-enter the first viewport through Downloaded after window replacement
+ * or a long scroll. Retain no old action IDs in this proof.
  */
 internal class AppleSectionReturn private constructor(
     val section: String,
@@ -15,6 +14,7 @@ internal class AppleSectionReturn private constructor(
     val child: Child? = null
 ) {
     companion object {
+        const val FIRST_SONGS = "ui:first-songs"
         private const val ID = "com.apple.android.music:id/"
         private const val STARRED = "Favourite Songs\u00a0\u00a0"
         private val sections = setOf("Playlists", "Artists", "Albums", "Songs")
@@ -133,6 +133,17 @@ internal class AppleSectionReturn private constructor(
             !issued.downloadedRoot && issued.rows.isNotEmpty() && issued.rows == live.rows &&
             issued.sameControls(live) && (child?.accepts(issued) ?: (issued.title == section &&
             !issued.hiddenTitle && !issued.playlist && issued.layer == null))
+
+    // A distant Songs selection can skip backward page reads. Only the
+    // original Downloaded section can authorize this read. A matching title
+    // in a playlist or a child album carries no such authority.
+    fun canReturnToSongs(page: Int, issued: ParsedAppleUi, live: ParsedAppleUi): Boolean =
+        page >= 3 && section == "Songs" && child == null && issued.title == section &&
+            !issued.hiddenTitle && !issued.playlist && !issued.downloadedRoot && issued.layer == null &&
+            issued.back != null && issued.back == live.back && issued.previous != null &&
+            issued.previous == live.previous && issued.scroll == live.scroll && issued.rows.isNotEmpty() && issued.rows == live.rows &&
+            issued.identities.size == issued.rows.size && issued.rows.all { it.playable && !it.browsable } &&
+            issued.sameControls(live)
 
     fun matches(view: ParsedAppleUi, livePositions: Map<String, Int>): Boolean =
         first.rows == view.rows && first.sameControls(view) && first.back == view.back &&

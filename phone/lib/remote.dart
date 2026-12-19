@@ -1063,7 +1063,19 @@ class Remote extends ChangeNotifier {
           _expireList();
           return;
         }
-        if (read.verifyPlaylist) {
+        if (read.firstSong case final index?) {
+          if (!locating ||
+              _target != index ||
+              mutationPending ||
+              !appleLibrary ||
+              !canWake ||
+              !can('canPlayItem') ||
+              next['scopeEpoch'] != state['sourceEpoch'] ||
+              !run.returnToSongs(next, index)) {
+            _expireList();
+            return;
+          }
+        } else if (read.verifyPlaylist) {
           if (!locating ||
               mutationPending ||
               !appleLibrary ||
@@ -1266,6 +1278,24 @@ class Remote extends ChangeNotifier {
           sourceScope: replacement.scope,
         );
         return;
+      }
+      if (current() &&
+          !folder &&
+          appleLibrary &&
+          canWake &&
+          run.canReturnToSongs(index) &&
+          run.frame['scopeEpoch'] == state['sourceEpoch'] &&
+          RegExp(r'^[0-9a-f]{32}$').hasMatch(player)) {
+        final read = _PageRead(run, false, firstSong: index);
+        if (!await _readPage(read, {
+              'parent': _LibraryRun.firstSongs,
+              'page': 0,
+            }) ||
+            !current() ||
+            !canWake ||
+            run.live(index) == null) {
+          return;
+        }
       }
       // A just-started Apple Music can recreate its window on the first
       // wake. For a row that is already on the live second page, reacquire
