@@ -176,6 +176,44 @@ Json _searchable({int page = 0, String? query}) {
 
 void main() {
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('$platform keeps search rows fixed when live actions expire', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(400, 820);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final b = FakeBridge();
+      final r = Remote(b);
+      await tester.pumpWidget(DX340App(remote: r));
+      await tester.pumpAndSettle();
+      r.accept(apple(frame: _searchable(query: 'Artist')));
+      await tester.tap(find.text('Library').last);
+      await tester.pumpAndSettle();
+      final song = find.text('Track 1');
+      final all = find.text('All songs');
+      expect(all, findsOneWidget);
+      final before = tester.getRect(song);
+      final oldAction = tester.getCenter(all);
+      b.calls.clear();
+      final chosen = await tester.startGesture(before.center);
+      r.accept(
+        apple(frame: _searchable(query: 'Artist')..['invalidated'] = true),
+      );
+      await tester.pumpAndSettle();
+      expect(r.libraryInvalidated, isTrue);
+      expect(tester.getRect(song), before);
+      await chosen.up();
+      await tester.tapAt(oldAction);
+      await tester.tap(song, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(b.calls, isEmpty);
+      expect(find.text('Reload Songs'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    });
+
     testWidgets('$platform keeps search through keyboard height changes', (
       tester,
     ) async {

@@ -387,15 +387,9 @@ class AppleMusicAccessibilityService : AccessibilityService() {
 
         // Do not leave an edited page. Require the current revision, the
         // complete issued rows and our own exact text (or an empty field).
-        val read = ApplePageRead.onceMore(ifCurrent = { issue ->
-            if (issue == "UI_TREE_CHANGED" && live()) {
-                discardInterruptedRead(issued.window)
-                true
-            } else false
-        }) { tree() }
-        require(issued.window == read.window && live()) { "STALE_LIBRARY" }
+        val (read, page) = readIssued(issued, null)
+        require(live()) { "STALE_LIBRARY" }
         songSearchStage = "check-page"
-        val page = AppleUiModel.parse(read.nodes, true, issued.parsed)
         if (!issued.parsed.sameControls(page)) changed("search", "", issued, read, page)
         require(page.previous != null || AppleSongSearch.atStart(read.nodes, page, issued.songQuery != null)) {
             "STALE_LIBRARY"
@@ -637,11 +631,17 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         require(revision == previous.revision) { "STALE_LIBRARY" }
         val action = previous.actions[item] ?: error("EXPIRED_ITEM")
         require(kind == null || action.kind == kind) { "UNSUPPORTED_CAPABILITY" }
-        // Wake can leave a partially populated Android cache even after
-        // focus returns to the right activity. Discard the whole snapshot.
+        val (current, parsed) = readIssued(previous, observe)
+        return validateIssued(kind, action, previous, current, parsed)
+    }
+
+    // Wake can leave a partially populated Android cache even after
+    // focus returns to the right activity. Discard the whole snapshot.
+    private fun readIssued(previous: Frame, observe: ((Tree?) -> Unit)?): Pair<Tree, ParsedAppleUi> {
         var sample: List<UiNode> = emptyList()
-        val (current, parsed) = ApplePageRead.onceMore(ifCurrent = { issue ->
-            val reason = if (issue == "UI_TREE_CHANGED") "tree"
+        var partial: String? = null
+        return ApplePageRead.onceMore(ifCurrent = { issue ->
+            val reason = partial ?: if (issue == "UI_TREE_CHANGED") "tree"
                 else ApplePageRead.incomplete(previous.parsed, sample)
             lastPartialRead = reason ?: "unrecognized"
             if (reason == null || last !== previous || !offlineContext || !focused(previous.window)) false
@@ -652,13 +652,21 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         }) {
             observe?.invoke(null)
             val read = tree()
-            require(read.window == previous.window && focused(read.window)) { "STALE_LIBRARY" }
+            require(last === previous && read.window == previous.window && focused(read.window)) { "STALE_LIBRARY" }
             if (AppleUiModel.libraryTab(read.nodes) == null && AppleCovers.supported(this) && panel(read) != null)
                 error("UI_PLAYER_COVERED")
             sample = read.nodes
+            if (previous.searchable) {
+                partial = ApplePageRead.incompleteSongs(previous.parsed, sample)
+                check(partial == null) { "UI_TREE_CHANGED" }
+            }
             observe?.invoke(read)
             read to AppleUiModel.parse(read.nodes, offlineContext, previous.parsed)
         }
+    }
+
+    private fun validateIssued(kind: String?, action: Action, previous: Frame, current: Tree,
+                               parsed: ParsedAppleUi): Validated {
         // A metadata-only extension below an unchanged first album page
         // can supply a fresh scrolling context. Never accept old play IDs
         // across that change. The returned page gets a new nonce.

@@ -9,6 +9,39 @@ import org.dx340.remote.sources.UiNode
 internal object ApplePageRead {
     private const val ID = "com.apple.android.music:id/"
 
+    // On wake Android 13 can splice two sets of children into one Songs
+    // list. For example rows 0..3, 6..10 with the title of row 0 again at 6.
+    // Never deduplicate names or splice rows back together. Only request one
+    // new full snapshot, which must still pass every original comparison.
+    fun incompleteSongs(previous: ParsedAppleUi, nodes: List<UiNode>): String? {
+        if (previous.title != "Songs" || previous.downloadedRoot || previous.playlist ||
+            previous.hiddenTitle || previous.back == null || previous.layer != null ||
+            previous.rows.isEmpty() || previous.rows.any { !it.playable || it.browsable } ||
+            AppleUiModel.libraryTab(nodes)?.selected != true || AppleUiModel.back(nodes) == null ||
+            nodes.any { it.id == ID + "message" || it.id == ID + "player_controls" ||
+                it.id == ID + "queue_main_content" || it.id == ID + "collection_header_title" }) return null
+        val section = nodes.singleOrNull { it.parent == "0" && it.id == ID + "coordinator" &&
+            it.className == "android.widget.ScrollView" } ?: return null
+        if (nodes.singleOrNull { it.id == ID + "toolbar_title" }?.let {
+                it.parent == section.path && it.text == "Songs" } != true) return null
+        val list = nodes.singleOrNull { it.parent == section.path && it.id == ID + "library_details_list" &&
+            it.className == "androidx.recyclerview.widget.RecyclerView" } ?: return null
+        val rows = nodes.filter { it.parent == list.path && it.id == ID + "small_list_d_item" }
+        if (rows.size < 3) return null
+        val indexes = rows.map { it.path.substringAfterLast('.').toIntOrNull() ?: return null }
+        if (indexes.zipWithNext().any { (a, b) -> b != a + 1 }) return "songs-gap"
+        // Apple can clip a badge or artist at either boundary. A hole
+        // inside a complete row is different. Keep both edges untouched.
+        for (i in 1 until rows.lastIndex) {
+            val prefix = rows[i].path + "."
+            if (nodes.none { it.path.startsWith(prefix) && it.id == ID + "title" && it.text.isNotBlank() })
+                return "songs-title"
+            if (nodes.none { it.path.startsWith(prefix) && it.id == ID + "action_button" &&
+                    it.description == "Downloaded Song" }) return "songs-badge"
+        }
+        return null
+    }
+
     fun incomplete(previous: ParsedAppleUi, nodes: List<UiNode>): String? {
         if (!previous.hiddenTitle || previous.back == null || !previous.playlist ||
             previous.previous == null || previous.rows.isEmpty() || previous.rows.any { it.browsable } ||

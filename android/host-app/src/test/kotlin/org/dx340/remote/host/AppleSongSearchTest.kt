@@ -103,6 +103,64 @@ class AppleSongSearchTest {
         assertFalse(available(nodes.map { if (it.id == id + "search_close_btn") it.copy(clickable = false) else it }))
     }
 
+    private fun scrolled() = buildList {
+        val header = sample(true, true)
+        addAll(header.map { if (it.path == "0.3.2") it.copy(forward = true, backward = true) else it })
+        for (i in 0..10) {
+            val row = "0.3.2.$i"
+            add(UiNode(row, "0.3.2", id + "small_list_d_item", clickable = true, className = layout))
+            if (i == 10) continue // Only the top of the last frame is visible.
+            add(UiNode("$row.0", row, id + "title", if (i < 2) "Duplicate" else "Song $i"))
+            add(UiNode("$row.1", row, text = "Artist", className = "android.widget.TextView"))
+            add(UiNode("$row.2", row, id + "action_button", description = "Downloaded Song"))
+        }
+    }
+
+    @Test fun partialSongsDiscardTheEntireSnapshotEvenWhenTheFirstRowsMatch() {
+        val full = scrolled()
+        val issued = AppleUiModel.parse(full, true)
+        assertEquals(10, issued.rows.size)
+        assertNull(ApplePageRead.incompleteSongs(issued, full))
+        val gap = full.filterNot { it.path.startsWith("0.3.2.4") || it.path.startsWith("0.3.2.5") }
+        val badge = full.filterNot { it.path == "0.3.2.3.2" }
+        val title = full.filterNot { it.path == "0.3.2.3.0" }
+        for ((reason, partial) in listOf("songs-gap" to gap, "songs-badge" to badge, "songs-title" to title)) {
+            assertEquals(reason, ApplePageRead.incompleteSongs(issued, partial))
+            for (second in listOf(full, full.map { if (it.path == "0.3.2.4.0") it.copy(text = "Changed") else it })) {
+                var count = 0
+                val actual = ApplePageRead.onceMore({ it == "UI_TREE_CHANGED" }) {
+                    val nodes = if (count++ == 0) partial else second
+                    check(ApplePageRead.incompleteSongs(issued, nodes) == null) { "UI_TREE_CHANGED" }
+                    AppleUiModel.parse(nodes, true, issued)
+                }
+                assertEquals(2, count)
+                assertEquals(second === full, issued.sameControls(actual))
+            }
+        }
+    }
+
+    @Test fun noSecondChanceForChangedPageDialogOrAnotherTab() {
+        val full = scrolled()
+        val issued = AppleUiModel.parse(full, true)
+        val gap = full.filterNot { it.path.startsWith("0.3.2.4") }
+        for (nodes in listOf(
+            gap + UiNode("0.7", "0", id + "message"),
+            gap + UiNode("0.7", "0", id + "queue_main_content"),
+            gap.map { if (it.path == "0.5.3") it.copy(selected = false) else it },
+            gap.map { if (it.path == "0.3.0") it.copy(text = "Albums") else it },
+            full.map { if (it.path == "0.3.2.2.0") it.copy(text = "Different song") else it },
+            full.filterNot { it.path == "0.3.2.0.2" }
+        )) assertNull(ApplePageRead.incompleteSongs(issued, nodes))
+        var reads = 0
+        assertThrows(IllegalStateException::class.java) {
+            ApplePageRead.onceMore({ it == "UI_TREE_CHANGED" }) {
+                reads++
+                check(ApplePageRead.incompleteSongs(issued, gap) == null) { "UI_TREE_CHANGED" }
+            }
+        }
+        assertEquals(2, reads)
+    }
+
     @Test fun requirePhysicalHeadersBeforePublishingTheFirstScreen() {
         for (filtered in listOf(false, true)) {
             val top = sample(filtered)

@@ -296,6 +296,14 @@ class _AppleLibraryState extends State<AppleLibrary> {
   bool get _detail => remote.appleSection.isEmpty && _tracks;
   bool get _draft => _search.text.trim() != remote.songQuery;
 
+  // Keep the header at its original height if the list expires under a
+  // finger. Only live search may send a query, even when text is retained.
+  bool get _showSongSearch =>
+      remote.hasSongSearch ||
+      (remote.libraryInvalidated &&
+          remote.appleSection == 'Songs' &&
+          remote.library['appleSongSearch'] == true);
+
   @override
   void initState() {
     super.initState();
@@ -329,7 +337,8 @@ class _AppleLibraryState extends State<AppleLibrary> {
     // Bind the button to the list and draft which were visible at build time.
     final location = remote.listLocation;
     final draft = _search.text;
-    final action = location == null || !remote.canNavigateLibrary
+    final action =
+        location == null || !remote.hasSongSearch || !remote.canNavigateLibrary
         ? null
         : () {
             if (!mounted ||
@@ -683,10 +692,10 @@ class _AppleLibraryState extends State<AppleLibrary> {
           padding: const EdgeInsets.only(bottom: 12, top: 6),
           child: _field(),
         ),
-      if (remote.hasSongSearch && (filtered || remote.songQuery.isNotEmpty))
+      if (_showSongSearch && (filtered || remote.songQuery.isNotEmpty))
         _searchActions(),
       if (filtered) ...[
-        if (remote.hasSongSearch)
+        if (_showSongSearch)
           Text(
             count == 0
                 ? 'No matches in $loaded.'
@@ -696,7 +705,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
           Text(
             'Searching ${rows.length} loaded items. Clear search to browse further.',
           ),
-        if (count == 0 && !remote.hasSongSearch)
+        if (count == 0 && !_showSongSearch)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 18),
             child: Text('No matching items.'),
