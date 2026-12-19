@@ -1,5 +1,66 @@
 # Device inventory
 
+## 19–20 December 2026 · Library recovery on Apple Music 7.1
+
+The iBasso DX340 runs Android 13 / API 33, build `eng.iBasso.20260812.181952`, Apple Music **7.1.0 (1635)** in English and Mango **4.1.37 (240)**. In Apple Music, Settings and its download location selector showed **SD Card**. The Pixel 9a runs Android 17 / API 37, build `CP3A.261005.005`. The measured headset setting was **34**. The paired Windows Bluetooth audio receiver selected a different level while connected. No level was changed by Remote. Recheck the actual output before any playback test.
+
+The [test log](test-results/2026-12-19-apple-library.md) and [APK digests](test-results/2026-12-19-apple-library.json) identify each installed combination. The installed pair is **Companion 118 and Remote 65**. Numbers identify local test builds. The installed APKs matched their local artifacts. Settings, access, controller approval, paused sessions, mounted volume and the wired level were preserved. The display was off at the checks.
+
+### In-place updates
+
+Time starts at installation and includes return to the saved Bluetooth connection. It does not measure a normal launch. USB provided power and observation. The Windows Bluetooth audio receiver and the original street accessory are separate tests.
+
+| Updated app | Companion | Remote | Time to reconnect | Updated APK SHA-256 prefix |
+| --- | ---: | ---: | ---: | --- |
+| Companion 93 | 93 | 43 | 3.27 s | `4a51fbc75501…` |
+| Remote 44 | 93 | 44 | 6.28 s | `aa8110022372…` |
+| Remote 45 | 93 | 45 | 6.25 s | `e08f60325c1e…` |
+| Companion 94 | 94 | 45 | 3.17 s | `c8fa3c966942…` |
+| Companion 95 | 95 | 45 | 3.23 s | `b8927f2fb941…` |
+| Companion 96 | 96 | 45 | 3.06 s | `09829f4759fb…` |
+| Companion 97 | 97 | 45 | 3.12 s | `f3487778d3f1…` |
+| Companion 98 | 98 | 45 | 3.11 s | `29b0600815a0…` |
+| Companion 99 | 99 | 45 | 3.09 s | `41e238f76246…` |
+| Remote 46 | 99 | 46 | 6.05 s | `f90194a69a19…` |
+| Companion 100 | 100 | 46 | 3.28 s | `ac041ec6f29e…` |
+| Remote 47 | 100 | 47 | 6.09 s | `892399e223d0…` |
+| Companion 101 | 101 | 47 | 3.16 s | `4285e0da58d8…` |
+| Companion 102 | 102 | 47 | 3.19 s | `3c4d0682805b…` |
+| Companion 103 | 103 | 47 | 3.17 s | `db1354403fd7…` |
+| Companion 104 | 104 | 47 | 3.12 s | `bb9ea7dfc2f3…` |
+| Companion 105 | 105 | 47 | 3.14 s | `f47d51e37993…` |
+| Remote 48 | 105 | 48 | 6.16 s | `d0ed8b831472…` |
+| Companion 106 | 106 | 48 | 3.02 s | `a61650d6b127…` |
+| Companion 107 | 107 | 48 | 3.14 s | `2f587fff0053…` |
+| Remote 49 | 107 | 49 | 6.00 s | `c0c051065500…` |
+| Remote 50 | 107 | 50 | 6.06 s | `6ab78a85308f…` |
+| Remote 51 | 107 | 51 | 6.02 s | `f62dc84899bf…` |
+| Companion 108 | 108 | 51 | 3.16 s | `4760df593b05…` |
+| Remote 52 | 108 | 52 | 6.41 s | `fa2f0cabb74c…` |
+| Remote 53 | 108 | 53 | 6.33 s | `7437f6fad73a…` |
+| Companion 109 | 109 | 53 | 3.23 s | `957697405ac6…` |
+| Remote 54 | 109 | 54 | 6.08 s | `58e99338f7f3…` |
+| Companion 110 | 110 | 54 | 3.27 s | `219ad24e233b…` |
+| Companion 111 | 111 | 54 | 3.25 s | `5278d45e05fe…` |
+| Remote 55 | 111 | 55 | 5.97 s | `107fbb99e5ef…` |
+| Companion 112 | 112 | 55 | 3.16 s | `bfdc0abd9317…` |
+| Remote 56 | 112 | 56 | 6.03 s | `31c50727e7b3…` |
+| Companion 113 | 113 | 56 | 3.17 s | `78ee1bb74a8a…` |
+| Companion 114 | 114 | 56 | 3.19 s | `05dbebe1aa40…` |
+| Companion 115 | 115 | 56 | 3.25 s | `d9450678ccf9…` |
+| Remote 57 | 115 | 57 | 6.02 s | `94d6c7521c2a…` |
+| Remote 58 | 115 | 58 | 5.95 s | `67e63fe5b144…` |
+| Remote 59 | 115 | 59 | 6.06 s | `0858d232dc2c…` |
+| Companion 116 | 116 | 59 | 3.20 s | `c59911e4d2eb…` |
+| Remote 60 | 116 | 60 | 6.20 s | `8301ffde8069…` |
+| Companion 117 | 117 | 60 | 3.28 s | `3fcf4b4a297f…` |
+| Remote 61 | 117 | 61 | 6.03 s | `e50e4740ba9c…` |
+| Companion 118 | 118 | 61 | 3.08 s | `e2752e33434c…` |
+| Remote 62 | 118 | 62 | 5.86 s | `38046c9214e8…` |
+| Remote 63 | 118 | 63 | 6.05 s | `7a4c584e2327…` |
+| Remote 64 | 118 | 64 | 6.16 s | `dc2dcd898730…` |
+| Remote 65 | 118 | 65 | 6.19 s | `622d923d61d6…` |
+
 ## 16 December 2026 · Active development
 
 The [connection inventory and test record](test-results/2026-12-16-connection-recovery.md) and [APK identities](test-results/2026-12-16-connection-recovery.json) supersede the November transfer inventory for this run. The DX340 is still on Android 13 / API 33, build `eng.iBasso.20260812.181952`. Mango remains 4.1.37 (240). Apple Music is now **7.0.3 (1626)**. The Pixel 9a now runs Android 17 / API 37, `CP3A.261005.005`. The tested headset route read **33**. Preserve the current setting. Previous 37 observations belong to previous sessions. This Windows PC, the player and the phone participated in physical Bluetooth tests. The Mac was a hosted runner. No physical iPhone or Watch was present.

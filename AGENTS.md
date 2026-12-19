@@ -6,6 +6,10 @@ Read `docs/implementation-plan.md` and `docs/status.md` before implementing. The
 
 Keep Wi-Fi, hotspots and cloud services out of the everyday control path. Music plays on DX340 through its existing source app. Preserve the Android Mango Player unless the user explicitly accepts a concrete alternative. Apple Music downloads remain managed by the installed Apple Music app. The owner confirmed on31 October2026 that DX340 Apple Music downloads belong on **SD Card**; preserve and verify that destination through Apple Music's own UI. A selected destination or download-size label alone does not prove every track is intact or playable. No root, firmware modifications, private-download extraction or impersonation of another application's identity.
 
+## Sharing the Windows PC
+
+Keep the owner’s desktop usable during development. Run builds and tests in the background, use ADB directly for Android devices, and use APIs or isolated headless checks for web work. Leave the owner’s tabs, input focus, clipboard and pointer alone. If a Windows-only task truly needs foreground input, explain the interruption before it starts and wait until the owner is ready to share the desktop.
+
 ## Engineering
 
 The user selected a shared phone interface on 28 October 2026. Use Flutter/Dart for the shared Android/iPhone UI, retaining Kotlin Android Bluetooth/foreground-service code and Swift CoreBluetooth/restoration code underneath it. Keep the DX340 companion and source adapters in Kotlin; the later Watch client remains native SwiftUI. Retain the native phone reference apps until Flutter parity is verified. Share a versioned BLE protocol. Follow applicable skills and current primary documentation. Prefer native lifecycle and Bluetooth APIs. Maintain the source adapters separately from transport and UI. Implement only supported actions; report capability differences explicitly.

@@ -31,7 +31,11 @@ If the window expires, reopen phone setup on the player and retry **Connect** if
 
 ## Browsing and playback
 
-**Music** opens the folders under Internal storage → Music. If Library remembers the last folder you visited, tap **Music** at the top again to return to the folder list. **Apple Music** starts with the playlists downloaded on the player. Switch between them at the top of **Library**. The phone waits for the player to confirm the selected source. Companion remembers the music app you last chose from an approved phone. If Companion restarts, it tries that app first if it is still available. Choosing an app or reconnecting does not start a song.
+**Music** opens the folders under Internal storage → Music. To reread the folder you’re in, tap the circular arrow **Reload folder** beside its title. This returns to the first row and keeps the Back button. Tap **Music** at the top to start from Internal storage → Music again. Neither action starts a song. **Apple Music** starts with the playlists downloaded on the player. Switch between them at the top of **Library**. The phone waits for the player to confirm the selected source. Companion remembers the music app you last chose from an approved phone. If Companion restarts, it tries that app first if it is still available. Choosing an app or reconnecting does not start a song.
+
+**Go straight to local folders.** If Apple Music is selected and you want the DX340 to stay asleep, choose **Player → Music app → Mango Player** on your phone. Wait for Mango Player to appear at the top, then tap **Library**. If Mango is already selected, just tap **Library**. Choose **Music** to go back to the top of the folder tree. Tapping Library while Apple Music is selected can wake the DX340 to open Apple Music.
+
+**For a Mango playlist**, tap the three dots next to **Apple Music** while **Music** is selected. Choose **Playlists · assisted**. This opens Mango on the player. If Mango has no saved playlists, browse **Music** for your files. **Play from start** and **Shuffle** are currently available only on supported downloaded Apple Music playlists.
 
 ### One-time choices on the player
 
@@ -42,6 +46,35 @@ Open **Companion → Manage browsing**. You can leave these options on and close
 3. To play files or browse Apple Music without reaching for the DX340, choose **Let the phone wake this player for music**. A request may light the screen, dismiss a swipe-only screen and bring the music app forward. A secure lock or a prompt in the music app can still require you. Ordinary reconnection and listing the chosen Music folder do not need this.
 4. For images, choose **Show Apple Music cover previews on the phone**. On this DX340, Companion temporarily captures the visible screen, checks the Apple Music layout and sends small cover crops to the approved phone. It does not save a screen image. Leave this option off for text-only library browsing.
 
+### Open downloaded music from the phone
+
+1. Tap **Library → Apple Music**. If Apple Music is already selected, tap **Library** once. Playlists opens first on a new visit. A list you were using may still be open.
+2. Wait for **Starting Apple Music…** or **Opening Playlists…** to finish. If Apple Music was closed, **Choose a song** also opens Library. On the tested DX340 a cold start took [about 12 seconds](test-results/2026-12-19-apple-library.md#returning-to-a-list). You can leave it in your bag. There is no need to start playback on the player first.
+3. Tap a song once in **Songs**, an album or a playlist. If the display went to sleep, the phone can wake the player and check the row again. Keep Remote open while **Finding your selection…** or **Checking songs…** is visible. The count shows how far the player has checked toward the song you tapped. If **Song unchanged** appears, wait for **Tap a song to continue**, then tap your song once. After a long scroll, checking an earlier song [took about 7–9 seconds on the Pixel](test-results/2026-12-19-apple-library.md#returning-to-a-song-just-beyond-the-first-screen). Other songs can take longer.
+4. If you see **List changed**, tap **Reload Albums** or the section shown above the songs. On smaller layouts, use the circular arrow. If the page is empty, tap **Open Albums** or the section shown. You can also tap the selected **Library** tab again. Choose the album and song from the new list. Reloading never repeats an earlier Play command.
+
+**Start a playlist.** In **Playlists**, open a downloaded playlist. Choose **Play from start** for the first song in order or **Shuffle** to let Apple Music mix the playlist. To go back to the original order, choose **Play from start** again. The two buttons appear together when Companion can verify both controls on the player. **Play first song** on another screen selects just that row. Tap any individual song to start there.
+
+**Return to the playlist controls.** After scrolling, tap the up arrow beside the playlist title. This brings the first songs and both buttons back on your phone. Tap a button to start music. After a long scroll, allow a few seconds for the player to check the playlist. If the list has changed, tap **Reload Playlists**, open the playlist again and choose what to play.
+
+**Find a song without scrolling.** Tap **Songs** and type a title or artist. If you’ve scrolled down, tap the magnifying glass at the top to bring back the field and keyboard. Matches from the phone’s loaded rows appear as you type. Tap **Search downloads** or the keyboard’s **Search** key to send the text over Bluetooth to Apple Music’s own Downloaded Songs list. This works offline on the tested English version. Tap a result to play or **All songs** to clear the player’s filter. The phone’s × only clears your typing. Only supported Songs screens offer the player search. Other lists filter the rows already loaded.
+
+**Changing your search.** If the phone is still finding a row, editing the text cancels the pending choice. Tap **Search downloads** to check the new text. For songs far back in a long list, this can be quicker than waiting for the player to scroll. If playback has already started, use **Pause**.
+
+**If Bluetooth drops while Library opens**, stay on Library. When Remote reconnects, tap the large button to open the section again. For example, **Open Songs** starts with all downloaded songs. Enter your search again if you still want it. The phone won’t repeat the previous search or start a song by itself. You can always pick a different section at the top.
+
+If the display went off in the middle of a request, try **Library** again. Unlock the player if it still asks you to. A secure lock or an Apple Music prompt requires attention on the player.
+
+Remote can return to Downloaded when Now Playing or Queue covers the library on a recognized screen.
+
+If you left Apple Music partway down Recently Added, give Remote a few seconds to find Downloaded. The song list can arrive before new artwork. If **Open Playlists** or **Open Songs** appears after a long scroll, tap it once to continue from the current position.
+
+**If the connection drops after you tap a song**, check the title and Pause or Play control at the bottom when the phone reconnects. The song may have started even if the phone missed the reply. If the right song is playing, leave it playing. To choose another, tap **Open Albums** or the section shown and select from the new list. Dimmed rows have expired. Remote never repeats the interrupted song selection.
+
+If you see **The song may already be playing**, check the song and progress on **Player** first. Apple Music received the tap, but Remote could not check the updated list. Tap **Library** to get a fresh list. The earlier tap will not be sent again.
+
+The player still needs your attention for a secure lock, a region or sign-in prompt, or a screen the app cannot verify. A working Play button on the phone only confirms the separate session controls are available.
+
 ### Browse once, reuse covers offline
 
 1. **While the player is online**, open **Library → Apple Music** on the phone. Browse Playlists, Artists, Albums or Songs. The phone saves the small previews it receives over Bluetooth. The phone itself can stay offline.
@@ -51,13 +84,17 @@ Open **Companion → Manage browsing**. You can leave these options on and close
 
 When you are out, browse the same player over Bluetooth. Remote reuses a saved preview when it can identify the same item. On the first visit after an update, the player may send some pictures again. On later visits the phone tells the player which pictures it already has for that page. The list and playback commands still come from the player. The phone keeps up to 512 preview entries and may remove them to free space. After you select a song in an album, Remote can show its saved cover while it waits for the matching track picture. It keeps up to 100 track pictures separately. **Clear saved covers** clears library previews only.
 
+With previews enabled, a blank row in Songs or a playlist can show the current song’s picture after you tap it. Remote waits for the player to confirm the song. This picture can disappear when you play something else. It does not add a saved library preview.
+
 Scroll to see more. Supported lists load the next rows automatically. After saving covers, tap the item you want once. **Finding your selection…** means the phone is checking the current row on the player. After loading several more pages, finding an earlier song can take 15 seconds or longer. If the library has changed, reopen the section and choose the item again. You can tap another section once while more tracks load. If you see **Opening Albums…**, Remote is finishing the current read before it switches. If you leave Library or lose the connection, the switch is canceled.
 
-Apple Music search filters the rows loaded so far. Clear the filter to continue scrolling. In an album or playlist tap a track, or use **Play first song** when available. On an expired page, the reload icon reopens the section without playing anything. In **Player**, tap **Lyrics** for the current Apple Music song. Some songs have no available words or only an excerpt. Closing the sheet discards the text. Keep Apple Music downloads managed by Apple Music on **SD Card**.
+When filtering loaded rows, clear the field to continue scrolling. In an album or playlist tap a track. On a playlist with both controls, use **Play from start** or **Shuffle**. **Play first song** selects a single row where available. In **Player**, tap **Lyrics** for the current Apple Music song. Some songs have no available words or only an excerpt. Closing the sheet discards the text. Keep Apple Music downloads managed by Apple Music on **SD Card**.
 
 ### When playback changes
 
 Tap the song once. A progress indicator marks your choice while the player responds. During that time, tapping another row does nothing. To change songs, wait for the indicator to clear and tap the song you want. If Library reports that a source is unavailable, tap **Back to Player** to use its available controls.
+
+**When changing folders in Music**, allow Mango time to reach the file. On the [tested DX340](test-results/2026-12-19-apple-library.md#twenty-local-music-files-on-118-and-65), the first song after changing artists took about 11 seconds to appear as playing. You can leave the player in your bag with phone wake enabled. Wait for the title and Pause button before making another choice.
 
 **After changing headphones**, allow a moment for the output to settle. Check the volume number for the new output. The DX340 can remember a different number for each route. Open **Player** on your phone. If playback has continued, leave it playing. If paused, tap **Play** once. When Mango stops and resets the position, tap **Restart** once to start that track from the beginning. It can take about three seconds to confirm. In [the DX340 tests](test-results/2026-12-17-bluetooth-output.md), this worked with the screen off and without Refresh.
 
