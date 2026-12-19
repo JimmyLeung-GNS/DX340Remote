@@ -339,6 +339,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
   final _search = TextEditingController();
   late final Object? _location;
   String _query = '';
+  bool _suggestSearch = false;
   bool get _albums => remote.appleLayout == 'albums';
   bool get _artists => remote.appleLayout == 'artists';
   bool get _tracks => remote.appleLayout == 'tracks';
@@ -368,9 +369,17 @@ class _AppleLibraryState extends State<AppleLibrary> {
   }
 
   void _filter(String value) {
-    remote.stopSavingSection();
+    remote.editAppleFilter(_location);
     final next = value.trim();
-    setState(() => _query = next == remote.songQuery ? '' : next.toLowerCase());
+    setState(() {
+      _query = next == remote.songQuery ? '' : next.toLowerCase();
+      // Hold the hint steady while the source moves during a lookup.
+      _suggestSearch =
+          _query.isNotEmpty &&
+          remote.hasSongSearch &&
+          Remote.validSongQuery(next) &&
+          remote.preferDownloadSearch(remote.libraryRows.indexWhere(_matches));
+    });
   }
 
   void _submit(String value) {
@@ -387,8 +396,8 @@ class _AppleLibraryState extends State<AppleLibrary> {
     // Bind the button to the list and draft which were visible at build time.
     final location = remote.listLocation;
     final draft = _search.text;
-    final action =
-        location == null || !remote.hasSongSearch || !remote.canNavigateLibrary
+    final key = ValueKey((remote.listIdentity, label));
+    final action = location == null || !remote.canSearchSongs
         ? null
         : () {
             if (!mounted ||
@@ -408,11 +417,12 @@ class _AppleLibraryState extends State<AppleLibrary> {
     );
     return widget.ios
         ? CupertinoButton(
+            key: key,
             padding: const EdgeInsets.symmetric(horizontal: 4),
             onPressed: action,
             child: child,
           )
-        : TextButton(onPressed: action, child: child);
+        : TextButton(key: key, onPressed: action, child: child);
   }
 
   Widget _searchActions() {
@@ -845,6 +855,8 @@ class _AppleLibraryState extends State<AppleLibrary> {
           Text(
             count == 0
                 ? 'No matches in $loaded.'
+                : _suggestSearch
+                ? 'Search downloads may be faster.'
                 : 'Showing matches in $loaded.',
           )
         else if (remote.listHasMore)

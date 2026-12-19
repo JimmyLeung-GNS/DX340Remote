@@ -726,6 +726,56 @@ class Remote extends ChangeNotifier {
       library['scopeEpoch'] == state['sourceEpoch'] &&
       textValue(library['scopeEpoch']).isNotEmpty;
 
+  // A hint only. Returning to a song several screens from either the
+  // beginning or the live rows can exhaust the 25-second tap on this player.
+  bool preferDownloadSearch(int index) {
+    final run = _run;
+    if (!hasSongSearch ||
+        songQuery.isNotEmpty ||
+        run == null ||
+        index < 0 ||
+        index >= run.rows.length) {
+      return false;
+    }
+    final distance = run._start > index
+        ? run._start - index
+        : index - run.end + 1;
+    final sixScreens = 6 * run._live.length;
+    return sixScreens > 0 && index >= sixScreens && distance >= sixScreens;
+  }
+
+  // The field may still have focus during a lookup. Even a result that
+  // matches both drafts needs a new tap. Never cancel a dispatched Play.
+  void editAppleFilter(Object? location) {
+    final run = _run;
+    if (_disposed ||
+        !_foreground ||
+        _tab != 1 ||
+        run == null ||
+        !identical(run.location, location) ||
+        !appleLibrary ||
+        libraryInvalidated) {
+      return;
+    }
+    run.gesture = Object();
+    _libraryIntent = false;
+    final queued = _navigation?.songSearch == true;
+    final changed = queued || savingSection || locating || listIssue != null;
+    _cancelCoverBatch();
+    if (queued) _navigation = null;
+    listIssue = null;
+    if (locating) {
+      final read = _reading;
+      final returning =
+          read?.songReturn != null && identical(read?.requestGesture, _finding);
+      _cancelFind();
+      // The request is already on the wire. Only its checked viewport
+      // can be used again, never the previous selection.
+      if (returning) _finishingSongRead = read;
+    }
+    if (changed) notifyListeners();
+  }
+
   static bool validSongQuery(String value) =>
       value.length <= 96 &&
       value == value.trim() &&
@@ -734,19 +784,32 @@ class Remote extends ChangeNotifier {
         unicode: true,
       ).hasMatch(value);
 
+  // A replacement query may wait behind the final read of a canceled
+  // lookup. Keep Play disabled until the player supplies checked rows.
+  bool get canSearchSongs =>
+      hasSongSearch &&
+      (canNavigateLibrary ||
+          (!_disposed &&
+              _finishingSongRead != null &&
+              identical(_reading, _finishingSongRead) &&
+              !_busyExceptSongRead));
+
   Future<void> searchSongs(Object location, String value) async {
     final query = value.trim();
-    if (!hasSongSearch ||
+    if (!canSearchSongs ||
         !_foreground ||
         _tab != 1 ||
         !identical(listLocation, location) ||
-        !canNavigateLibrary ||
         query == songQuery ||
         !validSongQuery(query)) {
       return;
     }
     if (appending) {
-      return _afterPage('Songs', () => searchSongs(location, query));
+      return _afterPage(
+        'Songs',
+        () => searchSongs(location, query),
+        songSearch: true,
+      );
     }
     _parents.clear();
     _collectionCover = null;
@@ -878,7 +941,7 @@ class Remote extends ChangeNotifier {
   // An automatic BROWSE may still be scrolling the player when a person
   // taps another section. Serialize just this navigation with that read.
   // Never defer a playback action or carry a request into a new session.
-  ({Object ticket, String title})? _navigation;
+  ({Object ticket, String title, bool songSearch})? _navigation;
   String? get openingDestination => _navigation?.title;
   bool get canNavigateLibrary =>
       !_disposed &&
@@ -887,15 +950,19 @@ class Remote extends ChangeNotifier {
 
   Future<void> _afterPage(
     String title,
-    Future<void> Function() navigate,
-  ) async {
+    Future<void> Function() navigate, {
+    bool songSearch = false,
+  }) async {
     final page = _reading;
-    if (page == null || !canNavigateLibrary || !_foreground || _tab != 1) {
+    if (page == null ||
+        !(songSearch ? canSearchSongs : canNavigateLibrary) ||
+        !_foreground ||
+        _tab != 1) {
       return;
     }
     _cancelCoverBatch();
     final ticket = Object();
-    _navigation = (ticket: ticket, title: title);
+    _navigation = (ticket: ticket, title: title, songSearch: songSearch);
     notifyListeners();
     final accepted = await page.result.future;
     if (_disposed || _navigation?.ticket != ticket) return;
@@ -1004,8 +1071,8 @@ class Remote extends ChangeNotifier {
   Json get caps => object(state['capabilities']);
   _LibraryRun? _run;
   _PageRead? _reading;
-  // A read may finish after the gesture expires. Its only remaining
-  // effect can be to restore the checked viewport for a fresh tap.
+  // After a timeout or a filter edit, a read may only restore the checked
+  // viewport for a fresh tap.
   _PageRead? _finishingSongRead;
   int _tab = 0;
   bool _foreground = true;
@@ -1154,7 +1221,10 @@ class Remote extends ChangeNotifier {
             _finishingSongRead = null;
             _libraryIntent = false;
             run.gesture = Object();
-            listIssue = 'Song unchanged. Tap a song to continue.';
+            // Typing dismisses the timeout notice, even during this read.
+            if (listIssue != null) {
+              listIssue = 'Song unchanged. Tap a song to continue.';
+            }
           }
         } else if (read.verifyPlaylist || read.playlistReturnIndex != null) {
           if (!locating ||
@@ -1253,6 +1323,7 @@ class Remote extends ChangeNotifier {
     notifyListeners();
     if (!identical(_reading, read)) return false;
     if (gesture != null && !identical(gesture, _finding)) {
+      if (identical(_finishingSongRead, read)) _finishingSongRead = null;
       _reading = null;
       read.finish(false);
       if (!_disposed) notifyListeners();
@@ -1644,8 +1715,8 @@ class Remote extends ChangeNotifier {
     }
   }
 
-  bool get busy =>
-      _finishingSongRead != null ||
+  bool get busy => _finishingSongRead != null || _busyExceptSongRead;
+  bool get _busyExceptSongRead =>
       _navigation != null ||
       locating ||
       _opening != null ||

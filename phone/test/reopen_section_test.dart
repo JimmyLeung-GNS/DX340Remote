@@ -2133,6 +2133,413 @@ void main() {
     });
   });
 
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    Future<(Remote, FakeBridge)> openSearch(
+      WidgetTester tester, {
+      int pages = 0,
+    }) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(355, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final b = FakeBridge();
+      final r = Remote(b);
+      await tester.pumpWidget(DX340App(remote: r));
+      await tester.pumpAndSettle();
+      r.accept(apple(frame: _searchable()));
+      await tester.tap(find.text('Library').last);
+      await tester.pumpAndSettle();
+      if (pages > 0) r.userScrolled(1);
+      for (var n = 1; n <= pages; n++) {
+        final read = r.extendLibrary();
+        final frame = _searchable(page: n);
+        if (n == pages) frame['appleFirstSongs'] = true;
+        r.accept(apple(frame: frame));
+        await read;
+      }
+      await tester.pumpAndSettle();
+      expect(r.libraryRows, hasLength((pages + 1) * 12));
+      b.calls.clear();
+      return (r, b);
+    }
+
+    testWidgets(
+      '$platform prefers Search downloads for a distant local match without sending a query',
+      (t) async {
+        final (r, b) = await openSearch(t, pages: 18);
+        final field = find.byType(EditableText);
+        final hint = find.text('Search downloads may be faster.');
+        for (final text in ['Track 18', 'Track 216', 'Missing']) {
+          await t.enterText(field, text);
+          await t.pump();
+          expect(hint, findsNothing);
+        }
+        await t.enterText(field, 'Track 84');
+        await t.pumpAndSettle();
+        expect(hint, findsOneWidget);
+        expect(b.calls, isEmpty);
+        final song = find.byWidgetPredicate(
+          (w) => w is Text && w.data == 'Track 84',
+        );
+        final before = t.getRect(song);
+        await t.tap(song);
+        await t.pump();
+        expect(b.calls.single.$2['parent'], 'ui:first-songs');
+        r.accept(apple(frame: walkStart()..['appleSongSearch'] = true));
+        await t.pump();
+        await t.pump();
+        r.accept(apple(frame: walked(1, 3, 84)..['appleSongSearch'] = true));
+        await t.pump();
+        await t.pump();
+        expect(hint, findsOneWidget);
+        expect(t.getRect(song), before);
+        expect(b.calls.last.$2, {'parent': 'ui:songs-toward:84', 'page': 4});
+        await t.enterText(field, 'No longer matching');
+        await t.pump();
+        expect(hint, findsNothing);
+        r.accept(apple(frame: walked(4, 6, 84)..['appleSongSearch'] = true));
+        await t.pump();
+        await t.pump();
+        expect(r.libraryInvalidated, isFalse);
+        expect(r.busy, isFalse);
+        expect(r.listIssue, isNull);
+        expect(b.calls, hasLength(3));
+        expect(b.calls.every((v) => v.$1 == 'browse'), isTrue);
+        await t.tap(find.text('Search downloads'));
+        await t.pump();
+        expect(b.calls.last.$2['songQuery'], 'No longer matching');
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform fresh search submitted during a canceled lookup runs once',
+      (t) async {
+        final (r, b) = await openSearch(t, pages: 13);
+        final field = find.byType(EditableText);
+        await t.enterText(field, 'Track 64');
+        await t.pumpAndSettle();
+        await t.tap(
+          find.byWidgetPredicate((w) => w is Text && w.data == 'Track 64'),
+        );
+        await t.pump();
+        expect(b.calls.single.$2['parent'], 'ui:first-songs');
+        await t.enterText(field, 'Aporia');
+        await t.pump();
+        await t.testTextInput.receiveAction(TextInputAction.search);
+        await t.pump();
+        expect(r.openingDestination, 'Songs');
+        await t.enterText(field, 'ARASHI');
+        await t.pump();
+        expect(r.openingDestination, isNull);
+        await t.tap(find.text('Search downloads'));
+        await t.pump();
+        expect(r.openingDestination, 'Songs');
+        expect(b.calls, hasLength(1));
+        r.accept(apple(frame: walkStart()..['appleSongSearch'] = true));
+        await t.pump();
+        await t.pump();
+        expect(b.calls.map((e) => e.$1), ['browse', 'browse']);
+        expect(b.calls.last.$2['songQuery'], 'ARASHI');
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform fresh search cannot use a button pressed on a previous draft',
+      (t) async {
+        final (_, b) = await openSearch(t);
+        final field = find.byType(EditableText);
+        await t.enterText(field, 'Aporia');
+        await t.pumpAndSettle();
+        final action = find.text('Search downloads');
+        final finger = await t.startGesture(t.getCenter(action));
+        t.testTextInput.enterText('ARASHI');
+        await t.pump();
+        await finger.up();
+        await t.pumpAndSettle();
+        expect(b.calls, isEmpty);
+        await t.tap(action);
+        await t.pump();
+        expect(b.calls.single.$2['songQuery'], 'ARASHI');
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform editing a search drops a queued query before it leaves the phone',
+      (t) async {
+        final (r, b) = await openSearch(t);
+        final field = find.byType(EditableText);
+        r.userScrolled(1);
+        final read = r.extendLibrary();
+        await t.enterText(field, 'Aporia');
+        await t.pump();
+        await t.tap(find.text('Search downloads'));
+        await t.pump();
+        expect(r.openingDestination, 'Songs');
+        await t.enterText(field, '風のたより');
+        await t.pump();
+        r.accept(apple(frame: _searchable(page: 1)));
+        await read;
+        await t.pump();
+        expect(b.calls, hasLength(1));
+        expect(t.widget<EditableText>(field).controller.text, '風のたより');
+        expect(r.busy, isFalse);
+        await t.tap(find.text('Search downloads'));
+        await t.pump();
+        expect(b.calls, hasLength(2));
+        expect(b.calls.last.$2['songQuery'], '風のたより');
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform editing a search while checking a distant song cancels the old tap',
+      (t) async {
+        final (r, b) = await openSearch(t, pages: 13);
+        final field = find.byType(EditableText);
+        await t.enterText(field, 'Track 64');
+        await t.pumpAndSettle();
+        await t.tap(
+          find.byWidgetPredicate((w) => w is Text && w.data == 'Track 64'),
+        );
+        await t.pump();
+        expect(b.calls.single.$2['parent'], 'ui:first-songs');
+        r.accept(apple(frame: walkStart()..['appleSongSearch'] = true));
+        await t.pump();
+        await t.pump();
+        r.accept(apple(frame: walked(1, 3, 64)..['appleSongSearch'] = true));
+        await t.pump();
+        await t.pump();
+        expect(b.calls.last.$2, {'parent': 'ui:songs-toward:64', 'page': 4});
+        await t.enterText(field, 'Track 65');
+        await t.pump();
+        r.accept(apple(frame: walked(4, 5, 64)..['appleSongSearch'] = true));
+        await t.pump();
+        await t.pump();
+        expect(b.calls.map((e) => e.$1), ['browse', 'browse', 'browse']);
+        expect(r.libraryInvalidated, isFalse);
+        expect(r.busy, isFalse);
+        expect(t.widget<EditableText>(field).controller.text, 'Track 65');
+        await t.tap(
+          find.byWidgetPredicate((w) => w is Text && w.data == 'Track 65'),
+        );
+        await t.pump();
+        expect(b.calls, hasLength(4));
+        expect(b.calls.last.$2['args'], {
+          'item': 'ui:check5:65',
+          'revision': 'check5',
+        });
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform editing a search retires a finger held on a still matching row',
+      (t) async {
+        final (_, b) = await openSearch(t);
+        final field = find.byType(EditableText);
+        await t.enterText(field, 'Track');
+        await t.pumpAndSettle();
+        final row = find.text('Track 1');
+        final tap = await t.startGesture(t.getCenter(row));
+        t.testTextInput.enterText('Track ');
+        await t.pump();
+        await tap.up();
+        await t.pumpAndSettle();
+        expect(b.calls, isEmpty);
+        await t.tap(row);
+        await t.pump();
+        expect(b.calls.single.$2['type'], 'PLAY_ITEM');
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+  }
+
+  test(
+    'editing a search before dispatch needs no reply to unlock the list',
+    () async {
+      final b = FakeBridge();
+      final r = await distantSongs(b);
+      var calls = 0;
+      r.addListener(() {
+        if (!r.appending || calls > 0) return;
+        calls++;
+        r.editAppleFilter(r.listLocation);
+      });
+      await r.activateRow(r.listIdentity!, 1, r.libraryRows[1]);
+      expect(calls, 1);
+      expect(b.calls, isEmpty);
+      expect(r.busy, isFalse);
+      expect(r.appending, isFalse);
+      expect(r.libraryInvalidated, isFalse);
+    },
+  );
+
+  test(
+    'editing a search cannot cancel a different list or a section switch',
+    () async {
+      final b = FakeBridge();
+      final r = Remote(b)..accept(apple(frame: _searchable()));
+      addTearDown(r.dispose);
+      await r.enterTab(1);
+      r.userScrolled(1);
+      final first = r.extendLibrary();
+      final destination = r.openSection('Albums');
+      final identity = r.listIdentity;
+      r.editAppleFilter(Object());
+      expect(r.listIdentity, same(identity));
+      r.editAppleFilter(r.listLocation);
+      expect(r.listIdentity, isNot(same(identity)));
+      expect(r.openingDestination, 'Albums');
+      r.accept(apple(frame: _searchable(page: 1)));
+      await first;
+      await destination;
+      expect(b.calls.last.$2['section'], 'Albums');
+    },
+  );
+
+  for (final lost in [
+    'revision',
+    'wake',
+    'track',
+    'foreground',
+    'epoch',
+    'none',
+  ]) {
+    test(
+      'editing a search on the first read still checks the reply ($lost)',
+      () async {
+        final b = FakeBridge();
+        final r = await distantSongs(b);
+        final before = r.listIdentity!;
+        final location = r.listLocation;
+        final tap = r.activateRow(before, 0, r.libraryRows.first);
+        expect(b.calls.single.$2['parent'], 'ui:first-songs');
+        r.editAppleFilter(location);
+        r.editAppleFilter(location);
+        expect(r.locating, isFalse);
+        expect(r.busy, isTrue);
+        expect(r.automaticLibrary, isFalse);
+        final response = walkStart();
+        if (lost == 'track') response['items'][0]['title'] = 'Moved';
+        if (lost == 'revision') response['revision'] = 'p13';
+        if (lost == 'epoch') response['scopeEpoch'] = 'other';
+        if (lost == 'foreground') r.setForeground(false);
+        r.accept(apple(frame: response, wake: lost != 'wake'));
+        await tap;
+        expect(r.busy, isFalse);
+        expect(b.calls, hasLength(1));
+        expect(r.libraryInvalidated, lost != 'none');
+        if (lost == 'none') {
+          expect(r.listLocation, same(location));
+          expect(r.listIssue, isNull);
+          await r.activateRow(before, 0, r.libraryRows.first);
+          expect(b.calls, hasLength(1));
+          await r.activateRow(r.listIdentity!, 0, r.libraryRows.first);
+          expect(b.calls.last.$2['args'], {
+            'item': 'ui:check0:0',
+            'revision': 'check0',
+          });
+        }
+      },
+    );
+  }
+
+  for (final change in [
+    'edit',
+    'expiry',
+    'source change',
+    'tab',
+    'background',
+    'reply error',
+    'timeout',
+    'duplicate',
+  ]) {
+    testWidgets(
+      'only the current search may outlast a checked page ($change)',
+      (tester) async {
+        final b = FakeBridge();
+        final r = await distantSongs(b);
+        final location = r.listLocation!;
+        final tap = r.activateRow(r.listIdentity!, 64, r.libraryRows[64]);
+        r.accept(apple(frame: walkStart()..['appleSongSearch'] = true));
+        await tester.pump();
+        expect(b.calls, hasLength(2));
+        r.editAppleFilter(location);
+        final query = r.searchSongs(location, 'Fresh');
+        expect(r.openingDestination, 'Songs');
+        expect(r.busy, isTrue);
+        expect(r.canSearchSongs, isFalse);
+        expect(r.canNavigateLibrary, isFalse);
+        await r.activateRow(r.listIdentity!, 0, r.libraryRows[0]);
+        final next = walked(1, 3, 64)..['appleSongSearch'] = true;
+        switch (change) {
+          case 'edit':
+            r.editAppleFilter(location);
+          case 'expiry':
+            next['invalidated'] = true;
+          case 'source change':
+            next['scopeEpoch'] = 'unrelated';
+          case 'tab':
+            await r.enterTab(0);
+          case 'background':
+            r.setForeground(false);
+          case 'reply error':
+            next['items'][0]['title'] = 'Changed';
+          case 'timeout':
+            await tester.pump(const Duration(seconds: 14));
+          case 'duplicate':
+            await r.searchSongs(location, 'Repeated');
+        }
+        if (change != 'timeout') r.accept(apple(frame: next));
+        await tester.pump();
+        await tap;
+        await query;
+        expect(r.openingDestination, isNull);
+        expect(r.busy, isFalse);
+        expect(b.calls.every((e) => e.$1 == 'browse'), isTrue);
+        final sent = b.calls
+            .where((e) => e.$2.containsKey('songQuery'))
+            .map((e) => e.$2['songQuery']);
+        expect(sent, change == 'duplicate' ? ['Fresh'] : <String>[]);
+      },
+    );
+  }
+
+  testWidgets(
+    'editing the filter during a timed-out check dismisses only its notice',
+    (t) async {
+      final b = FakeBridge();
+      final r = await distantSongs(b);
+      final tap = r.activateRow(r.listIdentity!, 61, r.libraryRows[61]);
+      await t.pump(const Duration(seconds: 11));
+      r.accept(apple(frame: walkStart()..['appleSongSearch'] = true));
+      await t.pump(const Duration(seconds: 9));
+      r.accept(apple(frame: walked(1, 3, 61)..['appleSongSearch'] = true));
+      await t.pump();
+      await t.pump(const Duration(seconds: 6));
+      expect(r.listIssue, contains('Finishing'));
+      r.editAppleFilter(r.listLocation);
+      expect(r.busy, isTrue);
+      expect(r.listIssue, isNull);
+      expect(r.canSearchSongs, isTrue);
+      r.accept(apple(frame: walked(4, 5, 61)..['appleSongSearch'] = true));
+      await tap;
+      expect(r.listIssue, isNull);
+      expect(r.libraryInvalidated, isFalse);
+      expect(b.calls.map((e) => e.$1), ['browse', 'browse', 'browse']);
+    },
+  );
+
   testWidgets('A delayed final group cannot outlive the tap', (tester) async {
     final b = FakeBridge();
     final r = await distantSongs(b);
