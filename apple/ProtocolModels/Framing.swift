@@ -283,9 +283,13 @@ public struct ConnectionSetupDeadline {
 }
 /// Pending observation only; host authorization, source deadlines and no-replay rules stay separate.
 public enum ReplyBudget {
-    public static func milliseconds(_ operation: String, item: String? = nil) -> Int64 {
+    public static func supportsGridReturn(section: String?, page: Int, root: Bool) -> Bool {
+        root && page == 0 && ["Playlists", "Artists", "Albums", "Songs"].contains(section ?? "")
+    }
+    public static func milliseconds(_ operation: String, item: String? = nil, gridReturn: Bool = false) -> Int64 {
         if operation == "GET_ARTWORK" { return 75000 }
         if operation == "PLAY_ITEM", item?.hasPrefix("mango-ui:") == true { return 30000 }
+        if operation == "BROWSE", gridReturn { return 20000 }
         return 12000
     }
 }

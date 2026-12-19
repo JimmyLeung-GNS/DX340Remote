@@ -537,7 +537,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 activeBrowseId = id; library = ["loading": true]; status = "Loading library…"
             }
             try writes.enqueue(frames, completion: id, submission: id); pump()
-            let replyBudget = ReplyBudget.milliseconds(type, item: args["item"] as? String)
+            let replyBudget = ReplyBudget.milliseconds(type, item: args["item"] as? String,
+                                                       gridReturn: args["appleGridReturn"] as? Bool == true)
             Task {
                 try? await Task.sleep(for: .milliseconds(replyBudget), clock: .continuous)
                 guard !Task.isCancelled, pending.removeValue(forKey: id) != nil else { return }
@@ -620,6 +621,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         var args: [String: Any] = ["parent": parent.map { $0 as Any } ?? NSNull(), "page": page,
                                    "revision": parent == nil ? NSNull() : (library["revision"] ?? state["sourceEpoch"] ?? "")]
         if let section { args["section"] = section }
+        if canReopenAppleLibrary && can("appleGridReturn") &&
+            ReplyBudget.supportsGridReturn(section: section, page: page, root: parent == nil) {
+            args["appleGridReturn"] = true
+        }
         if let knownCovers { args["knownCovers"] = Array(knownCovers.prefix(96)) }
         send("BROWSE", args: args)
     }

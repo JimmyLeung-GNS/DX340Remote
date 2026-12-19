@@ -232,8 +232,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 .put("count", n.count))
         } })
     }
-    private fun perform(tree: Tree, path: String, kind: String, expectedSignature: String? = null,
-                        beforeClick: ((AccessibilityNodeInfo) -> Unit)? = null) {
+    private fun liveControl(tree: Tree, path: String, expectedSignature: String? = null): AccessibilityNodeInfo {
         val node = tree.nodes.firstOrNull { it.path == path } ?: error("STALE_LIBRARY")
         require(expectedSignature == null || expectedSignature == signature(node)) { "STALE_LIBRARY" }
         readiness()?.let { error(it) }
@@ -242,6 +241,11 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         for (index in path.split('.').drop(1)) live = live.getChild(index.toInt()) ?: error("STALE_LIBRARY")
         require(live.refresh() && live.isVisibleToUser && live.isEnabled && live.className?.toString() == node.className &&
             live.viewIdResourceName.orEmpty() == node.id && live.text?.toString().orEmpty().take(512) == node.text && live.contentDescription?.toString().orEmpty().take(256) == node.description) { "STALE_LIBRARY" }
+        return live
+    }
+    private fun perform(tree: Tree, path: String, kind: String, expectedSignature: String? = null,
+                        beforeClick: ((AccessibilityNodeInfo) -> Unit)? = null) {
+        val live = liveControl(tree, path, expectedSignature)
         val action = when (kind) {
             "scroll" -> AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
             "previous" -> AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
@@ -251,6 +255,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         val accepted = live.performAction(action)
         if (!accepted) {
             // Bounded public-UI evidence for the debug receiver; never relax/replay an action.
+            val node = tree.nodes.single { it.path == path }
             lastActionFailure = JSONObject().put("kind", kind).put("window", tree.window).put("path", path)
                 .put("id", node.id).put("text", node.text).put("description", node.description)
                 .put("selected", node.selected).put("clickable", node.clickable)
@@ -704,12 +709,12 @@ class AppleMusicAccessibilityService : AccessibilityService() {
 
     fun browse(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean,
                done: (JSONObject?, String?) -> Unit, known: Set<String>? = null, onFirstReturn: (() -> Unit)? = null,
-               waking: Boolean = false) =
-        browseInternal(parent, page, revision, stillAuthorized, done, known, null, onFirstReturn, waking)
+               waking: Boolean = false, gridReturn: Boolean = false) =
+        browseInternal(parent, page, revision, stillAuthorized, done, known, null, onFirstReturn, waking, gridReturn)
 
     private fun browseInternal(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean,
                                done: (JSONObject?, String?) -> Unit, known: Set<String>?, returnWindow: Int?,
-                               onFirstReturn: (() -> Unit)? = null, waking: Boolean = false) {
+                               onFirstReturn: (() -> Unit)? = null, waking: Boolean = false, gridReturn: Boolean = false) {
         if (busy) { done(null, "UI_BUSY"); return }
         busy = true
         var finished = false
@@ -725,12 +730,13 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         cancelOperation = { finish(null, it) }
         val section = parent?.takeIf { it.startsWith("apple-downloads:") }?.substringAfter(':')
         val openedAt = SystemClock.elapsedRealtime()
-        val deadline = openedAt + when {
+        var deadline = openedAt + when {
             section == null -> 6000
             onFirstReturn != null -> 9000
             else -> 7900
         }
         val panels = ApplePlayerPanel.Navigation()
+        val top = AppleLibraryTop()
         // Diagnostic durations only. No track metadata or action IDs.
         fun mark(stage: String) {
             if (section != null || parent == null)
@@ -770,10 +776,10 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     number?.toIntOrNull()?.let { payload.getJSONArray("items").getJSONObject(i).put("trackNumber", it) }
                 }
             }
-            // A long return from Now Playing can consume most of the 12 s
-            // Bluetooth budget. Keep the live rows. The phone can still use
+            // A long return from Now Playing or Recently Added can consume much
+            // of the reply budget. Keep the live rows. The phone can still use
             // verified local previews and fetch others on the next visit.
-            val skipPreviews = panels.started && SystemClock.elapsedRealtime() - openedAt >= 4200
+            val skipPreviews = (panels.started || top.started) && SystemClock.elapsedRealtime() - openedAt >= 4200
             val plan = if (known != null && !end && !parsed.downloadedRoot && !skipPreviews) runCatching {
                 AppleCovers.plan(this, read.window, parsed, read.nodes, read.bounds)
             }.getOrNull().orEmpty() else emptyList()
@@ -866,12 +872,38 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         var rootSteps = 0
         var navigation = AppleRootNavigation()
         val modernRoot = (parent == null || section != null) && AppleCovers.supported(this)
+        var rootScrolls = 0
         var rootClicks = 0
         var preflightWaits = 0
         var staleLookups = 0
         var openingWindow: Int? = null
         var returnedWindow: Int? = null
         var reachedTabs = false
+        fun seekTop(current: Tree, view: AppleLibraryTop.View) {
+            if (!focused(current.window)) { top.resetSample(); return }
+            if (!top.ready(view, SystemClock.elapsedRealtime())) return
+            val live = liveControl(current, view.path)
+            val actions = live.actionList.map { it.id }
+            require(live.windowId == view.window && live.packageName?.toString() == PACKAGE &&
+                !live.isClickable && !live.isEditable && !live.isPassword &&
+                AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD in actions && focused(view.window)) { "STALE_LIBRARY" }
+            val position = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_TO_POSITION.id
+            val jump = position in actions
+            require(!finished && stillAuthorized()) { "AUTHORIZATION_DENIED" }
+            require(SystemClock.elapsedRealtime() < deadline) { "UI_ACTION_TIMEOUT" }
+            navigation.reachedLibraryGrid()
+            top.sent(view, jump)
+            if (section != null) deadline = openedAt + top.sectionLimitMs(gridReturn)
+            lastNavigation.put("gridReturn", gridReturn)
+            mark("scroll${++rootScrolls}Ms")
+            // No clicks. Even a false return must be followed by a different,
+            // stable viewport before any further step can be considered.
+            val accepted = if (jump) live.performAction(position, android.os.Bundle().apply {
+                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_ROW_INT, 0)
+                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_COLUMN_INT, 0)
+            }) else live.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+            lastNavigation.put("scrollToPosition", jump).put("scrollAccepted", accepted)
+        }
         fun navigateRoot(current: Tree, control: UiNode, action: AppleRootNavigation.Action, parsed: ParsedAppleUi?): Boolean {
             if (modernRoot && !navigation.ready(current.window, action, control, parsed,
                     focused(current.window), SystemClock.elapsedRealtime())) {
@@ -884,15 +916,21 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 perform(current, control.path, if (back) "back" else "browse") { live ->
                     require(live.isClickable && live.windowId == current.window &&
                         live.packageName?.toString() == PACKAGE) { "STALE_LIBRARY" }
-                    // The Compose toolbar's clickable parent has no accessible
-                    // name. Confirm its child still identifies Navigate up.
-                    if (modernRoot && back && control.description.isEmpty()) {
-                        val label = current.nodes.singleOrNull { it.parent == control.path && it.description == "Navigate up." }
+                    // Both the toolbar button and the Downloaded shortcut can
+                    // be anonymous clickable containers. Recheck the label at
+                    // the moment of dispatch, especially after a grid scroll.
+                    val shortcut = action == AppleRootNavigation.Action.DOWNLOADS
+                    if (modernRoot && (back && control.description.isEmpty() || shortcut)) {
+                        val label = current.nodes.singleOrNull {
+                            it.parent == control.path && if (back) it.description == "Navigate up."
+                            else it.id == "library_categories-Downloaded" && it.text == "Downloaded"
+                        }
                             ?: error("STALE_LIBRARY")
                         val child = live.getChild(label.path.substringAfterLast('.').toInt())
                         require(child != null && child.isVisibleToUser && child.windowId == current.window &&
                             child.packageName?.toString() == PACKAGE && child.className?.toString() == label.className &&
-                            child.contentDescription?.toString() == label.description) { "STALE_LIBRARY" }
+                            child.viewIdResourceName.orEmpty() == label.id && child.text?.toString().orEmpty() == label.text &&
+                            child.contentDescription?.toString().orEmpty() == label.description) { "STALE_LIBRARY" }
                     }
                     require(!modernRoot || focused(current.window)) { "STALE_LIBRARY" }
                     require(!finished && stillAuthorized()) { "AUTHORIZATION_DENIED" }
@@ -919,9 +957,14 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         fun root() {
             if (finished) return
             if (!stillAuthorized()) { finish(null, "AUTHORIZATION_DENIED"); return }
-            if (android.os.SystemClock.elapsedRealtime() >= deadline || rootSteps++ > 20) { finish(null, if (lastActionFailure != null) "UI_ACTION_FAILED" else "UI_SETUP_REQUIRED"); return }
+            // Each distinct grid scroll needs an extra confirmation sample.
+            if (SystemClock.elapsedRealtime() >= deadline || rootSteps++ > 20 + rootScrolls) {
+                finish(null, if (lastActionFailure != null) "UI_ACTION_FAILED" else "UI_SETUP_REQUIRED")
+                return
+            }
             try {
                 val current = tree()
+                if (openingWindow == null && !top.sameWindow(current.window)) return finish(null, "UI_ACTION_INTERRUPTED")
                 if (returnWindow != null && (current.window != returnWindow ||
                         AppleUiModel.libraryTab(current.nodes)?.selected != true || !stillAuthorized()))
                     return finish(null, "STALE_LIBRARY")
@@ -955,6 +998,21 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 // only to tell when Back has settled. Publish still requires the real
                 // Downloaded marker and re-parses before issuing any action IDs.
                 val parsed = runCatching { AppleUiModel.parse(current.nodes, true) }.getOrNull()
+                if (modernRoot && returnWindow == null && openingWindow == null && navigation.canSeekLibraryTop) {
+                    val tab = AppleUiModel.libraryTab(current.nodes)
+                    if (top.started && (parsed != null && downloaded == null || tab?.selected == false))
+                        return finish(null, "UI_ACTION_INTERRUPTED")
+                    if (downloaded == null && parsed == null) {
+                        val grid = AppleLibraryTop.inspect(current.window, current.nodes)
+                        if (grid != null || top.started) {
+                            navigation.resetSample()
+                            if (grid != null) seekTop(current, grid) else top.resetSample()
+                            main.postDelayed({ root() }, 200)
+                            return
+                        }
+                    }
+                }
+                top.resetSample()
                 when (navigation.observe(parsed, downloaded != null, android.os.SystemClock.elapsedRealtime())) {
                     AppleRootNavigation.Decision.WAIT -> { rootNavigationWaits++; main.postDelayed({ root() }, 250); return }
                     AppleRootNavigation.Decision.PUBLISH -> {
@@ -1017,8 +1075,9 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             } catch (e: Exception) {
                 navigation.resetSample()
                 panels.resetSample()
+                top.resetSample()
                 if (e.message in setOf("UI_FOREGROUND_REQUIRED", "STALE_LIBRARY", "UI_TREE_CHANGED")) {
-                    if (e.message == "UI_FOREGROUND_REQUIRED" && (panels.started || returnWindow != null || openingWindow != null)) {
+                    if (e.message == "UI_FOREGROUND_REQUIRED" && (panels.started || top.started || returnWindow != null || openingWindow != null)) {
                         finish(null, "UI_ACTION_INTERRUPTED")
                         return
                     }

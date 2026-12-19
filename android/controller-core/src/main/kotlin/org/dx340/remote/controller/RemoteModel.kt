@@ -380,12 +380,14 @@ class RemoteModel(private val context: Context) {
             if (id == activeBrowseId) library = JSONObject()
             status = "Reply timed out; outcome unknown. Refresh state before retrying."
             update()
-        }, ReplyBudget.milliseconds(type, args.optString("item")))
+        }, ReplyBudget.milliseconds(type, args.optString("item"), args.opt("appleGridReturn") == true))
     }
     fun browse(parent: String? = null, page: Int = 0, section: String? = null, knownCovers: List<String>? = null) {
         val args = JSONObject().put("parent", parent ?: JSONObject.NULL).put("page", page)
             .put("revision", if (parent == null) JSONObject.NULL else library.optString("revision", state.optString("sourceEpoch")))
         if (section != null) args.put("section", section)
+        if (canReopenAppleLibrary && state.optJSONObject("capabilities")?.opt("appleGridReturn") == true &&
+            ReplyBudget.supportsGridReturn(section, page, parent == null)) args.put("appleGridReturn", true)
         if (knownCovers != null) args.put("knownCovers", JSONArray(knownCovers.take(96)))
         send("BROWSE", args)
     }

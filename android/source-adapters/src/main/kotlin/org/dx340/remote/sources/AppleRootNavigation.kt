@@ -10,6 +10,18 @@ class AppleRootNavigation {
     private var candidate: Context? = null
     private var since = 0L
     private var rootSeen = false
+    // Returning via the Library tab can reveal a grid with the Downloaded
+    // shortcut off screen. Never scroll during a pending Back or Downloads.
+    val canSeekLibraryTop get() = !rootSeen && (pending == null || pending == Action.LIBRARY)
+    /** Called only after the main Library grid has passed both focused reads
+     * and live resolution. That proves the tab transition, never Downloaded. */
+    fun reachedLibraryGrid() {
+        check(canSeekLibraryTop)
+        pending = null
+        candidate = null
+        origin = null
+        resetSample()
+    }
     // On resume, Compose can expose the previous album before its toolbar can
     // receive input. Check the same control in two focused reads. A destination
     // that passed stable() below has already had a longer settling interval.

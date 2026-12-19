@@ -69,11 +69,47 @@ class AppleRootNavigationTest {
     }
     @Test fun downloadedRootNeverArmsNavigationWhileWaitingToPublish() {
         val nav = AppleRootNavigation()
+        assertTrue(nav.canSeekLibraryTop)
         val root = page("Downloaded", root = true)
         assertEquals(Decision.WAIT, nav.observe(root, false, 0))
+        assertFalse(nav.canSeekLibraryTop)
         assertFalse(nav.sample(250, origin = root))
         assertFalse(nav.sample(500, origin = root))
         assertEquals(Decision.PUBLISH, nav.observe(root, false, 650))
+    }
+    @Test fun mainGridCompletesJustTheTabTransitionAndStillChecksDownloads() {
+        val nav = AppleRootNavigation()
+        nav.started(Action.LIBRARY, null)
+        assertEquals(Decision.WAIT, nav.observe(null, false, 100))
+        nav.reachedLibraryGrid()
+        assertEquals(Decision.NAVIGATE, nav.observe(null, true, 1500))
+        assertFalse(nav.sample(1500, action = Action.DOWNLOADS, origin = null))
+        assertTrue(nav.sample(1700, action = Action.DOWNLOADS, origin = null))
+        nav.started(Action.DOWNLOADS, null)
+        val root = page("Downloaded", root = true)
+        assertEquals(Decision.WAIT, nav.observe(root, false, 1900))
+        assertFalse(nav.canSeekLibraryTop)
+        assertEquals(Decision.PUBLISH, nav.observe(root, false, 2350))
+    }
+    @Test fun gridCannotCancelAPendingBackOrDownloadsOrASeenRoot() {
+        for (action in listOf(Action.BACK, Action.DOWNLOADS)) {
+            val nav = AppleRootNavigation()
+            nav.started(action, album)
+            assertThrows(IllegalStateException::class.java) { nav.reachedLibraryGrid() }
+            assertEquals(Decision.WAIT, nav.observe(album, false, 1000))
+        }
+        val nav = AppleRootNavigation()
+        nav.observe(page("Downloaded", root = true), false, 0)
+        assertThrows(IllegalStateException::class.java) { nav.reachedLibraryGrid() }
+    }
+    @Test fun scrollingCannotBypassAPendingClick() {
+        for (action in Action.entries) {
+            val nav = AppleRootNavigation()
+            nav.started(action, null)
+            assertEquals(action == Action.LIBRARY, nav.canSeekLibraryTop)
+            assertEquals(Decision.WAIT, nav.observe(null, false, 1000))
+            assertEquals(action == Action.LIBRARY, nav.canSeekLibraryTop)
+        }
     }
 
     private fun page(title: String, row: String = "Track", path: String = "0.2", root: Boolean = false) =

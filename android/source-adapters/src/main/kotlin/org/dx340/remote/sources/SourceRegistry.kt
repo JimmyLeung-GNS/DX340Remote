@@ -291,6 +291,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         if (assisted?.wakeEnabled == true) put("canWakeForLibrary", true)
         if (usingUi(pkg) && assisted?.supportsAppleSections == true) {
             put("appleSections", true)
+            if (assisted.wakeEnabled) put("appleGridReturn", true)
             if (sessionReady && player == null && assisted.wakeEnabled && storage.active)
                 put("appleSessionPending", true)
             if (sessionReady && player != null && storage.active && assisted.wakeEnabled &&
@@ -819,7 +820,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         browseAuthorized(parent, page, expectedRevision, { true }, done = done)
     }
     fun browseAuthorized(parent: String?, page: Int, expectedRevision: String?, stillAuthorized: () -> Boolean,
-                         knownCovers: Set<String>? = null, done: (JSONObject?, String?) -> Unit) {
+                         knownCovers: Set<String>? = null, gridReturn: Boolean = false,
+                         done: (JSONObject?, String?) -> Unit) {
         require(page in 0..10000) { "INVALID_ARGUMENT" }
         val pkg = selected; val revision = epoch(pkg)
         val generation = selectionGeneration
@@ -864,7 +866,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                 { if (allowed()) appleSessionStart.readAfterWake(revision) }
             } else null
             ui.browseApple(parent, page, expectedRevision, allowed, knownCovers?.takeIf { ui.coverPreviews },
-                onFirstReturn, ::completed)
+                onFirstReturn, gridReturn && ui.wakeEnabled && ui.supportsAppleSections, ::completed)
             return
         }
         if (pkg == PACKAGES[0] && parent?.startsWith("mango-ui:") == true) {

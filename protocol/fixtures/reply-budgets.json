@@ -11,5 +11,17 @@
   {"operation":"ADJUST_VOLUME","item":null,"milliseconds":12000},
   {"operation":"NEXT","item":null,"milliseconds":12000},
   {"operation":"BROWSE","item":null,"milliseconds":12000},
+  {"operation":"BROWSE","section":"Playlists","gridReturn":true,"milliseconds":20000},
+  {"operation":"BROWSE","section":"Artists","gridReturn":true,"milliseconds":20000},
+  {"operation":"BROWSE","section":"Albums","gridReturn":true,"milliseconds":20000},
+  {"operation":"BROWSE","section":"Songs","gridReturn":true,"milliseconds":20000},
+  {"operation":"BROWSE","section":"Albums","gridReturn":false,"milliseconds":12000},
+  {"operation":"BROWSE","section":"Albums","page":1,"gridReturn":true,"milliseconds":12000},
+  {"operation":"BROWSE","section":"Playlists","parent":"ui:folder","gridReturn":true,"milliseconds":12000},
+  {"operation":"BROWSE","section":"Downloaded","gridReturn":true,"milliseconds":12000},
+  {"operation":"BROWSE","section":"songs","gridReturn":true,"milliseconds":12000},
+  {"operation":"BROWSE","gridReturn":true,"milliseconds":12000},
+  {"operation":"PLAY_ITEM","section":"Playlists","gridReturn":true,"milliseconds":12000},
+  {"operation":"GET_STATE","section":"Albums","gridReturn":true,"milliseconds":12000},
   {"operation":"GET_ARTWORK","item":null,"milliseconds":75000}
 ]

@@ -369,7 +369,10 @@ final class FramingTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("protocol/fixtures/reply-budgets.json"))) as! [[String: Any]]
         for item in cases {
-            let budget = ReplyBudget.milliseconds(item["operation"] as! String, item: item["item"] as? String)
+            let gridReturn = item["gridReturn"] as? Bool == true && ReplyBudget.supportsGridReturn(
+                section: item["section"] as? String, page: item["page"] as? Int ?? 0, root: item["parent"] == nil)
+            let budget = ReplyBudget.milliseconds(item["operation"] as! String, item: item["item"] as? String,
+                                                  gridReturn: gridReturn)
             XCTAssertEqual(budget, (item["milliseconds"] as! NSNumber).int64Value)
             if let observed = item["observedPreparationMs"] as? NSNumber {
                 XCTAssertGreaterThan(observed.int64Value, 12000)

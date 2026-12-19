@@ -61,12 +61,13 @@ class AppleUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
         }
     }
     override fun browse(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) =
-        browseApple(parent, page, revision, stillAuthorized, null, null, done)
+        browseApple(parent, page, revision, stillAuthorized, null, null, false, done)
     override fun browseApple(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean,
-                             known: Set<String>?, onFirstReturn: (() -> Unit)?, done: (JSONObject?, String?) -> Unit) {
+                             known: Set<String>?, onFirstReturn: (() -> Unit)?, gridReturn: Boolean,
+                             done: (JSONObject?, String?) -> Unit) {
         fun ready(issue: String?, waking: Boolean = false) {
             if (issue != null) done(null, issue)
-            else service?.browse(parent, page, revision, stillAuthorized, done, known, onFirstReturn, waking)
+            else service?.browse(parent, page, revision, stillAuthorized, done, known, onFirstReturn, waking, gridReturn)
                 ?: done(null, unboundIssue())
         }
         if (parent == null || parent.startsWith("apple-downloads:")) return prepareScreen(stillAuthorized) { ready(it) }

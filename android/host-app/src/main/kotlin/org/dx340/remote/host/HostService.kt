@@ -19,6 +19,7 @@ import org.dx340.remote.protocol.RoutingPolicy
 import org.dx340.remote.protocol.JsonEnvelopeGuard
 import org.dx340.remote.protocol.MutationGate
 import org.dx340.remote.protocol.ReplyAccess
+import org.dx340.remote.protocol.ReplyBudget
 import org.dx340.remote.protocol.AuthorizationSession
 import org.dx340.remote.sources.SourceRegistry
 import org.json.JSONArray
@@ -467,7 +468,14 @@ class HostService : Service() {
                                 args.isNull("parent") -> null
                                 else -> args.optString("parent").takeIf { it.isNotEmpty() }
                             }
-                            sources.browseAuthorized(parent, args.optInt("page", 0), if (args.isNull("revision")) null else args.optString("revision"), { authorization.isCurrent(requestLease) && authenticated == device && approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED }, covers) { data, error ->
+                            val page = args.optInt("page", 0)
+                            val gridReturn = args.opt("appleGridReturn") == true
+                            if (gridReturn) require(ReplyBudget.supportsGridReturn(args.opt("section") as? String,
+                                page, args.isNull("parent") && args.isNull("revision"))) { "INVALID_ARGUMENT" }
+                            sources.browseAuthorized(parent, page, if (args.isNull("revision")) null else args.optString("revision"),
+                                { authorization.isCurrent(requestLease) && authenticated == device &&
+                                    approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED },
+                                covers, gridReturn) { data, error ->
                                 val payload = data ?: JSONObject().put("code", error)
                                 if (error == "APPLE_SESSION_STARTED") {
                                     // A one-reply hint for a new section request. Never put

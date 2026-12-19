@@ -25,7 +25,7 @@ interface UiLibraryAdapter {
                done: (AppleLyrics.Display?, String?) -> Unit) = done(null, "UNSUPPORTED_CAPABILITY")
     /** onFirstReturn is present only for the immediate section read after a cold start. */
     fun browseApple(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean, known: Set<String>?,
-                    onFirstReturn: (() -> Unit)?, done: (JSONObject?, String?) -> Unit) =
+                    onFirstReturn: (() -> Unit)?, gridReturn: Boolean, done: (JSONObject?, String?) -> Unit) =
         browse(parent, page, revision, stillAuthorized, done)
     fun validatePlayable(item: String, revision: String): String?
     fun play(item: String, revision: String, stillAuthorized: () -> Boolean, done: (String?) -> Unit)

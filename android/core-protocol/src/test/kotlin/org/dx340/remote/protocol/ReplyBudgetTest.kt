@@ -9,7 +9,9 @@ class ReplyBudgetTest {
         val cases = JSONArray(javaClass.getResource("/reply-budgets.json")!!.readText())
         for (index in 0 until cases.length()) {
             val case = cases.getJSONObject(index)
-            val budget = ReplyBudget.milliseconds(case.getString("operation"), if (case.isNull("item")) null else case.getString("item"))
+            val gridReturn = case.optBoolean("gridReturn") && ReplyBudget.supportsGridReturn(
+                case.opt("section") as? String, case.optInt("page", 0), case.isNull("parent"))
+            val budget = ReplyBudget.milliseconds(case.getString("operation"), case.opt("item") as? String, gridReturn)
             assertEquals(case.getLong("milliseconds"), budget)
             if (case.has("observedPreparationMs")) {
                 assertTrue(case.getLong("observedPreparationMs") > 12000)

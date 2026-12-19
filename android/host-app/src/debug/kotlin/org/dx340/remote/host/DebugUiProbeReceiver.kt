@@ -247,7 +247,7 @@ class DebugUiProbeReceiver : BroadcastReceiver() {
                 releasePending()
             } else if (operation == "BROWSE") {
                 sources.browseAuthorized(intent.getStringExtra("parent"), intent.getIntExtra("page", 0), intent.getStringExtra("revision"),
-                    ::stillActive, if (intent.getBooleanExtra("covers", false)) emptySet() else null, ::finish)
+                    ::stillActive, if (intent.getBooleanExtra("covers", false)) emptySet() else null, done = ::finish)
             } else finish(null, "UNSUPPORTED_OPERATION")
         } catch (e: Exception) { finish(null, e.message ?: "DEBUG_PROBE_FAILED") }
     }
