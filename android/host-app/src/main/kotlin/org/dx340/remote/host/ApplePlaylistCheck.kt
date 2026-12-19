@@ -3,11 +3,16 @@ package org.dx340.remote.host
 import org.dx340.remote.sources.AppleUiModel
 import org.dx340.remote.sources.ParsedAppleUi
 import org.dx340.remote.sources.UiNode
+import org.dx340.remote.sources.UiRow
 
-/** After playback 7.1 can replace an entire downloaded playlist with its
- * empty-state control. That control is evidence only. Never activate it. */
+/** After playback 7.1 can show the top or empty view of a downloaded
+ * playlist. Neither view can supply a playback action for the full list. */
 internal enum class ApplePlaylistCheck {
-    INTACT, EMPTY;
+    INTACT, EMPTY, FIRST_PAGE;
+
+    // A normal redraw may have finished by the second observation. Otherwise
+    // require two observations of the same condition before navigating.
+    fun confirm(next: ApplePlaylistCheck) = next.takeIf { it == INTACT || it == this }
 
     companion object {
         const val PARENT = "ui:check-playlist"
@@ -34,7 +39,27 @@ internal enum class ApplePlaylistCheck {
                     it.id == ID + "collection_list_item" || it.id == ID + "track_action_button" }
         }
 
-        fun inspect(issued: ParsedAppleUi, artist: String, nodes: List<UiNode>, starred: Boolean): ApplePlaylistCheck? {
+        // At the bottom of the first viewport Apple may clip only the
+        // artist. The partial row is evidence for navigation, never a target.
+        private fun clipped(edge: UiNode, row: UiRow, nodes: List<UiNode>): Boolean {
+            if (edge.path != row.path || edge.id != ID + "collection_list_item" ||
+                !edge.clickable || !edge.enabled || edge.className != "android.view.ViewGroup" ||
+                edge.text.isNotEmpty() || edge.description.isNotEmpty()) return false
+            val children = nodes.filter { it.path.startsWith(edge.path + ".") }
+            if (children.size !in 2..3 || children.any { it.parent != edge.path || !it.enabled }) return false
+            fun child(index: Int, id: String, type: String, text: String = "", description: String = "",
+                      clickable: Boolean = false) = children.any {
+                it.path == "${edge.path}.$index" && it.id == ID + id && it.className == type &&
+                    it.clickable == clickable && it.text == text && it.description == description
+            }
+            return child(0, "title", "android.widget.TextView", text = row.title) &&
+                child(2, "track_action_button", "android.widget.ImageView", description = "Downloaded Song") &&
+                (children.size == 2 || child(3, "menu_action_button", "android.widget.ImageView",
+                    description = "Song Menu Options", clickable = true))
+        }
+
+        fun inspect(issued: ParsedAppleUi, artist: String, nodes: List<UiNode>, starred: Boolean,
+                    first: ParsedAppleUi? = null): ApplePlaylistCheck? {
             val path = issued.scroll ?: issued.previous?.takeIf { issued.playlistFooter?.owner == artist } ?: return null
             if (issued.back == null || !issued.playlist || issued.hiddenTitle ||
                 !playlistSurface(nodes) || AppleUiModel.libraryTab(nodes)?.selected != true ||
@@ -55,8 +80,20 @@ internal enum class ApplePlaylistCheck {
             val errorPage = nodes.any { it.id.startsWith(ID + "error_page_") }
             val addMusic = nodes.any { it.id == ID + "new_playlist_add_music_container" }
             if (!errorPage && !addMusic) {
-                return INTACT.takeIf { issued.sameControls(live) && issued.rows == live.rows &&
-                    issued.scroll == live.scroll && issued.back == live.back && issued.previous == live.previous }
+                fun matches(page: ParsedAppleUi) = page.sameControls(live) && page.rows == live.rows &&
+                    page.scroll == live.scroll && page.back == live.back && page.previous == live.previous
+                if (matches(issued)) return INTACT
+                if (first == null || !list.forward || list.backward || !matches(first) ||
+                    nodes.any { it.id == ID + "playlist_footer_container" ||
+                        it.id == ID + "collection_song_count_and_duration" }) return null
+                val known = first.rows.mapTo(mutableSetOf(header.path)) { it.path }
+                val extra = nodes.filter { it.parent == path && it.path !in known }
+                if (extra.isNotEmpty()) {
+                    val edge = extra.singleOrNull() ?: return null
+                    val expected = issued.rows.getOrNull(first.rows.size) ?: return null
+                    if (!clipped(edge, expected, nodes)) return null
+                }
+                return FIRST_PAGE
             }
 
             if (list.backward || live.rows.isNotEmpty() || !live.playlist || live.previous != null ||

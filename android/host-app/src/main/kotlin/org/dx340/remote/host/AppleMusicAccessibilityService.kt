@@ -57,6 +57,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     private var collectionReturns = 0
     private var playlistChecks = 0
     private var emptyPlaylists = 0
+    private var playlistTopReturns = 0
     private var previousChecks = 0
     private var previousReturns = 0
     private var rootSettlingWaits = 0
@@ -89,6 +90,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         .put("interruptedSelections", interruptedSelections).put("recoveredSelections", recoveredSelections)
         .put("sectionReturns", sectionReturns).put("collectionReturns", collectionReturns)
         .put("playlistChecks", playlistChecks).put("emptyPlaylists", emptyPlaylists)
+        .put("playlistTopReturns", playlistTopReturns)
         .put("previousChecks", previousChecks).put("previousReturns", previousReturns)
         .put("renewalRedraws", renewalRedraws).put("renewalLayout", renewalLayout).put("previews", lastPreviews)
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -628,7 +630,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     }
 
     // A second tap after playback starts with a read, never a PLAY_ITEM retry.
-    // Only a recognized empty replacement may navigate away from the playlist.
+    // Navigation requires the verified empty state or the original first page.
     fun checkPlaylist(revision: String, page: Int, authorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {
         pageIssue(ApplePlaylistCheck.PARENT, revision, false, page)?.let { return done(null, it) }
         val issued = last ?: return done(null, "STALE_LIBRARY")
@@ -670,11 +672,13 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             busy = false
             cancelOperation = null
             val second = sample() ?: return@postDelayed done(null, "STALE_LIBRARY")
-            if (second.second == ApplePlaylistCheck.INTACT) finish(second.first)
-            else {
-                emptyPlaylists++
-                reopenFirst(issued, proof, issued.window, authorized, restoreComplete = page == 1, done = done)
+            when (first.second.confirm(second.second)) {
+                null -> return@postDelayed done(null, "STALE_LIBRARY")
+                ApplePlaylistCheck.INTACT -> return@postDelayed finish(second.first)
+                ApplePlaylistCheck.EMPTY -> emptyPlaylists++
+                ApplePlaylistCheck.FIRST_PAGE -> playlistTopReturns++
             }
+            reopenFirst(issued, proof, issued.window, authorized, restoreComplete = page == 1, done = done)
         }, 200)
     }
 

@@ -61,8 +61,12 @@ internal class AppleSectionReturn private constructor(
 
         fun inspectPlaylist(issued: ParsedAppleUi, nodes: List<UiNode>,
                             positions: Map<String, Int> = emptyMap()): ApplePlaylistCheck? {
-            if (!canCheck(issued) && !complete(issued, positions)) return null
-            return ApplePlaylistCheck.inspect(issued, artist, nodes, starred && index == 0 && issued.title == STARRED)
+            val first = when {
+                canCheck(issued) -> null
+                complete(issued, positions) -> tracks
+                else -> return null
+            }
+            return ApplePlaylistCheck.inspect(issued, artist, nodes, starred && index == 0 && issued.title == STARRED, first)
         }
 
         // A page loaded ahead is recognizable only by the single shared

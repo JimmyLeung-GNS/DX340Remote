@@ -77,6 +77,63 @@ class ApplePlaylistCheckTest {
         }
     }
 
+    // The source can scroll back to the original top while the phone
+    // still holds all seven rows. Only five complete songs are visible.
+    private val top = pinned(full)
+    private val clipped = top + tracks(6).takeLast(4).filterNot { it.id == id + "subtitle" }
+    private val menu = UiNode("0.2.2.6.3", "0.2.2.6", id + "menu_action_button", className = image,
+        description = "Song Menu Options", clickable = true)
+
+    @Test fun originalTopOfACompletePlaylistRequiresReopeningBeforeUse() {
+        for (view in listOf(top, clipped, clipped + menu)) {
+            assertEquals(5, AppleUiModel.parse(view, true, complete).rows.size)
+            assertEquals(ApplePlaylistCheck.INTACT, favourites.inspectPlaylist(first, view))
+            assertEquals(ApplePlaylistCheck.FIRST_PAGE, favourites.inspectPlaylist(complete, view, positions))
+            assertNull(favourites.inspectPlaylist(complete, view, positions - "0.2.2.7"))
+            assertNull(favourites.inspectPlaylist(complete.copy(playlistFooter = null), view, positions))
+            assertNull(favourites.inspectPlaylist(complete.copy(hiddenTitle = true), view, positions))
+            assertNull(favourites.inspectPlaylist(complete.copy(rows = complete.rows.reversed()), view, positions))
+        }
+        // A clipped row does not authorize playing that track or skipping
+        // the final comparison of every row, including the hidden ones.
+        assertFalse(complete.sameControls(AppleUiModel.parse(clipped, true, complete)))
+        assertFalse(favourites.complete(first, positions))
+    }
+
+    @Test fun aSimilarPartialPlaylistCannotAuthorizeAReopen() {
+        for (label in listOf("Owner", "Song 2", "Song 5", "Song 6", "Artist")) {
+            val changed = clipped.map { if (it.text == label) it.copy(text = "Different") else it }
+            assertNull(label, favourites.inspectPlaylist(complete, changed, positions))
+        }
+        for (view in listOf(top.dropLast(1), top - songs.first(), top + tracks(6).takeLast(4),
+            top.map { if (it.path == list.path) it.copy(backward = true) else it },
+            top.map { if (it.path == list.path) it.copy(forward = false) else it },
+            top.map { if (it.path == list.path) it.copy(enabled = false) else it },
+            top.map { it.copy(selected = false) },
+            top + UiNode("0.4.1", "0.4", id + "player_controls"),
+            top + UiNode("0.4.1", "0.4", id + "message"),
+            top + UiNode("0.2.2.8", list.path, id + "playlist_footer_container"),
+            top + UiNode("0.2.2.1.7", "0.2.2.1", id + "unexpected"),
+            clipped.dropLast(1), clipped + menu.copy(description = "Other"),
+            clipped + menu.copy(enabled = false), clipped + menu.copy(clickable = false),
+            clipped + menu.copy(id = id + "subtitle"), clipped + menu.copy(path = "0.2.2.6.4"),
+            clipped.dropLast(1) + clipped.last().copy(description = "Download"),
+            clipped.map { if (it.text == "Song 6") it.copy(clickable = true) else it },
+            clipped + UiNode("0.2.2.7", list.path, id + "collection_list_item")))
+            assertNull(favourites.inspectPlaylist(complete, view, positions))
+    }
+
+    @Test fun differentRedrawsCannotCombineIntoAPlaylistReturn() {
+        for (a in ApplePlaylistCheck.entries) for (b in ApplePlaylistCheck.entries) {
+            val expected = when {
+                b == ApplePlaylistCheck.INTACT -> b
+                a == b -> a
+                else -> null
+            }
+            assertEquals(expected, a.confirm(b))
+        }
+    }
+
     @Test fun emptyMessageIsSpecificToTheOriginalPinnedFolder() {
         assertEquals(ApplePlaylistCheck.EMPTY, favourites.inspectPlaylist(first, missing))
         assertEquals(ApplePlaylistCheck.EMPTY, favourites.inspectPlaylist(complete, missing, positions))
