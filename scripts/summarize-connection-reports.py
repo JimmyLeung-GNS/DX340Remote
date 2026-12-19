@@ -15,6 +15,7 @@ ENDINGS = {'result', 'error', 'other_reply', 'timeout', 'send_failed', 'connecti
 SAFE = re.compile(r'[A-Za-z0-9_-]{1,64}\Z')
 OPERATIONS = set('HELLO AUTHORIZE REQUEST_CONTROL GET_STATE GET_QUEUE GET_ARTWORK GET_LYRICS GET_CAPABILITIES LIST_SOURCES SUBSCRIBE_STATE SET_PLAYING NEXT PREVIOUS SEEK SELECT_SOURCE PLAY_ITEM PLAY_QUEUE_ITEM ADJUST_VOLUME BROWSE SEARCH SET_SHUFFLE SET_REPEAT OTHER'.split())
 SOURCES = {'mango', 'apple', 'none', '', 'other'}
+PHASES = set('idle preparing searching choosing connecting retrying waiting approval busy switching moved connected permission bluetoothOff unsupported failed'.split())
 # Match the two native report journals. An input file can contain arbitrary
 # text, so never use an unrecognized error string as a summary key.
 ERROR_CODES = set("""
@@ -198,7 +199,25 @@ def summarize(reports, allow_multiple_sessions=False):
             'scope': 'Separate native registration-to-last-ATT-write-response, protocol ACCEPTED and decoded-reply times. Includes encoding/queue/callback delay, plus reply reassembly. Legacy missing write receipts stay unknown. No UI-tap/acoustic or audible proof. Empty/missing samples never pass acceptance.'}
 
 
-def since(before, after):
+def interval_timeline(rows, phases):
+    """Keep journal order. Missing clocks and tied starts cannot establish cross-stream order."""
+    fields = ('startedMs', 'operation', 'source', WRITE_SUBMITTED, WRITE_ACK, 'accepted', 'acceptedAfterMs',
+              'finishedAfterMs', 'result', 'terminalApplied', 'hostOutcome')
+    requests = []
+    for row in rows:
+        item = {key: row.get(key) for key in fields}
+        code = row['error']
+        item['error'] = code if code is None or code in ERROR_CODES else 'OTHER'
+        requests.append(item)
+    return {
+        'clock': 'monotonic_ms_relative_to_model',
+        'requests': requests,
+        'connections': [{'atMs': p['atMs'], 'phase': p['phase'] if p['phase'] in PHASES else 'other'}
+                        for p in phases],
+    }
+
+
+def since(before, after, *, timeline=False):
     """Summarize only requests begun after a complete, idle phone export."""
     validate(before)
     validate(after)
@@ -233,6 +252,8 @@ def since(before, after):
     value = summarize([dict(after, requests=rows, connections=phases)])
     value['inputReports'] = 2
     value['interval'] = {'baselineExcluded': True, 'newConnectionEvents': len(phases)}
+    if timeline:
+        value['timeline'] = interval_timeline(rows, phases)
     return value
 
 
@@ -254,12 +275,15 @@ def main():
     parser.add_argument('reports', nargs='+', help='Explicit paths to phone JSON exports')
     parser.add_argument('--allow-multiple-sessions', action='store_true', help='Combine Android model instances with the same APK digest/OS environment; iOS stays one session per summary')
     parser.add_argument('--since', metavar='BASELINE', help='Count only new requests since this idle export from the same phone session')
+    parser.add_argument('--timeline', action='store_true', help='With --since, include ordered request and connection evidence without IDs')
     args = parser.parse_args()
+    if args.timeline and args.since is None:
+        parser.error('--timeline requires --since and one later report')
     if args.since is not None and (len(args.reports) != 1 or args.allow_multiple_sessions):
         parser.error('--since requires a single later report from the same session')
     try:
         if args.since is not None:
-            result = since(read_report(args.since), read_report(args.reports[0]))
+            result = since(read_report(args.since), read_report(args.reports[0]), timeline=args.timeline)
         else:
             result = summarize([read_report(p) for p in args.reports], args.allow_multiple_sessions)
     except (ReportError, OSError, json.JSONDecodeError, UnicodeDecodeError, TypeError) as error:

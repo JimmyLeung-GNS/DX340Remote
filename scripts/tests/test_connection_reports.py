@@ -169,6 +169,60 @@ class ReportsTest(unittest.TestCase):
             self.assertEqual(group['appliedHostOutcomes'], {})
             self.assertEqual(group['acceptedWithoutReply'], {})
 
+    def test_interval_timeline_keeps_registration_order_and_distinguishes_replies(self):
+        prior = row('past', startedMs=0, result='result', terminalApplied=True, finishedAfterMs=100)
+        first = report([prior])
+        first['connections'] = [{'atMs': 0, 'phase': 'connected'}]
+        def browse(key, at, code=None):
+            return row(key, operation='BROWSE', source='apple', startedMs=at, finishedAfterMs=3300,
+                       result='error' if code else 'result', error=code, terminalApplied=True)
+        second = report([
+            dict(prior, writeAcknowledgedAfterMs=115),
+            browse('start', 200, 'APPLE_SESSION_STARTED'),
+            browse('fresh', 3800),
+            row('tap', source='apple', startedMs=8000, accepted=True, acceptedAfterMs=22,
+                result='result', hostOutcome='dispatched', finishedAfterMs=4378,
+                writeAcknowledgedAfterMs=18, terminalApplied=True),
+            row('check', operation='GET_STATE', startedMs=8000, source='apple', finishedAfterMs=200,
+                terminalApplied=True, result='result'),
+            row('lost', source='apple', startedMs=None, result='connection_lost'),
+        ])
+        second['connections'] = first['connections'] + [{'atMs': 13000, 'phase': 'retrying'}]
+        original = copy.deepcopy([first, second])
+        regular = reports.since(first, second)
+        self.assertNotIn('timeline', regular)
+        value = reports.since(first, second, timeline=True)
+        trace = value.pop('timeline')
+        self.assertEqual(value, regular)
+        self.assertEqual(trace['connections'], [{'atMs': 13000, 'phase': 'retrying'}])
+        requests = trace['requests']
+        self.assertEqual([item['operation'] for item in requests],
+                         ['BROWSE', 'BROWSE', 'PLAY_ITEM', 'GET_STATE', 'PLAY_ITEM'])
+        self.assertEqual([item['startedMs'] for item in requests], [200, 3800, 8000, 8000, None])
+        self.assertEqual(requests[0]['error'], 'APPLE_SESSION_STARTED')
+        self.assertEqual(requests[1]['result'], 'result')
+        self.assertEqual(requests[2]['hostOutcome'], 'dispatched')
+        self.assertEqual(requests[2]['writeAcknowledgedAfterMs'], 18)
+        self.assertEqual(requests[2]['finishedAfterMs'], 4378)
+        self.assertEqual(requests[3]['finishedAfterMs'], 200)
+        self.assertEqual(requests[4]['result'], 'connection_lost')
+        self.assertIsNone(requests[4]['finishedAfterMs'])
+        self.assertEqual([first, second], original)
+
+    def test_timeline_excludes_identifiers_and_unrecognized_text(self):
+        prior = report()
+        other = report([row('private-id', result='error', error='private-title')])
+        other['connections'] = [{'atMs': None, 'phase': 'private-phase'}]
+        trace = reports.since(prior, other, timeline=True)['timeline']
+        self.assertEqual(trace['connections'], [{'atMs': None, 'phase': 'other'}])
+        self.assertEqual(trace['requests'][0]['error'], 'OTHER')
+        self.assertNotIn('id', trace['requests'][0])
+        for private in ('private-', 'fixture', 'session-A'):
+            self.assertNotIn(private, json.dumps(trace))
+        other['requests'][0]['unexpected'] = 'not allowed'
+        with self.assertRaises(reports.ReportError):
+            reports.since(prior, other, timeline=True)
+
     def test_since_excludes_earlier_selections_and_late_write_receipts(self):
         past = row('past', source='apple', result='result', terminalApplied=True, finishedAfterMs=10)
         failure = row('new', source='apple', result='error', terminalApplied=True, finishedAfterMs=3627,
