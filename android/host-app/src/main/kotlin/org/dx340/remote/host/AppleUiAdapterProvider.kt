@@ -36,10 +36,11 @@ class AppleUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
         if (!allowed()) return done("AUTHORIZATION_DENIED")
         // An expired page must not wake the device or bring an app forward.
         bound.pageIssue(item, revision, play, requestedPage)?.let { return done(it) }
+        val waking = needsWake
         prepareScreen(allowed) { error ->
             if (error != null) done(error)
             else if (!allowed()) done("AUTHORIZATION_DENIED")
-            else bound.preparePage(item, revision, play, allowed, done)
+            else bound.preparePage(item, revision, play, allowed, done, waking)
         }
     }
     override val explanation: String get() {
@@ -74,7 +75,10 @@ class AppleUiAdapterProvider(private val context: Context) : UiLibraryAdapter {
         if (parent == null || parent.startsWith("apple-downloads:")) return prepareScreen(stillAuthorized) { ready(it) }
         val bound = service ?: return done(null, unboundIssue())
         val waking = wakeEnabled && needsWake
-        if (parent == ApplePlaylistCheck.PARENT && page !in 0..1) return done(null, "INVALID_ARGUMENT")
+        if (parent == ApplePlaylistCheck.PARENT) {
+            if (page !in 0..1) return done(null, "INVALID_ARGUMENT")
+            bound.preparingPlaylist()
+        }
         preparePage(parent, revision.orEmpty(), false, stillAuthorized, page) { issue ->
             if (parent == ApplePlaylistCheck.PARENT) {
                 val allowed = { service === bound && wakeEnabled && supportsAppleSections && stillAuthorized() }

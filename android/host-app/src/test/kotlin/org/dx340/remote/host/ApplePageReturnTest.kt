@@ -17,6 +17,52 @@ class ApplePageReturnTest {
     private fun tick() = queue.removeFirst().invoke()
     private fun drain() { while (queue.isNotEmpty()) { assertTrue(time <= 2000); tick() } }
 
+    private fun wakingPlaylist() = ApplePageReturn({ time }, { ms, task -> queue.add { time += ms; task() } },
+        { issue }, { window }, { permitted }, { launches++ }, { results.add(it) }, settlePlaylist = true)
+
+    @Test fun wakingPlaylistKeepsTheOriginalWindowFocusedBeforeReadingControls() {
+        window = Window.READY
+        wakingPlaylist().start()
+        assertTrue(results.isEmpty())
+        tick()
+        assertEquals(250, time)
+        assertEquals(listOf<String?>(null), results)
+        assertEquals(0, launches)
+    }
+
+    @Test fun noRelaunchOrValidationWhenPlaylistLosesFocusOrPermission() {
+        for (changed in Window.entries - Window.READY) {
+            window = Window.READY
+            results.clear()
+            wakingPlaylist().start()
+            window = changed
+            drain()
+            assertEquals(1, results.size)
+            assertNotNull(results.single())
+            assertEquals(0, launches)
+        }
+        window = Window.READY
+        results.clear()
+        wakingPlaylist().start()
+        issue = "AUTHORIZATION_DENIED"
+        drain()
+        assertEquals(listOf("AUTHORIZATION_DENIED"), results)
+    }
+
+    @Test fun cancelledOrLatePlaylistWaitCannotSucceedOrRepeat() {
+        window = Window.READY
+        val first = wakingPlaylist()
+        first.start()
+        first.cancel("STALE_LIBRARY")
+        drain()
+        assertEquals(listOf("STALE_LIBRARY"), results)
+        results.clear()
+        wakingPlaylist().start()
+        time += 2000
+        tick()
+        assertEquals(listOf("UI_FOREGROUND_REQUIRED"), results)
+    }
+
     @Test fun returnsOnceBeforeValidation() {
         op.start()
         repeat(3) { tick() }

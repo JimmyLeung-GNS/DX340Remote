@@ -1252,8 +1252,8 @@ class Remote extends ChangeNotifier {
           run.canCheckPlaylist &&
           run.frame['scopeEpoch'] == state['sourceEpoch'] &&
           RegExp(r'^[0-9a-f]{32}$').hasMatch(player)) {
-        // A later, independent tap can find Apple showing an empty playlist
-        // after wake. Resolve it with a read before sending any playback.
+        // On wake even a newly loaded playlist can have changed. Bind
+        // this tap to the fresh rows before sending any playback.
         final read = _PageRead(run, false, verifyPlaylist: true);
         if (!await _readPage(read, {
           'parent': _LibraryRun.checkPlaylist,

@@ -13,13 +13,15 @@ internal class ApplePageReturn(
     private val window: () -> Window,
     private val mayLaunch: () -> Boolean,
     private val launch: () -> Unit,
-    private val done: (String?) -> Unit
+    private val done: (String?) -> Unit,
+    private val settlePlaylist: Boolean = false
 ) {
     enum class Window { READY, MISSING, CHANGED, OBSCURED, TRANSITION }
     private var ended = false
     private val startup = UiForegroundStartup()
     private var deadline = 0L
     private var seen = false
+    private var confirming = false
     private var launched = false
 
     fun start() {
@@ -39,14 +41,23 @@ internal class ApplePageReturn(
         } catch (_: Exception) { "UI_FOREGROUND_REQUIRED" }
         if (error != null) finish(error)
         else if (seen) finish(null)
-        else later(125, ::check)
+        else later(if (confirming) 250 else 125, ::check)
     }
     private fun checkWindow(): String? {
         issue()?.let { return it }
         if (launched && !mayLaunch()) return "UI_ACTION_INTERRUPTED"
         if (now() >= deadline) return "UI_FOREGROUND_REQUIRED"
-        when (window()) {
+        val current = window()
+        // On wake the 7.1 playlist can be focused before Android publishes
+        // its scroll actions. Let it finish drawing within the same budget.
+        // Once seen, losing this window must never launch or switch apps.
+        if (confirming && current != Window.READY) return "STALE_LIBRARY"
+        when (current) {
             Window.READY -> {
+                if (settlePlaylist && !confirming) {
+                    confirming = true
+                    return issue()
+                }
                 seen = true
                 return issue()
             }

@@ -32,6 +32,47 @@ internal enum class ApplePlaylistCheck {
                 (it.parent != it.path.substringBeforeLast('.') || it.parent !in paths) }
         }
 
+        // 7.1 can publish all the tracks and the exact footer before the
+        // RecyclerView advertises its previous action on wake. This sample
+        // must be discarded. Never manufacture an action from a missing flag.
+        fun missingPrevious(issued: ParsedAppleUi, nodes: List<UiNode>): Boolean {
+            val path = issued.previous ?: return false
+            if (issued.playlistFooter == null || issued.scroll != null || !playlistSurface(nodes) ||
+                AppleUiModel.libraryTab(nodes)?.selected != true) return false
+            val list = nodes.singleOrNull { it.id == ID + "recycler_view" } ?: return false
+            if (list.path != path || list.backward || list.forward || !list.enabled || list.clickable ||
+                list.className != "androidx.recyclerview.widget.RecyclerView" ||
+                nodes.any { it.id.startsWith(ID + "error_page_") || it.id == ID + "new_playlist_add_music_container" })
+                return false
+            val live = runCatching { AppleUiModel.parse(nodes, true, issued) }.getOrNull() ?: return false
+            if (live.hiddenTitle || !live.playlist || live.downloadedRoot || live.previous != null || live.scroll != null ||
+                live.back != issued.back || live.title != issued.title || live.rows != issued.rows ||
+                live.identities != issued.identities || live.playlistFooter != issued.playlistFooter) return false
+            val rows = nodes.filter { it.id == ID + "collection_list_item" }
+            return rows.size == issued.rows.size && rows.withIndex().all { (i, item) ->
+                track(item, issued.rows[i], nodes, clipped = false)
+            }
+        }
+
+        // Classify only for a local test report. A rejection must never
+        // supply a control or an ID. Keep private labels out of diagnostics.
+        fun rejectedLayout(issued: ParsedAppleUi, nodes: List<UiNode>): String = when {
+            !playlistSurface(nodes) -> "surface"
+            AppleUiModel.libraryTab(nodes)?.selected != true -> "tab"
+            AppleUiModel.back(nodes)?.path != issued.back -> "back"
+            nodes.none { it.id == ID + "recycler_view" } -> "container"
+            nodes.none { it.id == ID + "collection_header_title" } -> "header"
+            nodes.none { it.id == ID + "collection_header_artist" } -> "owner"
+            nodes.any { it.id.startsWith(ID + "error_page_") } -> "message"
+            nodes.any { it.id == ID + "new_playlist_add_music_container" } -> "empty"
+            else -> {
+                val items = nodes.count { it.id == ID + "collection_list_item" }
+                val labels = nodes.count { it.id == ID + "title" }
+                val badges = nodes.count { it.id == ID + "track_action_button" }
+                "rows-$items-$labels-$badges"
+            }
+        }
+
         // During a redraw the scrolled list can disappear before the top
         // header is attached. This can only permit another read.
         fun loading(issued: ParsedAppleUi, nodes: List<UiNode>): Boolean {

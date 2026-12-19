@@ -189,6 +189,50 @@ class ApplePlaylistCheckTest {
             assertFalse(favourites.restored(complete, bad, positions))
     }
 
+    private val withoutPrevious = all.map { if (it.path == list.path) it.copy(backward = false) else it }
+
+    @Test fun missingPreviousOnlyPermitsDiscardingTheSnapshot() {
+        val stale = AppleUiModel.parse(withoutPrevious, true, complete)
+        assertEquals(complete.rows, stale.rows)
+        assertEquals(complete.playlistFooter, stale.playlistFooter)
+        assertNotEquals(complete.fingerprint, stale.fingerprint)
+        assertNull(stale.previous)
+        assertFalse(complete.sameControls(stale))
+        assertNull(favourites.inspectPlaylist(complete, withoutPrevious, positions))
+        assertTrue(ApplePlaylistCheck.missingPrevious(complete, withoutPrevious))
+        for (sample in listOf(top, all, search, offset, missing, withoutPrevious - withoutPrevious.last(),
+            withoutPrevious + UiNode("0.4.2", "0.4", id + "message"),
+            withoutPrevious.map { if (it.path == list.path) it.copy(forward = true) else it },
+            withoutPrevious.map { if (it.path == list.path) it.copy(enabled = false) else it },
+            withoutPrevious.map { if (it.path.endsWith(".7.2")) it.copy(enabled = false) else it },
+            withoutPrevious.map { if (it.id == id + "top_level_library_page") it.copy(selected = false) else it })) {
+            assertFalse(ApplePlaylistCheck.missingPrevious(complete, sample))
+        }
+        for (target in listOf("Owner", "Song 1", "Song 7", "Artist", "7 songs, 31 minutes")) {
+            assertFalse(ApplePlaylistCheck.missingPrevious(complete, withoutPrevious.map {
+                if (it.text == target) it.copy(text = "Changed") else it
+            }))
+        }
+        assertFalse(ApplePlaylistCheck.missingPrevious(first, withoutPrevious))
+    }
+
+    @Test fun rejectedLayoutRecordsOnlyStagesAndCounts() {
+        val different = all.map { if (it.text == "Song 1") it.copy(text = "Private") else it }
+        for ((view, reason) in listOf(
+            different to "rows-7-7-7",
+            (missing - missing.last()) to "message",
+            all.filterNot { it.id == id + "collection_header_title" } to "header",
+            all.filterNot { it.id == id + "collection_header_artist" } to "owner",
+            all.filterNot { it.id == id + "recycler_view" } to "container",
+            all.filterNot { it.id == id + "top_level_library_page" } to "tab",
+            all.filterNot { it.description == "Navigate up." } to "back",
+            (all + UiNode("0.4.1", "0.4", id + "player_controls")) to "surface"
+        )) {
+            assertNull(favourites.inspectPlaylist(complete, view, positions))
+            assertEquals(reason, ApplePlaylistCheck.rejectedLayout(complete, view))
+        }
+    }
+
     @Test fun emptyMessageIsSpecificToTheOriginalPinnedFolder() {
         assertEquals(ApplePlaylistCheck.EMPTY, favourites.inspectPlaylist(first, missing))
         assertEquals(ApplePlaylistCheck.EMPTY, favourites.inspectPlaylist(complete, missing, positions))

@@ -238,8 +238,22 @@ class _LibraryRun {
       _live.length == rows.length &&
       _live.length > objects(_first['items']).length;
 
-  // Only a verified playlist after a successful play. First taps, albums,
-  // partial later pages and older companions keep their existing behaviour.
+  // Only a newly loaded full page can advertise an initial check. A
+  // player without this hint still checks a playlist after playback.
+  bool get _firstPlaylistRead =>
+      _completePlaylist &&
+      frame['applePlaylistFirstRead'] == true &&
+      frame['viewRevision'] == null &&
+      frame['requestedParent'] == _first['parent'] &&
+      frame['revision'] != _first['revision'] &&
+      _first['collectionId'] == frame['collectionId'] &&
+      _first['appleLayout'] == 'tracks' &&
+      _first['appleSection'] == null;
+
+  bool get _renewedPlaylist =>
+      textValue(frame['viewRevision']).isNotEmpty &&
+      frame['viewRevision'] != frame['revision'];
+
   bool get canCheckPlaylist =>
       assisted &&
       fromBeginning &&
@@ -253,8 +267,7 @@ class _LibraryRun {
       frame['appleSection'] == null &&
       frame['albumTracks'] != true &&
       frame['atEnd'] != true &&
-      textValue(frame['viewRevision']).isNotEmpty &&
-      frame['viewRevision'] != frame['revision'] &&
+      (_firstPlaylistRead || _renewedPlaylist) &&
       textValue(frame['backId']).isNotEmpty &&
       _live.length >= 2 &&
       _live.asMap().entries.every(
@@ -269,6 +282,7 @@ class _LibraryRun {
         !_sameCollection(next) ||
         next['requestedParent'] != checkPlaylist ||
         next['applePlaylistReturn'] != true ||
+        next['applePlaylistFirstRead'] == true ||
         next['viewRevision'] != null ||
         next['revision'] == frame['viewRevision'] ||
         next['revision'] == _first['revision']) {

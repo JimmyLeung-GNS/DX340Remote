@@ -139,13 +139,16 @@ Future<Remote> _shortList(
   FakeBridge b, {
   bool proof = true,
   bool renewed = true,
+  bool firstRead = false,
 }) async {
   final r = Remote(b)..accept(apple(frame: _shortPlaylist('top')));
   addTearDown(r.dispose);
   await r.enterTab(1);
   r.userScrolled(1);
   final read = r.extendLibrary();
-  r.accept(apple(frame: _shortPlaylist('full', proof: proof)));
+  final full = _shortPlaylist('full', proof: proof);
+  if (firstRead) full['applePlaylistFirstRead'] = true;
+  r.accept(apple(frame: full));
   await read;
   expect(r.libraryRows, hasLength(7));
   if (renewed) {
@@ -160,6 +163,81 @@ Future<Remote> _shortList(
 }
 
 void main() {
+  test(
+    'a capable player checks the full playlist before the first play',
+    () async {
+      final b = FakeBridge();
+      final r = await _shortList(b, renewed: false, firstRead: true);
+      final identity = r.listIdentity!;
+      final first = r.libraryRows.first;
+      final tap = r.activateRow(identity, 0, first);
+      expect(b.calls.single.$2, {'parent': 'ui:check-playlist', 'page': 1});
+      await r.activateRow(identity, 2, r.libraryRows[2]);
+      r.accept(apple(frame: {'loading': true}));
+      expect(b.calls, hasLength(1));
+      r.accept(apple(frame: _shortPlaylist('new')));
+      await tap;
+      expect(b.calls, hasLength(2));
+      expect(b.calls.last.$2, {
+        'type': 'PLAY_ITEM',
+        'args': {'item': 'ui:new:1', 'revision': 'new'},
+      });
+      expect(r.libraryRows.first, same(first));
+    },
+  );
+
+  for (final change in [
+    'last row',
+    'reuse',
+    'tab',
+    'disconnect',
+    'source',
+    'invalid',
+    'initial flag reused',
+    'changed player',
+    'wake revoked',
+    'replacement revision',
+  ]) {
+    test(
+      'an interrupted first playlist read cannot play after $change',
+      () async {
+        final b = FakeBridge();
+        final r = await _shortList(b, renewed: false, firstRead: true);
+        final tap = r.activateRow(r.listIdentity!, 1, r.libraryRows[1]);
+        expect(b.calls.single.$2, {'parent': 'ui:check-playlist', 'page': 1});
+        final next = _shortPlaylist('new');
+        switch (change) {
+          case 'last row':
+            next['items'][6]['title'] = 'Different';
+          case 'reuse':
+            next['items'][0]['id'] = 'ui:full:1';
+          case 'tab':
+            await r.enterTab(0);
+          case 'disconnect':
+            r.accept(apple(authorized: false));
+          case 'source':
+            next['scopeEpoch'] = 'other';
+          case 'invalid':
+            next['invalidated'] = true;
+          case 'initial flag reused':
+            next['applePlaylistFirstRead'] = true;
+          case 'changed player':
+            r.accept(apple(frame: next, scope: other));
+          case 'wake revoked':
+            r.accept(apple(frame: next, wake: false));
+          case 'replacement revision':
+            next['revision'] = 'top';
+        }
+        r.accept(apple(frame: next));
+        await tap;
+        expect(
+          b.calls.where((call) => call.$2['type'] == 'PLAY_ITEM'),
+          isEmpty,
+        );
+      },
+    );
+  }
+
   test(
     'a complete short playlist verifies all seven songs on each later tap',
     () async {
