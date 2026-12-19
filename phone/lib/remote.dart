@@ -1063,15 +1063,15 @@ class Remote extends ChangeNotifier {
           _expireList();
           return;
         }
-        if (read.firstSong case final index?) {
+        if (read.songReturn case final lookup?) {
           if (!locating ||
-              _target != index ||
+              _target != lookup.index ||
               mutationPending ||
               !appleLibrary ||
               !canWake ||
               !can('canPlayItem') ||
               next['scopeEpoch'] != state['sourceEpoch'] ||
-              !run.returnToSongs(next, index)) {
+              !run.returnToSongs(next, lookup, read.forward)) {
             _expireList();
             return;
           }
@@ -1120,7 +1120,11 @@ class Remote extends ChangeNotifier {
     if (_LibraryRun.eligible(next)) _run = _LibraryRun(scope, next);
   }
 
-  Future<bool> _moveList(_LibraryRun run, {required bool forward}) async {
+  Future<bool> _moveList(
+    _LibraryRun run, {
+    required bool forward,
+    _SongReturn? songReturn,
+  }) async {
     if (_disposed ||
         !_foreground ||
         _tab != 1 ||
@@ -1140,7 +1144,7 @@ class Remote extends ChangeNotifier {
         ? null
         : run.continuation;
     final number = forward ? nextPage! : (page - 1).clamp(0, page);
-    return _readPage(_PageRead(run, forward), {
+    return _readPage(_PageRead(run, forward, songReturn: songReturn), {
       'parent': parent,
       'page': number,
     });
@@ -1279,6 +1283,7 @@ class Remote extends ChangeNotifier {
         );
         return;
       }
+      _SongReturn? songReturn;
       if (current() &&
           !folder &&
           appleLibrary &&
@@ -1286,14 +1291,14 @@ class Remote extends ChangeNotifier {
           run.canReturnToSongs(index) &&
           run.frame['scopeEpoch'] == state['sourceEpoch'] &&
           RegExp(r'^[0-9a-f]{32}$').hasMatch(player)) {
-        final read = _PageRead(run, false, firstSong: index);
+        songReturn = _SongReturn(run, index);
+        final read = _PageRead(run, false, songReturn: songReturn);
         if (!await _readPage(read, {
               'parent': _LibraryRun.firstSongs,
               'page': 0,
             }) ||
             !current() ||
-            !canWake ||
-            run.live(index) == null) {
+            !canWake) {
           return;
         }
       }
@@ -1328,11 +1333,14 @@ class Remote extends ChangeNotifier {
       }
       final visited = <(int, int)>{};
       while (current() && run.live(index) == null) {
+        final forward = run.directionTo(index) > 0;
         if (!visited.add((run._start, run.end)) ||
-            !await _moveList(run, forward: run.directionTo(index) > 0)) {
+            songReturn != null && (!canWake || !appleLibrary || !forward) ||
+            !await _moveList(run, forward: forward, songReturn: songReturn)) {
           return;
         }
       }
+      if (songReturn != null && (!canWake || !appleLibrary)) return;
       if (current() &&
           !folder &&
           appleLibrary &&

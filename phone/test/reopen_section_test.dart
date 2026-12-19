@@ -887,11 +887,160 @@ void main() {
     });
   }
 
+  Json songPage(int page) =>
+      _retraced(page, 'Songs')
+        ..['requestedParent'] = 'ui:check${page - 1}:scroll';
+
+  test('A song near the start uses the shorter verified route', () async {
+    final b = FakeBridge();
+    final r = await distantSongs(b);
+    final rows = r.libraryRows;
+    final id = r.listIdentity!;
+    final tap = r.activateRow(id, 25, rows[25]);
+    expect(b.calls.single.$2, {'parent': 'ui:first-songs', 'page': 0});
+    r.accept(apple(frame: returnedSongs()));
+    for (var i = 1; i <= 2; i++) {
+      await Future<void>.delayed(Duration.zero);
+      expect(b.calls.last.$2, {'parent': 'ui:check${i - 1}:scroll', 'page': i});
+      expect(r.rowPending(25), isTrue);
+      expect(r.libraryRows, same(rows));
+      await r.activateRow(id, 27, rows[27]);
+      r.accept(apple(frame: songPage(i)));
+    }
+    await tap;
+    expect(r.libraryRows, same(rows));
+    expect(b.calls.map((e) => e.$1), ['browse', 'browse', 'browse', 'send']);
+    expect(b.calls.last.$2, {
+      'type': 'PLAY_ITEM',
+      'args': {'item': 'ui:check2:25', 'revision': 'check2'},
+    });
+  });
+
+  testWidgets('Returning to Songs does not reset the tap deadline', (
+    tester,
+  ) async {
+    final b = FakeBridge();
+    final r = await distantSongs(b);
+    final tap = r.activateRow(r.listIdentity!, 25, r.libraryRows[25]);
+    await tester.pump(const Duration(seconds: 10));
+    r.accept(apple(frame: returnedSongs()));
+    await tester.pump(const Duration(seconds: 10));
+    r.accept(apple(frame: songPage(1)));
+    await tester.pump();
+    expect(r.locating, isTrue);
+    expect(b.calls.last.$2, {'parent': 'ui:check1:scroll', 'page': 2});
+    await tester.pump(const Duration(seconds: 6));
+    expect(r.locating, isFalse);
+    r.accept(apple(frame: songPage(2)));
+    await tester.pump();
+    await tap;
+    expect(b.calls.map((e) => e.$1), ['browse', 'browse', 'browse']);
+  });
+
+  test(
+    'A control reused after an intermediate song page cannot play',
+    () async {
+      final b = FakeBridge();
+      final r = await distantSongs(b);
+      final tap = r.activateRow(r.listIdentity!, 25, r.libraryRows[25]);
+      r.accept(apple(frame: returnedSongs()));
+      await Future<void>.delayed(Duration.zero);
+      r.accept(apple(frame: songPage(1)));
+      await Future<void>.delayed(Duration.zero);
+      final page = songPage(2);
+      page['items'][1]['id'] = 'ui:check0:1';
+      r.accept(apple(frame: page));
+      await tap;
+      expect(b.calls.map((c) => c.$1), ['browse', 'browse', 'browse']);
+      expect(r.libraryInvalidated, isTrue);
+    },
+  );
+
+  test('Overlapping song screens retain the verified position', () async {
+    final b = FakeBridge();
+    final r = await distantSongs(b);
+    final tap = r.activateRow(r.listIdentity!, 13, r.libraryRows[13]);
+    expect(b.calls.single.$2, {'parent': 'ui:first-songs', 'page': 0});
+    r.accept(apple(frame: returnedSongs()));
+    await Future<void>.delayed(Duration.zero);
+    final v = songPage(1);
+    v['items'] = [
+      {...r.libraryRows[11], 'id': 'ui:check1:11'},
+      ...objects(v['items']),
+    ];
+    r.accept(apple(frame: v));
+    await tap;
+    expect(b.calls.last.$2['args'], {
+      'item': 'ui:check1:13',
+      'revision': 'check1',
+    });
+  });
+
+  for (final fault in [
+    'changed neighbor',
+    'missing position',
+    'skipped rows',
+    'different epoch',
+    'different collection',
+    'reused row',
+    'reused navigation',
+    'reused revision',
+    'different source',
+    'wake permission',
+    'background',
+    'target disabled',
+    'late refresh',
+  ]) {
+    test('No play after a shorter Songs lookup with $fault', () async {
+      final b = FakeBridge();
+      final r = await distantSongs(b);
+      final tap = r.activateRow(r.listIdentity!, 13, r.libraryRows[13]);
+      expect(b.calls.single.$2, {'parent': 'ui:first-songs', 'page': 0});
+      r.accept(apple(frame: returnedSongs()));
+      await Future<void>.delayed(Duration.zero);
+      expect(b.calls.last.$2, {'parent': 'ui:check0:scroll', 'page': 1});
+      final v = songPage(1);
+      final event = apple(frame: v);
+      switch (fault) {
+        case 'changed neighbor':
+          v['items'][4]['subtitle'] = 'A different artist';
+        case 'missing position':
+          v['items'][1].remove('position');
+        case 'skipped rows':
+          v['items'].removeAt(0);
+        case 'different epoch':
+          v['scopeEpoch'] = 'new';
+        case 'different collection':
+          v['collectionId'] = 'new';
+        case 'reused row':
+          v['items'][1]['id'] = r.libraryRows[13]['id'];
+        case 'reused navigation':
+          v['items'][1]['id'] = 'ui:check0:back';
+        case 'reused revision':
+          v['revision'] = 'p0';
+        case 'different source':
+          v['scopeSource'] = 'other';
+        case 'wake permission':
+          event['state']['capabilities']['canWakeForLibrary'] = false;
+        case 'background':
+          r.setForeground(false);
+        case 'target disabled':
+          v['items'][1]['playable'] = false;
+        case 'late refresh':
+          v['viewRevision'] = 'other';
+      }
+      r.accept(event);
+      await tap;
+      expect(b.calls.map((c) => c.$1), ['browse', 'browse']);
+      expect(r.locating, isFalse);
+    });
+  }
+
   for (final missing in [
     'hint',
     'position',
     'distinct',
-    'first row',
+    'shorter route',
     'section',
   ]) {
     test('Songs without $missing uses the existing previous page', () async {
@@ -903,7 +1052,7 @@ void main() {
       if (missing == 'section') first['requestedParent'] = 'ui:child';
       final b = FakeBridge();
       final r = await distantSongs(b, first: first, hint: missing != 'hint');
-      final i = missing == 'first row' ? 24 : 1;
+      final i = missing == 'shorter route' ? 118 : 1;
       final tap = r.activateRow(r.listIdentity!, i, r.libraryRows[i]);
       expect(b.calls.single.$2, {'parent': 'ui:p13:previous', 'page': 12});
       r.setForeground(false);

@@ -244,8 +244,13 @@ class _LibraryRun {
     final first = objects(_first['items']);
     final keys = <String>{};
     final key = RegExp(r'^[0-9a-f]{32}$');
+    // Reopening costs about two ordinary page reads. Keep using Previous
+    // for nearby rows, and only retrace a known, positioned prefix.
+    final inFirst = index < first.length;
     return first.length >= 2 &&
-        index < first.length &&
+        (inFirst ||
+            (index * 2 + first.length < _start &&
+                rows.take(index + 1).every((row) => row['position'] is int))) &&
         first.every(
           (row) =>
               row['playable'] == true &&
@@ -257,41 +262,37 @@ class _LibraryRun {
         );
   }
 
-  bool returnToSongs(Json next, int index) {
-    if (!canReturnToSongs(index) ||
+  bool returnToSongs(Json next, _SongReturn lookup, bool forward) {
+    if ((forward ? lookup.index < end : !canReturnToSongs(lookup.index)) ||
         !_sameCollection(next) ||
-        next['requestedParent'] != firstSongs ||
+        next['scopeSource'] != Remote.appleMusic ||
+        next['scopeEpoch'] != _first['scopeEpoch'] ||
         next['viewRevision'] != null ||
-        next['revision'] == frame['revision'] ||
+        next['albumTracks'] != _first['albumTracks'] ||
+        next['nextPage'] == null ||
         next['atEnd'] == true) {
       return false;
     }
     final items = objects(next['items']);
-    if (!_samePage(_first, next, items)) return false;
-    final old = {
-      frame['parent'],
-      frame['previousId'],
-      frame['backId'],
-      _first['parent'],
-      _first['backId'],
-      ...rows.map((row) => row['id']),
-      ..._live.map((row) => row['id']),
-    };
-    final controls = {
-      next['parent'],
-      next['backId'],
-      ...items.map((row) => row['id']),
-    };
-    if (controls.length != items.length + 2 ||
-        controls.any(
-          (id) =>
-              id is! String ||
-              !id.startsWith('ui:') ||
-              id == firstSongs ||
-              id == 'ui:current' ||
-              id == checkPlaylist ||
-              old.contains(id),
-        )) {
+    if (!lookup.fresh(next, items, forward)) return false;
+    if (forward) {
+      // These are already displayed rows. Do not bridge a gap, extend the
+      // list, or fall back to title matching if an index disappears.
+      final start = _positions[items.first['position']];
+      if (start == null ||
+          start > end ||
+          start + items.length > rows.length ||
+          items.asMap().entries.any(
+            (e) =>
+                e.value['position'] == null ||
+                e.value['position'] != rows[start + e.key]['position'],
+          )) {
+        return false;
+      }
+      return move(next, true);
+    }
+    if (next['requestedParent'] != firstSongs ||
+        !_samePage(_first, next, items)) {
       return false;
     }
     _start = 0;
@@ -609,19 +610,56 @@ class _LibraryRun {
   }
 }
 
+/// Only exists for one tap. Reject any control reused by the trip back to
+/// Songs, including controls issued during an intermediate forward read.
+class _SongReturn {
+  _SongReturn(_LibraryRun run, this.index)
+    : _seen = {
+        run._first['revision'],
+        run.frame['revision'],
+        run.frame['parent'],
+        run.frame['previousId'],
+        run.frame['backId'],
+        run._first['parent'],
+        run._first['backId'],
+        ...run.rows.map((row) => row['id']),
+        ...run._live.map((row) => row['id']),
+      };
+
+  final int index;
+  final Set<Object?> _seen;
+
+  bool fresh(Json next, List<Json> items, bool forward) =>
+      _seen.add(next['revision']) &&
+      [
+        next['parent'],
+        next['backId'],
+        if (forward) next['previousId'],
+        ...items.map((row) => row['id']),
+      ].every(
+        (id) =>
+            id is String &&
+            id.startsWith('ui:') &&
+            id != _LibraryRun.firstSongs &&
+            id != 'ui:current' &&
+            id != _LibraryRun.checkPlaylist &&
+            _seen.add(id),
+      );
+}
+
 class _PageRead {
   _PageRead(
     this.run,
     this.forward, {
     this.reopen = false,
     this.verifyPlaylist = false,
-    this.firstSong,
+    this.songReturn,
   });
   final _LibraryRun run;
   final bool forward;
   final bool reopen;
   final bool verifyPlaylist;
-  final int? firstSong;
+  final _SongReturn? songReturn;
   Object? replacementGesture;
   final result = Completer<bool>();
   Timer? deadline;
