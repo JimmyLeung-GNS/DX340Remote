@@ -69,6 +69,12 @@ internal class AppleSectionReturn private constructor(
             return ApplePlaylistCheck.inspect(issued, artist, nodes, starred && index == 0 && issued.title == STARRED, first)
         }
 
+        // Require fresh positions from the one scroll and the complete
+        // original list, including its final row and duration footer.
+        fun restored(issued: ParsedAppleUi, view: ParsedAppleUi, positions: Map<String, Int>) =
+            complete(view, positions) && view.samePage(issued) && view.sameControls(issued) &&
+                view.back == issued.back
+
         // A page loaded ahead is recognizable only by the single shared
         // boundary row. Never use a hidden title alone to identify a list.
         fun canReturnFrom(view: ParsedAppleUi): Boolean =

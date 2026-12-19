@@ -84,7 +84,7 @@ class ApplePlaylistCheckTest {
     private val menu = UiNode("0.2.2.6.3", "0.2.2.6", id + "menu_action_button", className = image,
         description = "Song Menu Options", clickable = true)
 
-    @Test fun originalTopOfACompletePlaylistRequiresReopeningBeforeUse() {
+    @Test fun originalTopOfACompletePlaylistRequiresRestoringTheFullListBeforeUse() {
         for (view in listOf(top, clipped, clipped + menu)) {
             assertEquals(5, AppleUiModel.parse(view, true, complete).rows.size)
             assertEquals(ApplePlaylistCheck.INTACT, favourites.inspectPlaylist(first, view))
@@ -100,7 +100,7 @@ class ApplePlaylistCheckTest {
         assertFalse(favourites.complete(first, positions))
     }
 
-    @Test fun aSimilarPartialPlaylistCannotAuthorizeAReopen() {
+    @Test fun aSimilarPartialPlaylistCannotAuthorizeAScroll() {
         for (label in listOf("Owner", "Song 2", "Song 5", "Song 6", "Artist")) {
             val changed = clipped.map { if (it.text == label) it.copy(text = "Different") else it }
             assertNull(label, favourites.inspectPlaylist(complete, changed, positions))
@@ -132,6 +132,61 @@ class ApplePlaylistCheckTest {
             }
             assertEquals(expected, a.confirm(b))
         }
+    }
+
+    private val searchIcon = UiNode("0.2.0", "0.2", id + "icon_search", className = image, clickable = true)
+    private val searchLabel = UiNode("0.2.1", "0.2", id + "dummyView", "Search", "Search", text, clickable = true)
+    private val search = (top - songs.last { it.id == id + "subtitle" }).map {
+        if (it.path == "0.2") it.copy(forward = true, backward = false) else it
+    } + listOf(searchIcon, searchLabel)
+    private val offset = clipped.map {
+        when (it.path) {
+            "0.2" -> it.copy(backward = false)
+            list.path -> it.copy(backward = true)
+            else -> it
+        }
+    }
+
+    @Test fun measuredSearchAndOffsetHeadersCanOnlyRequestAScroll() {
+        for ((view, expected) in listOf(search to ApplePlaylistCheck.SEARCH_HEADER, offset to ApplePlaylistCheck.OFFSET_HEADER)) {
+            val visible = AppleUiModel.parse(view, true, complete)
+            assertEquals(if (view === search) 4 else 5, visible.rows.size)
+            assertEquals(expected, favourites.inspectPlaylist(complete, view, positions))
+            assertNull(favourites.inspectPlaylist(first, view))
+            assertFalse(favourites.restored(complete, visible, positions))
+            assertNull(favourites.inspectPlaylist(complete, view, emptyMap()))
+            assertNull(favourites.inspectPlaylist(complete, view + UiNode("0.4.9", "0.4", id + "queue_main_content"), positions))
+            for (node in view.filter { it.path.startsWith("0.2.2.") && it.path > "0.2.2.0.1" }) {
+                assertNull(node.path, favourites.inspectPlaylist(complete, view - node, positions))
+                assertNull(node.path, favourites.inspectPlaylist(complete,
+                    view.map { if (it == node) it.copy(enabled = false) else it }, positions))
+                assertNull(node.path, favourites.inspectPlaylist(complete,
+                    view.map { if (it == node) it.copy(text = "other") else it }, positions))
+            }
+        }
+        for (node in listOf(searchIcon, searchLabel)) {
+            assertNull(favourites.inspectPlaylist(complete, search - node, positions))
+            for (changed in listOf(node.copy(id = "different"), node.copy(description = "custom"),
+                node.copy(text = "query"), node.copy(clickable = false), node.copy(enabled = false),
+                node.copy(className = "android.widget.EditText"), node.copy(selected = true))) {
+                assertNull(favourites.inspectPlaylist(complete, search - node + changed, positions))
+            }
+        }
+        assertNull(favourites.inspectPlaylist(complete, search + menu, positions))
+        assertNull(favourites.inspectPlaylist(complete, offset + searchLabel, positions))
+    }
+
+    @Test fun oneScrollMustReestablishTheEntireShortPlaylist() {
+        assertTrue(favourites.restored(complete, complete, positions))
+        assertFalse(favourites.restored(complete, complete, positions - "0.2.2.7"))
+        for (label in listOf("Owner", "7 songs, 31 minutes", "Song 6", "Song 7", "Artist")) {
+            val changed = all.map { if (it.text == label) it.copy(text = "Different") else it }
+            assertFalse(favourites.restored(complete, AppleUiModel.parse(changed, true, first), positions))
+        }
+        for (bad in listOf(complete.copy(fingerprint = "different"), complete.copy(back = null),
+            complete.copy(previous = null), complete.copy(hiddenTitle = true), complete.copy(playlistFooter = null),
+            complete.copy(rows = complete.rows.dropLast(1) + complete.rows.last().copy(subtitle = "Different"))))
+            assertFalse(favourites.restored(complete, bad, positions))
     }
 
     @Test fun emptyMessageIsSpecificToTheOriginalPinnedFolder() {

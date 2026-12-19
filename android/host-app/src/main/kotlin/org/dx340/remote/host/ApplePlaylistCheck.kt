@@ -8,7 +8,7 @@ import org.dx340.remote.sources.UiRow
 /** After playback 7.1 can show the top or empty view of a downloaded
  * playlist. Neither view can supply a playback action for the full list. */
 internal enum class ApplePlaylistCheck {
-    INTACT, EMPTY, FIRST_PAGE;
+    INTACT, EMPTY, FIRST_PAGE, SEARCH_HEADER, OFFSET_HEADER;
 
     // A normal redraw may have finished by the second observation. Otherwise
     // require two observations of the same condition before navigating.
@@ -26,6 +26,12 @@ internal enum class ApplePlaylistCheck {
                     ApplePageVisibility.Surface.PLAYLIST &&
                 nodes.none { it.id.removePrefix(ID) in blocked || it.id.startsWith("library_categories-") }
 
+        private fun completePaths(nodes: List<UiNode>, root: String): Boolean {
+            val paths = nodes.mapTo(mutableSetOf()) { it.path }
+            return nodes.none { it.path.startsWith("$root.") &&
+                (it.parent != it.path.substringBeforeLast('.') || it.parent !in paths) }
+        }
+
         // During a redraw the scrolled list can disappear before the top
         // header is attached. This can only permit another read.
         fun loading(issued: ParsedAppleUi, nodes: List<UiNode>): Boolean {
@@ -39,23 +45,60 @@ internal enum class ApplePlaylistCheck {
                     it.id == ID + "collection_list_item" || it.id == ID + "track_action_button" }
         }
 
-        // At the bottom of the first viewport Apple may clip only the
-        // artist. The partial row is evidence for navigation, never a target.
-        private fun clipped(edge: UiNode, row: UiRow, nodes: List<UiNode>): Boolean {
+        // Only the trailing row may lack its artist. This is evidence for
+        // a single scroll, never a source of playback actions.
+        private fun track(edge: UiNode, row: UiRow, nodes: List<UiNode>, clipped: Boolean): Boolean {
             if (edge.path != row.path || edge.id != ID + "collection_list_item" ||
                 !edge.clickable || !edge.enabled || edge.className != "android.view.ViewGroup" ||
                 edge.text.isNotEmpty() || edge.description.isNotEmpty()) return false
             val children = nodes.filter { it.path.startsWith(edge.path + ".") }
-            if (children.size !in 2..3 || children.any { it.parent != edge.path || !it.enabled }) return false
+            val required = if (clipped) 2 else 3
+            if (children.size !in required..required + 1 || children.any {
+                    it.parent != edge.path || !it.enabled || it.forward || it.backward
+                }) return false
             fun child(index: Int, id: String, type: String, text: String = "", description: String = "",
                       clickable: Boolean = false) = children.any {
                 it.path == "${edge.path}.$index" && it.id == ID + id && it.className == type &&
                     it.clickable == clickable && it.text == text && it.description == description
             }
             return child(0, "title", "android.widget.TextView", text = row.title) &&
+                (clipped || child(1, "subtitle", "android.widget.TextView", text = row.subtitle)) &&
                 child(2, "track_action_button", "android.widget.ImageView", description = "Downloaded Song") &&
-                (children.size == 2 || child(3, "menu_action_button", "android.widget.ImageView",
+                (children.size == required || child(3, "menu_action_button", "android.widget.ImageView",
                     description = "Song Menu Options", clickable = true))
+        }
+
+        // These two other 7.1 layouts expose either a passive Search bar or
+        // both directions of scroll near the top. Neither is the issued
+        // page. Require a known, complete short playlist and every visible
+        // control including the clipped label and its own download badge.
+        private fun shiftedTop(nodes: List<UiNode>, surface: UiNode, list: UiNode, first: ParsedAppleUi,
+                               live: ParsedAppleUi, issued: ParsedAppleUi): ApplePlaylistCheck? {
+            val n = live.rows.size
+            if (first.rows.size != 5 || issued.rows.size != 7 || live.hiddenTitle || !live.playlist ||
+                live.back != first.back || live.scroll != list.path || surface.backward ||
+                live.rows != issued.rows.take(n) || live.identities != issued.identities.take(n) ||
+                n !in 4..5 || live.identities.size != n) return null
+            val controls = nodes.filter { it.parent == surface.path && it.path != list.path }
+            val kind = when {
+                list.backward && !surface.forward && controls.isEmpty() && n == 5 -> OFFSET_HEADER
+                !list.backward && surface.forward && controls.size == 2 && n == 4 -> {
+                    fun search(index: Int, id: String, type: String, label: String) = controls.any {
+                        it.path == "${surface.path}.$index" && it.id == ID + id && it.className == type &&
+                            it.text == label && it.description == label && it.clickable && it.enabled &&
+                            !it.selected && !it.forward && !it.backward && nodes.none { c -> c.parent == it.path }
+                    }
+                    if (!search(0, "icon_search", "android.widget.ImageView", "") ||
+                        !search(1, "dummyView", "android.widget.TextView", "Search")) return null
+                    SEARCH_HEADER
+                }
+                else -> return null
+            }
+            val tracks = nodes.filter { it.parent == list.path && it.path != "${list.path}.0" }
+            if (tracks.size != n + 1 || !tracks.withIndex().all { (i, item) ->
+                    track(item, issued.rows[i], nodes, clipped = i == n)
+                }) return null
+            return kind
         }
 
         fun inspect(issued: ParsedAppleUi, artist: String, nodes: List<UiNode>, starred: Boolean,
@@ -72,7 +115,7 @@ internal enum class ApplePlaylistCheck {
             val surface = node("playlist_fragment_container", "android.widget.ScrollView", "0") ?: return null
             val list = node("recycler_view", "androidx.recyclerview.widget.RecyclerView", surface.path) ?: return null
             val header = node("collection_page_header", "android.view.ViewGroup", path) ?: return null
-            if (list.path != path || header.path != "$path.0" ||
+            if (list.path != path || header.path != "$path.0" || !completePaths(nodes, surface.path) ||
                 node("collection_header_title", "android.widget.TextView", header.path)?.text != issued.title ||
                 node("collection_header_artist", "android.widget.TextView", header.path, true)?.text != artist) return null
 
@@ -83,15 +126,17 @@ internal enum class ApplePlaylistCheck {
                 fun matches(page: ParsedAppleUi) = page.sameControls(live) && page.rows == live.rows &&
                     page.scroll == live.scroll && page.back == live.back && page.previous == live.previous
                 if (matches(issued)) return INTACT
-                if (first == null || !list.forward || list.backward || !matches(first) ||
+                if (first == null || !list.forward ||
                     nodes.any { it.id == ID + "playlist_footer_container" ||
                         it.id == ID + "collection_song_count_and_duration" }) return null
+                if (list.backward || surface.forward) return shiftedTop(nodes, surface, list, first, live, issued)
+                if (!matches(first) || nodes.any { it.parent == surface.path && it.path != list.path }) return null
                 val known = first.rows.mapTo(mutableSetOf(header.path)) { it.path }
                 val extra = nodes.filter { it.parent == path && it.path !in known }
                 if (extra.isNotEmpty()) {
                     val edge = extra.singleOrNull() ?: return null
                     val expected = issued.rows.getOrNull(first.rows.size) ?: return null
-                    if (!clipped(edge, expected, nodes)) return null
+                    if (!track(edge, expected, nodes, clipped = true)) return null
                 }
                 return FIRST_PAGE
             }
