@@ -39,6 +39,13 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
     return (count >= requiredCount && tabs && content, count, tabs)
 }
 
+// Vision's origin is at the lower left. A frame with observations only
+// in the status bar can qualify for one native simulator relaunch. This
+// is never a passing frame, even when the previous capture was ready.
+func statusBarOnly(_ bounds: [CGRect]) -> Bool {
+    !bounds.isEmpty && bounds.allSatisfy { $0.minY >= 0.90 }
+}
+
 if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test" {
     let tabs = ["Player", "Library", "Queue", "Setup"]
     let cases: [(String, [String], String, Bool)] = [
@@ -74,6 +81,13 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
             print("Capture readiness regression failed: \(name)"); exit(1)
         }
     }
+    let clock = CGRect(x: 0.1, y: 0.95, width: 0.1, height: 0.02)
+    let title = CGRect(x: 0.1, y: 0.88, width: 0.4, height: 0.06)
+    guard statusBarOnly([clock]), !statusBarOnly([]),
+          !statusBarOnly([clock, title]), !statusBarOnly([title]) else {
+        print("Status bar classification failed"); exit(1)
+    }
+    print("4 status bar classification cases passed")
     print("\(cases.count) capture readiness regression cases passed"); exit(0)
 }
 
@@ -88,12 +102,13 @@ do {
     request.recognitionLanguages = ["en-US"]
     request.usesLanguageCorrection = false
     try VNImageRequestHandler(url: image, options: [:]).perform([request])
-    let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string.lowercased().trimmingCharacters(in: .whitespacesAndNewlines) }
+    let observations = request.results ?? []
+    let lines = observations.compactMap { $0.topCandidates(1).first?.string.lowercased().trimmingCharacters(in: .whitespacesAndNewlines) }
     let result = readiness(lines, heading: heading)
     if result.ready { print("Capture ready: \(heading)"); exit(0) }
     print("Capture not ready: heading=\(heading), headingCount=\(result.count), tabs=\(result.tabs)")
     print("Recognized lines: \(lines)")
-    exit(1)
+    exit(statusBarOnly(observations.map(\.boundingBox)) ? 3 : 1)
 } catch {
     print("Capture recognition failed: \(error)")
     exit(1)
