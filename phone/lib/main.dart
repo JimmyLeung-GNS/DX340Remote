@@ -1746,8 +1746,8 @@ class _PhoneShellState extends State<PhoneShell>
         footer: libraryFooter(),
       );
     }
-    // Restoring an expired page or failing to open a folder can leave no
-    // rows and no section tabs. Show a named way back in the empty space.
+    // A reconnect can leave an empty library with working tabs but no
+    // warning. Offer a fresh read without opening the player on reconnect.
     // In-place expiry keeps the existing run still under the user's finger.
     bool needsSection() =>
         remote.appleLibrary &&
@@ -1757,11 +1757,17 @@ class _PhoneShellState extends State<PhoneShell>
         remote.can('canBrowse') &&
         (remote.libraryInvalidated ||
             (remote.library.isEmpty &&
-                (pageMessage.isNotEmpty || remote.error != null)));
+                (remote.canWake ||
+                    pageMessage.isNotEmpty ||
+                    remote.error != null)));
     if (!isQueue && needsSection()) {
       final section = remote.recoverySection;
       final scope = remote.scope;
+      final page = remote.sectionLocation;
       return ListView(
+        // Discard a gesture held across a reconnect, even when both
+        // connection snapshots arrive before the next frame.
+        key: ValueKey((page, section)),
         padding: const EdgeInsets.all(20),
         children: [
           label('Open your downloaded music', heading: true),
@@ -1772,6 +1778,7 @@ class _PhoneShellState extends State<PhoneShell>
             'Open $section',
             perform(remote.action('canBrowse'), () async {
               if (remote.scope == scope &&
+                  identical(page, remote.sectionLocation) &&
                   needsSection() &&
                   remote.recoverySection == section) {
                 await remote.openSection(section);
@@ -1833,8 +1840,8 @@ class _PhoneShellState extends State<PhoneShell>
     final section = remote.recoverySection;
     final scope = remote.scope;
     final label = 'Reload $section';
-    final key = ValueKey((scope, section, 'reload'));
-    final location = remote.listLocation;
+    final location = remote.sectionLocation;
+    final key = ValueKey((location, section, 'reload'));
     // A failed read can leave the same rows on screen, disabled. Put the
     // way back where the tabs were. Keep specific player warnings intact.
     final expired = remote.libraryInvalidated && remote.showingRun;
@@ -1845,9 +1852,8 @@ class _PhoneShellState extends State<PhoneShell>
       () async {
         if (scope == remote.scope &&
             section == remote.recoverySection &&
-            (!expired ||
-                (remote.libraryInvalidated &&
-                    identical(location, remote.listLocation)))) {
+            identical(location, remote.sectionLocation) &&
+            (!expired || remote.libraryInvalidated)) {
           await remote.openSection(section);
         }
       },

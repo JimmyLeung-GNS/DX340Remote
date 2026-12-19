@@ -736,7 +736,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             let code = data["code"] as? String ?? "Source error"
             mangoStopped = code == "MANGO_PLAYBACK_STOPPED" && operation == "PLAY_ITEM" &&
                 state["source"] as? String == "com.ibasso.music" && [1, 7].contains(state["playbackState"] as? Int ?? 0)
-            status = errorMessage(code)
+            status = errorMessage(code, operation: operation)
             journal.markTerminalApplied(id: id); return
         }
         if type == "ACCEPTED" { status = "Waiting for source…"; return }
@@ -832,7 +832,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             can("appleSections") && can("canWakeForLibrary")
     }
 
-    private func errorMessage(_ code: String) -> String {
+    private func errorMessage(_ code: String, operation: String? = nil) -> String {
         switch code {
         case "CONTROLLER_BUSY": return "Another approved controller has control. Open Setup to take control on this phone."
         case "STALE_CONTROL", "CONTROL_REQUEST_USED": return "Control changed. Connect again to check who has control."
@@ -840,7 +840,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         case "VOLUME_AT_BOUNDARY": return "This is the edge of the locally confirmed range. Recheck volume on DX340 to use another range."
         case "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY": return "Play the selected source and verify its output volume in the DX340 companion."
         case "UI_PERMISSION_REQUIRED": return "On DX340, enable the selected player's optional browsing service in Accessibility settings."
-        case "UI_SCREEN_UNLOCK_REQUIRED": return "Wake and unlock DX340 for assisted browsing."
+        case "UI_SCREEN_UNLOCK_REQUIRED":
+            return operation == "BROWSE" && canReopenAppleLibrary
+                ? "Try Library again. If it stays closed, unlock the player."
+                : "Wake and unlock DX340 for assisted browsing."
         case "APPLE_REGION_NOTICE": return "Apple Music has a region notice. Dismiss it on the player, then reload."
         case "APPLE_SESSION_STARTED": return "Apple Music reopened. Tap Library to load your music."
         case "APPLE_SELECTION_UNCONFIRMED": return "The song may already be playing. Check Player before choosing again."

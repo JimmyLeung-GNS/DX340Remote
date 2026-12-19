@@ -491,7 +491,7 @@ class RemoteModel(private val context: Context) {
                 val code = data.optString("code", "Unknown source error")
                 mangoStopped = code == "MANGO_PLAYBACK_STOPPED" && operation == "PLAY_ITEM" &&
                     state.optString("source") == "com.ibasso.music" && state.optInt("playbackState") in setOf(1, 7)
-                status = errorMessage(code)
+                status = errorMessage(code, operation)
                 journal.markTerminalApplied(id); update(); return
             }
             if (type == "ACCEPTED") { status = "Waiting for source…"; update(); return }
@@ -613,14 +613,16 @@ class RemoteModel(private val context: Context) {
                 it.optBoolean("appleSections") && it.optBoolean("canWakeForLibrary")
             } == true
 
-    private fun errorMessage(code: String) = when (code) {
+    private fun errorMessage(code: String, operation: String? = null) = when (code) {
         "CONTROLLER_BUSY" -> "Another approved controller has control. Open Setup to take control on this phone."
         "STALE_CONTROL", "CONTROL_REQUEST_USED" -> "Control changed. Connect again to check who has control."
         "STALE_VOLUME" -> "Volume changed on DX340. Refresh before choosing another step."
         "VOLUME_AT_BOUNDARY" -> "This is the edge of the locally confirmed range. Recheck volume on DX340 to use another range."
         "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY" -> "Play the selected source and verify its output volume in the DX340 companion."
         "UI_PERMISSION_REQUIRED" -> "On DX340, enable the selected player's optional browsing service in Accessibility settings."
-        "UI_SCREEN_UNLOCK_REQUIRED" -> "Wake and unlock DX340 for assisted browsing."
+        "UI_SCREEN_UNLOCK_REQUIRED" ->
+            if (operation == "BROWSE" && canReopenAppleLibrary) "Try Library again. If it stays closed, unlock the player."
+            else "Wake and unlock DX340 for assisted browsing."
         "APPLE_REGION_NOTICE" -> "Apple Music has a region notice. Dismiss it on the player, then reload."
         "APPLE_SESSION_STARTED" -> "Apple Music reopened. Tap Library to load your music."
         "APPLE_SELECTION_UNCONFIRMED" -> "The song may already be playing. Check Player before choosing again."

@@ -914,6 +914,10 @@ class Remote extends ChangeNotifier {
   int? get locatingIndex => _target;
   Object? get listIdentity => _run?.gesture;
   Object? get listLocation => _run?.location;
+  // A tap can start on an empty library. Keep it through ordinary state
+  // updates, but discard it on a new browse or connection.
+  Object _emptyLocation = Object();
+  Object get sectionLocation => listLocation ?? _emptyLocation;
   bool get listHasMore => _run?.hasMore ?? false;
   List<Json> get libraryRows => _run?.rows ?? objects(library['items']);
   bool get automaticLibrary =>
@@ -956,6 +960,7 @@ class Remote extends ChangeNotifier {
   }
 
   void _clearList() {
+    _emptyLocation = Object();
     _cancelCoverBatch();
     _clearSelectionArt();
     _navigation = null;
@@ -1533,11 +1538,14 @@ class Remote extends ChangeNotifier {
       status = data['status'];
       sources = objects(data['sources']);
       devices = objects(data['devices']);
-      final reset = previousScope != scope || !authorized || _cancelling;
-      if (reset || previousPlayer != _coverScope) _lastSection = 'Playlists';
-      if (mutationPending || previousPlayer != _coverScope) _navigation = null;
-      if (previousPlayer != _coverScope) _cancelFind();
+      final reset =
+          previousScope != scope ||
+          previousPlayer != _coverScope ||
+          !authorized ||
+          _cancelling;
+      if (mutationPending) _navigation = null;
       if (reset) {
+        _lastSection = 'Playlists';
         _clearList();
         _finishQueueRead();
         if (!authorized || _cancelling) _libraryIntent = false;
@@ -1545,7 +1553,7 @@ class Remote extends ChangeNotifier {
       }
       if (reset || _lyricTrack != lyricsKey) dismissLyrics(notify: false);
       _mangoStopped = data['mangoStopped'] == true;
-      if (reset || previousPlayer != _coverScope || !can('canReadCovers')) {
+      if (reset || !can('canReadCovers')) {
         _cancelCoverBatch();
         _clearSelectionArt();
         _thumbRevision = null;
@@ -1588,7 +1596,9 @@ class Remote extends ChangeNotifier {
                             selection.revision))) {
         _selection = null;
       }
-      if (previousScope != scope || (wasAuthorized && !authorized)) {
+      if (previousScope != scope ||
+          previousPlayer != _coverScope ||
+          (wasAuthorized && !authorized)) {
         _parents.clear();
       }
       _matchRowArt(textValue(data['stateSampleId']));

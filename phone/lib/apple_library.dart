@@ -139,11 +139,18 @@ class AppleSections extends StatelessWidget {
           Icons.album_outlined,
           Icons.music_note_outlined,
         ];
+        final location = remote.sectionLocation;
         Widget tab(int i) {
           final name = Remote.appleSections[i];
           final selected = name == remote.appleSection;
           final enabled = remote.canNavigateLibrary && remote.can('canBrowse');
-          final tap = enabled ? () => remote.openSection(name) : null;
+          void open() {
+            if (identical(location, remote.sectionLocation)) {
+              unawaited(remote.openSection(name));
+            }
+          }
+
+          final tap = enabled ? open : null;
           final active = remote.openingDestination == name;
           final color = active || selected
               ? accent
@@ -196,6 +203,7 @@ class AppleSections extends StatelessWidget {
         }
 
         return Row(
+          key: ObjectKey(location),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < Remote.appleSections.length; i++) tab(i),

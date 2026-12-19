@@ -797,6 +797,143 @@ void main() {
       },
     );
     testWidgets(
+      '$platform reconnect during Library offers a fresh read without replay',
+      (t) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        t.view.physicalSize = const Size(360, 740);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final b = FakeBridge();
+        final r = Remote(b);
+        await t.pumpWidget(DX340App(remote: r));
+        await t.pumpAndSettle();
+        r.accept(apple());
+        await t.pump();
+        await t.tap(find.text('Library').last);
+        await t.pumpAndSettle();
+        final sent = b.calls.where((c) => c.$1 == 'browse' || c.$1 == 'send');
+        expect(sent, hasLength(1));
+        r.accept(apple(frame: {'loading': true}));
+        await t.pump();
+        final action = find.text('Open Playlists');
+        expect(action, findsNothing);
+        r.accept(apple(authorized: false));
+        await t.pumpAndSettle();
+        expect(action, findsNothing);
+        r.accept(apple());
+        await t.pumpAndSettle();
+        expect(sent, hasLength(1));
+        expect(find.byType(AppleSections), findsOneWidget);
+        expect(action.hitTestable(), findsOneWidget);
+        final button = t.widget(
+          find.ancestor(
+            of: action,
+            matching: find.byWidgetPredicate(
+              (w) => w is ButtonStyleButton || w is CupertinoButton,
+            ),
+          ),
+        );
+        final oldTap = switch (button) {
+          ButtonStyleButton b => b.onPressed!,
+          CupertinoButton b => b.onPressed!,
+          _ => throw StateError('Missing open action'),
+        };
+        // Reconnecting even to the same player must discard a held tap.
+        final finger = await t.startGesture(t.getCenter(action));
+        await t.pump(const Duration(milliseconds: 120));
+        r.accept(apple(authorized: false));
+        r.accept(apple());
+        await t.pumpAndSettle();
+        await finger.up();
+        await t.pumpAndSettle();
+        expect(sent, hasLength(1));
+        oldTap();
+        await t.pumpAndSettle();
+        expect(sent, hasLength(1));
+        r.accept(apple(wake: false));
+        await t.pumpAndSettle();
+        expect(action, findsNothing);
+        r.accept(apple(browse: false));
+        await t.pumpAndSettle();
+        expect(action, findsNothing);
+        r.accept(apple());
+        await t.pumpAndSettle();
+        // A routine state refresh during a valid tap must still work.
+        final fresh = await t.startGesture(t.getCenter(action));
+        r.accept(apple());
+        await t.pump();
+        await fresh.up();
+        await t.pumpAndSettle();
+        expect(sent, hasLength(2));
+        expect(sent.last.$1, 'browse');
+        expect(sent.last.$2, {'section': 'Playlists', 'knownCovers': []});
+        r.accept(apple(frame: frame()));
+        await t.pumpAndSettle();
+        expect(action, findsNothing);
+        expect(find.text('Track 0'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox.shrink());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+    testWidgets('$platform a new Apple connection retires section gestures', (
+      t,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final b = FakeBridge();
+      final r = Remote(b);
+      await t.pumpWidget(DX340App(remote: r));
+      await t.pumpAndSettle();
+      r.accept(apple(frame: frame()));
+      await t.pump();
+      await t.tap(find.text('Library').last);
+      await t.pumpAndSettle();
+      final sent = b.calls.where((c) => c.$1 == 'browse' || c.$1 == 'send');
+      final albums = find.descendant(
+        of: find.byType(AppleSections),
+        matching: find.text('Albums'),
+      );
+      final finger = await t.startGesture(t.getCenter(albums));
+      r.accept(apple(authorized: false));
+      r.accept(apple(frame: frame()));
+      await t.pumpAndSettle();
+      await finger.up();
+      await t.pumpAndSettle();
+      expect(sent, isEmpty);
+      final previous = r.sectionLocation;
+      final changed = await t.startGesture(t.getCenter(albums));
+      r.accept(apple(frame: frame(), scope: other));
+      await t.pumpAndSettle();
+      expect(r.sectionLocation, isNot(same(previous)));
+      await changed.up();
+      await t.pumpAndSettle();
+      expect(sent, isEmpty);
+      const notice =
+          'Try Library again. If it stays closed, unlock the player.';
+      r.accept(apple()..['status'] = notice);
+      await t.pumpAndSettle();
+      expect(find.text(notice), findsOneWidget);
+      final reload = find.byKey(
+        ValueKey((r.sectionLocation, 'Playlists', 'reload')),
+      );
+      final retry = await t.startGesture(t.getCenter(reload));
+      r.accept(apple(authorized: false));
+      r.accept(apple()..['status'] = notice);
+      await t.pumpAndSettle();
+      await retry.up();
+      await t.pumpAndSettle();
+      expect(sent, isEmpty);
+      await t.tap(find.text('Open Playlists'));
+      await t.pumpAndSettle();
+      expect(sent.single.$1, 'browse');
+      expect(sent.single.$2, {'section': 'Playlists', 'knownCovers': []});
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox.shrink());
+      debugDefaultTargetPlatformOverride = null;
+    });
+    testWidgets(
       '$platform notice keeps the reload action and drops the unusable tab hint',
       (t) async {
         debugDefaultTargetPlatformOverride = platform;
@@ -816,7 +953,9 @@ void main() {
         expect(find.text(notice), findsOneWidget);
         expect(find.textContaining('Open a downloaded section'), findsNothing);
         expect(find.byType(AppleSections), findsNothing);
-        await t.tap(find.byKey(ValueKey((r.scope, 'Playlists', 'reload'))));
+        await t.tap(
+          find.byKey(ValueKey((r.sectionLocation, 'Playlists', 'reload'))),
+        );
         await t.pumpAndSettle();
         expect(b.calls.last.$2['section'], 'Playlists');
         expect(b.calls.where((c) => c.$1 == 'send'), isEmpty);
@@ -990,7 +1129,9 @@ void main() {
           expect(
             t
                 .getSize(
-                  find.byKey(ValueKey((remote.scope, section, 'reload'))),
+                  find.byKey(
+                    ValueKey((remote.sectionLocation, section, 'reload')),
+                  ),
                 )
                 .height,
             48,
@@ -1033,7 +1174,7 @@ void main() {
           apple(frame: frame(section: 'Songs')..['invalidated'] = true),
         );
         await t.pumpAndSettle();
-        final key = ValueKey((remote.scope, 'Songs', 'reload'));
+        final key = ValueKey((remote.sectionLocation, 'Songs', 'reload'));
         expect(t.getRect(find.text('Track 0').first), before);
         expect(t.getSize(find.byKey(key)), const Size(48, 48));
         expect(find.text('Reload Songs'), findsNothing);
@@ -1114,7 +1255,7 @@ void main() {
       expect(find.text(message), findsOneWidget);
       expect(find.text('Reload Songs'), findsNothing);
       expect(
-        find.byKey(ValueKey((remote.scope, 'Songs', 'reload'))),
+        find.byKey(ValueKey((remote.sectionLocation, 'Songs', 'reload'))),
         findsOneWidget,
       );
       expect(t.takeException(), isNull);
@@ -1159,7 +1300,9 @@ void main() {
         await t.tap(first);
         await t.pumpAndSettle();
         expect(b.calls, hasLength(count));
-        await t.tap(find.byKey(ValueKey((r.scope, 'Albums', 'reload'))));
+        await t.tap(
+          find.byKey(ValueKey((r.sectionLocation, 'Albums', 'reload'))),
+        );
         await t.pumpAndSettle();
         expect(b.calls, hasLength(count + 1));
         expect(b.calls.last.$1, 'browse');
