@@ -46,6 +46,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private var writing: Bool { writes.busy }
     private var wantsConnection = false
     private var recovery = PlayerLinkRecovery()
+    private var linkSetup = PlayerLinkSetup()
     private var stateCheck = PlayerStateCheck()
     private var retryTask: Task<Void, Never>?
     private var savedScan: UUID?
@@ -175,8 +176,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         } else { disconnect(); discoverPlayers(automatic: true) }
     }
     @discardableResult private func resumeSavedPlayer() -> Bool {
-        guard resumeOnOpen, !authorized, !canRequestControl, manager.state == .poweredOn,
-              ["idle", "failed", "waiting"].contains(connectionPhase), let id = approvedID else { return false }
+        guard PlayerLinkRecovery.canResumeOnOpen(wanted: resumeOnOpen, phase: connectionPhase),
+              !authorized, !canRequestControl, manager.state == .poweredOn, let id = approvedID else { return false }
         if let device = manager.retrievePeripherals(withIdentifiers: [id]).first(where: { $0.identifier == id }) {
             startLink(device, resume: true)
         } else {
@@ -262,6 +263,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     private func clearConnection() {
         visibleWait = false
+        linkSetup.clear()
         playbackArt.select(nil)
         cancelLyrics()
         journal.abandon(); stopDiscovery(); cancelApprovalCheck(); cancelSetupDeadline()
@@ -308,9 +310,13 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         connectionPhase = pending ? "waiting" : "connecting"
         if visibleWait { status = "Keep Remote open. Turn on Bluetooth on the player and reopen Companion if it stopped. Remote will wait up to 3 more minutes." }
         else { status = pending ? "If Companion stopped, reopen it once. Remote will try to reconnect automatically." : "Connecting…" }
-        armConnectionTimeout(device, waiting: pending)
-        if device.state == .connected { device.discoverServices([CBUUID(string: Wire.service)]) }
-        else if device.state == .disconnected { manager.connect(device) }
+        linkSetup.begin()
+        if device.state == .connected {
+            discoverPlayer(device)
+        } else {
+            armConnectionTimeout(device, waiting: pending)
+            if device.state == .disconnected { manager.connect(device) }
+        }
     }
     private func armConnectionTimeout(_ device: CBPeripheral, waiting: Bool = false) {
         connectionTimeout?.cancel(); connectionGeneration += 1
@@ -393,6 +399,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         guard peripheral === self.peripheral, wantsConnection, ["connecting", "waiting"].contains(connectionPhase),
               !servicesInvalidated, peripheral.state == .connected, central.state == .poweredOn else { return }
+        discoverPlayer(peripheral)
+    }
+    private func discoverPlayer(_ peripheral: CBPeripheral) {
+        guard linkSetup.accept(.connected) else { return }
         visibleWait = false
         connectionPhase = "connecting"
         armConnectionTimeout(peripheral)
@@ -432,7 +442,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard peripheral === self.peripheral, peripheral.state == .connected, !servicesInvalidated,
-              connectionPhase == "connecting", wantsConnection, rx == nil else { return }
+              connectionPhase == "connecting", wantsConnection, rx == nil, linkSetup.accept(.services) else { return }
         guard error == nil, let service = peripheral.services?.first(where: { $0.uuid == CBUUID(string: Wire.service) }) else {
             recover(peripheral, reason: "Player service unavailable. Open Companion on your player."); return
         }
@@ -441,7 +451,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard peripheral === self.peripheral, peripheral.state == .connected, !servicesInvalidated,
               connectionPhase == "connecting", wantsConnection, rx == nil,
-              service.uuid == CBUUID(string: Wire.service), peripheral.services?.contains(where: { $0 === service }) == true else { return }
+              service.uuid == CBUUID(string: Wire.service), peripheral.services?.contains(where: { $0 === service }) == true,
+              linkSetup.accept(.characteristics) else { return }
         guard error == nil else { recover(peripheral, reason: "Service discovery failed."); return }
         rx = service.characteristics?.first(where: { $0.uuid == CBUUID(string: Wire.rx) })
         tx = service.characteristics?.first(where: { $0.uuid == CBUUID(string: Wire.tx) })
@@ -459,7 +470,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             resumeOnOpen = false
             finishRecovery("Pairing failed. Open phone setup in Companion and try again."); return
         }
-        guard connectionTimeout != nil, connectionPhase == "connecting" else { return }
+        guard connectionTimeout != nil, connectionPhase == "connecting", linkSetup.accept(.subscribed) else { return }
         connectionTimeout?.cancel(); connectionTimeout = nil
         beginSetupDeadline()
         send("HELLO", bootstrap: true)

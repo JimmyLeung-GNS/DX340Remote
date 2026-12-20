@@ -51,8 +51,62 @@ final class FramingTests: XCTestCase {
             XCTAssertNil(PlayerLinkRecovery.resumeTarget(wanted: true, phase: phase, saved: saved.uuidString, candidates: [other]))
             XCTAssertNil(PlayerLinkRecovery.resumeTarget(wanted: true, phase: phase, saved: "DX340", candidates: [saved]))
         }
-        for phase in ["busy", "connected", "approval", "choosing", "connecting", "retrying", "searching"] {
+        for phase in ["busy", "connected", "approval", "choosing", "connecting", "retrying", "searching", "waiting"] {
             XCTAssertNil(PlayerLinkRecovery.resumeTarget(wanted: true, phase: phase, saved: saved.uuidString, candidates: [saved]))
+        }
+    }
+
+    func testForegroundDoesNotCancelPendingCoreBluetoothConnection() {
+        var recovery = PlayerLinkRecovery()
+        recovery.begin(saved: true, resume: true)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .findSaved)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .finalAttempt)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .wait)
+        for _ in 0..<3 {
+            if PlayerLinkRecovery.canResumeOnOpen(wanted: true, phase: "waiting") {
+                recovery.begin(saved: true, resume: true)
+            }
+        }
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .lastDirect)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true, visible: true, unavailable: true), .visibleWait)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true, visible: true, unavailable: true), .stop)
+    }
+
+    func testForegroundStartsOnlyAnIdleOrFinishedSavedAttempt() {
+        for phase in ["idle", "failed"] {
+            XCTAssertTrue(PlayerLinkRecovery.canResumeOnOpen(wanted: true, phase: phase))
+            XCTAssertFalse(PlayerLinkRecovery.canResumeOnOpen(wanted: false, phase: phase))
+        }
+        for phase in ["waiting", "connecting", "searching", "choosing", "busy", "switching", "approval",
+                      "connected", "moved", "retrying", "permission", "bluetoothOff", "preparing", ""] {
+            XCTAssertFalse(PlayerLinkRecovery.canResumeOnOpen(wanted: true, phase: phase), phase)
+        }
+    }
+
+    func testRestoredLinkDiscoversAndSubscribesOnlyOnce() {
+        var setup = PlayerLinkSetup()
+        let events: [PlayerLinkSetup.Event] = [.connected, .services, .characteristics, .subscribed]
+        for event in events { XCTAssertFalse(setup.accept(event)) }
+        setup.begin()
+        for event in events {
+            for other in events where other != event { XCTAssertFalse(setup.accept(other)) }
+            XCTAssertTrue(setup.accept(event))
+            XCTAssertFalse(setup.accept(event))
+        }
+        // Even while HELLO is pending no late callback may restart setup.
+        for event in events { XCTAssertFalse(setup.accept(event)) }
+    }
+
+    func testCancelledSetupDropsEveryLateStageUntilNextLink() {
+        let events: [PlayerLinkSetup.Event] = [.connected, .services, .characteristics, .subscribed]
+        for count in 0...events.count {
+            var setup = PlayerLinkSetup()
+            setup.begin()
+            for event in events.prefix(count) { XCTAssertTrue(setup.accept(event)) }
+            setup.clear()
+            for event in events { XCTAssertFalse(setup.accept(event)) }
+            setup.begin()
+            for event in events { XCTAssertTrue(setup.accept(event)) }
         }
     }
 

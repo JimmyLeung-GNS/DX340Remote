@@ -66,10 +66,35 @@ public struct PlayerLinkRecovery {
         }
         return step
     }
+    static func canResumeOnOpen(wanted: Bool, phase: String) -> Bool {
+        // A waiting CoreBluetooth connection is already pending. Starting
+        // another link here would cancel it and reset the recovery budget.
+        wanted && ["idle", "failed"].contains(phase)
+    }
     public static func resumeTarget(wanted: Bool, phase: String, saved: String?, candidates: [UUID]) -> UUID? {
-        guard wanted, ["idle", "failed"].contains(phase), let saved,
+        guard canResumeOnOpen(wanted: wanted, phase: phase), let saved,
               let id = UUID(uuidString: saved), candidates.contains(id) else { return nil }
         return id
+    }
+}
+
+/// One setup sequence per live peripheral. A restored connection and
+/// didConnect can both report the link. Only the first starts discovery.
+struct PlayerLinkSetup {
+    enum Event { case connected, services, characteristics, subscribed }
+    private var next: Event?
+    mutating func begin() { next = .connected }
+    mutating func clear() { next = nil }
+
+    mutating func accept(_ event: Event) -> Bool {
+        guard next == event else { return false }
+        switch event {
+        case .connected: next = .services
+        case .services: next = .characteristics
+        case .characteristics: next = .subscribed
+        case .subscribed: next = nil
+        }
+        return true
     }
 }
 

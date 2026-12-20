@@ -68,6 +68,8 @@ After a write timeout, Android disconnects and closes that client. Starting a re
 
 ## Waiting for an approved player
 
+On iPhone a foreground notification during an ordinary CoreBluetooth wait leaves the outstanding request and its original deadline intact. Only an idle or failed saved attempt with automatic return still enabled may start again on open. A restored connected peripheral and a successful connection callback share one discovery sequence. Service discovery, characteristic discovery, subscription and HELLO each advance that sequence once. Releasing the link clears it. No command payload is retained.
+
 Both phone clients follow the [saved player return cases](fixtures/saved-player-return.json). A saved launch tries the exact player directly, looks for that same player, and makes a final direct attempt. Losing an authorized link starts with a fresh direct attempt. An automatic return can also request a single 60-second wait through the OS, followed by one direct attempt. First setup and a manual connection after explicit cancellation never enter the long waits.
 
 If that last attempt still cannot establish a Bluetooth link, an active Remote can wait once more for up to 180 seconds. This request targets only the approved player. Leaving Remote ends the extra wait. The ordinary background budget is unchanged. A connected peripheral gets a fresh setup deadline. A discovery, subscription or authorization failure on a connected peripheral cannot start the extra wait. Only successful authorization replenishes the full recovery budget.

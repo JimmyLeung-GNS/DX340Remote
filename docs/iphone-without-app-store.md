@@ -32,6 +32,18 @@ For physical acceptance, record the iPhone model and OS, signed bundle ID, build
 
 For the current library tests, start with both players paused and put the DX340 to sleep. From the iPhone, use **Library → Apple Music → Playlists** and choose a downloaded playlist. Try **Play from start**, **Shuffle**, then **Play from start** again. Check the first song, the changed queue and the original order on return. In **Songs**, edit a search while the player is locating a distant row. Check that only a new tap can start the song. Separately, interrupt Bluetooth on the player while a search is opening. After the saved connection returns, look for **Open Songs**. Check for no replay and a fresh list on one tap. Record any missing controls or delay using the [phone reliability procedure](phone-reliability-runbook.md).
 
+### Returning to Remote while the player is unavailable
+
+Use a build containing the 21 December iPhone reconnect changes. The earlier unsigned IPA does not include them. These steps still need a personally signed physical iPhone.
+
+1. Start with an approved iPhone, paused music and wired output. Leave the Companion service running and close its window. Record the starting level and both positions. Ensure nothing else needs the player's radio before testing an interruption.
+2. Interrupt only the player's Bluetooth. During the initial **Waiting** period, leave Remote and return twice. Check the connection report. Returning to the phone should preserve the same pending wait. It should not start a second search or extend the original deadline.
+3. Restore the radio. Check that the saved phone returns to live controls and there is exactly one successful HELLO and AUTHORIZE for the new link. Confirm no playback command and no change to either paused song. Test Play and Pause separately after verifying the active output.
+4. In a separate trial leave Remote during the final **3 more minutes** wait. That extra wait should end. Opening the app again may begin a new attempt. Repeat with **Cancel connection**. Cancellation must persist until an explicit Connect.
+5. On a system restoration, check that a connected player discovers the service once, subscribes once and requests authorization once. Retain a system-restoration trace separately from an ordinary foreground return or a manual force quit.
+
+The [Apple connection API](https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/connect%28_%3Aoptions%3A%29) keeps a pending request until completion or cancellation. [Cancellation](https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/cancelperipheralconnection%28_%3A%29) returns before the underlying radio link necessarily closes. Remote retains its own time limits. A [system restoration](https://developer.apple.com/documentation/corebluetooth/cbcentralmanagerdelegate/centralmanager%28_%3Awillrestorestate%3A%29) can return a player that already has a connection in progress.
+
 ## Build a new copy
 
 A hosted Mac handles the [Flutter iOS build](https://docs.flutter.dev/deployment/ios). The Windows PC can prepare the public transfer certificate, start the run and recover the unsigned package. No Apple account or signing credential goes to GitHub. The [shared phone workflow](../.github/workflows/phone-verification.yml) accepts a public certificate on a manual run. This job runs only on the public repository. No signed or plaintext IPA is uploaded.
