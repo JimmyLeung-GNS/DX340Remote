@@ -1,9 +1,11 @@
+import 'package:dx340_phone/apple_library.dart' show AppleSections;
 import 'package:dx340_phone/main.dart';
 import 'package:dx340_phone/remote.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'apple_library_test.dart' show frame;
 import 'music_libraries_test.dart' show page;
 import 'remote_test.dart' show FakeBridge;
 
@@ -62,6 +64,60 @@ Future<(Remote, FakeBridge)> _setup(
 void main() {
   const a = Remote.appleMusic, m = Remote.mango;
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets(
+      '$platform return to checked playlists is local until explicit refresh',
+      (t) async {
+        final input = _player(a)
+          ..['status'] = 'Connected to player'
+          ..['library'] = (frame(end: false)
+            ..['scopeSource'] = a
+            ..['scopeEpoch'] = 'live-$a');
+        final (r, b) = await _setup(t, platform, input);
+        final checked = r.listLocation;
+        expect(checked, isNotNull);
+        await t.tap(find.text('Playlists'));
+        await t.pumpAndSettle();
+        expect(b.calls, isEmpty);
+        expect(r.listLocation, same(checked));
+        expect(r.automaticLibrary, isFalse);
+        expect(find.text('Track 0'), findsOneWidget);
+        await t.tap(
+          find.descendant(
+            of: find.byType(AppleSections),
+            matching: find.text('Playlists'),
+          ),
+        );
+        await t.pump();
+        expect(b.calls.single.$1, 'browse');
+        expect(b.calls.single.$2, {'section': 'Playlists'});
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets('$platform Music folder root after an expired assisted page', (
+      t,
+    ) async {
+      final input = _player(m)
+        ..['library'] = {
+          'uiAssisted': true,
+          'invalidated': true,
+          'revision': 'obsolete',
+          'requestedParent': 'mango-ui:expired',
+          'scopeSource': m,
+          'scopeEpoch': 'live-$m',
+        };
+      final (r, b) = await _setup(t, platform, input);
+      expect(r.libraryInvalidated, isTrue);
+      await t.tap(find.text('Music folders'));
+      await t.pumpAndSettle();
+      // Both native bridges reject every parent, even a symbolic root,
+      // when the last assisted page expired. A root request sends no ID.
+      expect(b.calls.single.$1, 'browse');
+      expect(b.calls.single.$2, isEmpty);
+      await t.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    });
     for (final current in [m, a]) {
       for (final target in [m, a]) {
         final name = target == m ? 'Music folders' : 'Playlists';
@@ -90,7 +146,7 @@ void main() {
             ]);
             expect(
               b.calls.last.$2,
-              target == m ? {'parent': 'music:root'} : {'section': 'Playlists'},
+              target == m ? {} : {'section': 'Playlists'},
             );
             expect(t.takeException(), isNull);
             await t.pumpWidget(const SizedBox());
@@ -181,6 +237,52 @@ void main() {
     );
   }
 
+  for (final reason in [
+    'another epoch',
+    'another app',
+    'missing scope',
+    'not playlists',
+    'different layout',
+    'not continuous',
+    'no rows',
+    'expired',
+    'partway',
+    'unverified actions',
+  ]) {
+    test('Player reads Playlists afresh for $reason', () async {
+      final p = frame()
+        ..['scopeSource'] = a
+        ..['scopeEpoch'] = 'live-$a';
+      switch (reason) {
+        case 'another epoch':
+          p['scopeEpoch'] = 'old';
+        case 'another app':
+          p['scopeSource'] = m;
+        case 'missing scope':
+          p.remove('scopeSource');
+        case 'not playlists':
+          p['appleSection'] = 'Artists';
+        case 'different layout':
+          p['appleLayout'] = 'tracks';
+        case 'not continuous':
+          p['continuous'] = false;
+        case 'no rows':
+          p['items'] = [];
+        case 'expired':
+          p['invalidated'] = true;
+        case 'partway':
+          p['page'] = 1;
+        case 'unverified actions':
+          p['uiAssisted'] = false;
+      }
+      final b = FakeBridge();
+      final r = Remote(b)..accept(_player(a)..['library'] = p);
+      addTearDown(r.dispose);
+      expect(r.openFromPlayer(a, r.playbackGesture), isTrue);
+      expect(b.calls.single.$1, 'browse');
+      expect(b.calls.single.$2, {'section': 'Playlists'});
+    });
+  }
   for (final loss in [
     'Music grant',
     'Apple wake',

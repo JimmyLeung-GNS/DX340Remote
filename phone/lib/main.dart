@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'remote.dart';
 import 'apple_library.dart';
+import 'artwork_view.dart';
 import 'lyrics_sheet.dart';
+import 'playback_shortcut.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -95,37 +97,7 @@ class _PhoneShellState extends State<PhoneShell>
   bool get hasNowPlaying =>
       remote.authorized && textValue(remote.state['title']).isNotEmpty;
 
-  Widget playbackShortcut() {
-    final playing = remote.state['playing'] == true;
-    final name = playing
-        ? 'Pause'
-        : remote.caps['restartCurrent'] == true
-        ? 'Restart'
-        : 'Play';
-    final capability = playing ? 'canPause' : 'canPlay';
-    final change = perform(
-      remote.action(capability),
-      () => remote.command('SET_PLAYING', {'playing': !playing}, capability),
-      playback: !playing,
-    );
-    final icon = playing ? Icons.pause : Icons.play_arrow;
-    return SizedBox.square(
-      key: ValueKey((
-        remote.scope,
-        remote.state['title'],
-        playing,
-        playing ? null : remote.playbackGesture,
-      )),
-      dimension: 48,
-      child: apple
-          ? CupertinoButton(
-              padding: EdgeInsets.zero,
-              onPressed: change,
-              child: Icon(icon, semanticLabel: name),
-            )
-          : IconButton(tooltip: name, onPressed: change, icon: Icon(icon)),
-    );
-  }
+  Widget playbackShortcut() => PlaybackShortcut(remote: remote, ios: apple);
 
   Widget browsingPlaybackBar() {
     final hasTrack = hasNowPlaying;
@@ -478,7 +450,6 @@ class _PhoneShellState extends State<PhoneShell>
 
   Widget trackSummary(String title, String artist, String album) {
     final theme = Theme.of(context).textTheme;
-    final art = remote.artwork;
     final details = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -511,23 +482,10 @@ class _PhoneShellState extends State<PhoneShell>
         final compact =
             bounds.maxWidth < 310 ||
             MediaQuery.textScalerOf(context).scale(16) > 22.4;
-        final picture = SizedBox.square(
-          dimension: compact ? 92 : 112,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(apple ? 8 : 12),
-            child: ColoredBox(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: art == null
-                  ? const Icon(Icons.music_note, size: 36)
-                  : Image.memory(
-                      art,
-                      fit: BoxFit.contain,
-                      semanticLabel: 'Album artwork',
-                      errorBuilder: (context, error, stack) =>
-                          const Icon(Icons.music_note, size: 36),
-                    ),
-            ),
-          ),
+        final picture = ArtworkView(
+          remote: remote,
+          ios: apple,
+          size: compact ? 92 : 112,
         );
         return compact
             ? Column(

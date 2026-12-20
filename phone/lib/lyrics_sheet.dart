@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'apple_library.dart';
+import 'playback_shortcut.dart';
 import 'remote.dart';
 
 /// The text belongs to one visible sheet for one exact playing item. Never
@@ -34,6 +35,10 @@ Future<void> showTrackLyrics(
               final text = textValue(result?['text']);
               final credits = textValue(result?['credits']);
               final theme = Theme.of(context);
+              final screen = MediaQuery.sizeOf(context);
+              final large = MediaQuery.textScalerOf(context).scale(16) > 24;
+              final short = screen.height < 330;
+              final showCover = active && screen.width >= (large ? 390 : 320);
               final status = !active
                   ? 'Track or connection changed. Open Lyrics again for the current song.'
                   : switch (textValue(result?['code'])) {
@@ -57,7 +62,7 @@ Future<void> showTrackLyrics(
                     padding: const EdgeInsets.fromLTRB(22, 0, 12, 12),
                     child: Row(
                       children: [
-                        if (active) ...[
+                        if (showCover) ...[
                           Cover(remote.artwork, size: 46),
                           const SizedBox(width: 12),
                         ],
@@ -75,7 +80,7 @@ Future<void> showTrackLyrics(
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              if (active)
+                              if (active && !short)
                                 Text(
                                   textValue(remote.state['artist']),
                                   maxLines: 1,
@@ -87,6 +92,12 @@ Future<void> showTrackLyrics(
                             ],
                           ),
                         ),
+                        if (active)
+                          PlaybackShortcut(
+                            remote: remote,
+                            ios: ios,
+                            lyricsKey: key,
+                          ),
                         if (ios)
                           CupertinoButton(
                             onPressed: close,
@@ -114,8 +125,21 @@ Future<void> showTrackLyrics(
                             ),
                           )
                         : ListView(
-                            padding: const EdgeInsets.fromLTRB(24, 24, 24, 48),
+                            padding: EdgeInsets.fromLTRB(
+                              24,
+                              short ? 8 : 24,
+                              24,
+                              48,
+                            ),
                             children: [
+                              if (active && short)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Text(
+                                    textValue(remote.state['artist']),
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ),
                               if (text.isNotEmpty) ...[
                                 if (result?['excerpt'] == true)
                                   const Padding(

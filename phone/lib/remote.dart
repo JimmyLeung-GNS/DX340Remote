@@ -397,6 +397,18 @@ class Remote extends ChangeNotifier {
     _clearSelectionArt();
   }
 
+  Object? get artworkIdentity => !_foreground || _tab != 0 || artwork == null
+      ? null
+      : (
+          _coverScope,
+          scope,
+          state['artworkKey'],
+          state['title'],
+          state['artist'],
+          state['album'],
+          state['lyricsKey'],
+        );
+
   Uint8List? get artwork {
     if (!authorized || _cancelling) return null;
     if (_playbackArt != null) return _playbackArt;
@@ -1004,11 +1016,28 @@ class Remote extends ChangeNotifier {
 
   Future<void> _openShortcut(String target) async {
     if (target == appleMusic) {
+      // The same checked section is already visible to this controller.
+      // restoreTab leaves automatic paging off until the owner scrolls.
+      // The Playlists tab within Library still requests a fresh read.
+      final run = _run;
+      if (run != null &&
+          run.scope == scope &&
+          run.assisted &&
+          run.fromBeginning &&
+          run.rows.isNotEmpty &&
+          !libraryInvalidated &&
+          library['scopeSource'] == appleMusic &&
+          library['scopeEpoch'] == state['sourceEpoch'] &&
+          textValue(state['sourceEpoch']).isNotEmpty &&
+          appleSection == 'Playlists' &&
+          appleLayout == 'playlists') {
+        return;
+      }
       await openSection('Playlists');
     } else {
-      _parents.clear();
-      _collectionCover = null;
-      await _browse({'parent': 'music:root'});
+      // An expired assisted page blocks parent IDs on both native bridges.
+      // With Music granted the player's default root is the Music folder.
+      await root();
     }
   }
 
