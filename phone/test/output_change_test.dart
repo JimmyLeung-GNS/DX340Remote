@@ -202,39 +202,51 @@ void main() {
     }
 
     for (final tab in ['Player', 'Library', 'Queue']) {
-      testWidgets(
-        '$platform $tab never retargets a release before the next frame',
-        (t) async {
-          Json screen() => librarySnapshot()
-            ..['queueRevision'] = 'queue'
-            ..['queue'] = [
-              {'id': '2', 'title': 'Queued'},
-            ]
-            ..['queuePage'] = {'offset': 0, 'total': 1};
-          final (r, b) = await setup(t, screen());
-          if (tab != 'Player') {
-            await t.tap(find.text(tab).last);
+      for (final home in [false, true]) {
+        testWidgets(
+          '$platform $tab never retargets a release after ${home ? "Home" : "an output change"} before the next frame',
+          (t) async {
+            Json screen() => librarySnapshot()
+              ..['queueRevision'] = 'queue'
+              ..['queue'] = [
+                {'id': '2', 'title': 'Queued'},
+              ]
+              ..['queuePage'] = {'offset': 0, 'total': 1};
+            final (r, b) = await setup(t, screen());
+            if (tab != 'Player') {
+              await t.tap(find.text(tab).last);
+              await t.pumpAndSettle();
+            }
+            final button = switch (tab) {
+              'Player' => find.byIcon(Icons.play_arrow).last,
+              'Library' => find.text('Song 1').last,
+              _ => find.text('Queued').last,
+            };
+            b.calls.clear();
+            final center = t.getCenter(button);
+            final finger = await t.startGesture(center);
+            if (home) {
+              r.setForeground(false);
+              r.setForeground(true);
+            } else {
+              r.accept(_on(screen(), _changed));
+            }
+            // Release can beat the frame that replaces the button's key.
+            await finger.up();
             await t.pumpAndSettle();
-          }
-          final button = switch (tab) {
-            'Player' => find.byIcon(Icons.play_arrow).last,
-            'Library' => find.text('Song 1').last,
-            _ => find.text('Queued').last,
-          };
-          b.calls.clear();
-          final finger = await t.startGesture(t.getCenter(button));
-          r.accept(_on(screen(), _changed));
-          // Release can beat the frame that replaces the button's key.
-          await finger.up();
-          await t.pumpAndSettle();
-          expect(b.calls, isEmpty);
-          await t.tap(button);
-          await t.pumpAndSettle();
-          expect(b.calls.single.$2['args']['outputRevision'], _changed);
-          await t.pumpWidget(const SizedBox());
-          debugDefaultTargetPlatformOverride = null;
-        },
-      );
+            expect(b.calls, isEmpty);
+            expect(t.getCenter(button), center);
+            await t.tap(button);
+            await t.pumpAndSettle();
+            expect(
+              b.calls.single.$2['args']['outputRevision'],
+              home ? _original : _changed,
+            );
+            await t.pumpWidget(const SizedBox());
+            debugDefaultTargetPlatformOverride = null;
+          },
+        );
+      }
     }
 
     for (final op in ['Play', 'Pause', 'Next', 'Previous', 'Library Play']) {

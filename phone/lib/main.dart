@@ -212,12 +212,15 @@ class _PhoneShellState extends State<PhoneShell>
     bool enabled,
     Future<dynamic> Function() callback, {
     bool playback = false,
+    bool transport = false,
   }) {
     if (!enabled) return null;
     // A pointer can be released between a native event and the frame
     // that replaces this control. Check the captured gesture here too.
     final gesture = playback ? remote.playbackGesture : null;
+    final track = transport ? remote.transportGesture : null;
     return () {
+      if (track != null && !remote.currentTransport(track)) return;
       if (gesture != null && !identical(gesture, remote.playbackGesture)) {
         return;
       }
@@ -354,6 +357,7 @@ class _PhoneShellState extends State<PhoneShell>
       remote.action(capability),
       () => remote.command('SET_PLAYING', {'playing': !playing}, capability),
       playback: !playing,
+      transport: true,
     );
     final icon = playing ? Icons.pause : Icons.play_arrow;
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 20;
@@ -365,6 +369,7 @@ class _PhoneShellState extends State<PhoneShell>
         remote.action(cap),
         () => remote.command(forward ? 'NEXT' : 'PREVIOUS', {}, cap),
         playback: true,
+        transport: true,
       );
       return SizedBox.square(
         key: ValueKey((forward, remote.playbackGesture)),
@@ -384,12 +389,7 @@ class _PhoneShellState extends State<PhoneShell>
     }
 
     return Padding(
-      key: ValueKey((
-        remote.scope,
-        playing,
-        remote.authorized,
-        remote.state['title'],
-      )),
+      key: ObjectKey(remote.transportGesture),
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -503,6 +503,61 @@ class _PhoneShellState extends State<PhoneShell>
     );
   }
 
+  Widget readOnlyVolume() {
+    void explain() {
+      showAdaptiveDialog<void>(
+        context: context,
+        builder: (context) {
+          void close() => Navigator.pop(context);
+          return AlertDialog.adaptive(
+            scrollable: true,
+            title: const Text('Read-only volume'),
+            content: const Text(
+              'Playback works without volume setup. The number comes from your player. '
+              'Use its volume wheel to make changes.\n\n'
+              'To enable remote adjustments, verify the current output in Companion. '
+              'Changing headphones can reset that verification.',
+            ),
+            actions: [
+              apple
+                  ? CupertinoDialogAction(
+                      onPressed: close,
+                      child: const Text('Done'),
+                    )
+                  : TextButton(onPressed: close, child: const Text('Done')),
+            ],
+          );
+        },
+      );
+    }
+
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(apple ? CupertinoIcons.info : Icons.info_outline, size: 18),
+        const SizedBox(width: 6),
+        const Flexible(child: Text('Read only')),
+      ],
+    );
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'About read-only volume',
+      onTap: explain,
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: apple
+            ? CupertinoButton(
+                onPressed: explain,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: content,
+              )
+            : TextButton(onPressed: explain, child: content),
+      ),
+    );
+  }
+
   List<Widget> player() {
     final title = textValue(remote.state['title']);
     final artist = textValue(remote.state['artist']);
@@ -522,6 +577,10 @@ class _PhoneShellState extends State<PhoneShell>
     final level = remote.volume['current'];
     final verified =
         remote.can('canAdjustVolume') && remote.volume['verified'] == true;
+    final volumeGesture = remote.volumeGesture;
+    final inlineHelp =
+        MediaQuery.sizeOf(context).width >= 370 &&
+        MediaQuery.textScalerOf(context).scale(16) <= 18;
     if (!remote.authorized) {
       return [
         // First setup and explicit handoff can finish on Player. Stay here
@@ -569,8 +628,8 @@ class _PhoneShellState extends State<PhoneShell>
         seekButton(),
       const SizedBox(height: 8),
       const Divider(),
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
         child: Row(
           children: [
             const Icon(Icons.volume_up_outlined),
@@ -581,6 +640,10 @@ class _PhoneShellState extends State<PhoneShell>
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
+            if (!verified && level is int && inlineHelp) ...[
+              readOnlyVolume(),
+              const SizedBox(width: 12),
+            ],
             if (level is int)
               Text(
                 '$level',
@@ -593,30 +656,34 @@ class _PhoneShellState extends State<PhoneShell>
       if (verified) ...[
         if (textValue(remote.volume['outputLabel']).isNotEmpty)
           label(textValue(remote.volume['outputLabel'])),
-        pairedActions(
-          action(
-            'Volume down',
-            perform(
-              remote.volumeStepAvailable(-1),
-              () => remote.adjustVolume(-1),
+        KeyedSubtree(
+          key: ObjectKey(volumeGesture),
+          child: pairedActions(
+            action(
+              'Volume down',
+              perform(
+                remote.volumeStepAvailable(-1),
+                () => remote.adjustVolume(-1, gesture: volumeGesture),
+              ),
+              icon: apple ? null : Icons.volume_down,
             ),
-            icon: apple ? null : Icons.volume_down,
-          ),
-          action(
-            'Volume up',
-            perform(
-              remote.volumeStepAvailable(1),
-              () => remote.adjustVolume(1),
+            action(
+              'Volume up',
+              perform(
+                remote.volumeStepAvailable(1),
+                () => remote.adjustVolume(1, gesture: volumeGesture),
+              ),
+              icon: apple ? null : Icons.volume_up,
             ),
-            icon: apple ? null : Icons.volume_up,
           ),
         ),
         label(
           'Confirmed range ${remote.volume['verifiedMinimum']}–${remote.volume['verifiedMaximum']}. Recheck on DX340 after changing the output or gain.',
         ),
-      ] else if (level is int)
-        const Text('Read only. Verify the output in Companion.')
-      else
+      ] else if (level is int) ...[
+        if (!inlineHelp)
+          Align(alignment: Alignment.centerLeft, child: readOnlyVolume()),
+      ] else
         Text(
           textValue(remote.volume['reason']).isNotEmpty
               ? textValue(remote.volume['reason'])
@@ -791,10 +858,15 @@ class _PhoneShellState extends State<PhoneShell>
   );
 
   Widget seekButton() => KeyedSubtree(
-    key: ObjectKey(remote.playbackGesture),
+    key: ValueKey((remote.transportGesture, remote.playbackGesture)),
     child: action(
       'Back 10 seconds',
-      perform(remote.canSeekBackward, remote.seekBackward, playback: true),
+      perform(
+        remote.canSeekBackward,
+        remote.seekBackward,
+        playback: true,
+        transport: true,
+      ),
     ),
   );
 
@@ -2484,7 +2556,7 @@ class _ElapsedTimeState extends State<ElapsedTime> {
         ? 'refresh for current time'
         : progress.estimated
         ? 'estimated'
-        : 'source snapshot';
+        : 'last reported';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Text(

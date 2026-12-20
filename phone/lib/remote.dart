@@ -1191,6 +1191,33 @@ class Remote extends ChangeNotifier {
   // or the checked library rows. A legacy Companion has no outputRevision.
   Object _playbackGesture = Object();
   Object get playbackGesture => _playbackGesture;
+
+  void _retirePlaybackGestures() {
+    // Keep checked rows and the scroll position. A pending read may finish,
+    // but a held tap or async lookup from the old screen cannot start music.
+    _playbackGesture = Object();
+    _run?.gesture = Object();
+  }
+
+  // Transport controls act on the track shown at pointer down. A different
+  // album can have the same title. Keep that boundary independent of rows
+  // and the output so that progress, cover loads and a route-only change
+  // cannot cancel Pause. Never reuse an old gesture if a track comes back.
+  Object _transportGesture = Object();
+  Object get transportGesture => _transportGesture;
+  Object get _transportTarget => (
+    state['title'],
+    state['artist'],
+    state['album'],
+    state['duration'],
+    state['lyricsKey'],
+    state['playing'] == true,
+    caps['restartCurrent'] == true,
+  );
+
+  bool currentTransport(Object token) =>
+      _foreground && !_disposed && identical(token, _transportGesture);
+
   static const _outputChanged = 'Audio output changed. Tap again to play.';
   Json get caps => object(state['capabilities']);
   _LibraryRun? _run;
@@ -1874,6 +1901,19 @@ class Remote extends ChangeNotifier {
   }
 
   Json get volume => object(state['volume']);
+  // Keep the level and locally confirmed range from the start of the tap.
+  // A fresh snapshot cannot grant an old gesture permission on a new output.
+  Object _volumeGesture = Object();
+  Object get volumeGesture => _volumeGesture;
+  Object get _volumeTarget => (
+    can('canAdjustVolume'),
+    volume['verified'],
+    volume['profileId'],
+    volume['current'],
+    volume['verifiedMinimum'],
+    volume['verifiedMaximum'],
+  );
+
   bool volumeStepAvailable(int delta) {
     if (!action('canAdjustVolume') ||
         volume['verified'] != true ||
@@ -1893,8 +1933,12 @@ class Remote extends ChangeNotifier {
         current + delta <= high;
   }
 
-  Future<void> adjustVolume(int delta) async {
-    if (!volumeStepAvailable(delta)) return;
+  Future<void> adjustVolume(int delta, {Object? gesture}) async {
+    if (!_foreground ||
+        (gesture != null && !identical(gesture, _volumeGesture)) ||
+        !volumeStepAvailable(delta)) {
+      return;
+    }
     await command('ADJUST_VOLUME', {
       'delta': delta,
       'expectedVolume': volume['current'],
@@ -2000,6 +2044,8 @@ class Remote extends ChangeNotifier {
       final previousScope = scope;
       final previousPlayer = _coverScope;
       final previousOutput = state['outputRevision'];
+      final previousTarget = _transportTarget;
+      final previousVolume = _volumeTarget;
       final wasAuthorized = authorized;
       if (wasAuthorized && data['authorized'] == false) {
         _rememberInterruptedSection();
@@ -2022,11 +2068,16 @@ class Remote extends ChangeNotifier {
           !wasAuthorized ||
           !authorized ||
           _cancelling;
+      if (reset || previousTarget != _transportTarget) {
+        _transportGesture = Object();
+      }
+      if (reset ||
+          previousOutput != state['outputRevision'] ||
+          previousVolume != _volumeTarget) {
+        _volumeGesture = Object();
+      }
       if (reset || previousOutput != state['outputRevision']) {
-        _playbackGesture = Object();
-        // A pending read may still provide checked rows. Let it finish,
-        // but neither a held tap nor its async lookup may start playback.
-        _run?.gesture = Object();
+        _retirePlaybackGestures();
       }
       if (mutationPending) _navigation = null;
       if (reset) {
@@ -2222,6 +2273,11 @@ class Remote extends ChangeNotifier {
   }
 
   void setForeground(bool value) {
+    if (_foreground && !value) {
+      _transportGesture = Object();
+      _volumeGesture = Object();
+      _retirePlaybackGestures();
+    }
     _foreground = value;
     if (!value && _playingRow != null) _clearSelectionArt();
     if (value && _tab == 3) _checkCovers();
@@ -2371,6 +2427,10 @@ class Remote extends ChangeNotifier {
     }
     final mutation = !{'GET_STATE', 'GET_QUEUE'}.contains(type);
     if (mutation && busy) return false;
+    final transport = switch (type) {
+      'SET_PLAYING' || 'NEXT' || 'PREVIOUS' || 'SEEK' => _transportGesture,
+      _ => null,
+    };
     final bindOutput = switch (type) {
       'SET_PLAYING' => args['playing'] != false,
       'PLAY_ITEM' ||
@@ -2381,6 +2441,7 @@ class Remote extends ChangeNotifier {
       _ => false,
     };
     final output = _playbackGesture;
+    final volumeToken = type == 'ADJUST_VOLUME' ? _volumeGesture : null;
     if (bindOutput && state.containsKey('outputRevision')) {
       final revision = state['outputRevision'];
       if (revision is! String ||
@@ -2416,6 +2477,11 @@ class Remote extends ChangeNotifier {
       notifyListeners();
     }
     try {
+      if (transport != null && !currentTransport(transport)) return false;
+      if (volumeToken != null &&
+          (!_foreground || !identical(volumeToken, _volumeGesture))) {
+        return false;
+      }
       if (bindOutput && !identical(output, _playbackGesture)) return false;
       return await invoke('send', {'type': type, 'args': args});
     } finally {

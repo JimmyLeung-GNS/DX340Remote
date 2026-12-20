@@ -25,14 +25,11 @@ class PlaybackShortcut extends StatelessWidget {
         ? 'Restart'
         : 'Play';
     final capability = playing ? 'canPause' : 'canPlay';
-    final scope = remote.scope;
-    final title = remote.state['title'];
+    final track = remote.transportGesture;
     final output = remote.playbackGesture;
     bool available() {
       if (!remote.action(capability) ||
-          scope != remote.scope ||
-          title != remote.state['title'] ||
-          playing != (remote.state['playing'] == true) ||
+          !remote.currentTransport(track) ||
           (!playing && !identical(output, remote.playbackGesture))) {
         return false;
       }
@@ -53,13 +50,7 @@ class PlaybackShortcut extends StatelessWidget {
     final onPressed = available() ? change : null;
     final icon = playing ? Icons.pause : Icons.play_arrow;
     return SizedBox.square(
-      key: ValueKey((
-        scope,
-        title,
-        playing,
-        playing ? null : output,
-        lyricsKey,
-      )),
+      key: ValueKey((track, playing ? null : output, lyricsKey)),
       dimension: 48,
       child: ios
           ? CupertinoButton(
