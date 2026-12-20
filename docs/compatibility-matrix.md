@@ -2,7 +2,7 @@
 
 ## 21 December 2026 · Audio output and Mango queue position
 
-[Companion 123 / Remote 72](test-results/2026-12-21-output-recovery.md) · [Recorded outcomes by build](test-results/2026-12-21-output-recovery.json)
+[Companion 124 / Remote 74](test-results/2026-12-21-output-recovery.md) · [Recorded outcomes by build](test-results/2026-12-21-output-recovery.json)
 
 | Path | Verified scope | Open or unsupported |
 | --- | --- | --- |
@@ -11,6 +11,8 @@
 | Saved Android phone + idle Windows A2DP receiver | Pixel 9a and DX340 retained BLE through two attach/detach cycles. The paused Mango session stopped at zero each time. One fresh Play next or Play previous on wired return reached the intended song without waking the player. | Original street accessory, calls and active audio handover |
 | Play previous / Play next from idle | Opt-in Companion and Remote, measured Mango 4.1.37 (240), consistent neighboring entries in the public queue. Changed output or stale offer is rejected. | Other Mango versions and queue conventions need separate evidence. Ordinary Next while playing keeps source semantics. |
 | Numbered Queue rows | Companion 122 and Remote 71 played nonadjacent Mango rows offline from paused, playing and stopped after receiver loss. No screen wake. | Requires the opt-in verified Mango media-ID adapter. Queue metadata alone cannot verify a file path. Missing or inconsistent IDs remain read-only. |
+| Mango current song | 124/73 showed the correct numbered row during Play and Pause. The stopped source lost its previous marker. | Requires one matching ordinal, queue, metadata and current source. |
+| Downloaded Apple playlist | Shuffle and Play from start each worked on 124/73 and 124/74. A read-only recheck after a transient empty list passed local replay with captured layouts. | The original empty post-Shuffle screen on 123/72 did not recur in these physical trials. |
 | Other Android players | Read-only [player inventory](../scripts/android-player-inventory.py) exercised on the DX340 and on a Pixel without these sources. | A capability listing or the Pixel negative control cannot certify a second DAP. Verify source, control, peripheral advertising, sleep, storage and audio behavior on each device. |
 
 ## 19–20 December 2026 · Opening and reusing the phone library

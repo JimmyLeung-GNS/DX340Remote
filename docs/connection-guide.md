@@ -35,6 +35,8 @@ If the window expires, reopen phone setup on the player and retry **Connect** if
 
 **Go straight to local folders.** Tap **Player → Music folders**. Even from Apple Music, this opens the Music folder you granted to Companion without first waking Apple Music. Browsing keeps the display off. Choosing a file may wake the player to find it in Mango. If the shortcut is missing, check **Choose Music folder** below. On an older phone build, select **Mango Player** in **Music app** first, then open **Library**.
 
+**Find a long title.** Tap the song name on **Player** to see the full title, artist and album. Tap **Done** to return to the controls. Use the refresh icon at the top if you need to check the latest player state.
+
 **Go straight to downloaded playlists.** Tap **Player → Playlists**. Remote waits for Apple Music to be selected. A fresh read can wake the player. When the same downloaded playlist list is still open and valid, Remote 67 returns to it locally. To check for changes, tap **Playlists** inside Library. To return to an open album, song list or playlist detail, tap **Library** instead. Choosing just an app name under **Music app** switches control without opening a library or starting a track.
 
 **For a Mango playlist**, open **Library** and choose **Music**. When both apps are available, tap the three dots next to **Apple Music**. With Mango alone, choose **Mango categories**. If the player offers **Playlists · assisted**, selecting it opens Mango on the player. If Mango has no saved playlists, browse **Music** for your files. **Play from start** and **Shuffle** are currently available only on supported downloaded Apple Music playlists.
@@ -56,6 +58,8 @@ Open **Companion → Manage browsing**. You can leave these options on and close
 4. If you see **List changed**, tap **Reload Albums** or the section shown above the songs. On smaller layouts, use the circular arrow. If the page is empty, tap **Open Albums** or the section shown. You can also tap the selected **Library** tab again. Choose the album and song from the new list. Reloading never repeats an earlier Play command.
 
 **Start a playlist.** In **Playlists**, open a downloaded playlist. Choose **Play from start** for the first song in order or **Shuffle** to let Apple Music mix the playlist. To go back to the original order, choose **Play from start** again. The two buttons appear together when Companion can verify both controls on the player. **Play first song** on another screen selects just that row. Tap any individual song to start there.
+
+If Apple Music briefly shows an empty playlist after a song starts, the phone may keep the rows in view. On your next choice it checks the playlist again before it plays anything. If it cannot confirm the same songs, open the playlist again. You do not need to press Add Music.
 
 **Return to the playlist controls.** After scrolling, tap the up arrow beside the playlist title. This brings the first songs and both buttons back on your phone. Tap a button to start music. After a long scroll, allow a few seconds for the player to check the playlist. If the list has changed, tap **Reload Playlists**, open the playlist again and choose what to play.
 
@@ -114,7 +118,7 @@ If Mango shows a title but stops, its music index may point to an old file. When
 
 If Mango folders say **browsing isn’t running**, open **Companion → Manage browsing → Open Accessibility settings** on the player. If **DX340 Mango browsing** is already on but stays inactive, turn just that service off and on again. Tap **Browse source library** once on the phone. You can keep using the supported playback controls and native albums without this step.
 
-**Pick another song in the current Mango queue.** On supported builds, open **Queue** and tap a numbered song. The number distinguishes recordings with the same title. You can leave the DX340 display off. To change albums or select a file by name, use **Player → Music folders**.
+**Pick another song in the current Mango queue.** On supported builds, open **Queue** and tap a numbered song. The number distinguishes recordings with the same title. A play or pause marker shows the current song when Mango confirms the exact row. You can leave the DX340 display off. To change albums or select a file by name, use **Player → Music folders**.
 
 If the list changed, tap **Refresh queue**, then select the song again. Remote never repeats the old selection. If Queue says **Read-only queue**, choose tracks from **Library**. Rows without enough information to identify the song stay disabled.
 

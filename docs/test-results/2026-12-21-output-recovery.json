@@ -227,6 +227,63 @@
       },
       "newEpoch": false,
       "noWake": true
+    },
+    "companion124": {
+      "installed": "b84cd213a3daaaed645d918b07e2086b363b500cbe8c13969305d334ff76aa2f",
+      "previous": "883fcf3be99061b2f9b39cf5f22f6923a99faba0c66b1a70451286d4049b5c99",
+      "matchedSigner": true,
+      "checkedMs": 3407,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": true,
+      "noWake": true
+    },
+    "remote73": {
+      "installed": "81e23967d4624bed41765602011a310cd73ada0f0413a2dbd1c267b2d790e792",
+      "previous": "a746809e6e1745f826bb6501882b549e85255bf2a4f710725d7199be9ba29613",
+      "matchedSigner": true,
+      "checkedMs": 7703,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": false,
+      "noWake": true
+    },
+    "remote74": {
+      "installed": "a552a5da626a1181945d98e9a39b49138abc7f38c89940503788f4c95a0e62b1",
+      "previous": "81e23967d4624bed41765602011a310cd73ada0f0413a2dbd1c267b2d790e792",
+      "matchedSigner": true,
+      "checkedMs": 7546,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": false,
+      "noWake": true
     }
   },
   "device": {
@@ -1758,7 +1815,8 @@
       "120": "1181910c2fac9f5cb48269eb8fc1296850c4838183a8cd694055be5a13394b48",
       "121": "57fd87d0a272d3cfc4b79c84b98026a6260466f49f46515cc1e5081a84aa48f9",
       "122": "055cc57a9e3c6c3a38e6c94019c3c622bce857b92c1e6c648a44e0060133a2d0",
-      "123": "883fcf3be99061b2f9b39cf5f22f6923a99faba0c66b1a70451286d4049b5c99"
+      "123": "883fcf3be99061b2f9b39cf5f22f6923a99faba0c66b1a70451286d4049b5c99",
+      "124": "b84cd213a3daaaed645d918b07e2086b363b500cbe8c13969305d334ff76aa2f"
     },
     "phone": {
       "66": "6804d2f233f5d34e918df8ebfe06d81e594fb43a569e09ad4d600acb9e106c02",
@@ -1767,7 +1825,9 @@
       "69": "513c1f367823d0deb9b188cb692568645eb5a282701cb862705b2d91a516e5de",
       "70": "790e65b0686eb431a020486a7c53846c96ef3f970f09ccfffea82c53974176be",
       "71": "82d913a35b6d98c339db2971851859b55728dbd33df774a6885952c03431f239",
-      "72": "a746809e6e1745f826bb6501882b549e85255bf2a4f710725d7199be9ba29613"
+      "72": "a746809e6e1745f826bb6501882b549e85255bf2a4f710725d7199be9ba29613",
+      "73": "81e23967d4624bed41765602011a310cd73ada0f0413a2dbd1c267b2d790e792",
+      "74": "a552a5da626a1181945d98e9a39b49138abc7f38c89940503788f4c95a0e62b1"
     }
   },
   "currentPlaybackControls68": {
@@ -10151,5 +10211,972 @@
         "source": "apple"
       }
     ]
+  },
+  "source73": "f3c1b5e91de8a9e1c17dd0fff2f75142f5e9a8d3",
+  "companion124_remote73": {
+    "player73": {
+      "status": "observed",
+      "issue": "Long live title and album push the Playlists action behind the Pixel navigation bar on Player. Refresh is below the fold.",
+      "testInterrupted": "The first post-install UI assertion expected Refresh without scrolling. The verified 124 install was kept."
+    },
+    "playlist73a": {
+      "status": "verified",
+      "offline": true,
+      "observedVisibleRows": 6,
+      "operations": [
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        7167,
+        2572,
+        3259,
+        4324,
+        4607,
+        585,
+        614,
+        2638,
+        3099,
+        681,
+        546
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": [],
+      "shuffle": {
+        "track": "Mabataki",
+        "observedAfterMs": 3969,
+        "playingMs": 0,
+        "pausedMs": 9332,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 101,
+        "afterCount": 7,
+        "outsideBefore": true,
+        "sameMembers": true,
+        "ordered": false,
+        "ordinalsInOriginalList": [
+          5,
+          6,
+          2,
+          3,
+          1,
+          7,
+          4
+        ],
+        "bothControlsAvailable": true,
+        "after": {
+          "hasFrame": true,
+          "playlistPage": 0,
+          "playlistControls": true,
+          "renewal": "published",
+          "lastReadMs": 108,
+          "collectionReturns": 0,
+          "playlistChecks": 0,
+          "emptyPlaylists": 0,
+          "postPlayChecks": 0,
+          "lastPlaylistView": "none",
+          "lastPlaylistRead": "none",
+          "renewalLayout": "---"
+        }
+      },
+      "fromStart": {
+        "track": "Birthday Song",
+        "observedAfterMs": 5078,
+        "playingMs": 0,
+        "pausedMs": 9731,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 7,
+        "afterCount": 7,
+        "outsideBefore": false,
+        "sameMembers": true,
+        "ordered": true,
+        "ordinalsInOriginalList": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "bothControlsAvailable": true,
+        "after": {
+          "hasFrame": true,
+          "playlistPage": 0,
+          "playlistControls": true,
+          "renewal": "published",
+          "lastReadMs": 144,
+          "collectionReturns": 0,
+          "playlistChecks": 1,
+          "emptyPlaylists": 0,
+          "postPlayChecks": 0,
+          "lastPlaylistView": "none",
+          "lastPlaylistRead": "first-INTACT",
+          "renewalLayout": "---"
+        }
+      }
+    },
+    "folder73a": {
+      "status": "verified",
+      "offline": true,
+      "noWakeWhileBrowsing": true,
+      "file": "02. CALL.flac",
+      "track": "CALL",
+      "observedAfterMs": 10375,
+      "playingMs": 0,
+      "pausedMs": 8290,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "ON",
+      "stablePhoneBounds": true,
+      "operations": [
+        "SELECT_SOURCE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        609,
+        1257,
+        464,
+        1177,
+        8928,
+        626,
+        622
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": []
+    },
+    "queue73a": {
+      "status": "verified",
+      "offline": true,
+      "items": 24,
+      "initialPlaybackState": 2,
+      "unchanged": {
+        "queue": true,
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "steps": [
+        {
+          "from": 2,
+          "ordinal": 5,
+          "track": "MUSIC!!!",
+          "observedAfterMs": 1516,
+          "playingMs": 0,
+          "pausedMs": 8554,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF",
+          "stablePhoneBounds": true,
+          "playingMarkerAt": 5,
+          "pausedMarkerAt": 5
+        },
+        {
+          "from": 5,
+          "ordinal": 2,
+          "track": "CALL",
+          "observedAfterMs": 1563,
+          "playingMs": 0,
+          "pausedMs": 8714,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF",
+          "stablePhoneBounds": true,
+          "playingMarkerAt": 2,
+          "pausedMarkerAt": 2
+        }
+      ],
+      "operations": [
+        "GET_QUEUE",
+        "PLAY_QUEUE_ITEM",
+        "SET_PLAYING",
+        "PLAY_QUEUE_ITEM",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        734,
+        2041,
+        658,
+        2036,
+        677
+      ],
+      "outcomes": [
+        "none",
+        "observed",
+        "observed",
+        "observed",
+        "observed"
+      ],
+      "connections": [],
+      "initialPausedMarker": true
+    },
+    "route73a": {
+      "status": "verified",
+      "kind": "paired Windows A2DP, no play request",
+      "samples": 8,
+      "levels": [
+        34,
+        50,
+        34
+      ],
+      "mangoStateAndPosition": [
+        [
+          2,
+          8714
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "revisions": 3,
+      "controllerConnectedAtSamples": true,
+      "unchangedWakeMarkers": true
+    },
+    "stopqueue73a": {
+      "status": "verified",
+      "offline": true,
+      "items": 24,
+      "initialPlaybackState": 1,
+      "unchanged": {
+        "queue": true,
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "steps": [
+        {
+          "from": 2,
+          "ordinal": 7,
+          "track": "Instrucmental 1",
+          "observedAfterMs": 3313,
+          "playingMs": 0,
+          "pausedMs": 8874,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF",
+          "stablePhoneBounds": true,
+          "playingMarkerAt": 7,
+          "pausedMarkerAt": 7
+        }
+      ],
+      "operations": [
+        "PLAY_QUEUE_ITEM",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        3293,
+        666
+      ],
+      "outcomes": [
+        "observed",
+        "observed"
+      ],
+      "connections": [],
+      "initialPausedMarker": false,
+      "phoneObservations": {
+        "changes": [
+          {
+            "atMs": 470466,
+            "source": "mango",
+            "state": "stopped",
+            "restart": true,
+            "output": "changed"
+          },
+          {
+            "atMs": 481382,
+            "source": "mango",
+            "state": "stopped",
+            "restart": true,
+            "output": "changed"
+          },
+          {
+            "atMs": 527746,
+            "source": "mango",
+            "state": "playing",
+            "restart": false,
+            "output": "same"
+          },
+          {
+            "atMs": 537886,
+            "source": "mango",
+            "state": "paused",
+            "restart": false,
+            "output": "same"
+          }
+        ],
+        "outputChanges": 2,
+        "restartOffers": 2,
+        "scope": "Changes in received player state. A new output revision does not identify an accessory or prove which output was active. A baseline starts a comparison."
+      }
+    },
+    "activequeue73a": {
+      "status": "verified",
+      "offline": true,
+      "queue": {
+        "total": 24,
+        "from": 7,
+        "to": 3,
+        "old": "Instrucmental 1",
+        "new": "SHOUT & SHAKE"
+      },
+      "unchanged": {
+        "queue": true,
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "stablePhoneBounds": true,
+      "observedAfterMs": 1734,
+      "playingMs": 0,
+      "pausedMs": 9034,
+      "operations": [
+        "SET_PLAYING",
+        "PLAY_QUEUE_ITEM",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        615,
+        2008,
+        653
+      ],
+      "outcomes": [
+        "observed",
+        "observed",
+        "observed"
+      ],
+      "connections": [],
+      "playingMarkerAt": 3,
+      "pausedMarkerAt": 3
+    },
+    "bg73a": {
+      "status": "verified",
+      "offline": true,
+      "beforeReturn": {
+        "observedAuths": 1,
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "connectionInBackground": true
+      },
+      "afterReturn": {
+        "observedAuths": 1,
+        "allWrites": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "sameProcesses": true
+      },
+      "backgroundReauthorizedAfterMs": 7969,
+      "operations": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "observedRepliesMs": [
+        133,
+        731,
+        489
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "connected"
+      ]
+    },
+    "launch73a": {
+      "status": "verified",
+      "offline": true,
+      "unit": "First observed host authorization (cold) or submitted GET_STATE (warm) after launch, in ms. Separate from UI availability.",
+      "noWake": true,
+      "unchanged": true,
+      "summary": {
+        "cold": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 1336.0,
+          "maximumMs": 1782,
+          "recovered": 0,
+          "withinTenSeconds": 10
+        },
+        "warm": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 414.5,
+          "maximumMs": 438
+        }
+      },
+      "trials": [
+        {
+          "mode": "cold",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1375,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 407,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1782,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1312,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1641,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1312,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 6,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1344,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 6,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 360,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 7,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1218,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 7,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 438,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 8,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1782,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 8,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 9,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 969,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 9,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 390,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 10,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1328,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 10,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        }
+      ]
+    }
+  },
+  "source74": "38010f44caea0afd980908bcad5ec8f23a389f10",
+  "companion124_remote74": {
+    "preview74a": {
+      "status": "verified",
+      "offline": true,
+      "detailsWithoutPlayback": true,
+      "coverWithoutPlayback": true,
+      "stable": true,
+      "noWake": true,
+      "same": true,
+      "localWrites": [],
+      "playerBounds": {
+        "Refresh player": [
+          "[954,163][1080,289]"
+        ],
+        "Play": [
+          "[351,955][729,1102]"
+        ],
+        "Music folders": [
+          "[556,1491][1028,1617]"
+        ],
+        "Playlists": [
+          "[556,1638][1028,1764]"
+        ],
+        "Enlarge album artwork": [
+          "[53,525][347,819]"
+        ]
+      },
+      "operations": [
+        "GET_STATE"
+      ],
+      "observedRepliesMs": [
+        529
+      ],
+      "outcomes": [
+        "none"
+      ],
+      "connections": []
+    },
+    "playlist74a": {
+      "status": "verified",
+      "offline": true,
+      "observedVisibleRows": 6,
+      "operations": [
+        "SELECT_SOURCE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        513,
+        6996,
+        2638,
+        3455,
+        4027,
+        4981,
+        387,
+        533,
+        2614,
+        3309,
+        582,
+        521
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": [],
+      "shuffle": {
+        "track": "Fleeting Girl",
+        "observedAfterMs": 3906,
+        "playingMs": 0,
+        "pausedMs": 9360,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 7,
+        "afterCount": 7,
+        "outsideBefore": false,
+        "sameMembers": true,
+        "ordered": false,
+        "ordinalsInOriginalList": [
+          4,
+          5,
+          2,
+          1,
+          7,
+          6,
+          3
+        ],
+        "bothControlsAvailable": true,
+        "after": {
+          "hasFrame": true,
+          "playlistPage": 0,
+          "playlistControls": true,
+          "renewal": "published",
+          "lastReadMs": 92,
+          "collectionReturns": 0,
+          "playlistChecks": 1,
+          "emptyPlaylists": 0,
+          "postPlayChecks": 0,
+          "lastPlaylistView": "none",
+          "lastPlaylistRead": "first-INTACT",
+          "renewalLayout": "---"
+        }
+      },
+      "fromStart": {
+        "track": "Birthday Song",
+        "observedAfterMs": 5094,
+        "playingMs": 0,
+        "pausedMs": 9559,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 7,
+        "afterCount": 7,
+        "outsideBefore": false,
+        "sameMembers": true,
+        "ordered": true,
+        "ordinalsInOriginalList": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "bothControlsAvailable": true,
+        "after": {
+          "hasFrame": true,
+          "playlistPage": 0,
+          "playlistControls": true,
+          "renewal": "published",
+          "lastReadMs": 133,
+          "collectionReturns": 0,
+          "playlistChecks": 2,
+          "emptyPlaylists": 0,
+          "postPlayChecks": 0,
+          "lastPlaylistView": "none",
+          "lastPlaylistRead": "first-INTACT",
+          "renewalLayout": "---"
+        }
+      }
+    }
+  },
+  "playlistSimulation124": {
+    "scope": "Local JVM replay of historic UI trees, synthetic timing, no phone or player action.",
+    "input": "Two older Favourite Songs empty screens paired separately with previously captured same-owner list and return. Drawing order absent in the probe and set to zero for all nodes.",
+    "result": "verified in simulation",
+    "trials": {
+      "twoRepeatedEmpty": 2,
+      "emptyThenTwoRestored": 2
+    },
+    "emptyResult": "check-only",
+    "actionablePagesOnEmpty": 0,
+    "restoredResult": "published",
+    "physicalPostPlayEmpty": "not observed in playlist73a or playlist74a"
   }
 }
