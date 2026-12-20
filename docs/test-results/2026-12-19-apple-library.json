@@ -44009,6 +44009,1051 @@
         }
       ],
       "phoneCaptureRetries": 0
+    },
+    "apple": {
+      "local": "d20controlsA65",
+      "companion": 118,
+      "phone": 65,
+      "offline": true,
+      "source": "apple",
+      "controls": 100,
+      "distinctNext": 20,
+      "otherSourceUnchanged": true,
+      "firstTapOutsideCount": "Play",
+      "lastTapOutsideCount": "Pause",
+      "uninterrupted": true,
+      "wakeMarkersUnchanged": true,
+      "oneTapPerControl": true,
+      "allTitlesAndPhoneButtonsMatched": true,
+      "startingQueueSize": 27,
+      "endingQueueSize": 7,
+      "initial": "Blood on Fire",
+      "orderedTitles": [
+        "Harikeenriri, Bosutonmari",
+        "Winter Lander!!",
+        "Getchuuu!",
+        "Kuchibirukararomanchika",
+        "Sunshine",
+        "Mirage",
+        "Music!!!",
+        "Horizon",
+        "Break Down",
+        "Heart and Soul",
+        "Believe Own Way",
+        "Aitairiyuu",
+        "Makenaikokoro",
+        "Paradise",
+        "Call",
+        "Charge & Go!",
+        "Still Love You",
+        "777",
+        "Niji",
+        "Party It Up"
+      ],
+      "finalQueuePrefixChecked": 3,
+      "activeRow": "0 throughout",
+      "minimumRemainingByEstimatedDurationMs": 168932.0,
+      "totalRequests": 122,
+      "otherRequests": {
+        "GET_STATE": 20
+      },
+      "timings": {
+        "all": {
+          "writeResponse": {
+            "count": 100,
+            "minMs": 72,
+            "medianMs": 83.5,
+            "p95Ms": 96,
+            "maxMs": 99
+          },
+          "reply": {
+            "count": 100,
+            "minMs": 108,
+            "medianMs": 330.0,
+            "p95Ms": 445,
+            "maxMs": 457
+          },
+          "observation": {
+            "count": 100,
+            "minMs": 390.0,
+            "medianMs": 453.0,
+            "p95Ms": 657.0,
+            "maxMs": 1062.0
+          }
+        },
+        "Next": {
+          "writeResponse": {
+            "count": 20,
+            "minMs": 76,
+            "medianMs": 82.5,
+            "p95Ms": 98,
+            "maxMs": 98
+          },
+          "reply": {
+            "count": 20,
+            "minMs": 108,
+            "medianMs": 123.5,
+            "p95Ms": 138,
+            "maxMs": 142
+          },
+          "observation": {
+            "count": 20,
+            "minMs": 453.0,
+            "medianMs": 632.5,
+            "p95Ms": 906.0,
+            "maxMs": 1062.0
+          }
+        },
+        "Play": {
+          "writeResponse": {
+            "count": 40,
+            "minMs": 72,
+            "medianMs": 84.0,
+            "p95Ms": 92,
+            "maxMs": 99
+          },
+          "reply": {
+            "count": 40,
+            "minMs": 378,
+            "medianMs": 416.0,
+            "p95Ms": 451,
+            "maxMs": 457
+          },
+          "observation": {
+            "count": 40,
+            "minMs": 391.0,
+            "medianMs": 453.0,
+            "p95Ms": 484.0,
+            "maxMs": 485.0
+          }
+        },
+        "Pause": {
+          "writeResponse": {
+            "count": 40,
+            "minMs": 77,
+            "medianMs": 83.5,
+            "p95Ms": 95,
+            "maxMs": 96
+          },
+          "reply": {
+            "count": 40,
+            "minMs": 297,
+            "medianMs": 324.0,
+            "p95Ms": 361,
+            "maxMs": 377
+          },
+          "observation": {
+            "count": 40,
+            "minMs": 390.0,
+            "medianMs": 437.0,
+            "p95Ms": 469.0,
+            "maxMs": 469.0
+          }
+        }
+      },
+      "controlsObserved": [
+        {
+          "action": "Next",
+          "number": 1,
+          "observationMs": 500.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 98,
+          "replyMs": 130
+        },
+        {
+          "action": "Pause",
+          "number": 1,
+          "observationMs": 468.0,
+          "positionMs": 7315,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 330
+        },
+        {
+          "action": "Play",
+          "number": 1,
+          "observationMs": 484.0,
+          "positionMs": 7329,
+          "uiRereads": 0,
+          "ackMs": 99,
+          "replyMs": 447
+        },
+        {
+          "action": "Pause",
+          "number": 1,
+          "observationMs": 437.0,
+          "positionMs": 13772,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 335
+        },
+        {
+          "action": "Play",
+          "number": 1,
+          "observationMs": 469.0,
+          "positionMs": 13860,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 421
+        },
+        {
+          "action": "Next",
+          "number": 2,
+          "observationMs": 906.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 76,
+          "replyMs": 128
+        },
+        {
+          "action": "Pause",
+          "number": 2,
+          "observationMs": 437.0,
+          "positionMs": 6532,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 366
+        },
+        {
+          "action": "Play",
+          "number": 2,
+          "observationMs": 469.0,
+          "positionMs": 6704,
+          "uiRereads": 0,
+          "ackMs": 89,
+          "replyMs": 412
+        },
+        {
+          "action": "Pause",
+          "number": 2,
+          "observationMs": 422.0,
+          "positionMs": 12902,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 325
+        },
+        {
+          "action": "Play",
+          "number": 2,
+          "observationMs": 453.0,
+          "positionMs": 13148,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 400
+        },
+        {
+          "action": "Next",
+          "number": 3,
+          "observationMs": 672.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 124
+        },
+        {
+          "action": "Pause",
+          "number": 3,
+          "observationMs": 437.0,
+          "positionMs": 7373,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 319
+        },
+        {
+          "action": "Play",
+          "number": 3,
+          "observationMs": 406.0,
+          "positionMs": 7488,
+          "uiRereads": 0,
+          "ackMs": 73,
+          "replyMs": 379
+        },
+        {
+          "action": "Pause",
+          "number": 3,
+          "observationMs": 422.0,
+          "positionMs": 13772,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 325
+        },
+        {
+          "action": "Play",
+          "number": 3,
+          "observationMs": 484.0,
+          "positionMs": 14019,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 451
+        },
+        {
+          "action": "Next",
+          "number": 4,
+          "observationMs": 687.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 96,
+          "replyMs": 142
+        },
+        {
+          "action": "Pause",
+          "number": 4,
+          "observationMs": 453.0,
+          "positionMs": 7742,
+          "uiRereads": 0,
+          "ackMs": 96,
+          "replyMs": 322
+        },
+        {
+          "action": "Play",
+          "number": 4,
+          "observationMs": 453.0,
+          "positionMs": 7923,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 430
+        },
+        {
+          "action": "Pause",
+          "number": 4,
+          "observationMs": 454.0,
+          "positionMs": 14208,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 330
+        },
+        {
+          "action": "Play",
+          "number": 4,
+          "observationMs": 437.0,
+          "positionMs": 14454,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 391
+        },
+        {
+          "action": "Next",
+          "number": 5,
+          "observationMs": 656.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 126
+        },
+        {
+          "action": "Pause",
+          "number": 5,
+          "observationMs": 453.0,
+          "positionMs": 7783,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 312
+        },
+        {
+          "action": "Play",
+          "number": 5,
+          "observationMs": 422.0,
+          "positionMs": 7923,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 378
+        },
+        {
+          "action": "Pause",
+          "number": 5,
+          "observationMs": 438.0,
+          "positionMs": 14121,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 306
+        },
+        {
+          "action": "Play",
+          "number": 5,
+          "observationMs": 391.0,
+          "positionMs": 14367,
+          "uiRereads": 0,
+          "ackMs": 77,
+          "replyMs": 395
+        },
+        {
+          "action": "Next",
+          "number": 6,
+          "observationMs": 609.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 78,
+          "replyMs": 108
+        },
+        {
+          "action": "Pause",
+          "number": 6,
+          "observationMs": 422.0,
+          "positionMs": 7478,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 299
+        },
+        {
+          "action": "Play",
+          "number": 6,
+          "observationMs": 469.0,
+          "positionMs": 7662,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 436
+        },
+        {
+          "action": "Pause",
+          "number": 6,
+          "observationMs": 437.0,
+          "positionMs": 14046,
+          "uiRereads": 0,
+          "ackMs": 95,
+          "replyMs": 329
+        },
+        {
+          "action": "Play",
+          "number": 6,
+          "observationMs": 437.0,
+          "positionMs": 14280,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 408
+        },
+        {
+          "action": "Next",
+          "number": 7,
+          "observationMs": 453.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 122
+        },
+        {
+          "action": "Pause",
+          "number": 7,
+          "observationMs": 437.0,
+          "positionMs": 7522,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 332
+        },
+        {
+          "action": "Play",
+          "number": 7,
+          "observationMs": 437.0,
+          "positionMs": 7662,
+          "uiRereads": 0,
+          "ackMs": 78,
+          "replyMs": 398
+        },
+        {
+          "action": "Pause",
+          "number": 7,
+          "observationMs": 422.0,
+          "positionMs": 14034,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 326
+        },
+        {
+          "action": "Play",
+          "number": 7,
+          "observationMs": 469.0,
+          "positionMs": 14280,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 445
+        },
+        {
+          "action": "Next",
+          "number": 8,
+          "observationMs": 640.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 136
+        },
+        {
+          "action": "Pause",
+          "number": 8,
+          "observationMs": 422.0,
+          "positionMs": 7502,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 306
+        },
+        {
+          "action": "Play",
+          "number": 8,
+          "observationMs": 453.0,
+          "positionMs": 7662,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 424
+        },
+        {
+          "action": "Pause",
+          "number": 8,
+          "observationMs": 469.0,
+          "positionMs": 13879,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 325
+        },
+        {
+          "action": "Play",
+          "number": 8,
+          "observationMs": 454.0,
+          "positionMs": 14106,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 412
+        },
+        {
+          "action": "Next",
+          "number": 9,
+          "observationMs": 687.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 112
+        },
+        {
+          "action": "Pause",
+          "number": 9,
+          "observationMs": 421.0,
+          "positionMs": 7685,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 323
+        },
+        {
+          "action": "Play",
+          "number": 9,
+          "observationMs": 484.0,
+          "positionMs": 7836,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 451
+        },
+        {
+          "action": "Pause",
+          "number": 9,
+          "observationMs": 422.0,
+          "positionMs": 13947,
+          "uiRereads": 0,
+          "ackMs": 78,
+          "replyMs": 312
+        },
+        {
+          "action": "Play",
+          "number": 9,
+          "observationMs": 406.0,
+          "positionMs": 14193,
+          "uiRereads": 0,
+          "ackMs": 72,
+          "replyMs": 426
+        },
+        {
+          "action": "Next",
+          "number": 10,
+          "observationMs": 453.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 114
+        },
+        {
+          "action": "Pause",
+          "number": 10,
+          "observationMs": 453.0,
+          "positionMs": 7691,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 302
+        },
+        {
+          "action": "Play",
+          "number": 10,
+          "observationMs": 406.0,
+          "positionMs": 7836,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 393
+        },
+        {
+          "action": "Pause",
+          "number": 10,
+          "observationMs": 438.0,
+          "positionMs": 14034,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 339
+        },
+        {
+          "action": "Play",
+          "number": 10,
+          "observationMs": 453.0,
+          "positionMs": 14280,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 425
+        },
+        {
+          "action": "Next",
+          "number": 11,
+          "observationMs": 625.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 120
+        },
+        {
+          "action": "Pause",
+          "number": 11,
+          "observationMs": 437.0,
+          "positionMs": 7690,
+          "uiRereads": 0,
+          "ackMs": 77,
+          "replyMs": 322
+        },
+        {
+          "action": "Play",
+          "number": 11,
+          "observationMs": 453.0,
+          "positionMs": 7690,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 399
+        },
+        {
+          "action": "Pause",
+          "number": 11,
+          "observationMs": 469.0,
+          "positionMs": 14035,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 316
+        },
+        {
+          "action": "Play",
+          "number": 11,
+          "observationMs": 469.0,
+          "positionMs": 14280,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 407
+        },
+        {
+          "action": "Next",
+          "number": 12,
+          "observationMs": 625.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 123
+        },
+        {
+          "action": "Pause",
+          "number": 12,
+          "observationMs": 422.0,
+          "positionMs": 7759,
+          "uiRereads": 0,
+          "ackMs": 77,
+          "replyMs": 335
+        },
+        {
+          "action": "Play",
+          "number": 12,
+          "observationMs": 422.0,
+          "positionMs": 7923,
+          "uiRereads": 0,
+          "ackMs": 76,
+          "replyMs": 402
+        },
+        {
+          "action": "Pause",
+          "number": 12,
+          "observationMs": 422.0,
+          "positionMs": 13947,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 321
+        },
+        {
+          "action": "Play",
+          "number": 12,
+          "observationMs": 453.0,
+          "positionMs": 14193,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 444
+        },
+        {
+          "action": "Next",
+          "number": 13,
+          "observationMs": 469.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 114
+        },
+        {
+          "action": "Pause",
+          "number": 13,
+          "observationMs": 391.0,
+          "positionMs": 8709,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 330
+        },
+        {
+          "action": "Play",
+          "number": 13,
+          "observationMs": 468.0,
+          "positionMs": 8881,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 418
+        },
+        {
+          "action": "Pause",
+          "number": 13,
+          "observationMs": 390.0,
+          "positionMs": 14904,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 301
+        },
+        {
+          "action": "Play",
+          "number": 13,
+          "observationMs": 422.0,
+          "positionMs": 15151,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 400
+        },
+        {
+          "action": "Next",
+          "number": 14,
+          "observationMs": 468.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 126
+        },
+        {
+          "action": "Pause",
+          "number": 14,
+          "observationMs": 454.0,
+          "positionMs": 7645,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 329
+        },
+        {
+          "action": "Play",
+          "number": 14,
+          "observationMs": 453.0,
+          "positionMs": 7677,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 387
+        },
+        {
+          "action": "Pause",
+          "number": 14,
+          "observationMs": 406.0,
+          "positionMs": 13947,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 313
+        },
+        {
+          "action": "Play",
+          "number": 14,
+          "observationMs": 438.0,
+          "positionMs": 14034,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 395
+        },
+        {
+          "action": "Next",
+          "number": 15,
+          "observationMs": 657.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 121
+        },
+        {
+          "action": "Pause",
+          "number": 15,
+          "observationMs": 422.0,
+          "positionMs": 7671,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 340
+        },
+        {
+          "action": "Play",
+          "number": 15,
+          "observationMs": 469.0,
+          "positionMs": 7836,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 430
+        },
+        {
+          "action": "Pause",
+          "number": 15,
+          "observationMs": 438.0,
+          "positionMs": 13947,
+          "uiRereads": 0,
+          "ackMs": 77,
+          "replyMs": 329
+        },
+        {
+          "action": "Play",
+          "number": 15,
+          "observationMs": 422.0,
+          "positionMs": 14193,
+          "uiRereads": 0,
+          "ackMs": 76,
+          "replyMs": 402
+        },
+        {
+          "action": "Next",
+          "number": 16,
+          "observationMs": 484.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 115
+        },
+        {
+          "action": "Pause",
+          "number": 16,
+          "observationMs": 437.0,
+          "positionMs": 7542,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 323
+        },
+        {
+          "action": "Play",
+          "number": 16,
+          "observationMs": 438.0,
+          "positionMs": 7590,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 398
+        },
+        {
+          "action": "Pause",
+          "number": 16,
+          "observationMs": 454.0,
+          "positionMs": 13947,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 317
+        },
+        {
+          "action": "Play",
+          "number": 16,
+          "observationMs": 407.0,
+          "positionMs": 14034,
+          "uiRereads": 0,
+          "ackMs": 77,
+          "replyMs": 439
+        },
+        {
+          "action": "Next",
+          "number": 17,
+          "observationMs": 1062.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 98,
+          "replyMs": 138
+        },
+        {
+          "action": "Pause",
+          "number": 17,
+          "observationMs": 422.0,
+          "positionMs": 7435,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 311
+        },
+        {
+          "action": "Play",
+          "number": 17,
+          "observationMs": 468.0,
+          "positionMs": 7435,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 421
+        },
+        {
+          "action": "Pause",
+          "number": 17,
+          "observationMs": 453.0,
+          "positionMs": 13772,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 377
+        },
+        {
+          "action": "Play",
+          "number": 17,
+          "observationMs": 485.0,
+          "positionMs": 13860,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 457
+        },
+        {
+          "action": "Next",
+          "number": 18,
+          "observationMs": 453.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 119
+        },
+        {
+          "action": "Pause",
+          "number": 18,
+          "observationMs": 469.0,
+          "positionMs": 7300,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 309
+        },
+        {
+          "action": "Play",
+          "number": 18,
+          "observationMs": 469.0,
+          "positionMs": 7401,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 414
+        },
+        {
+          "action": "Pause",
+          "number": 18,
+          "observationMs": 437.0,
+          "positionMs": 13685,
+          "uiRereads": 0,
+          "ackMs": 95,
+          "replyMs": 297
+        },
+        {
+          "action": "Play",
+          "number": 18,
+          "observationMs": 453.0,
+          "positionMs": 13931,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 402
+        },
+        {
+          "action": "Next",
+          "number": 19,
+          "observationMs": 656.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 130
+        },
+        {
+          "action": "Pause",
+          "number": 19,
+          "observationMs": 437.0,
+          "positionMs": 7530,
+          "uiRereads": 0,
+          "ackMs": 89,
+          "replyMs": 310
+        },
+        {
+          "action": "Play",
+          "number": 19,
+          "observationMs": 454.0,
+          "positionMs": 7662,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 426
+        },
+        {
+          "action": "Pause",
+          "number": 19,
+          "observationMs": 406.0,
+          "positionMs": 13874,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 357
+        },
+        {
+          "action": "Play",
+          "number": 19,
+          "observationMs": 485.0,
+          "positionMs": 14106,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 457
+        },
+        {
+          "action": "Next",
+          "number": 20,
+          "observationMs": 640.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 126
+        },
+        {
+          "action": "Pause",
+          "number": 20,
+          "observationMs": 422.0,
+          "positionMs": 7531,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 330
+        },
+        {
+          "action": "Play",
+          "number": 20,
+          "observationMs": 438.0,
+          "positionMs": 7662,
+          "uiRereads": 0,
+          "ackMs": 89,
+          "replyMs": 439
+        },
+        {
+          "action": "Pause",
+          "number": 20,
+          "observationMs": 438.0,
+          "positionMs": 13860,
+          "uiRereads": 0,
+          "ackMs": 96,
+          "replyMs": 361
+        },
+        {
+          "action": "Play",
+          "number": 20,
+          "observationMs": 438.0,
+          "positionMs": 14106,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 427
+        }
+      ],
+      "phoneCaptureRetries": 0
     }
   },
   "mangoPlaylistInventory65": {
@@ -44859,5 +45904,153 @@
       }
     ],
     "newConnectionEvents": 0
+  },
+  "poweredSleep65": {
+    "companion": 118,
+    "phone": 65,
+    "source": "Apple Music",
+    "sampleCount": 62,
+    "readRetries": 0,
+    "seconds": 1830.125,
+    "power": "USB both displays asleep, Companion window closed, Pixel Remote behind Home with album open",
+    "verified": {
+      "writes": [],
+      "reconnections": 0,
+      "lost": 0,
+      "unchanged": {
+        "hostPid": true,
+        "phonePid": true,
+        "wake": true,
+        "sleep": true,
+        "pixel": true,
+        "epoch": true,
+        "states": true,
+        "audio": true,
+        "links": true,
+        "windows": true
+      }
+    },
+    "pausedBeforeMs": 20396,
+    "pausedAfterMs": 25876,
+    "volume": 34,
+    "writes": [
+      "GET_STATE",
+      "SET_PLAYING",
+      "SET_PLAYING"
+    ],
+    "local": "d20hold65",
+    "offline": true,
+    "track": "Party It Up, AAA, AAA 10th Anniversary Best",
+    "selection": {
+      "tag": "d20hold65",
+      "n": 4,
+      "section": "Albums",
+      "parent": "AAA 3rd Anniversary Live 080922-080923 Nihonbudoukan",
+      "title": "Zero",
+      "artist": "AAA",
+      "ms1": 0,
+      "ms2": 6398,
+      "priorQueue": 7,
+      "outside": true,
+      "bounds": [
+        "[47,1367][1033,1520]",
+        "[47,1367][1033,1520]",
+        "[47,1367][1033,1520]"
+      ],
+      "track": "Zero, AAA, AAA 3rd Anniversary Live 080922-080923 Nihonbudoukan"
+    },
+    "rowEnabledAndStillAcrossReturnAndBothPlays": true,
+    "newConnectionEvents": 0,
+    "requests": [
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 145,
+        "acceptedAfterMs": 163,
+        "finishedAfterMs": 6043,
+        "hostOutcome": "none"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 105,
+        "acceptedAfterMs": 132,
+        "finishedAfterMs": 2061,
+        "hostOutcome": "none"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 97,
+        "acceptedAfterMs": 111,
+        "finishedAfterMs": 2829,
+        "hostOutcome": "none"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 113,
+        "acceptedAfterMs": 130,
+        "finishedAfterMs": 1970,
+        "hostOutcome": "none"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 87,
+        "acceptedAfterMs": 96,
+        "finishedAfterMs": 1554,
+        "hostOutcome": "none"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 94,
+        "acceptedAfterMs": 112,
+        "finishedAfterMs": 1979,
+        "hostOutcome": "none"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 103,
+        "acceptedAfterMs": 121,
+        "finishedAfterMs": 1906,
+        "hostOutcome": "none"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 86,
+        "finishedAfterMs": 240,
+        "hostOutcome": "none"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 102,
+        "acceptedAfterMs": 103,
+        "finishedAfterMs": 473,
+        "hostOutcome": "observed"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 91,
+        "acceptedAfterMs": 106,
+        "finishedAfterMs": 342,
+        "hostOutcome": "observed"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 97,
+        "acceptedAfterMs": 116,
+        "finishedAfterMs": 4904,
+        "hostOutcome": "dispatched"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 55,
+        "finishedAfterMs": 224,
+        "hostOutcome": "none"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 84,
+        "acceptedAfterMs": 92,
+        "finishedAfterMs": 456,
+        "hostOutcome": "observed"
+      }
+    ]
   }
 }

@@ -1,8 +1,8 @@
 # Development handoff
 
-## 20 December 2026 · Continue on a different AI
+## 20 December 2026 · AI transfer checkpoint after completing 118/65 controls and powered sleep
 
-Start with [the prompts and checklists](continue-with-another-ai.md). The owner requested a handoff. Hardware work stopped at [two paused players and wired volume 34](test-results/2026-12-19-apple-library.md#transfer-state-on-20-december). There is no pending user response or ongoing sleep test. On the current pair, [Mango passed 100 controls](test-results/2026-12-19-apple-library.md#repeated-controls-on-118-and-65). Apple Music is prepared at **Blood on Fire** for a separate 100-control run, followed by an album return after 30 minutes. Check actual state first. Keep the owner’s desktop free.
+Start with [the prompts, full 118/65 ledger and checklists](continue-with-another-ai.md). After resuming from the earlier 20 December transfer checkpoint (`d980e52`), both outstanding desk trials on unchanged Companion 118 (`e2752e33434c…`) and Remote 65 (`622d923d61d6…`, app source `df932e6`) completed offline: [100/100 Apple Music controls](test-results/2026-12-19-apple-library.md#repeated-controls-on-118-and-65) (`d20controlsA65`, write/reply/observed p95 96/445/657 ms, matching the fresh 100/100 Mango run `d20controlsM65b` while keeping the earlier USB-interrupted `d20controlsM65` separate) and [30-minute powered sleep with open-album return](test-results/2026-12-19-apple-library.md#powered-sleep-on-118-and-65) (`d20hold65`, 62/62 samples over 1,830.125 s, asleep Play/Pause of **Party It Up**, then fresh selection of **Zero** outside the prior 7-item queue). At the 22:26 HKT handoff check, both sources remain paused (**Zero** at 6,398 ms and **SHOUT & SHAKE** at 6,895 ms) at wired volume 34 with DX340 screen off, Companion background service enabled, Pixel Remote connected, Wi-Fi and Bluetooth on, SD Card mounted and no ongoing hardware trial. Check actual device state first and keep the owner’s desktop free.
 
 ## 19–20 December 2026 · Resumed from the December pause
 

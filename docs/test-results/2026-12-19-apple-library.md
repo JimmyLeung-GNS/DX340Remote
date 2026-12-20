@@ -19,7 +19,7 @@ The latest in-place updates are [Companion 118 and Remote 65](https://github.com
 | Lose the link during Shuffle verification | 118 / 65 · The phone sent no Play. All 101 visible queue entries stayed unchanged. | [Interrupted Shuffle](#losing-bluetooth-before-shuffle) |
 | Return after Bluetooth drops during a search | 118 / 64 · Offered Playlists. 118 / 65 · Offered Songs. One fresh tap opened Songs. No repeated search or Play. | [Interrupted search](#bluetooth-drops-during-a-downloaded-song-search) |
 | Edit a search during a distant selection | 118 / 64 · No stale Play or query. A new search and tap played Aporia. | [Edited search](#editing-a-search-while-the-player-is-responding) |
-| Return after 30 minutes with both screens off | 118 / 63 · All 62 samples on USB power. Resume and Pause kept the player asleep. | [Interrupted attempt and repeat](#powered-sleep-on-118-and-63) |
+| Return after 30 minutes with both screens off | 118 / 65 · All 62 samples over 1,830.13 s on USB power. Resume and Pause kept the player asleep; fresh selection played Zero outside the prior queue. 118 / 63 · All 62 samples on USB power. | [118 / 65 sleep](#powered-sleep-on-118-and-65) · [118 / 63 repeat](#powered-sleep-on-118-and-63) |
 | Select downloads and recover after an output change | 118 / 63 · 20 of 20 Apple Music downloads. One tap played on the wired output after disconnecting the Windows receiver. Mango Restart worked from sleep. | [Offline selections](#offline-checks-with-companion-118-and-remote-63) · [Output change](#changing-the-audio-output-on-118-and-63) |
 | Back to playlist controls | 118 / 63 · One tap after 22 swipes. No Bluetooth writes, wake or Play until a separate selection. | [Return arrow](#one-tap-back-to-the-controls) |
 | Shuffle after 22 scrolls and reject a list moved on the player | 117 / 61 · Timed out after ten reads. 118 / 62 · Played in 10.83 s after one read. A moved list stopped safely. | [Long playlist](#returning-to-a-playlist-after-scrolling) |
@@ -28,7 +28,7 @@ The latest in-place updates are [Companion 118 and Remote 65](https://github.com
 | Go back to a song just past the first screen | 108 / 53 · Verified **accel.** after 17 swipes. Two reads and a single Play request in 6.85 s. | [Shorter lookup](#returning-to-a-song-just-beyond-the-first-screen) |
 | Go back to the beginning of Songs after scrolling down | 108 / 52 · Verified the exact selection that timed out on 107 / 51. One lookup, one Play request. | [Distant songs](#returning-to-a-song-after-a-long-scroll) |
 | The player’s song list moved | 109 / 54 · Verified the outdated tap was blocked and a fresh tap after Reload Songs played **accel.** | [Changed Songs list](#a-song-in-the-middle-of-a-longer-return) |
-| Use Play, Pause and Next without waking the player | 100 of 100 controls on each source, no connection change | [Repeated controls](#repeated-controls-from-a-sleeping-player) |
+| Use Play, Pause and Next without waking the player | 118 / 65 and 107 / 51 · 100 of 100 controls on each source, no connection or wake change (earlier interrupted Mango attempt kept separate) | [118 / 65 controls](#repeated-controls-on-118-and-65) · [107 / 51 controls](#repeated-controls-from-a-sleeping-player) |
 | Bluetooth drops during a song tap | Verified both before and after playback starts. Remote 51 offers Albums again without replaying the song. | [Interrupted selections](#bluetooth-drops-during-a-song-selection) |
 | Select a song from sleep | 20 of 20 verified across five albums and two playlists, including seven outside the previous queue | [Offline selections](#repeated-offline-selections-over-bluetooth) |
 | Player has moved to a different part of the album | Verified old tap blocked, new selection played after Reload Albums | [Changed list](#reloading-a-changed-list-on-the-phone) |
@@ -941,8 +941,14 @@ Choosing **Playlists · assisted** instead woke the player and opened Mango. The
 
 **Verified on a fresh Mango run.** `d20controlsM65b` began on **白日夢** and finished on **砂の城**. All 20 Next, 40 Pause and 40 Play controls matched the expected song, public queue ID, media state and phone UI. No screen capture needed a retry. The closest tap was an estimated 6.118 s before the song would have ended on its own. Apple Music stayed paused at the same position. All 124 requests succeeded, including the starting Play, final Pause, two source changes and 20 state reads outside the 100. No connection, sleep or wake change. The DX340 stayed on wired output at 34.
 
+**Verified on Apple Music.** `d20controlsA65` began on **Blood on Fire** (27-item queue) and finished on **Party It Up** (7-item remaining queue matching the expected 3-title prefix **Party It Up**, **Love Is In the Air** and **Koiototoamazora**). All 20 Next, 40 Pause and 40 Play controls matched the expected ordered title, shifted active row `0`, media state and phone UI, with zero screen-capture retries. Minimum estimated remaining duration before any natural track end was 168.932 s. Mango stayed paused on **SHOUT & SHAKE** at 6,895 ms throughout. All 122 requests succeeded, including the setup Play, cleanup Pause and 20 automatic state reads outside the 100. No connection, process, host-epoch, sleep or wake change occurred, and wired output remained at 34.
+
 | Source and action | Confirmed taps | Write response p95 | Reply p95 | First matching DX340 state p95 | Slowest state observation |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| Apple Music · all | 100/100 | 96 ms | 445 ms | 657 ms | 1,062 ms |
+| Apple Music · Next | 20/20 | 98 ms | 138 ms | 906 ms | 1,062 ms |
+| Apple Music · Pause | 40/40 | 95 ms | 361 ms | 469 ms | 469 ms |
+| Apple Music · Play | 40/40 | 92 ms | 451 ms | 484 ms | 485 ms |
 | Mango · all | 100/100 | 100 ms | 461 ms | 500 ms | 532 ms |
 | Mango · Next | 20/20 | 94 ms | 134 ms | 485 ms | 500 ms |
 | Mango · Pause | 40/40 | 97 ms | 359 ms | 500 ms | 532 ms |
@@ -986,7 +992,17 @@ The phone showed the matching song and Pause control, kept the same row enabled 
 
 **Verified at 04:30 Hong Kong time.** After the eight-song sequence, `d20seed65` selected **Blood on Fire** from AAA 10th Anniversary Best, outside the 101 entries of the prior queue. All nine requests succeeded. The row remained enabled in place. Apple Music was paused at 6,328 ms. Mango was still paused on SHOUT & SHAKE at 6,895 ms. See `seedApple65`. This prepares the queue for a future run. It is not the 100-control Apple test.
 
-Both installed APKs matched the recorded hashes. The DX340 display was off and the approved Pixel had Remote in front. Companion ran in the background. Both devices had Bluetooth on and Wi-Fi restored. Wired volume 34, storage mount, access and preferences matched the baseline. No subsequent device test was started. The [next steps](../continue-with-another-ai.md#next-work-in-order) keep the two outstanding 118/65 trials separate from earlier versions.
+Both installed APKs matched the recorded hashes. The DX340 display was off and the approved Pixel had Remote in front. Companion ran in the background. Both devices had Bluetooth on and Wi-Fi restored. Wired volume 34, storage mount, access and preferences matched the baseline. After transfer, the two outstanding 118/65 trials (`d20controlsA65` above and `d20hold65` below) were completed on the unchanged installed APKs without reinstalling or altering approvals.
+
+### Powered sleep on 118 and 65
+
+**Verified offline on USB power.** Following `d20controlsA65` (paused on **Party It Up** at 20,396 ms with a 7-entry remaining queue), `d20hold65` opened **Albums → AAA 3rd Anniversary Live 080922-080923 Nihonbudoukan** on the Pixel, confirmed **Track 1, Zero** enabled at `[47,1367][1033,1520]`, turned off the DX340 display, placed Remote behind Home and put the Pixel display to sleep with the Companion window closed.
+
+All 62 samples over **1,830.125 s** passed with zero read retries. Neither display woke, the phone submitted zero Bluetooth writes, and Companion logged zero disconnects or reconnections. Host and phone PIDs, host session epoch, wake and sleep timestamps, both paused sessions and wired output 34 remained unchanged throughout.
+
+Reopening Remote returned directly to **AAA 3rd Anniversary Live 080922-080923 Nihonbudoukan** with **Track 1, Zero** at identical bounds `[47,1367][1033,1520]` and submitted one `GET_STATE` (86 ms write acknowledgement, 240 ms reply). Using the bottom bar, Play and Pause advanced **Party It Up** from 20,396 ms to 25,876 ms (473 ms and 342 ms replies) while the DX340 display stayed off with unchanged wake and sleep timestamps. A single fresh tap on **Track 1, Zero** then woke Apple Music and started **Zero** outside all 7 entries of the preceding queue (`PLAY_ITEM` write acknowledgement 97 ms, reply 4,904 ms; first observed playing at 3.06 s). Pause stopped **Zero** at 6,398 ms (456 ms reply) with the row still enabled at `[47,1367][1033,1520]` and `renewal` published. Mango stayed paused on **SHOUT & SHAKE** at 6,895 ms, wired volume stayed at 34, all 13 requests after authorization succeeded without a connection change, the DX340 display was turned off and Wi-Fi was restored on both devices. See `poweredSleep65`. Unplugged continuous sleep remains separate.
+
+**Handoff state rechecked at 22:26 Hong Kong time on 20 December.** Both installed APKs still matched Companion 118 and Remote 65, Apple Music remained paused on **Zero** at 6,398 ms, Mango remained paused on **SHOUT & SHAKE** at 6,895 ms, wired output was at 34, DX340 display was off with Companion running in the background, Pixel Remote was connected on Apple Music, both Wi-Fi and Bluetooth radios were enabled, and mounted SD storage plus all preference digests matched the baseline.
 
 ## Remaining scope
 

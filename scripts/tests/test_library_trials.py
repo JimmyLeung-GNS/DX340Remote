@@ -192,9 +192,14 @@ class ControlTrials(unittest.TestCase):
 
     def test_interrupted_observation_cannot_be_counted_as_complete(self):
         lines = trials.summarize_controls(self.record, (118, 65))
-        partial, = [row for row in lines if 'INTERRUPTED' in row]
+        self.assertEqual(len(lines), 3)
+        apple, partial, mango = lines
+        self.assertIn('Apple Music  100 controls', apple)
+        self.assertIn('write 96, reply 445, observed 657', apple)
         self.assertIn('70 controls verified, phone check missing on tap 71', partial)
         self.assertNotIn('p95', partial)
+        self.assertIn('Mango  100 controls', mango)
+        self.assertIn('write 100, reply 461, observed 500', mango)
         self.record['interruptedControlsMango65']['completeActions'] = 71
         with self.assertRaisesRegex(ValueError, 'interrupted Mango run'):
             trials.summarize_controls(self.record)
