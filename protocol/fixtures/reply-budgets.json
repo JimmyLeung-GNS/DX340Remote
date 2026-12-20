@@ -10,6 +10,7 @@
   {"operation":"SET_PLAYING","item":"mango-ui:session:1:3","milliseconds":12000},
   {"operation":"ADJUST_VOLUME","item":null,"milliseconds":12000},
   {"operation":"NEXT","item":null,"milliseconds":12000},
+  {"operation":"PLAY_ADJACENT","item":null,"milliseconds":12000},
   {"operation":"BROWSE","item":null,"milliseconds":12000},
   {"operation":"BROWSE","section":"Playlists","gridReturn":true,"milliseconds":20000},
   {"operation":"BROWSE","section":"Artists","gridReturn":true,"milliseconds":20000},

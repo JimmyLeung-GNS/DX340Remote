@@ -11,7 +11,7 @@ import CoreBluetooth
     private var channel: FlutterEventChannel?
     private var observationGeneration = 0
     private var exportingDiagnostics = false
-    private let operations: Set<String> = ["GET_STATE", "GET_QUEUE", "SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME"]
+    private let operations: Set<String> = ["GET_STATE", "GET_QUEUE", "SET_PLAYING", "NEXT", "PREVIOUS", "PLAY_ADJACENT", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME"]
 
     func attach(_ messenger: FlutterBinaryMessenger) {
         commands = FlutterMethodChannel(name: "org.dx340.remote/commands", binaryMessenger: messenger)

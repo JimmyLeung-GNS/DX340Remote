@@ -72,7 +72,7 @@ class QueueDiagnosticTests(unittest.IsolatedAsyncioTestCase):
         for source, epoch in (('other', 'source-epoch'), ('com.ibasso.music', ''), ('com.ibasso.music', True)):
             with self.assertRaisesRegex(ValueError, 'INVALID_QUEUE_READ'):
                 await peer.session.exchange('GET_QUEUE', args={}, source=source, source_epoch=epoch)
-        for operation in ('SET_PLAYING', 'PLAY_QUEUE_ITEM', 'SELECT_SOURCE', 'ADJUST_VOLUME', 'BROWSE'):
+        for operation in ('SET_PLAYING', 'PLAY_ADJACENT', 'PLAY_QUEUE_ITEM', 'SELECT_SOURCE', 'ADJUST_VOLUME', 'BROWSE'):
             with self.assertRaisesRegex(ValueError, 'READ_ONLY_OPERATION_REQUIRED'):
                 await peer.session.exchange(operation, args={'playing': True})
         with self.assertRaisesRegex(ValueError, 'UNEXPECTED_READ_ARGUMENTS'):

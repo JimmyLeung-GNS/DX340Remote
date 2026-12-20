@@ -1,5 +1,40 @@
 [
   {
+    "name": "explicit adjacent song is distinct from an ordinary skip",
+    "capacity": 2,
+    "steps": [
+      {"at": 1, "action": "begin", "id": "adj", "operation": "PLAY_ADJACENT", "source": "mango"},
+      {"at": 10, "action": "reply", "id": "adj", "type": "ACCEPTED"},
+      {"at": 1101, "action": "reply", "id": "adj", "type": "RESULT", "outcome": "observed"},
+      {"at": 1102, "action": "apply", "id": "adj"}
+    ],
+    "expected": {
+      "formatVersion": 1,
+      "clock": "monotonic_ms_relative_to_model",
+      "capacity": 2,
+      "evictedRequests": 0,
+      "evictedConnections": 0,
+      "requests": [
+        {
+          "id": "adj",
+          "operation": "PLAY_ADJACENT",
+          "source": "mango",
+          "startedMs": 1,
+          "accepted": true,
+          "acceptedAfterMs": 9,
+          "finishedAfterMs": 1100,
+          "result": "result",
+          "error": null,
+          "hostOutcome": "observed",
+          "terminalApplied": true,
+          "writeAcknowledgedAfterMs": null,
+          "firstWriteSubmittedAfterMs": null
+        }
+      ],
+      "connections": []
+    }
+  },
+  {
     "name": "first acceptance, terminal and late duplicate",
     "capacity": 3,
     "steps": [

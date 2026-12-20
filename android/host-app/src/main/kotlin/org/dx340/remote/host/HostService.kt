@@ -376,6 +376,7 @@ class HostService : Service() {
                 }
                 requestLease = authorization.authorize(device.address)
                 authenticated = device
+                sources.controllerChanged()
                 ble.pairingUntil = 0
                 ble.setControlling(device, true)
                 record("CONTROLLER_CONNECTED: approved controller; playback unchanged")
@@ -399,6 +400,7 @@ class HostService : Service() {
                 val previous = authenticated
                 val grant = authorization.takeControl(device.address, request.getJSONObject("args").getString("ownershipRevision"))
                 requestLease = grant; authenticated = device
+                sources.controllerChanged()
                 controlGrants.getOrPut(device.address) { mutableMapOf() }[id] = grant
                 ble.setControlling(device, true)
                 // The old lease is already invalid. Drop unsent metadata now,
@@ -425,7 +427,7 @@ class HostService : Service() {
                 return
             }
             reserved = true
-            if (op in setOf("SELECT_SOURCE", "SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME", "SET_SHUFFLE", "SET_REPEAT")) { gateLease = mutationGate.enter(id) }
+            if (op in setOf("SELECT_SOURCE", "SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "PLAY_ADJACENT", "ADJUST_VOLUME", "SET_SHUFFLE", "SET_REPEAT")) { gateLease = mutationGate.enter(id) }
             val args = request.optJSONObject("args") ?: JSONObject()
             fun result(data: JSONObject) { val value = respond("RESULT", data); ledger.finish(id, value); releaseGate() }
             fun playbackError(code: String) = JSONObject().put("code", code).apply {
@@ -535,12 +537,16 @@ class HostService : Service() {
                                 releaseGate()
                             }
                         }
-                        "SET_PLAYING" -> {
+                        "SET_PLAYING", "PLAY_ADJACENT" -> {
                             respond("ACCEPTED")
-                            sources.setPlaying(args.getBoolean("playing"), stillAuthorized = { authorization.isCurrent(requestLease) && authenticated == device && approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED }) { error ->
+                            fun authorized() = authorization.isCurrent(requestLease) && authenticated == device &&
+                                approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED
+                            fun complete(error: String?) {
                                 val value = respond(if (error == null) "RESULT" else "ERROR", if (error == null) JSONObject().put("outcome", "observed").put("state", sources.state()) else JSONObject().put("code", error).put("state", sources.state()))
                                 ledger.finish(id, value); releaseGate()
                             }
+                            if (op == "PLAY_ADJACENT") sources.playAdjacent(args, ::authorized, ::complete)
+                            else sources.setPlaying(args.getBoolean("playing"), stillAuthorized = ::authorized, done = ::complete)
                         }
                         "PLAY_QUEUE_ITEM" -> {
                             respond("ACCEPTED")

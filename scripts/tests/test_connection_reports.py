@@ -29,6 +29,16 @@ def row(id='request-A', **changes):
 
 
 class ReportsTest(unittest.TestCase):
+    def test_failed_paused_play_is_distinct_from_a_regular_skip(self):
+        trial = report([
+            row('a', operation='PLAY_ADJACENT', result='error', error='STALE_SOURCE', terminalApplied=True),
+            row('b', operation='NEXT', result='result', hostOutcome='dispatched', terminalApplied=True),
+        ])
+        reports.validate(trial)
+        failure, = reports.recovery(trial)['requestProblems']
+        self.assertEqual(failure['operation'], 'PLAY_ADJACENT')
+        self.assertNotEqual(failure['nextSameOperation'], 'dispatched')
+
     def test_repeated_mango_failures_with_live_reads_use_registration_order(self):
         errors = [row(f'm{i}', operation='SET_PLAYING', result='error', error='SOURCE_NOT_READY',
                       terminalApplied=True) for i in range(3)]

@@ -497,7 +497,7 @@ public final class RequestJournal {
          "evictedRequests": evictedRequests, "evictedConnections": evictedConnections,
          "requests": order.compactMap { entries[$0].map(snapshot) }, "connections": connections]
     }
-    private static let operations: Set<String> = ["HELLO", "AUTHORIZE", "REQUEST_CONTROL", "GET_STATE", "GET_QUEUE", "GET_ARTWORK", "GET_LYRICS", "GET_CAPABILITIES", "LIST_SOURCES", "SUBSCRIBE_STATE", "SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME", "BROWSE", "SEARCH", "SET_SHUFFLE", "SET_REPEAT"]
+    private static let operations: Set<String> = ["HELLO", "AUTHORIZE", "REQUEST_CONTROL", "GET_STATE", "GET_QUEUE", "GET_ARTWORK", "GET_LYRICS", "GET_CAPABILITIES", "LIST_SOURCES", "SUBSCRIBE_STATE", "SET_PLAYING", "NEXT", "PREVIOUS", "PLAY_ADJACENT", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME", "BROWSE", "SEARCH", "SET_SHUFFLE", "SET_REPEAT"]
     // Wire source IDs are package names. Export only these fixed categories.
     private static func sourceCategory(_ source: String) -> String {
         switch source {

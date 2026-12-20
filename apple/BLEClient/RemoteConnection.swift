@@ -79,7 +79,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     private var writeTimeout: Task<Void, Never>?
     private var pending: [String: String] = [:]
-    private let mutations: Set<String> = ["SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME"]
+    private let mutations: Set<String> = ["SET_PLAYING", "NEXT", "PREVIOUS", "PLAY_ADJACENT", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME"]
     var mutationPending: Bool { pending.values.contains { mutations.contains($0) } }
     private struct BrowseLocation { let source: String; let epoch: String; let parent: String? }
     private var browseLocations: [String: BrowseLocation] = [:]
@@ -861,6 +861,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         case "MANGO_PLAYBACK_STOPPED": return Self.mangoStoppedStatus
         case "SOURCE_NOT_READY": return "Choose a song in Library to start playback on the player."
         case "OUTPUT_CHANGED": return "Audio output changed. Check the track before pressing Play."
+        case "STALE_SOURCE": return "The player changed. Check the current track before trying again."
+        case "OTHER_SOURCE_PLAYING": return "Pause the other music app first."
         case "MANGO_PLAYBACK_UNCONFIRMED": return "Mango didn’t confirm this track. Check what’s playing."
         case "STALE_LIBRARY", "EXPIRED_ITEM":
             if library["musicFolder"] as? Bool == true { return "List changed. Reload the folder." }

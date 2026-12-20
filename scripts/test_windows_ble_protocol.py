@@ -282,7 +282,7 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_wrong_mode_and_playback_operations_never_write(self):
         peer = Peer()
-        for operation in ('NEXT', 'PREVIOUS', 'SET_PLAYING', 'SEEK', 'PLAY_ITEM', 'PLAY_QUEUE_ITEM',
+        for operation in ('NEXT', 'PREVIOUS', 'PLAY_ADJACENT', 'SET_PLAYING', 'SEEK', 'PLAY_ITEM', 'PLAY_QUEUE_ITEM',
                           'ADJUST_VOLUME', 'SELECT_SOURCE', 'SUBSCRIBE_STATE', 'REQUEST_CONTROL'):
             with self.assertRaisesRegex(ValueError, 'READ_ONLY_OPERATION_REQUIRED'):
                 await peer.session.exchange(operation)

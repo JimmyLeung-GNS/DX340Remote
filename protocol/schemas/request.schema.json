@@ -6,7 +6,7 @@
   "properties": {
     "v": {"const": 1},
     "id": {"type": "string", "pattern": "^[A-Za-z0-9-]{1,64}$"},
-    "type": {"type": "string", "enum": ["HELLO", "AUTHORIZE", "REQUEST_CONTROL", "GET_CAPABILITIES", "GET_STATE", "SUBSCRIBE_STATE", "LIST_SOURCES", "SELECT_SOURCE", "SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "ADJUST_VOLUME", "SET_SHUFFLE", "SET_REPEAT", "BROWSE", "SEARCH", "PLAY_ITEM", "GET_QUEUE", "PLAY_QUEUE_ITEM", "GET_ARTWORK"]},
+    "type": {"type": "string", "enum": ["HELLO", "AUTHORIZE", "REQUEST_CONTROL", "GET_CAPABILITIES", "GET_STATE", "SUBSCRIBE_STATE", "LIST_SOURCES", "SELECT_SOURCE", "SET_PLAYING", "NEXT", "PREVIOUS", "PLAY_ADJACENT", "SEEK", "ADJUST_VOLUME", "SET_SHUFFLE", "SET_REPEAT", "BROWSE", "SEARCH", "PLAY_ITEM", "GET_QUEUE", "PLAY_QUEUE_ITEM", "GET_ARTWORK"]},
     "hostEpoch": {"type": "string", "maxLength": 64},
     "source": {"type": "string", "maxLength": 256},
     "sourceEpoch": {"type": "string", "maxLength": 64},
@@ -27,6 +27,18 @@
         "additionalProperties": false,
         "allOf": [{"if": {"required": ["offset"], "properties": {"offset": {"minimum": 1}}}, "then": {"required": ["revision"], "properties": {"revision": {"type": "string", "minLength": 1}}}}]
       }}
+    }},
+    {"if": {"properties": {"type": {"const": "PLAY_ADJACENT"}}}, "then": {
+      "required": ["source", "sourceEpoch", "args"],
+      "properties": {
+        "source": {"const": "com.ibasso.music"},
+        "sourceEpoch": {"minLength": 1},
+        "args": {"required": ["direction", "revision", "outputRevision"], "properties": {
+          "direction": {"enum": ["previous", "next"]},
+          "revision": {"type": "string", "pattern": "^[a-f0-9]{32}$", "maxLength": 32},
+          "outputRevision": {"type": "string", "pattern": "^[a-f0-9]{32}$", "maxLength": 32}
+        }, "additionalProperties": false}
+      }
     }},
     {"if": {"properties": {"type": {"const": "ADJUST_VOLUME"}}}, "then": {
       "required": ["source", "sourceEpoch", "args"],

@@ -63,7 +63,7 @@ class RemoteModel(private val context: Context) {
     val artworkBytes get() = playbackArt.image.takeIf { authorized }
     private val main = Handler(Looper.getMainLooper())
     private val pending get() = session.pending
-    private val mutations = setOf("SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME")
+    private val mutations = setOf("SET_PLAYING", "NEXT", "PREVIOUS", "PLAY_ADJACENT", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME")
     val mutationPending get() = pending.values.any { it in mutations }
     private data class BrowseLocation(val source: String, val epoch: String, val parent: String?)
     private val browseLocations = mutableMapOf<String, BrowseLocation>()
@@ -639,6 +639,8 @@ class RemoteModel(private val context: Context) {
         "MANGO_PLAYBACK_STOPPED" -> MANGO_STOPPED_STATUS
         "SOURCE_NOT_READY" -> "Choose a song in Library to start playback on the player."
         "OUTPUT_CHANGED" -> "Audio output changed. Check the track before pressing Play."
+        "STALE_SOURCE" -> "The player changed. Check the current track before trying again."
+        "OTHER_SOURCE_PLAYING" -> "Pause the other music app first."
         "MANGO_PLAYBACK_UNCONFIRMED" -> "Mango didn’t confirm this track. Check what’s playing."
         "STALE_LIBRARY", "EXPIRED_ITEM" ->
             if (canReopenAppleLibrary) "The list changed. Tap Library and choose the song again."

@@ -5,6 +5,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlaybackOutputTest {
+    @Test fun adjacentPlaybackAlwaysRequiresTheCurrentOutput() {
+        val output = PlaybackOutput()
+        val args = JSONObject()
+        assertFalse(output.matches("PLAY_ADJACENT", args))
+        args.put("outputRevision", output.revision)
+        assertTrue(output.matches("PLAY_ADJACENT", args))
+        output.changed()
+        assertFalse(output.matches("PLAY_ADJACENT", args))
+    }
+
     @Test fun delayedCommandsCannotCrossAnOutputChangeEvenWhenTheSameSinkComesBack() {
         val output = PlaybackOutput()
         val old = output.revision

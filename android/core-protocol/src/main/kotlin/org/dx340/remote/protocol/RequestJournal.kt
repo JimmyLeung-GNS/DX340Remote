@@ -64,7 +64,7 @@ class RequestJournal(private val capacity: Int = 256, private val nowMs: () -> L
         "evictedRequests" to evictedRequests, "evictedConnections" to evictedConnections,
         "requests" to entries.values.map(::snapshot), "connections" to connections.map { it.toMap() })
     companion object {
-        private val operations = setOf("HELLO", "AUTHORIZE", "REQUEST_CONTROL", "GET_STATE", "GET_QUEUE", "GET_ARTWORK", "GET_LYRICS", "GET_CAPABILITIES", "LIST_SOURCES", "SUBSCRIBE_STATE", "SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME", "BROWSE", "SEARCH", "SET_SHUFFLE", "SET_REPEAT")
+        private val operations = setOf("HELLO", "AUTHORIZE", "REQUEST_CONTROL", "GET_STATE", "GET_QUEUE", "GET_ARTWORK", "GET_LYRICS", "GET_CAPABILITIES", "LIST_SOURCES", "SUBSCRIBE_STATE", "SET_PLAYING", "NEXT", "PREVIOUS", "PLAY_ADJACENT", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME", "BROWSE", "SEARCH", "SET_SHUFFLE", "SET_REPEAT")
         // Wire source IDs are package names. Export only these fixed categories.
         private fun sourceCategory(source: String): String = when (source) {
             "com.ibasso.music", "mango" -> "mango"

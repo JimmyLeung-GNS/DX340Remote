@@ -91,6 +91,7 @@ Classify matched replies before ERROR or ACCEPTED dispatch and before applying r
 | SELECT_SOURCE | A confirmed choice of args.source sets the target and records the app package on the player for service recovery. It never starts playback. |
 | SET_PLAYING | args.playing explicit boolean; advertised action or exact-version physically tested desired-state adapter |
 | NEXT, PREVIOUS | Individually capability gated |
+| PLAY_ADJACENT | Play one checked neighbor of the paused Mango song. Requires the host offer, direction and both revisions. |
 | SEEK | args.position milliseconds, bounded by source duration |
 | BROWSE | args.parent nullable root, page >=0, revision; 25 items per page, max 50; source/revision-scoped IDs |
 | PLAY_ITEM | args.item previously browsed ID and args.revision; requires canPlayItem |
@@ -127,6 +128,22 @@ All actions require the current controller, epochs and source. Automatic reconne
 * **Current song in a list.** When library previews are enabled and a Songs or playlist row lacks a preview, Remote may show the verified playback image on that exact renewed row. This requires a fresh selection, the same player and source, a fully matched ordered page, exact title and artist, album metadata and a new playing identity with its own artwork key. The native state can arrive after the selection reply. Allow at most the next distinct sample within five seconds while the library is active. A pause can keep an established match. Clear it on a conflicting sample, a new selection, a changed page or leaving the foreground. This adds no Bluetooth request or saved library entry. The row still uses its issued item ID for selection.
 * **Lyrics.** lyricsKey is derived from the current source epoch, title, artist, album, duration and queue item. A user opens the sheet explicitly. GET_LYRICS accepts only the current 64-hex key. A verified result includes key, text, credits if present and excerpt. A changed track, ownership, source or authorization invalidates the request. A completed duplicate gets EXPIRED_ITEM, never a replay of the text. An unavailable or unverifiable panel returns an error. Neither diagnostic reports nor ordinary state snapshots carry lyric text. This operation reads an available panel once and does not issue transport commands.
 * **Mango Play.** restartCurrent warns clients when a fresh SET_PLAYING(true) could re-cue the current track. The player samples a stalled session, checks output, selection, controller, exact Mango version and current public queue metadata, and allows at most one dispatch. A normal paused session uses the resume operation. A changed output can yield OUTPUT_CHANGED. Refreshing state never issues Play.
+
+### Output changes during playback requests
+
+Companion 119 adds an optional v1 `state.outputRevision`. The value is an opaque 32-character lower-case hexadecimal string. It changes on each observed audio sink change and when the registry is recreated. Returning to the same headphones gets a fresh value. It contains no device identity and grants no authority. It does not confirm volume or the active physical route.
+
+* Remote 66 and later echo the current value in `args.outputRevision` for `SET_PLAYING(true)`, `PLAY_ITEM` (including playlist actions), `PLAY_QUEUE_ITEM`, `NEXT`, `PREVIOUS` and `SEEK`. A changed output retires a held playback gesture and any action pending a lookup. Checked display rows may remain visible. Pause, reading state and browsing remain available. Volume retains its separate profile and expected-level checks.
+* After authentication, request deduplication and source validation, Companion rejects a present, mismatched or malformed echo with `OUTPUT_CHANGED`. A v1 request without this field remains valid. During asynchronous preparation the host also checks for output changes locally, including when the phone is older. An older host cannot verify the phone's gesture, so a phone receiving no revision omits the echo.
+* An error may carry updated state for the same authorized session. A source action might already have happened before the change was observed. Inspect the resulting track, state and output. Never retry the mutation automatically. A duplicate request ID remains subject to the original request ledger.
+
+## Play an adjacent song from pause
+
+Companion 120 and Remote 69 add an optional v1 operation. On verified Mango 4.1.37 (240), paused state may include `mangoAdjacent` with an opaque lower-case 32-hex `revision` and booleans `previous` and `next`. An empty object disables both directions. A live controller also needs `canReadQueue`, `canPlayNativeItem`, the advertised direction and the current output. The phone displays **Play previous** and **Play next**. There is no wrap at the ends. A missing offer on a legacy host leaves its ordinary skip interface unchanged.
+
+The only arguments to `PLAY_ADJACENT` are `direction` (exactly `previous` or `next`), the offered `revision` and `outputRevision`. No row number, title, path or media ID comes from the phone. Bind the offer to controller authorization, source epoch, paused track, Android playback update time, audio output, full queue revision and matching rows. Retire it on session, queue or controller changes. Validate again on both sides of a source handoff. A missing or changed target fails without falling through to a skip. Only the confirmed Mango version receives a zero-based play-from-media-ID call. The mutation gate and duplicate-request ledger cover the whole operation.
+
+Success requires a fresh public playing state with matching title, artist and ordinal sustained for at least one second. `observed` describes that source state. Hearing, advancing position and output quality require separate evidence. Observe for at most 3.5 seconds within the nine-second preparation and observation budget. Preserve the ordinary 12-second phone reply budget. Never send a second Play, skip or fallback when confirmation is missing. Ordinary Next and Previous while playing keep their existing behavior. Skip and seek also reject a competing active or indeterminate source.
 
 ## Native browse metadata cache
 

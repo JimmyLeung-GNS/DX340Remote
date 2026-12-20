@@ -57,6 +57,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     }, changed, ::routeChanged)
     private var selectionGeneration = 0L
     private val output = PlaybackOutput()
+    private val adjacent = MangoAdjacent()
+    fun controllerChanged() = adjacent.clear()
     fun matchesOutput(op: String, args: JSONObject) = output.matches(op, args)
     private var rebinds = 0
     private var retiredMangoToken: android.media.session.MediaSession.Token? = null
@@ -76,6 +78,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     private fun routeChanged() {
         if (closed) return
         output.changed()
+        adjacent.clear()
         rebinds = 0
         // Android reports the device list before some players publish the replacement session.
         // Collapse the add/remove burst. These passes may observe state but never start music.
@@ -112,6 +115,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     /** Main-thread boundary; deliberately leaves media sessions and playback intact. */
     fun invalidateStorageLibrary() {
         if (closed) return
+        adjacent.clear()
         if (storageInvalidations < Long.MAX_VALUE) storageInvalidations++
         // Retire every source context before cancellation can run reentrant callbacks.
         PACKAGES.forEach { epochs[it] = UUID.randomUUID().toString() }
@@ -143,7 +147,11 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         val cb = object : MediaController.Callback() {
             override fun onPlaybackStateChanged(state: PlaybackState?) = callbackGuard.dispatch(lease, changed)
             override fun onMetadataChanged(metadata: android.media.MediaMetadata?) = callbackGuard.dispatch(lease, changed)
-            override fun onQueueChanged(queue: MutableList<android.media.session.MediaSession.QueueItem>?) = callbackGuard.queueChanged(lease, queue != null, changed)
+            override fun onQueueChanged(queue: MutableList<android.media.session.MediaSession.QueueItem>?) =
+                callbackGuard.queueChanged(lease, queue != null) {
+                    if (pkg == PACKAGES.first()) adjacent.clear()
+                    changed()
+                }
             override fun onAudioInfoChanged(info: MediaController.PlaybackInfo) = callbackGuard.dispatch(lease, changed)
             override fun onSessionDestroyed() {
                 if (!callbackGuard.retire(lease)) return
@@ -193,6 +201,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         changed()
     }
     private fun loseSessionAccess() {
+        adjacent.clear()
         // Stop pending native callbacks even if permission is restored before they arrive.
         browseRequests.toList().forEach { it.cancel("PERMISSION_REVOKED") }
         callbackGuard.invalidateAll()
@@ -334,9 +343,17 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             p?.lastPositionUpdateTime ?: 0, android.os.SystemClock.elapsedRealtime())
         val track = currentAppleTrack()
         val artKey = artwork.remember(selected, m?.getBitmap("android.media.metadata.ART") ?: m?.getBitmap("android.media.metadata.ALBUM_ART") ?: m?.description?.iconBitmap)
+        val caps = capabilities(selected)
+        val steps = if (selected == PACKAGES.first() && c != null && p?.state == PlaybackState.STATE_PAUSED) {
+            pausedSteps(c, p, m, caps)
+        } else {
+            adjacent.clear()
+            null
+        }
         return JSONObject().put("source", selected).put("sourceEpoch", epoch(selected)).put("artworkKey", artKey ?: JSONObject.NULL)
             .put("lyricsKey", track?.key ?: JSONObject.NULL)
             .apply {
+                if (steps != null) put("mangoAdjacent", steps)
                 if (usingUi(selected)) uiLibrary?.coveredRevision?.let { put("appleCoveredRevision", it) }
             }
             .put("title", m?.getString("android.media.metadata.TITLE") ?: "No active track")
@@ -344,7 +361,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             .put("album", m?.getString("android.media.metadata.ALBUM") ?: "")
             .put("duration", duration).put("position", progress.position).put("playbackSpeed", progress.speed)
             .put("playing", p?.state == PlaybackState.STATE_PLAYING)
-            .put("playbackState", p?.state ?: 0).put("capabilities", capabilities(selected))
+            .put("playbackState", p?.state ?: 0).put("capabilities", caps)
             .put("outputRevision", output.revision).put("volume", outputVolume.state())
             .put("accessError", accessError ?: JSONObject.NULL)
     }
@@ -353,6 +370,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         if (selected != pkg) {
             selected = pkg
             selectionGeneration++
+            adjacent.clear()
             PACKAGES.forEach(nativePages::invalidate)
             uiLibrary?.invalidateLibrary()
             mangoUiLibrary?.invalidateLibrary()
@@ -569,13 +587,94 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             }
         } catch (e: Exception) { done(e.message ?: "SOURCE_NOT_READY") }
     }
-    private fun mangoTrack(controller: MediaController, state: PlaybackState?): MangoResume.Track? {
+    private fun mangoTrack(controller: MediaController, state: PlaybackState?) = mangoTrack(controller.metadata, state)
+    private fun mangoTrack(metadata: android.media.MediaMetadata?, state: PlaybackState?): MangoResume.Track? {
         val ordinal = state?.activeQueueItemId?.takeIf { it in 1..QueuePages.MAX_ITEMS.toLong() } ?: return null
-        val metadata = controller.metadata ?: return null
+        metadata ?: return null
         fun tag(name: String) = metadata.getString("android.media.metadata.$name").orEmpty().trim()
         return MangoResume.Track(ordinal, tag("TITLE"), tag("ARTIST"), tag("ALBUM"))
             .takeIf { it.title.isNotEmpty() && it.artist.isNotEmpty() }
     }
+    private fun android.media.session.MediaSession.QueueItem.mangoRow(): MangoResume.Row {
+        val d = description
+        return MangoResume.Row(queueId, d.mediaId, d.title?.toString(), d.subtitle?.toString(), d.description?.toString())
+    }
+    private fun mangoWindow(c: MediaController, track: MangoResume.Track): MangoAdjacent.Window? {
+        val queue = c.queue ?: return null
+        if (queue.size !in 1..QueuePages.MAX_ITEMS) return null
+        val i = track.ordinal.toInt() - 1
+        val current = queue.getOrNull(i)?.mangoRow() ?: return null
+        return MangoAdjacent.Window(queueRevision(queue), queue.size, queue.getOrNull(i - 1)?.mangoRow(),
+            current, queue.getOrNull(i + 1)?.mangoRow())
+    }
+    private fun adjacentVersion(): Boolean {
+        val app = context.packageManager.getPackageInfo(PACKAGES.first(), 0)
+        return MangoNativePlaybackId.supports(app.versionName, app.longVersionCode)
+    }
+    private fun pausedSteps(c: MediaController, p: PlaybackState, m: android.media.MediaMetadata?, caps: JSONObject): JSONObject? {
+        // No offer on other versions. On this version an empty record deliberately
+        // disables both directions instead of exposing Mango's unreliable paused skip.
+        try {
+            if (!adjacentVersion()) { adjacent.clear(); return null }
+            val track = mangoTrack(m, p)
+            if (track != null && caps.optBoolean("canPlayNativeItem") && caps.optBoolean("canReadQueue")) {
+                val pause = MangoAdjacent.Pause(epoch(selected), output.revision, track, p.lastPositionUpdateTime)
+                return adjacent.offer(pause) { mangoWindow(c, track) }
+            }
+        } catch (_: Exception) { /* A failed queue read must not break GET_STATE or Pause. */ }
+        adjacent.clear()
+        return JSONObject()
+    }
+
+    private fun otherSourceActive() = controllers.any { (pkg, c) ->
+        pkg != selected && c.playbackState?.state !in setOf(
+            PlaybackState.STATE_PAUSED, PlaybackState.STATE_STOPPED, PlaybackState.STATE_NONE)
+    }
+
+    /** A deliberate new play gesture, never an automatic follow-up to Next or Previous. */
+    fun playAdjacent(args: JSONObject, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
+        output.protect(stillAuthorized, done) { valid, finish ->
+            val pkg = PACKAGES.first()
+            val expected = epoch(pkg)
+            val deadline = android.os.SystemClock.elapsedRealtime() + 9000
+            fun guard() = playbackGuard(pkg, expected, valid) ?: if (!storage.active) "SOURCE_NOT_READY" else null
+            fun validate(c: MediaController): MangoNativePlaybackId.Target {
+                guard()?.let { error(it) }
+                val state = c.playbackState
+                require(state != null && state.state == PlaybackState.STATE_PAUSED) { "STALE_SOURCE" }
+                val action = when (args.opt("direction")) {
+                    "previous" -> PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                    "next" -> PlaybackState.ACTION_SKIP_TO_NEXT
+                    else -> error("INVALID_ARGUMENT")
+                }
+                require(state.actions and action != 0L && callbackGuard.canReadQueue(pkg) &&
+                    nativeSelectionSupported(pkg) && adjacentVersion()) { "UNSUPPORTED_CAPABILITY" }
+                val track = mangoTrack(c, state) ?: error("STALE_SOURCE")
+                val pause = MangoAdjacent.Pause(expected, output.revision, track, state.lastPositionUpdateTime)
+                return adjacent.check(args, pause) { mangoWindow(c, track) } ?: error("STALE_SOURCE")
+            }
+            fun failed(e: Exception) {
+                adjacent.clear()
+                finish(e.message?.takeIf { it.matches(Regex("[A-Z_]{3,64}")) } ?: "SOURCE_NOT_READY")
+            }
+            try {
+                guard()?.let { error(it) }
+                val c = controllers.getValue(pkg)
+                val target = validate(c)
+                preparePlayback(pkg, expected, valid, deadline) { issue ->
+                    if (issue != null) finish(issue)
+                    else try {
+                        require(validate(c) == target) { "STALE_SOURCE" }
+                        adjacent.clear()
+                        observeMango(c, target, deadline, {
+                            guard() ?: if (otherSourceActive()) "OTHER_SOURCE_PLAYING" else null
+                        }, finish)
+                    } catch (e: Exception) { failed(e) }
+                }
+            } catch (e: Exception) { failed(e) }
+        }
+    }
+
     /** Only for local DUMP diagnostics, including inactive browser sessions. */
     fun mangoResumeDiagnostic(): JSONObject {
         val c = controllers[PACKAGES.first()] ?: error("SOURCE_NOT_READY")
@@ -594,10 +693,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         val queue = c.queue ?: return null
         if (queue.size > QueuePages.MAX_ITEMS) return null
         val row = queue.getOrNull(track.ordinal.toInt() - 1) ?: return null
-        val d = row.description
         val installed = context.packageManager.getPackageInfo(PACKAGES.first(), 0)
-        return MangoResume.resolve(installed.versionName, installed.longVersionCode, track,
-            MangoResume.Row(row.queueId, d.mediaId, d.title?.toString(), d.subtitle?.toString(), d.description?.toString()))
+        return MangoResume.resolve(installed.versionName, installed.longVersionCode, track, row.mangoRow())
     }
 
     fun setPlaying(playing: Boolean, experimental: Boolean = false, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
@@ -798,10 +895,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             else -> error("UNSUPPORTED_CAPABILITY")
         }
         require(cap.optBoolean(key)) { "UNSUPPORTED_CAPABILITY" }
-        // Final defense after asynchronous preparation and item/queue revalidation.
-        if (op == "PLAY_QUEUE_ITEM") {
-            require(controllers.none { (pkg, other) -> pkg != selected && other.playbackState?.state == PlaybackState.STATE_PLAYING }) { "OTHER_SOURCE_PLAYING" }
-        }
+        // Even a raw skip can start a paused player. Do not overlap another active source.
+        require(!otherSourceActive()) { "OTHER_SOURCE_PLAYING" }
         when (op) {
             "NEXT" -> controls.skipToNext(); "PREVIOUS" -> controls.skipToPrevious()
             "SEEK" -> { val ms = args.getLong("position"); require(ms >= 0 && ms <= (c.metadata?.getLong("android.media.metadata.DURATION") ?: 0)) { "INVALID_ARGUMENT" }; controls.seekTo(ms) }

@@ -1213,6 +1213,9 @@ class Remote extends ChangeNotifier {
     state['lyricsKey'],
     state['playing'] == true,
     caps['restartCurrent'] == true,
+    hasAdjacentControls,
+    _adjacentRevision(true),
+    _adjacentRevision(false),
   );
 
   bool currentTransport(Object token) =>
@@ -1881,6 +1884,53 @@ class Remote extends ChangeNotifier {
   bool can(String capability) =>
       authorized && !_cancelling && caps[capability] == true;
   bool action(String capability) => can(capability) && !busy;
+
+  // Presence changes the meaning of the controls. An empty or damaged
+  // offer must never turn a deliberate Play into an ordinary paused skip.
+  bool get hasAdjacentControls =>
+      state['source'] == mango && state.containsKey('mangoAdjacent');
+
+  String? _adjacentRevision(bool forward) {
+    if (!hasAdjacentControls ||
+        state['playing'] != false ||
+        state['playbackState'] != 2 ||
+        caps['canPlayNativeItem'] != true ||
+        caps['canReadQueue'] != true ||
+        caps[forward ? 'canNext' : 'canPrevious'] != true ||
+        !RegExp(
+          r'^[a-f0-9]{32}$',
+        ).hasMatch(textValue(state['outputRevision']))) {
+      return null;
+    }
+    final choice = state['mangoAdjacent'];
+    if (choice is! Map ||
+        choice['next'] is! bool ||
+        choice['previous'] is! bool ||
+        choice[forward ? 'next' : 'previous'] != true) {
+      return null;
+    }
+    final value = choice['revision'];
+    return value is String && RegExp(r'^[a-f0-9]{32}$').hasMatch(value)
+        ? value
+        : null;
+  }
+
+  bool canStep(bool forward) =>
+      action(forward ? 'canNext' : 'canPrevious') &&
+      (!hasAdjacentControls || _adjacentRevision(forward) != null);
+
+  Future<bool> step(bool forward) async {
+    if (!canStep(forward)) return false;
+    final capability = forward ? 'canNext' : 'canPrevious';
+    if (!hasAdjacentControls) {
+      return command(forward ? 'NEXT' : 'PREVIOUS', {}, capability);
+    }
+    return command('PLAY_ADJACENT', {
+      'direction': forward ? 'next' : 'previous',
+      'revision': _adjacentRevision(forward),
+    }, capability);
+  }
+
   bool get canSeekBackward =>
       action('canSeek') &&
       progress.hasCurrentPosition &&
@@ -2428,13 +2478,18 @@ class Remote extends ChangeNotifier {
     final mutation = !{'GET_STATE', 'GET_QUEUE'}.contains(type);
     if (mutation && busy) return false;
     final transport = switch (type) {
-      'SET_PLAYING' || 'NEXT' || 'PREVIOUS' || 'SEEK' => _transportGesture,
+      'SET_PLAYING' ||
+      'NEXT' ||
+      'PREVIOUS' ||
+      'PLAY_ADJACENT' ||
+      'SEEK' => _transportGesture,
       _ => null,
     };
     final bindOutput = switch (type) {
       'SET_PLAYING' => args['playing'] != false,
       'PLAY_ITEM' ||
       'PLAY_QUEUE_ITEM' ||
+      'PLAY_ADJACENT' ||
       'NEXT' ||
       'PREVIOUS' ||
       'SEEK' => true,
@@ -2460,6 +2515,7 @@ class Remote extends ChangeNotifier {
       if (const {
         'PLAY_ITEM',
         'PLAY_QUEUE_ITEM',
+        'PLAY_ADJACENT',
         'NEXT',
         'PREVIOUS',
         'SELECT_SOURCE',

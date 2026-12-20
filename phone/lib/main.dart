@@ -361,19 +361,73 @@ class _PhoneShellState extends State<PhoneShell>
     );
     final icon = playing ? Icons.pause : Icons.play_arrow;
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 20;
+    final adjacent = remote.hasAdjacentControls;
+    // Reserve the same three targets while switching from paused song
+    // selection to normal playback. The labels can wrap within their slots.
+    final stepWidth =
+        ((MediaQuery.sizeOf(context).width - (largeText ? 136 : 184)) / 2)
+            .clamp(56.0, 112.0);
     Widget step(bool forward) {
-      final cap = forward ? 'canNext' : 'canPrevious';
-      final title = forward ? 'Next' : 'Previous';
+      final direction = forward ? 'next' : 'previous';
+      final title = adjacent
+          ? 'Play $direction song'
+          : forward
+          ? 'Next'
+          : 'Previous';
       final glyph = forward ? Icons.skip_next : Icons.skip_previous;
       final callback = perform(
-        remote.action(cap),
-        () => remote.command(forward ? 'NEXT' : 'PREVIOUS', {}, cap),
+        remote.canStep(forward),
+        () => remote.step(forward),
         playback: true,
         transport: true,
       );
-      return SizedBox.square(
+      if (adjacent) {
+        final scale = MediaQuery.textScalerOf(context);
+        final name = !forward && stepWidth < scale.scale(54)
+            ? 'prev'
+            : direction;
+        final split = stepWidth < scale.scale(83);
+        final content = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(glyph, size: 28),
+            Text(
+              split ? 'Play\n$name' : 'Play $name',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ],
+        );
+        return SizedBox(
+          key: ValueKey((forward, remote.playbackGesture)),
+          width: stepWidth,
+          child: Semantics(
+            button: true,
+            enabled: callback != null,
+            onTap: callback,
+            excludeSemantics: true,
+            label: title,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: apple
+                  ? CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: callback,
+                      child: content,
+                    )
+                  : TextButton(
+                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                      onPressed: callback,
+                      child: content,
+                    ),
+            ),
+          ),
+        );
+      }
+      return SizedBox(
         key: ValueKey((forward, remote.playbackGesture)),
-        dimension: 56,
+        width: stepWidth,
+        height: 56,
         child: apple
             ? CupertinoButton(
                 padding: EdgeInsets.zero,
@@ -402,43 +456,50 @@ class _PhoneShellState extends State<PhoneShell>
             key: playing
                 ? const ValueKey('pause')
                 : ObjectKey(remote.playbackGesture),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 160, minHeight: 56),
-              child: largeText
-                  ? Semantics(
-                      button: true,
-                      enabled: change != null,
-                      label: name,
-                      onTap: change,
-                      excludeSemantics: true,
-                      child: SizedBox.square(
-                        dimension: 64,
-                        child: apple
-                            ? CupertinoButton.filled(
-                                padding: EdgeInsets.zero,
-                                onPressed: change,
-                                child: Icon(icon, size: 32),
-                              )
-                            : IconButton.filled(
-                                tooltip: name,
-                                onPressed: change,
-                                icon: Icon(icon, size: 32),
-                              ),
+            child: SizedBox(
+              width: largeText
+                  ? 64
+                  : apple && remote.can(capability)
+                  ? 56
+                  : 120,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
+                child: largeText
+                    ? Semantics(
+                        button: true,
+                        enabled: change != null,
+                        label: name,
+                        onTap: change,
+                        excludeSemantics: true,
+                        child: SizedBox.square(
+                          dimension: 64,
+                          child: apple
+                              ? CupertinoButton.filled(
+                                  padding: EdgeInsets.zero,
+                                  onPressed: change,
+                                  child: Icon(icon, size: 32),
+                                )
+                              : IconButton.filled(
+                                  tooltip: name,
+                                  onPressed: change,
+                                  icon: Icon(icon, size: 32),
+                                ),
+                        ),
+                      )
+                    : !remote.can(capability)
+                    ? action(name, null, icon: icon)
+                    : apple
+                    ? CupertinoButton.filled(
+                        onPressed: change,
+                        padding: const EdgeInsets.all(12),
+                        child: Icon(icon, size: 32, semanticLabel: name),
+                      )
+                    : FilledButton.icon(
+                        onPressed: change,
+                        icon: Icon(icon, size: 28),
+                        label: Text(name, textAlign: TextAlign.center),
                       ),
-                    )
-                  : !remote.can(capability)
-                  ? action(name, null, icon: icon)
-                  : apple
-                  ? CupertinoButton.filled(
-                      onPressed: change,
-                      padding: const EdgeInsets.all(12),
-                      child: Icon(icon, size: 32, semanticLabel: name),
-                    )
-                  : FilledButton.icon(
-                      onPressed: change,
-                      icon: Icon(icon, size: 28),
-                      label: Text(name, textAlign: TextAlign.center),
-                    ),
+              ),
             ),
           ),
           const SizedBox(width: 12),
