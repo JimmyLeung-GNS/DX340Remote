@@ -5,6 +5,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlaybackOutputTest {
+    @Test fun mangoQueueModeNeedsTheOutputButLegacyQueueClientsStillWork() {
+        val output = PlaybackOutput()
+        val args = JSONObject().put("item", "1").put("revision", "queue")
+        assertTrue(output.matches("PLAY_QUEUE_ITEM", args))
+        args.put("mode", MangoQueueSelection.MODE)
+        assertFalse(output.matches("PLAY_QUEUE_ITEM", args))
+        args.put("outputRevision", output.revision)
+        assertTrue(output.matches("PLAY_QUEUE_ITEM", args))
+        output.changed()
+        assertFalse(output.matches("PLAY_QUEUE_ITEM", args))
+    }
+
     @Test fun adjacentPlaybackAlwaysRequiresTheCurrentOutput() {
         val output = PlaybackOutput()
         val args = JSONObject()

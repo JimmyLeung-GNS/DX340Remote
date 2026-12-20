@@ -305,6 +305,10 @@ class RemoteModel(private val context: Context) {
             else -> JSONObject().put("code", "LYRICS_UNAVAILABLE")
         })
     }
+    private fun retireQueue() {
+        queue = JSONArray(); queueRevision = ""; queuePage = JSONObject()
+        activeQueueId = null; queueLocations.clear()
+    }
     fun send(type: String, args: JSONObject = JSONObject(), bootstrap: Boolean = false) {
         if (expireSetupIfNeeded()) return
         if (!bootstrap && !authorized) { status = "Reconnect and authorize before controlling playback."; update(); return }
@@ -325,6 +329,9 @@ class RemoteModel(private val context: Context) {
         session.register(id, type)
         if (type == "GET_STATE") stateCheck.begin(id)
         journal.begin(id, type, state.optString("source"))
+        // Choosing an album, folder or playlist can replace the entire queue.
+        // A later deliberate Queue visit reads it again, even if the reply was lost.
+        if (type == "PLAY_ITEM") retireQueue()
         if (type == "PLAY_ITEM") assistedPageUse.begin(id, state.optString("source"), state.optString("sourceEpoch"),
             library.optString("revision"), AssistedPageUse.tracks(state.optString("source"), args.optString("item"),
                 assistedBrowsing, args.optString("revision"), library.optString("revision")))
@@ -491,6 +498,10 @@ class RemoteModel(private val context: Context) {
                 if (id == activeBrowseId) library = JSONObject()
                 if (id == activeQueueId) { queue = JSONArray(); queueRevision = ""; queuePage = JSONObject() }
                 val code = data.optString("code", "Unknown source error")
+                if (operation == "PLAY_QUEUE_ITEM" && code in setOf("STALE_LIBRARY", "EXPIRED_ITEM")) {
+                    // Do not send another selection or republish a late continuation.
+                    retireQueue()
+                }
                 mangoStopped = code == "MANGO_PLAYBACK_STOPPED" && operation == "PLAY_ITEM" &&
                     state.optString("source") == "com.ibasso.music" && state.optInt("playbackState") in setOf(1, 7)
                 status = errorMessage(code, operation)
@@ -593,7 +604,7 @@ class RemoteModel(private val context: Context) {
             assistedBrowsing || activeBrowseId?.let { browseLocations[it]?.parent?.startsWith("mango-ui:") } == true,
             notifyLibraryChange && authorized)
         if (transition.reset == BrowseReset.ALL) {
-            library = JSONObject(); queue = JSONArray(); queueRevision = ""; queuePage = JSONObject(); activeBrowseId = null; activeQueueId = null; browseLocations.clear(); queueLocations.clear()
+            library = JSONObject(); activeBrowseId = null; browseLocations.clear(); retireQueue()
         } else if (transition.reset == BrowseReset.ASSISTED) {
             // Keep native pages/queues, but never republish an assisted frame across grant/sleep changes.
             library = JSONObject(); activeBrowseId = null; browseLocations.clear()
@@ -643,7 +654,8 @@ class RemoteModel(private val context: Context) {
         "OTHER_SOURCE_PLAYING" -> "Pause the other music app first."
         "MANGO_PLAYBACK_UNCONFIRMED" -> "Mango didn’t confirm this track. Check what’s playing."
         "STALE_LIBRARY", "EXPIRED_ITEM" ->
-            if (canReopenAppleLibrary) "The list changed. Tap Library and choose the song again."
+            if (operation == "PLAY_QUEUE_ITEM" || operation == "GET_QUEUE") "Queue changed. Refresh queue and choose the song again."
+            else if (canReopenAppleLibrary) "The list changed. Tap Library and choose the song again."
             else if (library.optBoolean("musicFolder")) "List changed. Reload the folder."
             else "The library changed. Refresh before selecting a track."
         "UI_BUSY", "SOURCE_BUSY" -> "Wait for the current action to finish."

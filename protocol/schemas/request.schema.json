@@ -28,6 +28,19 @@
         "allOf": [{"if": {"required": ["offset"], "properties": {"offset": {"minimum": 1}}}, "then": {"required": ["revision"], "properties": {"revision": {"type": "string", "minLength": 1}}}}]
       }}
     }},
+    {"if": {"required": ["args"], "properties": {"type": {"const": "PLAY_QUEUE_ITEM"}, "args": {"required": ["mode"]}}}, "then": {
+      "required": ["source", "sourceEpoch"],
+      "properties": {
+        "source": {"const": "com.ibasso.music"},
+        "sourceEpoch": {"minLength": 1},
+        "args": {"required": ["mode", "item", "revision", "outputRevision"], "properties": {
+          "mode": {"const": "mangoMediaId"},
+          "item": {"type": "string", "pattern": "^(?:[1-9][0-9]{0,3}|10000)$", "maxLength": 5, "not": {"pattern": "[^0-9]"}},
+          "revision": {"type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64},
+          "outputRevision": {"type": "string", "pattern": "^[a-f0-9]{32}$", "maxLength": 32}
+        }, "additionalProperties": false}
+      }
+    }},
     {"if": {"properties": {"type": {"const": "PLAY_ADJACENT"}}}, "then": {
       "required": ["source", "sourceEpoch", "args"],
       "properties": {

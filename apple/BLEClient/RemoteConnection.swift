@@ -500,6 +500,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         else if data["key"] as? String == request.key { request.reply(data) }
         else { request.reply(["code": "LYRICS_UNAVAILABLE"]) }
     }
+    private func retireQueue() {
+        queue = []; queueRevision = ""; queuePage = [:]
+        activeQueueId = nil; queueLocations = [:]
+    }
     func send(_ type: String, args: [String: Any] = [:], bootstrap: Bool = false) {
         if expireSetupIfNeeded() { return }
         guard let p = peripheral, let _ = rx, p.state == .connected, bootstrap || authorized else { status = "Connect and authorize before controlling playback."; return }
@@ -526,6 +530,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             serial &+= 1; pending[id] = type
             if type == "GET_STATE" { stateCheck.begin(id) }
             if type == "PLAY_ITEM" {
+                // A folder, playlist or album choice can replace the entire queue.
+                retireQueue()
                 assistedPageUse.begin(id: id, source: state["source"] as? String ?? "", epoch: state["sourceEpoch"] as? String ?? "",
                                       revision: library["revision"] as? String ?? "",
                                       assisted: AssistedPageUse.tracks(source: state["source"] as? String ?? "", item: args["item"] as? String ?? "",
@@ -736,6 +742,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             if id == activeBrowseId { library = [:] }
             if id == activeQueueId { queue = []; queueRevision = ""; queuePage = [:] }
             let code = data["code"] as? String ?? "Source error"
+            if operation == "PLAY_QUEUE_ITEM", code == "STALE_LIBRARY" || code == "EXPIRED_ITEM" {
+                // Drop a late continuation too. The user can request a new list.
+                retireQueue()
+            }
             mangoStopped = code == "MANGO_PLAYBACK_STOPPED" && operation == "PLAY_ITEM" &&
                 state["source"] as? String == "com.ibasso.music" && [1, 7].contains(state["playbackState"] as? Int ?? 0)
             status = errorMessage(code, operation: operation)
@@ -814,7 +824,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             assistedLibrary: assistedBrowsing || activeBrowseId.flatMap({ browseLocations[$0]?.parent })?.hasPrefix("mango-ui:") == true,
             notify: notifyLibraryChange && authorized)
         if transition.reset == .all {
-            library = [:]; queue = []; queueRevision = ""; queuePage = [:]; activeBrowseId = nil; activeQueueId = nil; browseLocations = [:]; queueLocations = [:]
+            library = [:]; activeBrowseId = nil; browseLocations = [:]; retireQueue()
         } else if transition.reset == .assisted {
             library = [:]; activeBrowseId = nil; browseLocations = [:]
         }
@@ -865,6 +875,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         case "OTHER_SOURCE_PLAYING": return "Pause the other music app first."
         case "MANGO_PLAYBACK_UNCONFIRMED": return "Mango didn’t confirm this track. Check what’s playing."
         case "STALE_LIBRARY", "EXPIRED_ITEM":
+            if operation == "PLAY_QUEUE_ITEM" || operation == "GET_QUEUE" {
+                return "Queue changed. Refresh queue and choose the song again."
+            }
             if library["musicFolder"] as? Bool == true { return "List changed. Reload the folder." }
             return canReopenAppleLibrary
                 ? "The list changed. Tap Library and choose the song again."

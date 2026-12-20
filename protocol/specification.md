@@ -96,7 +96,7 @@ Classify matched replies before ERROR or ACCEPTED dispatch and before applying r
 | BROWSE | args.parent nullable root, page >=0, revision; 25 items per page, max 50; source/revision-scoped IDs |
 | PLAY_ITEM | args.item previously browsed ID and args.revision; requires canPlayItem |
 | GET_QUEUE | optional args.offset (default0), args.revision required after offset0; up to50 source queue items with revision/offset/total/nextOffset |
-| PLAY_QUEUE_ITEM | args.item must still exist in source queue and require canPlayQueueItem |
+| PLAY_QUEUE_ITEM | The queue revision and requested row must match. Ordinary skip needs canPlayQueueItem. The separate Mango mode below requires a fresh checked queue. |
 | GET_ARTWORK | args.key from current state, bounded public-metadata JPEG/base64 with SHA256 key |
 | GET_LYRICS | args.key must match the current Apple lyricsKey. Single-use text, optional credits and boolean excerpt. |
 
@@ -146,6 +146,15 @@ Companion 121 and Remote 70 also support this offer when Mango reports None, Sto
 The only arguments to `PLAY_ADJACENT` are `direction` (exactly `previous` or `next`), the offered `revision` and `outputRevision`. No row number, title, path or media ID comes from the phone. Bind the offer to controller authorization, source epoch, current track, playback state, Android playback update time, audio output, full queue revision and matching rows. Retire it on session, queue or controller changes. Validate again on both sides of a source handoff. A missing or changed target fails without falling through to a skip. Only the confirmed Mango version receives a zero-based play-from-media-ID call. The mutation gate and duplicate-request ledger cover the whole operation.
 
 Success requires a fresh public playing state with matching title, artist and ordinal sustained for at least one second. `observed` describes that source state. Hearing, advancing position and output quality require separate evidence. Observe for at most 3.5 seconds within the nine-second preparation and observation budget. Preserve the ordinary 12-second phone reply budget. Never send a second Play, skip or fallback when confirmation is missing. Ordinary Next and Previous while playing keep their existing behavior. Skip and seek also reject a competing active or indeterminate source.
+
+## Play a checked Mango queue row
+
+Companion 122 and Remote 71 add an opt-in v1 mode to `PLAY_QUEUE_ITEM`. On Mango 4.1.37 (240), the platform queue can be readable even though `ACTION_SKIP_TO_QUEUE_ITEM` is absent. Keep `canPlayQueueItem` false in that case. Only advertise `canPlayMangoQueue` with working storage monitoring, a readable queue, a supported active or idle session, native item selection and the measured version. Older or unverified clients and sources keep their previous behavior.
+
+* A `GET_QUEUE` window can carry `mangoPlayable` per item. The entire public queue must be numbered consistently, including each public media ID. Rows with no usable title or artist remain read only. The revision covers the selection scheme, source epoch, ordered rows, queue IDs, media IDs, URIs, titles, artists and albums. Lengths and null markers distinguish separators and absent fields. The phone receives the revision, visible title, ordinal and flag. No media URI or media ID is supplied by the phone.
+* A tap requires the live source `com.ibasso.music`, current epoch, `canReadQueue`, `canPlayNativeItem`, `canPlayMangoQueue` and an explicitly playable row. Send four arguments only. `mode` is `mangoMediaId`, `item` is the one-based decimal string from that row, `revision` is the 64-hex queue revision and `outputRevision` is the 32-hex output revision. The UI rejects repeated IDs and retires a held row during a reload, output change or capability loss.
+* The host rechecks the live queue before and after source handoff. Stalled Mango uses the same readiness sampling as adjacent playback. A changed queue returns `STALE_LIBRARY`. A changed output returns `OUTPUT_CHANGED`. The server constructs the verified zero-based target locally and observes a fresh, stable playing state for that title, artist and ordinal. It never falls back to a raw skip or retries an unconfirmed selection. Success reports `observed` with state. Existing native queue skip reports `dispatched`.
+* A library selection may replace the entire queue. Both shared clients retire the prior queue and ignore late continuations. Only a new visit or explicit refresh fetches the list. A queue selection is scoped to the live entries in the source app. It is not proof of a particular file in the Music folder.
 
 ## Native browse metadata cache
 

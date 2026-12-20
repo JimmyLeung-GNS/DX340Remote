@@ -551,7 +551,11 @@ class HostService : Service() {
                         "PLAY_QUEUE_ITEM" -> {
                             respond("ACCEPTED")
                             sources.playQueueItem(args, { authorization.isCurrent(requestLease) && authenticated == device && approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED }) { error ->
-                                val value = respond(if (error == null) "RESULT" else "ERROR", if (error == null) JSONObject().put("outcome", "dispatched") else playbackError(error))
+                                val value = when {
+                                    error != null -> respond("ERROR", playbackError(error))
+                                    args.has("mode") -> respond("RESULT", JSONObject().put("outcome", "observed").put("state", sources.state()))
+                                    else -> respond("RESULT", JSONObject().put("outcome", "dispatched"))
+                                }
                                 ledger.finish(id, value); releaseGate()
                             }
                         }

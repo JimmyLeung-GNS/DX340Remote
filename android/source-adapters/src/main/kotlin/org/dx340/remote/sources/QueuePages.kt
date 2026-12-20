@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /** A bounded window of the current public source queue, never a playback operation. */
 object QueuePages {
-    data class Entry(val id: String, val title: String)
+    data class Entry(val id: String, val title: String, val mangoPlayable: Boolean? = null)
     const val MAX_ITEMS = 10000
     const val MAX_PAGE_BYTES = 49152
 
@@ -26,7 +26,9 @@ object QueuePages {
         fun continuation() { result.put("nextOffset", (offset + items.length()).takeIf { it < queue.size } ?: JSONObject.NULL) }
         for (index in offset until minOf(offset + 50, queue.size)) {
             val entry = queue[index]
-            items.put(JSONObject().put("id", entry.id).put("title", entry.title))
+            items.put(JSONObject().put("id", entry.id).put("title", entry.title).apply {
+                entry.mangoPlayable?.let { put("mangoPlayable", it) }
+            })
             continuation()
             if (result.toString().toByteArray(Charsets.UTF_8).size > MAX_PAGE_BYTES) {
                 items.remove(items.length() - 1)

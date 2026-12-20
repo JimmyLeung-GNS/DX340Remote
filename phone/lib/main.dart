@@ -1297,6 +1297,7 @@ class _PhoneShellState extends State<PhoneShell>
   Widget musicRow(Json item, {required bool queue, required int index}) {
     final run = queue ? null : remote.listIdentity;
     final queueRevision = remote.queueRevision;
+    final queueGesture = queue ? remote.queueGesture : null;
     final libraryRevision = textValue(remote.library['revision']);
     final sourceScope = remote.scope;
     final assistedRoot =
@@ -1315,13 +1316,19 @@ class _PhoneShellState extends State<PhoneShell>
         (browsable
             ? remote.can('canBrowse') &&
                   (!remote.libraryLoading || remote.appending)
-            : remote.can(queue ? 'canPlayQueueItem' : 'canPlayItem') &&
-                  (queue ||
-                      (remote.currentMusicReady && item['playable'] == true)));
+            : queue
+            ? remote.canSelectQueueRow(index)
+            : remote.can('canPlayItem') &&
+                  remote.currentMusicReady &&
+                  item['playable'] == true);
     final callback = perform(
       enabled,
       () => queue
-          ? remote.playQueue(item, revision: queueRevision)
+          ? remote.playQueue(
+              item,
+              revision: queueRevision,
+              gesture: queueGesture,
+            )
           : run != null
           ? remote.activateRow(run, index, item)
           : browsable
@@ -1359,7 +1366,7 @@ class _PhoneShellState extends State<PhoneShell>
               : textValue(item['subtitle'])
         : textValue(item['subtitle']);
     final canSelect = queue
-        ? remote.can('canPlayQueueItem')
+        ? remote.canSelectQueueRow(index)
         : remote.currentMusicReady &&
               remote.can('canPlayItem') &&
               item['playable'] == true;
@@ -1392,14 +1399,62 @@ class _PhoneShellState extends State<PhoneShell>
           : 'Unavailable',
     );
     final readOnly = queue && !canSelect && remote.authorized;
+    // Mango can list different recordings with exactly the same title.
+    // Keep the ordinal visible even when this entry is read only.
+    final numbered =
+        queue &&
+        remote.state['source'] == Remote.mango &&
+        item.containsKey('mangoPlayable');
+    final ordinal = remote.queueOffset + index + 1;
+    Widget leading({required bool ios}) {
+      if (!numbered) {
+        return ios
+            ? Icon(
+                icon.icon,
+                size: 22,
+                color: icon.color,
+                semanticLabel: icon.semanticLabel,
+              )
+            : icon;
+      }
+      final color = readOnly
+          ? ios
+                ? CupertinoColors.secondaryLabel.resolveFrom(context)
+                : Theme.of(context).colorScheme.onSurfaceVariant
+          : ios
+          ? _readableActionBlue.resolveFrom(context)
+          : Theme.of(context).colorScheme.primary;
+      return Semantics(
+        label: waiting
+            ? 'Selection pending, track $ordinal'
+            : canSelect
+            ? 'Play queue track $ordinal'
+            : 'Queue track $ordinal, read only',
+        excludeSemantics: true,
+        child: SizedBox(
+          width: 48,
+          height: 36,
+          child: Center(
+            child: waiting
+                ? icon
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$ordinal',
+                      maxLines: 1,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleSmall?.copyWith(color: color),
+                    ),
+                  ),
+          ),
+        ),
+      );
+    }
+
     final cupertinoRow = Row(
       children: [
-        Icon(
-          icon.icon,
-          size: 22,
-          color: icon.color,
-          semanticLabel: icon.semanticLabel,
-        ),
+        leading(ios: true),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
@@ -1435,6 +1490,7 @@ class _PhoneShellState extends State<PhoneShell>
         queue,
         sourceScope,
         queue ? queueRevision : run ?? libraryRevision,
+        queueGesture,
         browsable ? null : remote.playbackGesture,
         item['id'],
         index,
@@ -1461,7 +1517,7 @@ class _PhoneShellState extends State<PhoneShell>
             contentPadding: EdgeInsets.zero,
             title: title,
             subtitle: subtitle.isEmpty ? null : Text(subtitle),
-            leading: icon,
+            leading: leading(ios: false),
             trailing: browsable
                 ? SizedBox.square(
                     dimension: 24,
@@ -1805,7 +1861,7 @@ class _PhoneShellState extends State<PhoneShell>
   String? get readOnlyQueueHint {
     if (_tab.value != 2 ||
         !remote.can('canReadQueue') ||
-        remote.can('canPlayQueueItem')) {
+        remote.hasQueueActions) {
       return null;
     }
     return remote.can('canBrowse')

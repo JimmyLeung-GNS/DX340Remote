@@ -318,6 +318,10 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         }
         put("canBrowse", musicAvailable || nativeLibrary(pkg) || (usingUi(pkg) && uiLibrary?.ready == true))
         put("canPlayNativeItem", nativeSelectionSupported(pkg))
+        // Older controllers keep Mango's read-only queue. Never fetch the
+        // queue from a routine capability report to infer support.
+        if (pkg == PACKAGES.first() && sessionReady && player != null &&
+            mangoQueueEnabled(optBoolean("canPlayNativeItem"), playback)) put("canPlayMangoQueue", true)
         put("canPlayItem", nativeSelectionSupported(pkg) || (usingUi(pkg) && uiLibrary?.ready == true) || (pkg == PACKAGES[0] && mangoUiLibrary?.ready == true))
         put("browseMode", if (usingUi(pkg)) "ui-assisted" else "direct")
         put("canBrowseFolders", pkg == PACKAGES[0] && mangoUiLibrary?.ready == true)
@@ -574,6 +578,11 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         }, done)
     }
     fun playQueueItem(args: JSONObject, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
+        if (args.has("mode")) {
+            if (args.opt("mode") != MangoQueueSelection.MODE) return done("INVALID_ARGUMENT")
+            playMangoQueue(args, adjacentSong = false, stillAuthorized, done)
+            return
+        }
         output.protect(stillAuthorized, done) { valid, finish -> playQueueOnCurrentOutput(args, valid, finish) }
     }
     private fun playQueueOnCurrentOutput(args: JSONObject, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
@@ -614,15 +623,29 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         return MangoAdjacent.Window(queueRevision(queue), queue.size, queue.getOrNull(i - 1)?.mangoRow(),
             current, queue.getOrNull(i + 1)?.mangoRow())
     }
-    private fun adjacentVersion(): Boolean {
+    private fun supportedMangoVersion(): Boolean {
         val app = context.packageManager.getPackageInfo(PACKAGES.first(), 0)
         return MangoNativePlaybackId.supports(app.versionName, app.longVersionCode)
+    }
+    private fun mangoQueueEnabled(native: Boolean = nativeSelectionSupported(PACKAGES.first()),
+                                  playback: PlaybackState? = controllers[PACKAGES.first()]?.playbackState): Boolean {
+        val pkg = PACKAGES.first()
+        return native && playback != null && callbackGuard.canReadQueue(pkg) &&
+            playback.actions and PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM == 0L &&
+            (playback.state == PlaybackState.STATE_PLAYING || MangoAdjacent.eligible(playback.state)) &&
+            runCatching { supportedMangoVersion() }.getOrDefault(false)
+    }
+    private fun mangoQueue(queue: List<android.media.session.MediaSession.QueueItem>): MangoQueueSelection {
+        require(queue.size <= QueuePages.MAX_ITEMS) { "QUEUE_LIMIT" }
+        return MangoQueueSelection(epoch(PACKAGES.first()), queue.map { it.mangoRow() }) {
+            queue[it].description.mediaUri?.toString()
+        }
     }
     private fun adjacentSteps(c: MediaController, p: PlaybackState, m: android.media.MediaMetadata?, caps: JSONObject): JSONObject? {
         // No offer on other versions. On this version an empty record deliberately
         // disables both directions instead of exposing Mango's unreliable idle skip.
         try {
-            if (!adjacentVersion()) { adjacent.clear(); return null }
+            if (!supportedMangoVersion()) { adjacent.clear(); return null }
             val track = mangoTrack(m, p)
             if (track != null && caps.optBoolean("canPlayNativeItem") && caps.optBoolean("canReadQueue")) {
                 val origin = MangoAdjacent.Origin(epoch(selected), output.revision, track, p.lastPositionUpdateTime, p.state)
@@ -640,14 +663,26 @@ class SourceRegistry(private val context: Context, private val listener: Compone
 
     /** A deliberate new play gesture, never an automatic follow-up to Next or Previous. */
     fun playAdjacent(args: JSONObject, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
+        playMangoQueue(args, adjacentSong = true, stillAuthorized, done)
+    }
+    private fun playMangoQueue(args: JSONObject, adjacentSong: Boolean, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
         output.protect(stillAuthorized, done) { valid, finish ->
             val pkg = PACKAGES.first()
             val expected = epoch(pkg)
+            val generation = selectionGeneration
             val deadline = android.os.SystemClock.elapsedRealtime() + 9000
-            fun guard() = playbackGuard(pkg, expected, valid) ?: if (!storage.active) "SOURCE_NOT_READY" else null
+            fun guard() = playbackGuard(pkg, expected, valid) ?: when {
+                generation != selectionGeneration -> "STALE_SOURCE"
+                !storage.active -> "SOURCE_NOT_READY"
+                else -> null
+            }
             fun validate(c: MediaController): MangoNativePlaybackId.Target {
                 guard()?.let { error(it) }
                 val state = c.playbackState
+                if (!adjacentSong) {
+                    require(mangoQueueEnabled(playback = state)) { "UNSUPPORTED_CAPABILITY" }
+                    return mangoQueue(c.queue ?: error("SOURCE_NOT_READY")).target(args, output.revision)
+                }
                 require(state != null && MangoAdjacent.eligible(state.state)) { "STALE_SOURCE" }
                 val action = when (args.opt("direction")) {
                     "previous" -> PlaybackState.ACTION_SKIP_TO_PREVIOUS
@@ -655,7 +690,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                     else -> error("INVALID_ARGUMENT")
                 }
                 require(state.actions and action != 0L && callbackGuard.canReadQueue(pkg) &&
-                    nativeSelectionSupported(pkg) && adjacentVersion()) { "UNSUPPORTED_CAPABILITY" }
+                    nativeSelectionSupported(pkg) && supportedMangoVersion()) { "UNSUPPORTED_CAPABILITY" }
                 val track = mangoTrack(c, state) ?: error("STALE_SOURCE")
                 val origin = MangoAdjacent.Origin(expected, output.revision, track, state.lastPositionUpdateTime, state.state)
                 return adjacent.check(args, origin) { mangoWindow(c.queue, track) } ?: error("STALE_SOURCE")
@@ -682,7 +717,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                 val target = validate(c)
                 if (MangoResume.stalled(c.playbackState?.state)) {
                     // A route stop or buffering can resolve without intervention.
-                    // Never start a neighbor if the origin changed as we waited.
+                    // Never start a song if the origin changed as we waited.
                     PlayReadiness({ android.os.SystemClock.elapsedRealtime() }, { delay, task -> main.postDelayed(task, delay) })
                         .await(::guard, {
                             val p = c.playbackState
@@ -942,6 +977,13 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     fun queueState(args: JSONObject = JSONObject()): JSONObject {
         val queue = controllers[selected]?.queue ?: error("UNSUPPORTED_CAPABILITY")
         require(queue.size <= QueuePages.MAX_ITEMS) { "QUEUE_LIMIT" }
+        if (selected == PACKAGES.first() && mangoQueueEnabled()) {
+            val view = mangoQueue(queue)
+            val entries = queue.mapIndexed { index, item ->
+                QueuePages.Entry(item.queueId.toString(), item.description.title?.toString() ?: "Untitled", view.playable(index))
+            }
+            return QueuePages.render(entries, view.revision, args)
+        }
         return QueuePages.render(queue.map { QueuePages.Entry(it.queueId.toString(), it.description.title?.toString() ?: "Untitled") }, queueRevision(queue), args)
     }
     fun browse(parent: String?, page: Int, expectedRevision: String? = null, done: (JSONObject?, String?) -> Unit) {

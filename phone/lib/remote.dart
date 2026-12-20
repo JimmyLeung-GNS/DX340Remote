@@ -1802,6 +1802,64 @@ class Remote extends ChangeNotifier {
 
   int? _queueRead;
   Timer? _queueTimeout;
+  Object _queueGesture = Object();
+  Object get queueGesture => _queueGesture;
+  static final _queueRevisionPattern = RegExp(r'^[a-f0-9]{64}$');
+  static final _queueOutputPattern = RegExp(r'^[a-f0-9]{32}$');
+  final _queueIndex = <String, int>{};
+  bool _numberedQueue = false;
+  void _indexQueue() {
+    _queueIndex.clear();
+    _numberedQueue = true;
+    for (var index = 0; index < queue.length; index++) {
+      final id = textValue(queue[index]['id']);
+      if (id != '${queueOffset + index + 1}') _numberedQueue = false;
+      if (id.isNotEmpty) {
+        _queueIndex[id] = _queueIndex.containsKey(id) ? -1 : index;
+      }
+    }
+  }
+
+  bool get _mangoQueue =>
+      _numberedQueue &&
+      state['source'] == mango &&
+      can('canReadQueue') &&
+      can('canPlayNativeItem') &&
+      can('canPlayMangoQueue') &&
+      !can('canPlayQueueItem') &&
+      _queueRevisionPattern.hasMatch(queueRevision) &&
+      _queueOutputPattern.hasMatch(textValue(state['outputRevision'])) &&
+      queuePage['offset'] is int &&
+      queueOffset >= 0 &&
+      queueTotal != null &&
+      queueTotal! <= 10000 &&
+      queueOffset + queue.length <= queueTotal!;
+
+  bool canSelectQueueRow(int index) {
+    if (index < 0 || index >= queue.length) return false;
+    final row = queue[index];
+    if (_queueIndex[row['id']] != index) return false;
+    if (!row.containsKey('mangoPlayable')) return can('canPlayQueueItem');
+    return _mangoQueue &&
+        row['mangoPlayable'] == true &&
+        row['id'] == '${queueOffset + index + 1}' &&
+        textValue(row['title']).trim().isNotEmpty;
+  }
+
+  bool get hasQueueActions => queue.isEmpty
+      ? can('canPlayQueueItem') || _mangoQueue
+      : queue.asMap().keys.any(canSelectQueueRow);
+
+  // A held tap may outlive a queue reload, even if the next notification
+  // restores the original items before Flutter has drawn a frame.
+  Object get _queueTarget => (
+    queueRevision,
+    queueOffset,
+    queueTotal,
+    _nativeQueueLoading,
+    can('canPlayQueueItem'),
+    _mangoQueue,
+  );
   void _finishQueueRead() {
     _queueRead = null;
     _queueTimeout?.cancel();
@@ -1841,7 +1899,9 @@ class Remote extends ChangeNotifier {
           next.asMap().entries.every(
             (e) =>
                 e.value['id'] == queue[offset + e.key]['id'] &&
-                e.value['title'] == queue[offset + e.key]['title'],
+                e.value['title'] == queue[offset + e.key]['title'] &&
+                e.value['mangoPlayable'] ==
+                    queue[offset + e.key]['mangoPlayable'],
           )) {
         return;
       }
@@ -2100,6 +2160,8 @@ class Remote extends ChangeNotifier {
       final previousOutput = state['outputRevision'];
       final previousTarget = _transportTarget;
       final previousVolume = _volumeTarget;
+      final previousQueue = _queueTarget;
+      final previousRows = queue;
       final wasAuthorized = authorized;
       if (wasAuthorized && data['authorized'] == false) {
         _rememberInterruptedSection();
@@ -2165,6 +2227,18 @@ class Remote extends ChangeNotifier {
         _readCovers(received);
       }
       _acceptQueue(data, reset);
+      if (!identical(previousRows, queue)) _indexQueue();
+      if (reset ||
+          previousQueue != _queueTarget ||
+          (!identical(previousRows, queue) &&
+              (previousRows.length > queue.length ||
+                  previousRows.asMap().entries.any(
+                    (e) =>
+                        !identical(e.value, queue[e.key]) &&
+                        !mapEquals(e.value, queue[e.key]),
+                  )))) {
+        _queueGesture = Object();
+      }
       if ((_reading?.songReturn != null ||
               _reading?.playlistReturnIndex != null ||
               _reading?.verifyPlaylist == true) &&
@@ -2481,6 +2555,7 @@ class Remote extends ChangeNotifier {
     }
     final mutation = !{'GET_STATE', 'GET_QUEUE'}.contains(type);
     if (mutation && busy) return false;
+    final queueToken = type == 'PLAY_QUEUE_ITEM' ? _queueGesture : null;
     final transport = switch (type) {
       'SET_PLAYING' ||
       'NEXT' ||
@@ -2538,6 +2613,9 @@ class Remote extends ChangeNotifier {
     }
     try {
       if (transport != null && !currentTransport(transport)) return false;
+      if (queueToken != null && !identical(queueToken, _queueGesture)) {
+        return false;
+      }
       if (volumeToken != null &&
           (!_foreground || !identical(volumeToken, _volumeGesture))) {
         return false;
@@ -2836,20 +2914,32 @@ class Remote extends ChangeNotifier {
     }, 'canPlayItem');
   }
 
-  Future<void> playQueue(Json item, {required String revision}) async {
+  Future<void> playQueue(
+    Json item, {
+    required String revision,
+    Object? gesture,
+  }) async {
     if (queueLoading ||
+        (gesture != null &&
+            (!identical(gesture, _queueGesture) ||
+                !_foreground ||
+                _tab != 2)) ||
         queueRevision.isEmpty ||
-        revision != queueRevision ||
-        !queue.any(
-          (current) =>
-              current['id'] == item['id'] && current['title'] == item['title'],
-        )) {
+        revision != queueRevision) {
       return;
     }
+    final index = _queueIndex[item['id']] ?? -1;
+    if (!canSelectQueueRow(index) ||
+        queue[index]['title'] != item['title'] ||
+        queue[index]['mangoPlayable'] != item['mangoPlayable']) {
+      return;
+    }
+    final checked = _mangoQueue;
     await command('PLAY_QUEUE_ITEM', {
       'item': item['id'],
       'revision': revision,
-    }, 'canPlayQueueItem');
+      if (checked) 'mode': 'mangoMediaId',
+    }, checked ? 'canPlayMangoQueue' : 'canPlayQueueItem');
   }
 
   Future<bool> readQueue([int offset = 0]) => _readQueue(offset);
