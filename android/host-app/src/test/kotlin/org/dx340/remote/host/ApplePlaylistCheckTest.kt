@@ -67,6 +67,119 @@ class ApplePlaylistCheckTest {
         UiNode("$bar.1.0", "$bar.1", id + "button_label", "Play", className = text))
     private val controls = full + buttons
 
+    private inner class AfterShuffle(val initial: Boolean = true) {
+        val before = if (initial) first else complete
+        val intact = if (initial) pinned(controls) else all + buttons
+        val original = ApplePlaylistControls.capture(before, intact)!!
+        var permitted = true
+        var time = 0L
+        var samples = 0
+        var window = 9
+        var focus = true
+        var offline = true
+        var view = missing + buttons
+        var breaks = false
+        val results = mutableListOf<Pair<String?, String?>>()
+        val tasks = ArrayDeque<() -> Unit>()
+        val op = ApplePageRefresh(before, 9, { time }, { delay, task ->
+            tasks.add { time += delay; task() }
+        }, { permitted }, {
+            samples++
+            if (breaks) error("UI_TREE_CHANGED")
+            val emptyView = original.matchesEmptyPlaylist(before, view, favourites, positions)
+            if (!emptyView && AppleUiModel.postDispatchFailure(view) == null) {
+                require(original.matches(AppleUiModel.parse(view, offline, before), view))
+            }
+            ApplePageRefresh.Sample(samples, window, view, focus, offline, emptyPlaylist = emptyView)
+        }, { "published:$it" }, { error, result -> results.add(error to result) })
+
+        fun tick() = tasks.removeFirst().invoke()
+        fun drain() {
+            while (tasks.isNotEmpty()) { check(samples < 10); tick() }
+        }
+    }
+
+    @Test fun sameEmptyHeaderAfterShuffleAllowsOnlyANewPlaylistRead() {
+        for (top in listOf(true, false)) with(AfterShuffle(top)) {
+            op.start(null, null)
+            assertEquals(1, samples)
+            assertTrue(results.isEmpty())
+            drain()
+            assertEquals(2, samples)
+            assertEquals("check-only", op.status)
+            assertEquals(null to null, results.single())
+            assertNull(ApplePlaylistControls.capture(before, view))
+        }
+    }
+
+    @Test fun aPlaylistThatRedrawsMustSupplyTwoNewIntactViews() = with(AfterShuffle()) {
+        op.start(null, before)
+        tick()
+        view = intact
+        tick()
+        assertTrue(results.isEmpty())
+        drain()
+        assertEquals(null to "published:3", results.single())
+        assertEquals("published", op.status)
+    }
+
+    @Test fun neverAcceptDifferentOrIncompleteEmptyPlaylistProofs() {
+        val valid = missing + buttons
+        for (bad in listOf(missing, empty + buttons, valid + tracks(1), valid + buttons[2],
+            valid.map { if (it.text == "Owner") it.copy(text = "Someone else") else it },
+            valid.map { if (it.id == id + "error_page_title") it.copy(text = "Try again") else it },
+            valid.map { if (it.id == id + "button_shuffle") it.copy(enabled = false) else it },
+            valid.map { if (it.id == id + "button_label") it.copy(text = "Pause") else it },
+            valid.map { if (it.id == id + "button_play") it.copy(selected = true) else it },
+            valid.map { if (it.id == id + "playback_buttons") it.copy(clickable = false) else it }
+        )) with(AfterShuffle()) {
+            op.start(null, null)
+            view = bad
+            drain()
+            assertNull(results.single().second)
+            assertNotEquals("check-only", op.status)
+        }
+    }
+
+    @Test fun aDispatchedPlaylistCannotSurviveAChangedLeaseWindowOrFocus() {
+        for (change in listOf("expired", "revoked", "other", "obscured", "context", "cancel", "partial")) {
+            with(AfterShuffle()) {
+                op.start(null, null)
+                when (change) {
+                    "expired" -> time = 5000
+                    "revoked" -> permitted = false
+                    "other" -> window++
+                    "obscured" -> focus = false
+                    "context" -> offline = false
+                    "cancel" -> op.cancel()
+                    "partial" -> breaks = true
+                }
+                drain()
+                assertNull(change, results.single().second)
+                assertNotEquals(change, "check-only", op.status)
+            }
+        }
+    }
+
+    @Test fun unresolvedClickAndDialogCannotGrantPlaylistChecks() {
+        with(AfterShuffle()) {
+            op.start("UI_TREE_CHANGED", null)
+            drain()
+            assertEquals(ApplePageRefresh.UNCONFIRMED, results.single().first)
+            assertNotEquals("check-only", op.status)
+        }
+        with(AfterShuffle()) {
+            op.start(null, null)
+            view = listOf(
+                UiNode("0", null, className = "android.widget.FrameLayout"),
+                UiNode("0.0", "0", id + "message", "This item is not currently available in your country or region.", className = text),
+                UiNode("0.1", "0", text = "OK", className = "android.widget.Button", clickable = true))
+            drain()
+            assertEquals("APPLE_REGION_NOTICE", results.single().first)
+            assertEquals("dialog", op.status)
+        }
+    }
+
     @Test fun onlyTheMatchedPlaylistHeaderIssuesBothActions() {
         val proof = ApplePlaylistControls.capture(issued, controls)!!
         assertEquals("$bar.1", proof.play.path)

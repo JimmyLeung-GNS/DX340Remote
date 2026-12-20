@@ -531,6 +531,38 @@ class _LibraryRun {
       textValue(frame['viewRevision']).isNotEmpty &&
       frame['viewRevision'] != frame['revision'];
 
+  // The native bridge retains the old rows for display only. Until this
+  // check succeeds the sole permitted continuation is a fresh playlist read.
+  String? _checkToken;
+  bool get checkOnly => _checkToken != null;
+
+  static final _checkRevision = RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+  );
+
+  bool acceptCheck(Json next) {
+    final token = next['playlistCheckRevision'];
+    if (expired ||
+        token is! String ||
+        !_checkRevision.hasMatch(token) ||
+        token == frame['revision'] ||
+        token == frame['viewRevision'] ||
+        next['invalidated'] == true ||
+        next['scopeSource'] != Remote.appleMusic ||
+        next['scopeEpoch'] != frame['scopeEpoch'] ||
+        next['applePlaylistReturn'] != true ||
+        frame['applePlaylistReturn'] != true ||
+        !livePlaylist ||
+        !_playlistPair(next) ||
+        !sameFrame(next)) {
+      return false;
+    }
+    if (checkOnly) return _checkToken == token;
+    _checkToken = token;
+    gesture = Object();
+    return canCheckPlaylist;
+  }
+
   bool get canCheckPlaylist =>
       assisted &&
       fromBeginning &&
@@ -544,7 +576,7 @@ class _LibraryRun {
       frame['appleSection'] == null &&
       frame['albumTracks'] != true &&
       frame['atEnd'] != true &&
-      (_firstPlaylistRead || _renewedPlaylist) &&
+      (checkOnly || _firstPlaylistRead || _renewedPlaylist) &&
       textValue(frame['backId']).isNotEmpty &&
       _live.length >= 2 &&
       _live.asMap().entries.every(
@@ -602,6 +634,8 @@ class _LibraryRun {
   bool refreshPlaylist(Json next, {int? returnIndex}) {
     final returning = returnIndex != null;
     if (!_sameCollection(next) ||
+        next.containsKey('playlistCheckRevision') ||
+        next['revision'] == _checkToken ||
         next['applePlaylistReturn'] != true ||
         next['applePlaylistFirstRead'] == true ||
         next['appleFirstPlaylist'] == true ||
@@ -648,6 +682,7 @@ class _LibraryRun {
       ...items.map((row) => row['id']),
     ];
     if (fresh.any((id) => !_controlId(id) || !used.add(id))) return false;
+    _checkToken = null;
     _start = 0;
     frame = next;
     _live = items;
@@ -688,6 +723,8 @@ class _LibraryRun {
   // Recheck the ordered labels and keys before using the replacement IDs.
   bool renew(Json next) {
     if (!assisted ||
+        checkOnly ||
+        next.containsKey('playlistCheckRevision') ||
         expired ||
         !_sameCollection(next) ||
         next['page'] != page ||
@@ -896,6 +933,7 @@ class _PageRead {
     this.forward, {
     this.reopen = false,
     this.verifyPlaylist = false,
+    this.checkBeforeScroll = false,
     this.playlistReturnIndex,
     this.songReturn,
   });
@@ -903,6 +941,7 @@ class _PageRead {
   final bool forward;
   final bool reopen;
   final bool verifyPlaylist;
+  final bool checkBeforeScroll;
   final int? playlistReturnIndex;
   final _SongReturn? songReturn;
   Object? requestGesture;

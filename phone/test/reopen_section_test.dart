@@ -197,6 +197,205 @@ Future<Remote> _withButtons(FakeBridge b) async {
 }
 
 void main() {
+  const checkRevision = 'ffba24ec-5abe-49be-a345-e5bde57f9982';
+  Json interrupted({bool full = false}) =>
+      _buttons(full ? _shortPlaylist('full') : _playlist('first'))
+        ..['playlistCheckRevision'] = checkRevision;
+
+  for (final action in [...PlaylistAction.values, null]) {
+    test(
+      'after an empty redraw only fresh controls can play $action',
+      () async {
+        final b = FakeBridge();
+        final r = Remote(b)..accept(apple(frame: _buttons(_playlist('first'))));
+        addTearDown(r.dispose);
+        await r.enterTab(1);
+        final stale = r.listIdentity!;
+        final original = r.libraryRows.first;
+        final location = r.listLocation;
+        b.calls.clear();
+        r.accept(apple(frame: interrupted()));
+        final live = r.listIdentity!;
+        expect(live, isNot(same(stale)));
+        expect(r.libraryInvalidated, isFalse);
+        expect(r.libraryRows.first, same(original));
+        expect(r.listLocation, same(location));
+        r.accept(apple(frame: interrupted()));
+        expect(r.listIdentity, same(live));
+        await r.activateRow(stale, 0, original, playlist: action);
+        await r.playItem(original, revision: 'first', sourceScope: r.scope);
+        expect(b.calls, isEmpty);
+        final tap = r.activateRow(live, 0, original, playlist: action);
+        expect(b.calls.single.$2, {'parent': 'ui:check-playlist', 'page': 0});
+        r.accept(apple(frame: {'loading': true}));
+        await r.activateRow(live, 0, original, playlist: action);
+        expect(b.calls, hasLength(1));
+        r.accept(apple(frame: _buttons(_playlist('new1'))));
+        await tap;
+        expect(b.calls, hasLength(2));
+        final id = action == null
+            ? '1'
+            : action == PlaylistAction.start
+            ? 'play'
+            : 'shuffle';
+        expect(b.calls.last.$2, {
+          'type': 'PLAY_ITEM',
+          'args': {'item': 'ui:new1:$id', 'revision': 'new1'},
+        });
+        expect(r.libraryRows.first, same(original));
+        expect(r.listLocation, same(location));
+      },
+    );
+  }
+
+  test(
+    'the consumed playlist can only go back via a fresh Playlists read',
+    () async {
+      final b = FakeBridge();
+      final r = Remote(b)..accept(apple(frame: _buttons(_playlist('first'))));
+      addTearDown(r.dispose);
+      await r.enterTab(1);
+      r.accept(apple(frame: interrupted()));
+      b.calls.clear();
+      await r.back();
+      expect(b.calls.single.$1, 'browse');
+      expect(b.calls.single.$2['section'], 'Playlists');
+      expect(b.calls.single.$2['parent'], isNull);
+    },
+  );
+
+  test(
+    'an empty full playlist rechecks the complete view before the last song',
+    () async {
+      final b = FakeBridge();
+      final r = await _withButtons(b);
+      final last = r.libraryRows.last;
+      final original = r.listLocation;
+      r.accept(
+        apple(
+          frame: interrupted(full: true)..['applePlaylistFirstRead'] = true,
+        ),
+      );
+      expect(r.libraryInvalidated, isFalse);
+      final tap = r.activateRow(r.listIdentity!, 6, last);
+      expect(b.calls.single.$2, {'parent': 'ui:check-playlist', 'page': 1});
+      r.accept(apple(frame: _buttons(_shortPlaylist('new7'))));
+      await tap;
+      expect(b.calls.last.$2, {
+        'type': 'PLAY_ITEM',
+        'args': {'item': 'ui:new7:7', 'revision': 'new7'},
+      });
+      expect(r.listLocation, same(original));
+      expect(r.libraryRows.last, same(last));
+    },
+  );
+
+  test(
+    'a scroll after an empty view uses fresh paging controls and cannot play',
+    () async {
+      final b = FakeBridge();
+      final r = Remote(b)..accept(apple(frame: _buttons(_playlist('first'))));
+      addTearDown(r.dispose);
+      await r.enterTab(1);
+      r.userScrolled(1);
+      r.accept(apple(frame: interrupted()));
+      b.calls.clear();
+      await r.extendLibrary();
+      expect(b.calls, isEmpty);
+      r.userScrolled(1);
+      final read = r.extendLibrary();
+      expect(b.calls.single.$2['parent'], 'ui:check-playlist');
+      r.accept(apple(frame: _buttons(_playlist('newpage'))));
+      await Future<void>.delayed(Duration.zero);
+      expect(b.calls.last.$2['parent'], 'ui:newpage:scroll');
+      r.accept(apple(frame: {}));
+      await read;
+      expect(b.calls.map((call) => call.$1), ['browse', 'browse']);
+    },
+  );
+
+  test(
+    'a check token without its original display cannot play anything',
+    () async {
+      final b = FakeBridge();
+      final r = Remote(b)..accept(apple(frame: interrupted()));
+      addTearDown(r.dispose);
+      expect(r.libraryInvalidated, isTrue);
+      expect(r.listIdentity, isNull);
+      expect(b.calls, isEmpty);
+    },
+  );
+
+  for (final fault in [
+    'stale',
+    'malformed',
+    'different player',
+    'lost wake',
+    'disconnected',
+    'old buttons',
+    'different row',
+    'no buttons',
+    'epoch',
+    'token reused',
+    'background',
+    'output change',
+    'interrupted',
+    'tab',
+  ]) {
+    test('a deferred playlist check fails closed on $fault', () async {
+      final b = FakeBridge();
+      final r = Remote(b)..accept(apple(frame: _buttons(_playlist('first'))));
+      addTearDown(r.dispose);
+      await r.enterTab(1);
+      b.calls.clear();
+      final frame = interrupted();
+      if (fault == 'malformed') frame['playlistCheckRevision'] = 'ui:current';
+      if (fault == 'stale') frame['invalidated'] = true;
+      r.accept(apple(frame: frame));
+      final tap = r.activateRow(
+        r.listIdentity!,
+        0,
+        r.libraryRows.first,
+        playlist: PlaylistAction.start,
+      );
+      if (fault == 'malformed' || fault == 'stale') {
+        await tap;
+        expect(b.calls, isEmpty);
+        return;
+      }
+      expect(b.calls.single.$2, {'parent': 'ui:check-playlist', 'page': 0});
+      final next = _buttons(_playlist('new2'));
+      if (fault == 'old buttons') {
+        next['playlistPlayId'] = frame['playlistPlayId'];
+      }
+      if (fault == 'different row') next['items'][1]['title'] = 'Changed';
+      if (fault == 'no buttons') next.remove('playlistPlayId');
+      if (fault == 'epoch') next['scopeEpoch'] = 'other';
+      if (fault == 'token reused') next['revision'] = checkRevision;
+      if (fault == 'tab') await r.enterTab(0);
+      if (fault == 'background') {
+        r.setForeground(false);
+        r.setForeground(true);
+      }
+      if (fault == 'output change') {
+        final event = apple(frame: interrupted());
+        event['state']['outputRevision'] = 'b' * 32;
+        r.accept(event);
+      }
+      if (fault == 'interrupted') r.accept(apple(frame: {}));
+      r.accept(
+        apple(
+          frame: next,
+          wake: fault != 'lost wake',
+          authorized: fault != 'disconnected',
+          scope: fault == 'different player' ? other : null,
+        ),
+      );
+      await tap;
+      expect(b.calls, hasLength(1));
+    });
+  }
+
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
     for (final query in [null, 'Artist']) {
       testWidgets(

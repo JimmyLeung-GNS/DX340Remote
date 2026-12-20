@@ -3,6 +3,15 @@ import Foundation
 import CoreFoundation
 #endif
 
+private func isBoolean(_ number: NSNumber) -> Bool {
+    #if canImport(CoreFoundation)
+    return CFGetTypeID(number) == CFBooleanGetTypeID()
+    #else
+    // Windows Foundation encodes decoded JSON booleans as chars.
+    return number.objCType.pointee == NSNumber(value: true).objCType.pointee
+    #endif
+}
+
 public enum HostReplyDecision: String { case ignore, hello, current, reconnect }
 
 /// Run before ERROR/ACCEPTED dispatch or publishing reply state.
@@ -200,8 +209,24 @@ public enum MangoRenewal {
         guard !epoch.isEmpty, library["scopeSource"] as? String == source,
               library["scopeEpoch"] as? String == epoch, library["uiAssisted"] as? Bool == true,
               library["invalidated"] as? Bool != true, var rows = library["items"] as? [[String: Any]],
-              (1...50).contains(rows.count), let ids = renewal["itemIds"] as? [String], ids.count == rows.count,
+              (1...50).contains(rows.count), library["playlistCheckRevision"] == nil,
               let previous = renewal["previousRevision"] as? String else { return nil }
+        if let check = renewal["playlistCheckRevision"] {
+            guard source == "com.apple.android.music", renewal.count == 2,
+                  let token = check as? String, UUID(uuidString: token)?.uuidString.lowercased() == token,
+                  !previous.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  previous == library["revision"] as? String, token != previous, token != library["viewRevision"] as? String,
+                  let flag = library["applePlaylistReturn"] as? NSNumber, isBoolean(flag), flag.boolValue,
+                  library["appleLayout"] as? String == "tracks", library["albumTracks"] as? Bool != true,
+                  library["appleSection"] == nil || library["appleSection"] is NSNull,
+                  let page = library["page"] as? NSNumber, !isBoolean(page), page == 0 || page == 1, rows.count >= 2,
+                  let play = library["playlistPlayId"] as? String, let shuffle = library["playlistShuffleId"] as? String,
+                  play != shuffle else { return nil }
+            var value = library
+            value["playlistCheckRevision"] = token
+            return value
+        }
+        guard let ids = renewal["itemIds"] as? [String], ids.count == rows.count else { return nil }
         let buttons = ["playlistPlayId", "playlistShuffleId"]
         for page in [library, renewal] {
             if let token = page["previousId"], !(token is NSNull), !(token is String) { return nil }
@@ -464,14 +489,6 @@ public final class RequestJournal {
     /// never look like a stopped track, nor a numeric flag like Restart.
     public func playback(liveState: [String: Any]) {
         let value = liveState["playbackState"] as? NSNumber
-        func isBoolean(_ number: NSNumber) -> Bool {
-            #if canImport(CoreFoundation)
-            return CFGetTypeID(number) == CFBooleanGetTypeID()
-            #else
-            // Windows Foundation encodes decoded JSON booleans as chars.
-            return number.objCType.pointee == NSNumber(value: true).objCType.pointee
-            #endif
-        }
         let state: Int? = value.flatMap { isBoolean($0) ? nil : Int(exactly: $0) }
         let caps = liveState["capabilities"] as? [String: Any]
         let restart = (caps?["restartCurrent"] as? NSNumber).map {

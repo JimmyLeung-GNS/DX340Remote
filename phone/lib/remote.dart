@@ -1286,6 +1286,7 @@ class Remote extends ChangeNotifier {
   int? get locatingIndex => _target;
   String get selectionProgress {
     final read = _reading;
+    if (read?.verifyPlaylist == true) return 'Checking playlist…';
     final index = _target;
     if (read != null &&
         read.songReturn != null &&
@@ -1386,8 +1387,28 @@ class Remote extends ChangeNotifier {
         return;
       }
       if (read != null && next['loading'] == true) return;
+      if (next.containsKey('playlistCheckRevision')) {
+        final firstHint = !run.checkOnly;
+        if (!appleLibrary ||
+            !canWake ||
+            !can('canPlayItem') ||
+            next['scopeEpoch'] != state['sourceEpoch'] ||
+            !RegExp(r'^[0-9a-f]{32}$').hasMatch(_coverScope) ||
+            (read != null && firstHint) ||
+            !run.acceptCheck(next)) {
+          _expireList();
+          return;
+        }
+        if (firstHint) {
+          _clearSelectionArt();
+          _libraryIntent = false;
+          _cancelFind();
+        }
+        library = next;
+        return;
+      }
       if (run.sameFrame(next)) {
-        if (next['invalidated'] == true) _expireList();
+        if (next['invalidated'] == true || run.checkOnly) _expireList();
         library = next;
         return;
       }
@@ -1424,10 +1445,12 @@ class Remote extends ChangeNotifier {
             }
           }
         } else if (read.verifyPlaylist || read.playlistReturnIndex != null) {
-          if (!locating ||
+          final active = read.checkBeforeScroll
+              ? run.checkOnly && _libraryIntent && read.verifyPlaylist
+              : locating && identical(_finding, read.requestGesture);
+          if (!active ||
               !_foreground ||
               _tab != 1 ||
-              !identical(_finding, read.requestGesture) ||
               mutationPending ||
               !appleLibrary ||
               !canWake ||
@@ -1463,6 +1486,10 @@ class Remote extends ChangeNotifier {
         read.finish(true);
         return;
       }
+      if (run.checkOnly) {
+        _expireList();
+        return;
+      }
       if (run.renew(next)) {
         _renewSelectionArt(run);
         library = next;
@@ -1472,6 +1499,11 @@ class Remote extends ChangeNotifier {
       _clearList();
     }
     library = next;
+    if (next.containsKey('playlistCheckRevision')) {
+      // A check is meaningful only within the original live list.
+      library = {...next, 'invalidated': true};
+      return;
+    }
     if (_LibraryRun.eligible(next)) _run = _LibraryRun(scope, next);
   }
 
@@ -1493,6 +1525,7 @@ class Remote extends ChangeNotifier {
         (forward ? nextPage == null : !run.canReturn)) {
       return false;
     }
+    if (run.checkOnly) return false;
     final parent = run.assisted
         ? library[forward ? 'parent' : 'previousId']
         : run.continuation.isEmpty
@@ -1540,6 +1573,22 @@ class Remote extends ChangeNotifier {
   Future<void> extendLibrary() async {
     if (!canExtendLibrary) return;
     final run = _run!;
+    if (run.checkOnly) {
+      if (!run.canCheckPlaylist ||
+          !canWake ||
+          !appleLibrary ||
+          !await _readPage(
+            _PageRead(
+              run,
+              false,
+              verifyPlaylist: true,
+              checkBeforeScroll: true,
+            ),
+            {'parent': _LibraryRun.checkPlaylist, 'page': run.page},
+          )) {
+        return;
+      }
+    }
     final count = run.rows.length;
     final visited = <(int, int)>{};
     // Tapping an earlier row can rewind the source arbitrarily far. Walk
@@ -1740,6 +1789,7 @@ class Remote extends ChangeNotifier {
           appleLibrary &&
           canWake &&
           can('appleCheckPage') &&
+          !run.checkOnly &&
           run.canRetrace &&
           (playlist == null || !run.livePlaylist) &&
           run.live(index) != null &&
@@ -1789,7 +1839,7 @@ class Remote extends ChangeNotifier {
           return;
         }
       }
-      if (!current()) return;
+      if (!current() || run.checkOnly) return;
       final fresh = run.live(index);
       if (fresh == null ||
           !_LibraryRun._matches(item, fresh) ||
@@ -2302,6 +2352,10 @@ class Remote extends ChangeNotifier {
               !appleLibrary)) {
         _expireList();
       }
+      if (_run?.checkOnly == true &&
+          (!canWake || !can('canPlayItem') || !appleLibrary)) {
+        _expireList();
+      }
       if (locating &&
           (mutationPending ||
               !can('canBrowse') ||
@@ -2602,7 +2656,8 @@ class Remote extends ChangeNotifier {
     Json args = const {},
     String? capability,
   ]) async {
-    if (!authorized ||
+    if ((type == 'PLAY_ITEM' && library.containsKey('playlistCheckRevision')) ||
+        !authorized ||
         _cancelling ||
         (currentAppUnavailable &&
             type != 'GET_STATE' &&
@@ -2917,6 +2972,7 @@ class Remote extends ChangeNotifier {
     if (appending) {
       return _afterPage('parent folder', back);
     }
+    if (_run?.checkOnly == true) return openSection('Playlists');
     _collectionCover = null;
     final (parent, previousPage) = assisted
         ? (textValue(library['backId']), 0)
@@ -2929,6 +2985,7 @@ class Remote extends ChangeNotifier {
 
   Future<void> more(int page) async {
     if (!can('canBrowse') ||
+        _run?.checkOnly == true ||
         libraryLoading ||
         libraryInvalidated ||
         busy ||
@@ -2948,6 +3005,7 @@ class Remote extends ChangeNotifier {
     required String sourceScope,
   }) async {
     if (libraryLoading ||
+        _run?.checkOnly == true ||
         !currentMusicReady ||
         libraryInvalidated ||
         revision.isEmpty ||

@@ -510,6 +510,12 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if library["invalidated"] as? Bool == true, type == "PLAY_ITEM" || (type == "BROWSE" && args["parent"] is String) {
             status = "This page expired. Browse the library again."; return
         }
+        if let check = library["playlistCheckRevision"] as? String,
+           type == "PLAY_ITEM" || (type == "BROWSE" && args["parent"] is String &&
+               (args["parent"] as? String != "ui:check-playlist" || args["page"] as? Int != library["page"] as? Int ||
+                args["revision"] as? String != check)) {
+            status = "Check this playlist on the player first."; return
+        }
         if type == "GET_STATE", stateCheck.waiting { return }
         guard pending.count < 8 else { status = "Wait for pending replies."; return }
         guard !mutations.contains(type) || !mutationPending else { status = "Wait for the current playback action to finish."; return }
@@ -627,6 +633,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 songQuery: String? = nil) {
         var args: [String: Any] = ["parent": parent.map { $0 as Any } ?? NSNull(), "page": page,
                                    "revision": parent == nil ? NSNull() : (library["revision"] ?? state["sourceEpoch"] ?? "")]
+        if parent == "ui:check-playlist", let check = library["playlistCheckRevision"] as? String {
+            args["revision"] = check
+        }
         if let section { args["section"] = section }
         if let songQuery { args["songQuery"] = songQuery }
         if canReopenAppleLibrary && can("appleGridReturn") &&
@@ -808,7 +817,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private func retireCoveredPage() {
         if BrowseContextTransition.covered(source: state["source"] as? String, epoch: state["sourceEpoch"] as? String,
                                            pageSource: library["scopeSource"] as? String, pageEpoch: library["scopeEpoch"] as? String,
-                                           revision: library["revision"] as? String, covered: state["appleCoveredRevision"] as? String,
+                                           revision: (library["playlistCheckRevision"] ?? library["revision"]) as? String,
+                                           covered: state["appleCoveredRevision"] as? String,
                                            assisted: library["uiAssisted"] as? Bool == true) {
             library["invalidated"] = true
         }

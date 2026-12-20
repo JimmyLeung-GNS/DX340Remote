@@ -16,6 +16,16 @@ internal data class ApplePlaylistControls private constructor(
 
     fun matches(page: ParsedAppleUi, nodes: List<UiNode>) = this == capture(page, nodes)
 
+    // A known, passive empty message can preserve a route back to the list,
+    // never the right to play it. Bind the header to the original pair too.
+    fun matchesEmptyPlaylist(page: ParsedAppleUi, nodes: List<UiNode>, child: AppleSectionReturn.Child,
+                             positions: Map<String, Int>): Boolean {
+        if (page.title != title || page.rows != rows ||
+            child.inspectPlaylist(page, nodes, positions) != ApplePlaylistCheck.EMPTY) return false
+        val header = nodes.singleOrNull { it.id == ID + "collection_page_header" } ?: return false
+        return pair(header, nodes) == (play to shuffle)
+    }
+
     // A short playlist can expose its last tracks and footer after one read.
     // Bind it to the opening header even if the phone has scrolled away.
     fun covers(opening: ApplePlaylistControls) = title == opening.title && owner == opening.owner &&
@@ -25,6 +35,23 @@ internal data class ApplePlaylistControls private constructor(
         private const val ID = "com.apple.android.music:id/"
         private const val TEXT = "android.widget.TextView"
         private const val LINEAR = "android.widget.LinearLayout"
+
+        private fun pair(header: UiNode, nodes: List<UiNode>): Pair<UiNode, UiNode>? {
+            fun button(id: String, type: String, parent: String, clickable: Boolean = true) =
+                nodes.singleOrNull { it.id == ID + id }?.takeIf {
+                    it.enabled && it.className == type && it.parent == parent && it.clickable == clickable
+                }
+            val bar = button("playback_buttons", LINEAR, header.path) ?: return null
+            val shuffle = button("button_shuffle", "android.widget.FrameLayout", bar.path) ?: return null
+            val play = button("button_play", LINEAR, bar.path) ?: return null
+            val label = button("button_label", TEXT, play.path, false) ?: return null
+            if (shuffle.path != bar.path + ".0" || shuffle.description != "play shuffled" ||
+                play.path != bar.path + ".1" || play.description != "Play" ||
+                label.path != play.path + ".0" || label.text != "Play" || label.description.isNotEmpty() ||
+                listOf(bar, shuffle, play).any { it.text.isNotEmpty() || it.selected || it.forward || it.backward } ||
+                nodes.count { it.path.startsWith(bar.path + ".") } != 3) return null
+            return play to shuffle
+        }
 
         fun capture(page: ParsedAppleUi, nodes: List<UiNode>): ApplePlaylistControls? {
             if (!page.playlist || page.downloadedRoot || page.hiddenTitle || page.back == null ||
@@ -49,15 +76,7 @@ internal data class ApplePlaylistControls private constructor(
                 unique("collection_header_title", TEXT, header.path)?.text != page.title) return null
             val owner = unique("collection_header_artist", TEXT, header.path, true)?.text ?: return null
             if (owner.isBlank() || owner.length >= 512 || page.title.length >= 512) return null
-            val bar = unique("playback_buttons", LINEAR, header.path, true) ?: return null
-            val shuffle = unique("button_shuffle", "android.widget.FrameLayout", bar.path, true) ?: return null
-            val play = unique("button_play", LINEAR, bar.path, true) ?: return null
-            val label = unique("button_label", TEXT, play.path) ?: return null
-            if (shuffle.path != bar.path + ".0" || shuffle.description != "play shuffled" ||
-                play.path != bar.path + ".1" || play.description != "Play" ||
-                label.path != play.path + ".0" || label.text != "Play" || label.description.isNotEmpty() ||
-                listOf(bar, shuffle, play).any { it.text.isNotEmpty() || it.selected || it.forward || it.backward } ||
-                nodes.count { it.path.startsWith(bar.path + ".") } != 3) return null
+            val (play, shuffle) = pair(header, nodes) ?: return null
 
             val children = nodes.filter { it.parent == list.path }
             val tracks = nodes.filter { it.id == ID + "collection_list_item" }

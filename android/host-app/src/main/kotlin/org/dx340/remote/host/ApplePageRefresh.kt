@@ -21,7 +21,7 @@ internal class ApplePageRefresh<T, R : Any>(
     private val done: (String?, R?) -> Unit
 ) {
     data class Sample<T>(val value: T, val window: Int, val nodes: List<UiNode>,
-                         val focused: Boolean, val downloaded: Boolean)
+                         val focused: Boolean, val downloaded: Boolean, val emptyPlaylist: Boolean = false)
     companion object { const val UNCONFIRMED = "APPLE_SELECTION_UNCONFIRMED" }
 
     private val deadline = now() + 4200
@@ -29,6 +29,7 @@ internal class ApplePageRefresh<T, R : Any>(
     private var started = false
     private var finished = false
     private var interruptedReads = 0
+    private var sawEmptyPlaylist = false
     private var unresolved: String? = null
 
     val layout get() = proof.layout
@@ -97,7 +98,7 @@ internal class ApplePageRefresh<T, R : Any>(
         val sample = try {
             read()
         } catch (e: Exception) {
-            if (e.message == "UI_TREE_CHANGED" && interruptedReads++ < 2 && current()) {
+            if (!sawEmptyPlaylist && e.message == "UI_TREE_CHANGED" && interruptedReads++ < 2 && current()) {
                 later(150) { checkPage(null) }
             } else finish("unavailable")
             return
@@ -112,6 +113,19 @@ internal class ApplePageRefresh<T, R : Any>(
             }
             if (sample.window != window || !sample.focused) {
                 finish("window-changed")
+                return
+            }
+            if (sample.emptyPlaylist) {
+                // Two empty views can only permit a later user-initiated read.
+                // A restored page instead starts a new two-sample proof.
+                if (!before.playlist || !sample.downloaded || unresolved != null || interruptedReads != 0) {
+                    finish("unavailable")
+                } else if (sawEmptyPlaylist) {
+                    finish(if (previous == null) "check-only" else "unavailable")
+                } else {
+                    sawEmptyPlaylist = true
+                    later(300) { checkPage(null) }
+                }
                 return
             }
             AppleUiModel.parse(sample.nodes, sample.downloaded, before)

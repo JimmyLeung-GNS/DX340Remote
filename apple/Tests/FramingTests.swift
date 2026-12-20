@@ -329,6 +329,35 @@ final class FramingTests: XCTestCase {
         }
     }
 
+    func testEmptyPlaylistCanOnlyRouteToANewRead() {
+        let source = "com.apple.android.music", token = "ffba24ec-5abe-49be-a345-e5bde57f9982"
+        let base: [String: Any] = ["scopeSource": source, "scopeEpoch": "e", "uiAssisted": true,
+            "applePlaylistReturn": true, "appleLayout": "tracks", "page": 0, "revision": "old",
+            "playlistPlayId": "ui:apple:play", "playlistShuffleId": "ui:apple:shuffle",
+            "items": [["id": "ui:apple:1"], ["id": "ui:apple:2"]]]
+        let reply: [String: Any] = ["previousRevision": "old", "playlistCheckRevision": token]
+        func accept(_ frame: [String: Any], _ data: [String: Any]) -> [String: Any]? {
+            MangoRenewal.updated(library: frame, renewal: data, source: source, epoch: "e")
+        }
+        guard let hint = accept(base, reply) else { return XCTFail("Missing read-only hint") }
+        XCTAssertEqual(hint["revision"] as? String, "old")
+        XCTAssertEqual(hint["playlistCheckRevision"] as? String, token)
+        XCTAssertNil(accept(hint, reply))
+        for (key, value) in ["scopeSource": "com.ibasso.music", "scopeEpoch": "other",
+            "applePlaylistReturn": 1, "page": true, "invalidated": true, "playlistShuffleId": NSNull(),
+            "appleSection": "Albums", "albumTracks": true] as [String: Any] {
+            var invalid = base
+            invalid[key] = value
+            XCTAssertNil(accept(invalid, reply))
+        }
+        for (key, value) in ["revision": "new", "itemIds": [], "previousRevision": "unrelated",
+            "playlistCheckRevision": "ui:current"] as [String: Any] {
+            var invalid = reply
+            invalid[key] = value
+            XCTAssertNil(accept(base, invalid))
+        }
+    }
+
     func testApplePlaylistRenewalRequiresTwoNewDistinctHeaderActions() {
         let source = "com.apple.android.music"
         let library: [String: Any] = ["revision": "v1", "parent": "ui:current", "backId": "ui:apple:1:back",

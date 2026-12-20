@@ -8,6 +8,24 @@ internal object MangoPageUpdate {
         if (epoch.isEmpty() || library.opt("scopeSource") != source || library.opt("scopeEpoch") != epoch ||
             library.opt("uiAssisted") != true || library.optBoolean("invalidated")) return false
         val items = library.optJSONArray("items") ?: return false
+        if (library.has("playlistCheckRevision")) return false
+        if (renewal.has("playlistCheckRevision")) {
+            // Nothing on the empty screen can renew an action. Preserve the
+            // view and permit only a new read of that exact Apple playlist.
+            val token = renewal.opt("playlistCheckRevision") as? String ?: return false
+            val revision = library.opt("revision") as? String ?: return false
+            if (source != "com.apple.android.music" || renewal.length() != 2 ||
+                revision.isBlank() || renewal.opt("previousRevision") != revision ||
+                token == revision || token == library.opt("viewRevision") ||
+                runCatching { java.util.UUID.fromString(token).toString() }.getOrNull() != token ||
+                library.opt("applePlaylistReturn") != true || library.opt("appleLayout") != "tracks" ||
+                !library.isNull("appleSection") || library.optBoolean("albumTracks") ||
+                library.opt("page") !in listOf(0, 1) || items.length() !in 2..50 ||
+                library.opt("playlistPlayId") !is String || library.opt("playlistShuffleId") !is String ||
+                library.opt("playlistPlayId") == library.opt("playlistShuffleId")) return false
+            library.put("playlistCheckRevision", token)
+            return true
+        }
         val ids = renewal.optJSONArray("itemIds") ?: return false
         if (items.length() !in 1..50 || ids.length() != items.length()) return false
         val rows = (0 until items.length()).map { items.optJSONObject(it) ?: return false }

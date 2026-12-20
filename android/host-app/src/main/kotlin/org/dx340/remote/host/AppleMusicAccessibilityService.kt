@@ -67,6 +67,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     private var collectionReturns = 0
     private var playlistChecks = 0
     private var emptyPlaylists = 0
+    private var postPlayChecks = 0
     private var playlistTopReturns = 0
     private var playlistScrolls = 0
     private var lastPlaylistView = "none"
@@ -92,7 +93,8 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                              val surface: ApplePageVisibility.Surface?, val renewed: Boolean = false,
                              val firstPlaylistRead: Boolean = false, val walkBefore: Int? = null,
                              val searchable: Boolean = false, val songQuery: String? = null,
-                             val opening: ApplePlaylistControls? = null, val controls: ApplePlaylistControls? = null) {
+                             val opening: ApplePlaylistControls? = null, val controls: ApplePlaylistControls? = null,
+                             val checkOnly: Boolean = false) {
         fun songRows() = if (surface == ApplePageVisibility.Surface.SECTION &&
             first?.section == "Songs" && first.child == null)
             AppleSongWalk.rows(parsed, positions, page) else null
@@ -103,7 +105,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             first?.canReturnToSongs(page, parsed, parsed) == true
         fun mayReturnToPlaylist() = surface == ApplePageVisibility.Surface.PLAYLIST &&
             opening != null && controls == null && first?.canReturnToPlaylist(page, parsed, parsed) == true
-        fun mayCheckPlaylist() = (renewed || firstPlaylistRead && page == 1) && checkable()
+        fun mayCheckPlaylist() = (checkOnly || renewed || firstPlaylistRead && page == 1) && checkable()
         fun checkable() = surface == ApplePageVisibility.Surface.PLAYLIST && when (page) {
             0 -> first?.child?.canCheck(parsed) == true
             1 -> first?.child?.complete(parsed, positions) == true
@@ -130,6 +132,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         .put("songSearchReturns", songSearchReturns).put("songSearchEdits", songSearchEdits)
         .put("songWakeReads", songWakeReads)
         .put("playlistChecks", playlistChecks).put("emptyPlaylists", emptyPlaylists)
+        .put("postPlayChecks", postPlayChecks)
         .put("playlistTopReturns", playlistTopReturns)
         .put("playlistScrolls", playlistScrolls).put("lastPlaylistView", lastPlaylistView)
         .put("lastPlaylistRead", lastPlaylistRead)
@@ -553,6 +556,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             return if (it.second == ApplePageVisibility.Surface.PLAYER) "UI_PLAYER_COVERED" else "STALE_LIBRARY"
         }
         val page = last?.takeIf { it.revision == revision } ?: return "STALE_LIBRARY"
+        if (page.checkOnly && (play || item != ApplePlaylistCheck.PARENT)) return "STALE_LIBRARY"
         if (item == AppleSongSearch.PARENT) songSearchStage = "preflight"
         if (item == AppleSongSearch.PARENT)
             return if (!play && (requestedPage == null || requestedPage == 0) && offlineContext &&
@@ -738,7 +742,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         fun complete(error: String?) {
             if (finished) return
             finished = true; busy = false; cancelOperation = null
-            if (renewalState != "published") last = null
+            if (renewalState != "published" && renewalState != "check-only") last = null
             done(error)
             if (last != null) schedulePageCheck()
         }
@@ -765,9 +769,18 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     val current = tree()
                     // Header and owner are outside the song fingerprint.
                     // Require the same pair on both renewal observations.
-                    if (original.controls != null && AppleUiModel.postDispatchFailure(current.nodes) == null)
-                        require(original.controls.matches(AppleUiModel.parse(current.nodes, offlineContext, before), current.nodes))
-                    ApplePageRefresh.Sample(current, current.window, current.nodes, focused(current.window), offlineContext)
+                    val inFront = focused(current.window)
+                    val child = original.first?.child
+                    var empty = false
+                    if (original.controls != null && AppleUiModel.postDispatchFailure(current.nodes) == null) {
+                        empty = !interrupted && inFront && current.window == original.window && offlineContext &&
+                            child != null && original.checkable() && AppleCovers.supported(this) &&
+                            LibraryWake.permitted(this) && original.controls.matchesEmptyPlaylist(
+                                before, current.nodes, child, original.positions)
+                        if (!empty) require(original.controls.matches(
+                            AppleUiModel.parse(current.nodes, offlineContext, before), current.nodes))
+                    }
+                    ApplePageRefresh.Sample(current, current.window, current.nodes, inFront, offlineContext, empty)
                 },
                 { current ->
                     val fresh = frame(current, original, renewed = true)
@@ -793,6 +806,15 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     if (renewal != null) {
                         if (interrupted) recoveredSelections++
                         refresh(renewal)
+                    } else if (operation.status == "check-only" && failure == null && !interrupted &&
+                        stillAuthorized() && offlineContext && focused(original.window) &&
+                        LibraryWake.permitted(this) && AppleCovers.supported(this)) {
+                        // The old IDs are spent. Retain the proof of the list, with no
+                        // actions, until a new user gesture requests a checked read.
+                        val token = UUID.randomUUID().toString()
+                        last = original.copy(revision = token, actions = emptyMap(), checkOnly = true)
+                        postPlayChecks++
+                        refresh(JSONObject().put("previousRevision", revision).put("playlistCheckRevision", token))
                     }
                     complete(failure)
                 })
@@ -1031,6 +1053,9 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     val check = child.inspectPlaylist(issued.parsed, read.nodes, issued.positions) {
                         if (!missingPrevious) loading = true
                     }
+                    if (issued.checkOnly && check == ApplePlaylistCheck.EMPTY &&
+                        issued.controls?.matchesEmptyPlaylist(issued.parsed, read.nodes, child, issued.positions) != true)
+                        return@playlist null
                     if (missingPrevious && check != ApplePlaylistCheck.INTACT) {
                         status = "scroll-unresolved"
                         return@playlist null
@@ -1055,6 +1080,10 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         fun finish(read: Tree) {
             if (!valid()) return done(null, "STALE_LIBRARY")
             val fresh = frame(read, issued)
+            if (issued.checkOnly && fresh.controls != issued.controls) {
+                last = null
+                return done(null, "STALE_LIBRARY")
+            }
             done(result(fresh, page).put("appleLayout", "tracks"), null)
         }
         fun observe() {
@@ -1090,7 +1119,8 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 ApplePlaylistCheck.INTACT -> finish(read)
                 ApplePlaylistCheck.EMPTY -> {
                     emptyPlaylists++
-                    reopenFirst(issued, proof, issued.window, authorized, restoreComplete = page == 1, done = done)
+                    reopenFirst(issued, proof, issued.window, authorized, restoreComplete = page == 1,
+                        requireButtons = issued.checkOnly, done = done)
                 }
                 ApplePlaylistCheck.FIRST_PAGE, ApplePlaylistCheck.SEARCH_HEADER, ApplePlaylistCheck.OFFSET_HEADER -> {
                     if (page != 1) return done(null, "STALE_LIBRARY")
@@ -1140,7 +1170,8 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             browseInternal(scroll, 1, first.revision, live, { value, issue ->
                 val full = freshPage(value, 1)
                 if (issue == null && value != null && full != null && full.collection == first.collection &&
-                    full.checkable() && proof.child?.restored(issued.parsed, full.parsed, full.positions) == true)
+                    full.checkable() && (!issued.checkOnly || full.controls == issued.controls) &&
+                    proof.child?.restored(issued.parsed, full.parsed, full.positions) == true)
                     publish(full, value)
                 else fail(issue)
             }, null, window)
@@ -1217,7 +1248,8 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 val child = issued.first?.child ?: error("STALE_LIBRARY")
                 if (end || value.window != returnWindow || value.page != 1 ||
                     value.collection != issued.collection || value.revision == issued.revision ||
-                    !value.checkable() || !child.restored(issued.parsed, value.parsed, value.positions) ||
+                    !value.checkable() || issued.checkOnly && value.controls != issued.controls ||
+                    !child.restored(issued.parsed, value.parsed, value.positions) ||
                     child.inspectPlaylist(issued.parsed, read.nodes, value.positions) != ApplePlaylistCheck.INTACT)
                     return finish(null, "STALE_LIBRARY")
                 collectionReturns++

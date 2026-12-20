@@ -16,6 +16,33 @@ class MangoPageUpdateTest {
         .put("parent", "mango-ui:$n:scroll").put("backId", "mango-ui:$n:back")
         .put("itemIds", JSONArray().put("mango-ui:$n:0").put("mango-ui:$n:1"))
 
+    @Test fun emptyAfterPlayCanOnlyRouteToACheckOfThisExactApplePlaylist() {
+        val apple = "com.apple.android.music"
+        val token = "ffba24ec-5abe-49be-a345-e5bde57f9982"
+        fun original() = JSONObject(page.toString().replace("mango-ui:", "ui:apple:"))
+            .put("scopeSource", apple).put("appleLayout", "tracks").put("page", 0)
+            .put("applePlaylistReturn", true).put("playlistPlayId", "ui:apple:1:play")
+            .put("playlistShuffleId", "ui:apple:1:shuffle")
+        fun reply() = JSONObject().put("previousRevision", "v1").put("playlistCheckRevision", token)
+        val live = original()
+        assertTrue(MangoPageUpdate.apply(live, reply(), apple, "epoch"))
+        assertEquals("v1", live.getString("revision"))
+        assertEquals(token, live.getString("playlistCheckRevision"))
+        assertFalse(MangoPageUpdate.apply(live, reply(), apple, "epoch"))
+        for (bad in listOf(original().put("page", 2), original().put("albumTracks", true),
+            original().put("applePlaylistReturn", 1), original().put("invalidated", true),
+            original().put("scopeSource", source), original().put("playlistPlayId", JSONObject.NULL),
+            original().put("appleSection", "Playlists"), original().put("scopeEpoch", "other"))) {
+            assertFalse(MangoPageUpdate.apply(bad, reply(), apple, "epoch"))
+        }
+        for (bad in listOf(reply().put("revision", "v2"), reply().put("itemIds", JSONArray()),
+            reply().put("previousRevision", "v0"), reply().put("playlistCheckRevision", "ui:current"),
+            reply().put("playlistCheckRevision", true), reply().put("playlistCheckRevision", "v1"))) {
+            assertFalse(MangoPageUpdate.apply(original(), bad, apple, "epoch"))
+        }
+        assertFalse(MangoPageUpdate.apply(page, reply(), source, "epoch"))
+    }
+
     @Test fun multipleRenewalsKeepLabelsAndScrollButNeverAnOldAction() {
         for (n in 2..4) {
             assertTrue(MangoPageUpdate.apply(page, next(n), source, "epoch"))

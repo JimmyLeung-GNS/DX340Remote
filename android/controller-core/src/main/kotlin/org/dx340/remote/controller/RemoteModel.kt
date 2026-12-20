@@ -315,6 +315,11 @@ class RemoteModel(private val context: Context) {
         if (library.optBoolean("invalidated") && (type == "PLAY_ITEM" || type == "BROWSE" && !args.isNull("parent"))) {
             status = "This page expired. Browse the library again."; update(); return
         }
+        if (library.has("playlistCheckRevision") && (type == "PLAY_ITEM" ||
+                type == "BROWSE" && !args.isNull("parent") && (args.opt("parent") != "ui:check-playlist" ||
+                    args.opt("page") != library.opt("page") || args.opt("revision") != library.opt("playlistCheckRevision")))) {
+            status = "Check this playlist on the player first."; update(); return
+        }
         if (type in mutations && mutationPending) { status = "Wait for the current playback action to finish."; update(); return }
         if (type == "GET_STATE" && stateCheck.waiting) return
         if (pending.size >= 8) { status = "Wait for pending commands."; update(); return }
@@ -392,7 +397,9 @@ class RemoteModel(private val context: Context) {
     fun browse(parent: String? = null, page: Int = 0, section: String? = null, knownCovers: List<String>? = null,
                songQuery: String? = null) {
         val args = JSONObject().put("parent", parent ?: JSONObject.NULL).put("page", page)
-            .put("revision", if (parent == null) JSONObject.NULL else library.optString("revision", state.optString("sourceEpoch")))
+            .put("revision", if (parent == null) JSONObject.NULL
+                else if (parent == "ui:check-playlist" && library.has("playlistCheckRevision")) library.getString("playlistCheckRevision")
+                else library.optString("revision", state.optString("sourceEpoch")))
         if (section != null) args.put("section", section)
         if (songQuery != null) args.put("songQuery", songQuery)
         if (canReopenAppleLibrary && state.optJSONObject("capabilities")?.opt("appleGridReturn") == true &&
@@ -593,7 +600,7 @@ class RemoteModel(private val context: Context) {
     private fun retireCoveredPage() {
         if (BrowseContextTransition.covered(state.opt("source") as? String, state.opt("sourceEpoch") as? String,
                 library.opt("scopeSource") as? String, library.opt("scopeEpoch") as? String,
-                library.opt("revision") as? String, state.opt("appleCoveredRevision") as? String,
+                (library.opt("playlistCheckRevision") ?: library.opt("revision")) as? String, state.opt("appleCoveredRevision") as? String,
                 library.opt("uiAssisted") == true)) library.put("invalidated", true)
     }
 
