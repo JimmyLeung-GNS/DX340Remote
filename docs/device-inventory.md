@@ -2,7 +2,7 @@
 
 ## 21 December 2026 · Player output and source checks
 
-Verified on the DX340 (Android 13, `eng.iBasso.20260812.181952`) and Pixel 9a (Android 17, `CP3A.261005.005`). Apple Music 7.1.0 (1635), Mango 4.1.37 (240). [Installed 122/71 digests, signing continuity and source revisions](test-results/2026-12-21-output-recovery.md) · [sanitized observations](test-results/2026-12-21-output-recovery.json). The player recalled 34 wired and 50 on the paired Windows receiver without a remote volume change. A receiver disconnect stopped paused Mango while the Pixel retained control. Both neighboring tracks and a nonadjacent queue row were tested after wired return. The original street accessory was unavailable. The phone lacks a ready SIM, and the explicit mobile-data preference remained enabled.
+Verified on the DX340 (Android 13, `eng.iBasso.20260812.181952`) and Pixel 9a (Android 17, `CP3A.261005.005`). Apple Music 7.1.0 (1635), Mango 4.1.37 (240). [Installed 123/72 digests, signing continuity and source revisions](test-results/2026-12-21-output-recovery.md) · [sanitized observations](test-results/2026-12-21-output-recovery.json). The player recalled 34 wired and 50 on the paired Windows receiver without a remote volume change. A receiver disconnect stopped paused Mango while the Pixel retained control. Both neighboring tracks and a nonadjacent queue row were tested after wired return. The original street accessory was unavailable. The phone lacks a ready SIM, and the explicit mobile-data preference remained enabled.
 
 ## 19–20 December 2026 · Library recovery on Apple Music 7.1
 

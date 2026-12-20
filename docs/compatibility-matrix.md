@@ -2,10 +2,12 @@
 
 ## 21 December 2026 · Audio output and Mango queue position
 
-[Companion 122 / Remote 71](test-results/2026-12-21-output-recovery.md) · [Recorded outcomes by build](test-results/2026-12-21-output-recovery.json)
+[Companion 123 / Remote 72](test-results/2026-12-21-output-recovery.md) · [Recorded outcomes by build](test-results/2026-12-21-output-recovery.json)
 
 | Path | Verified scope | Open or unsupported |
 | --- | --- | --- |
+| Installed music apps | 123/72 displayed both apps on DX340. Local Kotlin and Flutter tests cover app availability, a single usable source and no usable source. | One-source players and disabled or replaced packages need physical verification. |
+| Output change reporting | 123/72 recorded two output changes and a stopped Mango session with a Restart offer. One fresh Queue selection played the requested song offline without a player wake. | The report only records changes reported by Companion. It cannot identify a headset or prove audibility. |
 | Saved Android phone + idle Windows A2DP receiver | Pixel 9a and DX340 retained BLE through two attach/detach cycles. The paused Mango session stopped at zero each time. One fresh Play next or Play previous on wired return reached the intended song without waking the player. | Original street accessory, calls and active audio handover |
 | Play previous / Play next from idle | Opt-in Companion and Remote, measured Mango 4.1.37 (240), consistent neighboring entries in the public queue. Changed output or stale offer is rejected. | Other Mango versions and queue conventions need separate evidence. Ordinary Next while playing keeps source semantics. |
 | Numbered Queue rows | Companion 122 and Remote 71 played nonadjacent Mango rows offline from paused, playing and stopped after receiver loss. No screen wake. | Requires the opt-in verified Mango media-ID adapter. Queue metadata alone cannot verify a file path. Missing or inconsistent IDs remain read-only. |

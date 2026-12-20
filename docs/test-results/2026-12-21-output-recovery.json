@@ -189,6 +189,44 @@
       },
       "newEpoch": false,
       "noWake": true
+    },
+    "companion123": {
+      "installed": "883fcf3be99061b2f9b39cf5f22f6923a99faba0c66b1a70451286d4049b5c99",
+      "previous": "055cc57a9e3c6c3a38e6c94019c3c622bce857b92c1e6c648a44e0060133a2d0",
+      "matchedSigner": true,
+      "checkedMs": 3078,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": true,
+      "noWake": true
+    },
+    "remote72": {
+      "installed": "a746809e6e1745f826bb6501882b549e85255bf2a4f710725d7199be9ba29613",
+      "previous": "82d913a35b6d98c339db2971851859b55728dbd33df774a6885952c03431f239",
+      "matchedSigner": true,
+      "checkedMs": 7531,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": false,
+      "noWake": true
     }
   },
   "device": {
@@ -1719,7 +1757,8 @@
       "119": "90afe4d163cc968aef6fec3f9f2bb98e07db2df246b7f1a7adc0e5f75fc5d8e8",
       "120": "1181910c2fac9f5cb48269eb8fc1296850c4838183a8cd694055be5a13394b48",
       "121": "57fd87d0a272d3cfc4b79c84b98026a6260466f49f46515cc1e5081a84aa48f9",
-      "122": "055cc57a9e3c6c3a38e6c94019c3c622bce857b92c1e6c648a44e0060133a2d0"
+      "122": "055cc57a9e3c6c3a38e6c94019c3c622bce857b92c1e6c648a44e0060133a2d0",
+      "123": "883fcf3be99061b2f9b39cf5f22f6923a99faba0c66b1a70451286d4049b5c99"
     },
     "phone": {
       "66": "6804d2f233f5d34e918df8ebfe06d81e594fb43a569e09ad4d600acb9e106c02",
@@ -1727,7 +1766,8 @@
       "68": "5410d6473fe25a691c9dfcc9925b589d2d9bc1687b9942e4e321d3ea4a9e9931",
       "69": "513c1f367823d0deb9b188cb692568645eb5a282701cb862705b2d91a516e5de",
       "70": "790e65b0686eb431a020486a7c53846c96ef3f970f09ccfffea82c53974176be",
-      "71": "82d913a35b6d98c339db2971851859b55728dbd33df774a6885952c03431f239"
+      "71": "82d913a35b6d98c339db2971851859b55728dbd33df774a6885952c03431f239",
+      "72": "a746809e6e1745f826bb6501882b549e85255bf2a4f710725d7199be9ba29613"
     }
   },
   "currentPlaybackControls68": {
@@ -7929,5 +7969,2187 @@
         }
       ]
     }
+  },
+  "source72": "2b084a9b8284fa0042e2fcf24c2c402fe465207c",
+  "companion123_remote72": {
+    "queue72a": {
+      "status": "verified",
+      "offline": true,
+      "items": 28,
+      "initialPlaybackState": 2,
+      "unchanged": {
+        "queue": true,
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "steps": [
+        {
+          "from": 1,
+          "ordinal": 5,
+          "track": "PARTY IT UP",
+          "observedAfterMs": 1484,
+          "playingMs": 0,
+          "pausedMs": 4552,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF",
+          "stablePhoneBounds": true
+        },
+        {
+          "from": 5,
+          "ordinal": 2,
+          "track": "MAGIC",
+          "observedAfterMs": 1547,
+          "playingMs": 0,
+          "pausedMs": 5032,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF",
+          "stablePhoneBounds": true
+        }
+      ],
+      "operations": [
+        "GET_QUEUE",
+        "PLAY_QUEUE_ITEM",
+        "SET_PLAYING",
+        "PLAY_QUEUE_ITEM",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        414,
+        1840,
+        458,
+        1815,
+        395
+      ],
+      "outcomes": [
+        "none",
+        "observed",
+        "observed",
+        "observed",
+        "observed"
+      ],
+      "connections": [],
+      "phoneObservations": {
+        "changes": [
+          {
+            "atMs": 102263,
+            "source": "mango",
+            "state": "playing",
+            "restart": false,
+            "output": "same"
+          },
+          {
+            "atMs": 108282,
+            "source": "mango",
+            "state": "paused",
+            "restart": false,
+            "output": "same"
+          },
+          {
+            "atMs": 123924,
+            "source": "mango",
+            "state": "playing",
+            "restart": false,
+            "output": "same"
+          },
+          {
+            "atMs": 130197,
+            "source": "mango",
+            "state": "paused",
+            "restart": false,
+            "output": "same"
+          }
+        ],
+        "outputChanges": 0,
+        "restartOffers": 0,
+        "scope": "Changes in received player state. A new output revision does not identify an accessory or prove which output was active. A baseline starts a comparison."
+      }
+    },
+    "route72a": {
+      "status": "verified",
+      "kind": "paired Windows A2DP, no play request",
+      "samples": 8,
+      "levels": [
+        34,
+        50,
+        34
+      ],
+      "mangoStateAndPosition": [
+        [
+          2,
+          5032
+        ],
+        [
+          2,
+          5032
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "revisions": 3,
+      "controllerConnectedAtSamples": true,
+      "unchangedWakeMarkers": true
+    },
+    "stopqueue72a": {
+      "status": "verified",
+      "offline": true,
+      "items": 28,
+      "initialPlaybackState": 1,
+      "unchanged": {
+        "queue": true,
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "steps": [
+        {
+          "from": 2,
+          "ordinal": 7,
+          "track": "OVER",
+          "observedAfterMs": 3343,
+          "playingMs": 0,
+          "pausedMs": 5352,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF",
+          "stablePhoneBounds": true
+        }
+      ],
+      "operations": [
+        "PLAY_QUEUE_ITEM",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        3077,
+        456
+      ],
+      "outcomes": [
+        "observed",
+        "observed"
+      ],
+      "connections": [],
+      "phoneObservations": {
+        "changes": [
+          {
+            "atMs": 202899,
+            "source": "mango",
+            "state": "paused",
+            "restart": false,
+            "output": "changed"
+          },
+          {
+            "atMs": 212260,
+            "source": "mango",
+            "state": "stopped",
+            "restart": true,
+            "output": "same"
+          },
+          {
+            "atMs": 213408,
+            "source": "mango",
+            "state": "stopped",
+            "restart": true,
+            "output": "changed"
+          },
+          {
+            "atMs": 263675,
+            "source": "mango",
+            "state": "playing",
+            "restart": false,
+            "output": "same"
+          },
+          {
+            "atMs": 270422,
+            "source": "mango",
+            "state": "paused",
+            "restart": false,
+            "output": "same"
+          }
+        ],
+        "outputChanges": 2,
+        "restartOffers": 2,
+        "scope": "Changes in received player state. A new output revision does not identify an accessory or prove which output was active. A baseline starts a comparison."
+      }
+    },
+    "activequeue72a": {
+      "status": "verified",
+      "offline": true,
+      "queue": {
+        "total": 28,
+        "from": 7,
+        "to": 3,
+        "old": "OVER",
+        "new": "Mosaic"
+      },
+      "unchanged": {
+        "queue": true,
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "stablePhoneBounds": true,
+      "observedAfterMs": 1766,
+      "playingMs": 0,
+      "pausedMs": 5513,
+      "operations": [
+        "SET_PLAYING",
+        "PLAY_QUEUE_ITEM",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        740,
+        1832,
+        456
+      ],
+      "outcomes": [
+        "observed",
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    },
+    "bg72a": {
+      "status": "verified",
+      "offline": true,
+      "beforeReturn": {
+        "observedAuths": 1,
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "connectionInBackground": true
+      },
+      "afterReturn": {
+        "observedAuths": 1,
+        "allWrites": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "sameProcesses": true
+      },
+      "backgroundReauthorizedAfterMs": 8266,
+      "operations": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "observedRepliesMs": [
+        82,
+        828,
+        546
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "connected"
+      ]
+    },
+    "launch72a": {
+      "status": "verified",
+      "offline": true,
+      "unit": "First observed host authorization (cold) or submitted GET_STATE (warm) after launch, in ms. Separate from UI availability.",
+      "noWake": true,
+      "unchanged": true,
+      "summary": {
+        "cold": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 1437.5,
+          "maximumMs": 1796,
+          "recovered": 0,
+          "withinTenSeconds": 10
+        },
+        "warm": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 422.0,
+          "maximumMs": 453
+        }
+      },
+      "trials": [
+        {
+          "mode": "cold",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1734,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 344,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1735,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1672,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 984,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1453,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 6,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1796,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 6,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 7,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1359,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 7,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 438,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 8,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 922,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 8,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 453,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 9,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 9,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 10,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1000,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 10,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 375,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        }
+      ]
+    },
+    "playlist72a": {
+      "status": "failed",
+      "offline": true,
+      "shuffle": {
+        "track": "Birthday Song",
+        "observedAfterMs": 4016,
+        "playingMs": 0,
+        "pausedMs": 9121,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "renewal": "unavailable",
+        "beforeCount": 1,
+        "afterCount": 7,
+        "outsideBefore": true,
+        "sameMembers": true,
+        "ordered": false,
+        "ordinalsInOriginalList": [
+          1,
+          4,
+          2,
+          6,
+          5,
+          3,
+          7
+        ]
+      },
+      "sourceScreen": "No Songs Added",
+      "phone": "List changed",
+      "playFromStart": "not sent",
+      "operations": [
+        "SELECT_SOURCE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        436,
+        7628,
+        2491,
+        3587,
+        4466,
+        4148,
+        581,
+        574
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": []
+    }
+  },
+  "offlineSelectionRuns": [
+    {
+      "companion": 123,
+      "phone": 72,
+      "local": [
+        "d21mx72"
+      ],
+      "selections": 20,
+      "albums": 5,
+      "playlists": 2,
+      "outsidePrecedingQueue": 7,
+      "unchangedSelectedBounds": 20,
+      "newConnectionEvents": 0,
+      "terminalResults": 96,
+      "operations": {
+        "BROWSE": 36,
+        "PLAY_ITEM": 20,
+        "GET_STATE": 20,
+        "SET_PLAYING": 20
+      },
+      "cases": [
+        {
+          "n": 1,
+          "section": "Albums",
+          "parent": "AAA 2nd Anniversary Live - 5th Attack 070922 - Nippon Budokan",
+          "title": "Kuchibirukara Romantica",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 4311,
+          "priorQueue": 7,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 2,
+          "section": "Albums",
+          "parent": "AAA 2nd Anniversary Live - 5th Attack 070922 - Nippon Budokan",
+          "title": "Paradise Paradise",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6393,
+          "priorQueue": 21,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 3,
+          "section": "Albums",
+          "parent": "AAA 2nd Anniversary Live - 5th Attack 070922 - Nippon Budokan",
+          "title": "Virgin F",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6371,
+          "priorQueue": 20,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 4,
+          "section": "Albums",
+          "parent": "AAA 3rd Anniversary Live 080922-080923 Nihonbudoukan",
+          "title": "Zero",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6632,
+          "priorQueue": 19,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 5,
+          "section": "Albums",
+          "parent": "AAA 3rd Anniversary Live 080922-080923 Nihonbudoukan",
+          "title": "One Night Animal",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6663,
+          "priorQueue": 21,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 6,
+          "section": "Albums",
+          "parent": "AAA 3rd Anniversary Live 080922-080923 Nihonbudoukan",
+          "title": "SHE no Jijitsu",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6724,
+          "priorQueue": 19,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 7,
+          "section": "Albums",
+          "parent": "AAA 10th Anniversary Best",
+          "title": "Blood on Fire",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6496,
+          "priorQueue": 18,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 8,
+          "section": "Albums",
+          "parent": "AAA 10th Anniversary Best",
+          "title": "Harikeenriri, Bosutonmari",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6556,
+          "priorQueue": 27,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "113"
+        },
+        {
+          "n": 9,
+          "section": "Albums",
+          "parent": "AAA 10th Anniversary Best",
+          "title": "Winter Lander!!",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6371,
+          "priorQueue": 26,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "113"
+        },
+        {
+          "n": 10,
+          "section": "Albums",
+          "parent": "AAA 15th Anniversary All Time Best -thanx AAA lot-",
+          "title": "BLOOD on FIRE (15thbest)",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6462,
+          "priorQueue": 25,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 11,
+          "section": "Albums",
+          "parent": "AAA 15th Anniversary All Time Best -thanx AAA lot-",
+          "title": "Friday Party (15thbest)",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6465,
+          "priorQueue": 73,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 12,
+          "section": "Albums",
+          "parent": "AAA 15th Anniversary All Time Best -thanx AAA lot-",
+          "title": "Kireinasora (15thbest)",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6780,
+          "priorQueue": 72,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 13,
+          "section": "Albums",
+          "parent": "AAA a-nation2018 SET LIST",
+          "title": "DEJAVU",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6515,
+          "priorQueue": 71,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 14,
+          "section": "Albums",
+          "parent": "AAA a-nation2018 SET LIST",
+          "title": "No Way Back",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6371,
+          "priorQueue": 9,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 15,
+          "section": "Albums",
+          "parent": "AAA a-nation2018 SET LIST",
+          "title": "NEW",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6394,
+          "priorQueue": 8,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 16,
+          "section": "Playlists",
+          "parent": "Favourite Songs",
+          "title": "Koe",
+          "artist": "Hitsujibungaku",
+          "ms1": 0,
+          "ms2": 6577,
+          "priorQueue": 7,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "---"
+        },
+        {
+          "n": 17,
+          "section": "Playlists",
+          "parent": "Favourite Songs",
+          "title": "Fleeting Girl",
+          "artist": "Misekai",
+          "ms1": 0,
+          "ms2": 6783,
+          "priorQueue": 5,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "---"
+        },
+        {
+          "n": 18,
+          "section": "Playlists",
+          "parent": "Favourite Songs",
+          "title": "Birthday Song",
+          "artist": "Sayuri",
+          "ms1": 0,
+          "ms2": 6672,
+          "priorQueue": 4,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "---"
+        },
+        {
+          "n": 19,
+          "section": "Playlists",
+          "parent": "AAA",
+          "title": "One Night Animal - AAA DOME TOUR 15th ANNIVERSARY - thanx AAA lot (Live)",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6948,
+          "priorQueue": 7,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "---"
+        },
+        {
+          "n": 20,
+          "section": "Playlists",
+          "parent": "AAA",
+          "title": "MAGIC - AAA DOME TOUR 15th ANNIVERSARY - thanx AAA lot (Live)",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 7105,
+          "priorQueue": 101,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "---"
+        }
+      ],
+      "playItemMs": [
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 248,
+          "acceptedAfterMs": 299,
+          "finishedAfterMs": 5660,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 236,
+          "acceptedAfterMs": 236,
+          "finishedAfterMs": 5262,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 238,
+          "acceptedAfterMs": 239,
+          "finishedAfterMs": 5262,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 243,
+          "acceptedAfterMs": 295,
+          "finishedAfterMs": 5510,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 248,
+          "acceptedAfterMs": 299,
+          "finishedAfterMs": 5517,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 250,
+          "acceptedAfterMs": 250,
+          "finishedAfterMs": 5758,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 174,
+          "acceptedAfterMs": 175,
+          "finishedAfterMs": 3054,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 256,
+          "acceptedAfterMs": 262,
+          "finishedAfterMs": 4403,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 216,
+          "acceptedAfterMs": 268,
+          "finishedAfterMs": 4365,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 227,
+          "acceptedAfterMs": 279,
+          "finishedAfterMs": 5299,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 184,
+          "acceptedAfterMs": 187,
+          "finishedAfterMs": 5061,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 212,
+          "acceptedAfterMs": 214,
+          "finishedAfterMs": 5722,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 240,
+          "acceptedAfterMs": 289,
+          "finishedAfterMs": 5068,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 219,
+          "acceptedAfterMs": 221,
+          "finishedAfterMs": 4610,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 234,
+          "acceptedAfterMs": 286,
+          "finishedAfterMs": 4527,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 222,
+          "acceptedAfterMs": 272,
+          "finishedAfterMs": 4565,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 174,
+          "acceptedAfterMs": 225,
+          "finishedAfterMs": 2518,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 168,
+          "acceptedAfterMs": 170,
+          "finishedAfterMs": 2610,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 231,
+          "acceptedAfterMs": 233,
+          "finishedAfterMs": 4964,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 179,
+          "acceptedAfterMs": 228,
+          "finishedAfterMs": 3304,
+          "hostOutcome": "dispatched"
+        }
+      ],
+      "readRecoveryCounts": {
+        "discardedRedraws": 0,
+        "interruptedSelections": 0,
+        "recoveredSelections": 0,
+        "pageReadRetries": 0,
+        "playlistChecks": 3,
+        "emptyPlaylists": 0,
+        "collectionReturns": 0
+      },
+      "usableBeforeDuringAndAfter": 20,
+      "latency": {
+        "BROWSE": {
+          "writeAcknowledgedAfterMs": {
+            "medianMs": 170.5,
+            "p95Ms": 254,
+            "maxMs": 526
+          },
+          "finishedAfterMs": {
+            "medianMs": 2393.5,
+            "p95Ms": 5007,
+            "maxMs": 5023
+          }
+        },
+        "GET_STATE": {
+          "writeAcknowledgedAfterMs": {
+            "medianMs": 100.0,
+            "p95Ms": 150,
+            "maxMs": 391
+          },
+          "finishedAfterMs": {
+            "medianMs": 633.5,
+            "p95Ms": 726,
+            "maxMs": 1068
+          }
+        },
+        "PLAY_ITEM": {
+          "writeAcknowledgedAfterMs": {
+            "medianMs": 229.0,
+            "p95Ms": 250,
+            "maxMs": 256
+          },
+          "finishedAfterMs": {
+            "medianMs": 5012.5,
+            "p95Ms": 5722,
+            "maxMs": 5758
+          }
+        },
+        "SET_PLAYING": {
+          "writeAcknowledgedAfterMs": {
+            "medianMs": 133.5,
+            "p95Ms": 164,
+            "maxMs": 209
+          },
+          "finishedAfterMs": {
+            "medianMs": 597.0,
+            "p95Ms": 815,
+            "maxMs": 848
+          }
+        }
+      }
+    }
+  ],
+  "mangoFiles72": {
+    "local": "d21music72",
+    "companion": 123,
+    "phone": 72,
+    "offline": true,
+    "newConnectionEvents": 0,
+    "displayOffBeforeEach": true,
+    "unchangedAppleSessionDuringEach": true,
+    "folderAndLevelPreserved": true,
+    "cases": [
+      {
+        "number": 2,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "CALL",
+        "file": "02. CALL.flac",
+        "observed": "CALL, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6198,
+        "sameBounds": true,
+        "wakeState": "OTHER",
+        "wakeReads": 1,
+        "musicMoves": 3,
+        "musicReads": 17,
+        "settling": 0
+      },
+      {
+        "number": 3,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "SHOUT & SHAKE",
+        "file": "03. SHOUT & SHAKE.flac",
+        "observed": "SHOUT & SHAKE, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6633,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 4,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "MASK",
+        "file": "04. MASK.flac",
+        "observed": "MASK, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6633,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 5,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "MUSIC!!!",
+        "file": "05. MUSIC!!!.flac",
+        "observed": "MUSIC!!!, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6313,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 5,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 6,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "CRAZY GONNA CRAZY",
+        "file": "06. CRAZY GONNA CRAZY.flac",
+        "observed": "CRAZY GONNA CRAZY, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6793,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 7,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "Instrucmental 1",
+        "file": "07. Instrucmental 1.flac",
+        "observed": "Instrucmental 1, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6153,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 8,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "さよならの前に",
+        "file": "08. さよならの前に.flac",
+        "observed": "さよならの前に, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6633,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 9,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "autumn orange",
+        "file": "09. autumn orange.flac",
+        "observed": "autumn orange, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6153,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 1,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "Intro -GOLD SYMPHONY-",
+        "file": "01. Intro -GOLD SYMPHONY-.flac",
+        "observed": "Intro -GOLD SYMPHONY-, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6313,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 5,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 17,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "WAY OF GLORY",
+        "album": "WAY OF GLORY",
+        "title": "OPENING VTR",
+        "file": "01. OPENING VTR.flac",
+        "observed": "OPENING VTR, AAA, WAY OF GLORY",
+        "playingMs": 0,
+        "pausedMs": 6153,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 2,
+        "musicReads": 10,
+        "settling": 0
+      },
+      {
+        "number": 18,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "WAY OF GLORY",
+        "album": "WAY OF GLORY",
+        "title": "MAGIC",
+        "file": "02. MAGIC.flac",
+        "observed": "MAGIC, AAA, WAY OF GLORY",
+        "playingMs": 0,
+        "pausedMs": 6313,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 5,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 19,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "WAY OF GLORY",
+        "album": "WAY OF GLORY",
+        "title": "Mosaic",
+        "file": "03. Mosaic.flac",
+        "observed": "Mosaic, AAA, WAY OF GLORY",
+        "playingMs": 0,
+        "pausedMs": 6313,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 20,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "WAY OF GLORY",
+        "album": "WAY OF GLORY",
+        "title": "Next Stage",
+        "file": "04. Next Stage.flac",
+        "observed": "Next Stage, AAA, WAY OF GLORY",
+        "playingMs": 0,
+        "pausedMs": 6313,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 5,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 10,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "1st Live",
+        "album": "1st Live “春を待つ” 追加公演  [BD]",
+        "title": "Intro",
+        "file": "01. Intro.wav",
+        "observed": "Intro, tayori, 1st Live “春を待つ” 追加公演  [BD]",
+        "playingMs": 0,
+        "pausedMs": 6647,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 5,
+        "musicReads": 25,
+        "settling": 0
+      },
+      {
+        "number": 11,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "1st Live",
+        "album": "1st Live “春を待つ” 追加公演  [BD]",
+        "title": "白日夢",
+        "file": "02. 白日夢.wav",
+        "observed": "白日夢, tayori, 1st Live “春を待つ” 追加公演  [BD]",
+        "playingMs": 0,
+        "pausedMs": 6167,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 12,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "1st Live",
+        "album": "1st Live “春を待つ” 追加公演  [BD]",
+        "title": "風のたより",
+        "file": "03. 風のたより.wav",
+        "observed": "風のたより, tayori, 1st Live “春を待つ” 追加公演  [BD]",
+        "playingMs": 0,
+        "pausedMs": 6647,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 13,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "LIVE TOUR “magic”",
+        "album": "tayori LIVE TOUR \"magic\"",
+        "title": "envision",
+        "file": "01. envision.flac",
+        "observed": "envision, tayori, tayori LIVE TOUR \"magic\"",
+        "playingMs": 0,
+        "pausedMs": 6633,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 2,
+        "musicReads": 12,
+        "settling": 0
+      },
+      {
+        "number": 14,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "LIVE TOUR “magic”",
+        "album": "tayori LIVE TOUR \"magic\"",
+        "title": "魔法",
+        "file": "02. 魔法.flac",
+        "observed": "魔法, tayori, tayori LIVE TOUR \"magic\"",
+        "playingMs": 0,
+        "pausedMs": 6793,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 15,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "LIVE TOUR “magic”",
+        "album": "tayori LIVE TOUR \"magic\"",
+        "title": "ゴースト",
+        "file": "03. ゴースト.flac",
+        "observed": "ゴースト, tayori, tayori LIVE TOUR \"magic\"",
+        "playingMs": 0,
+        "pausedMs": 6153,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 16,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "LIVE TOUR “magic”",
+        "album": "tayori LIVE TOUR \"magic\"",
+        "title": "白日夢",
+        "file": "04. 白日夢.flac",
+        "observed": "白日夢, tayori, tayori LIVE TOUR \"magic\"",
+        "playingMs": 0,
+        "pausedMs": 6793,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      }
+    ],
+    "requests": [
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 253,
+        "acceptedAfterMs": 303,
+        "finishedAfterMs": 6641,
+        "hostOutcome": "none",
+        "source": "apple"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 195,
+        "acceptedAfterMs": 247,
+        "finishedAfterMs": 2440,
+        "hostOutcome": "none",
+        "source": "apple"
+      },
+      {
+        "operation": "SELECT_SOURCE",
+        "writeAcknowledgedAfterMs": 162,
+        "finishedAfterMs": 502,
+        "hostOutcome": "none",
+        "source": "apple"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 75,
+        "acceptedAfterMs": 366,
+        "finishedAfterMs": 1050,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 128,
+        "acceptedAfterMs": 130,
+        "finishedAfterMs": 524,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 127,
+        "acceptedAfterMs": 128,
+        "finishedAfterMs": 1105,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 167,
+        "acceptedAfterMs": 168,
+        "finishedAfterMs": 8511,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 234,
+        "finishedAfterMs": 532,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 163,
+        "acceptedAfterMs": 170,
+        "finishedAfterMs": 646,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 151,
+        "acceptedAfterMs": 152,
+        "finishedAfterMs": 3128,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 93,
+        "finishedAfterMs": 392,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 120,
+        "acceptedAfterMs": 122,
+        "finishedAfterMs": 658,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 157,
+        "acceptedAfterMs": 158,
+        "finishedAfterMs": 3281,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 142,
+        "finishedAfterMs": 390,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 123,
+        "acceptedAfterMs": 124,
+        "finishedAfterMs": 563,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 133,
+        "acceptedAfterMs": 133,
+        "finishedAfterMs": 3500,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 89,
+        "finishedAfterMs": 388,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 131,
+        "acceptedAfterMs": 132,
+        "finishedAfterMs": 667,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 176,
+        "acceptedAfterMs": 181,
+        "finishedAfterMs": 3151,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 91,
+        "finishedAfterMs": 390,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 84,
+        "acceptedAfterMs": 85,
+        "finishedAfterMs": 622,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 157,
+        "acceptedAfterMs": 160,
+        "finishedAfterMs": 3183,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 94,
+        "finishedAfterMs": 392,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 127,
+        "acceptedAfterMs": 127,
+        "finishedAfterMs": 613,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 152,
+        "acceptedAfterMs": 202,
+        "finishedAfterMs": 3129,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 92,
+        "finishedAfterMs": 391,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 145,
+        "acceptedAfterMs": 146,
+        "finishedAfterMs": 680,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 146,
+        "acceptedAfterMs": 196,
+        "finishedAfterMs": 3120,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 145,
+        "finishedAfterMs": 440,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 130,
+        "acceptedAfterMs": 181,
+        "finishedAfterMs": 619,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 138,
+        "acceptedAfterMs": 139,
+        "finishedAfterMs": 3557,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 88,
+        "finishedAfterMs": 386,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 105,
+        "acceptedAfterMs": 155,
+        "finishedAfterMs": 592,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 104,
+        "acceptedAfterMs": 156,
+        "finishedAfterMs": 450,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 131,
+        "acceptedAfterMs": 133,
+        "finishedAfterMs": 1159,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 143,
+        "acceptedAfterMs": 145,
+        "finishedAfterMs": 5951,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 90,
+        "finishedAfterMs": 390,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 158,
+        "acceptedAfterMs": 159,
+        "finishedAfterMs": 743,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 166,
+        "acceptedAfterMs": 167,
+        "finishedAfterMs": 3435,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 140,
+        "finishedAfterMs": 437,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 133,
+        "acceptedAfterMs": 134,
+        "finishedAfterMs": 626,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 133,
+        "acceptedAfterMs": 140,
+        "finishedAfterMs": 3204,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 96,
+        "finishedAfterMs": 440,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 130,
+        "acceptedAfterMs": 181,
+        "finishedAfterMs": 668,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 163,
+        "acceptedAfterMs": 163,
+        "finishedAfterMs": 3482,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 136,
+        "finishedAfterMs": 384,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 152,
+        "acceptedAfterMs": 154,
+        "finishedAfterMs": 641,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 70,
+        "acceptedAfterMs": 70,
+        "finishedAfterMs": 367,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 161,
+        "acceptedAfterMs": 163,
+        "finishedAfterMs": 945,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 168,
+        "acceptedAfterMs": 169,
+        "finishedAfterMs": 413,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 134,
+        "acceptedAfterMs": 135,
+        "finishedAfterMs": 1066,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 135,
+        "acceptedAfterMs": 136,
+        "finishedAfterMs": 10331,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 139,
+        "finishedAfterMs": 386,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 170,
+        "acceptedAfterMs": 170,
+        "finishedAfterMs": 655,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 89,
+        "acceptedAfterMs": 140,
+        "finishedAfterMs": 3310,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 149,
+        "finishedAfterMs": 729,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 73,
+        "acceptedAfterMs": 78,
+        "finishedAfterMs": 562,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 123,
+        "acceptedAfterMs": 174,
+        "finishedAfterMs": 3393,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 149,
+        "finishedAfterMs": 727,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 138,
+        "acceptedAfterMs": 139,
+        "finishedAfterMs": 628,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 96,
+        "acceptedAfterMs": 149,
+        "finishedAfterMs": 348,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 125,
+        "acceptedAfterMs": 130,
+        "finishedAfterMs": 1203,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 161,
+        "acceptedAfterMs": 162,
+        "finishedAfterMs": 6213,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 88,
+        "finishedAfterMs": 479,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 172,
+        "acceptedAfterMs": 173,
+        "finishedAfterMs": 655,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 143,
+        "acceptedAfterMs": 150,
+        "finishedAfterMs": 3314,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 141,
+        "finishedAfterMs": 392,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 137,
+        "acceptedAfterMs": 138,
+        "finishedAfterMs": 623,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 130,
+        "acceptedAfterMs": 132,
+        "finishedAfterMs": 3158,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 143,
+        "finishedAfterMs": 385,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 166,
+        "acceptedAfterMs": 167,
+        "finishedAfterMs": 654,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 147,
+        "acceptedAfterMs": 147,
+        "finishedAfterMs": 3171,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 245,
+        "finishedAfterMs": 682,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 160,
+        "acceptedAfterMs": 208,
+        "finishedAfterMs": 648,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "SELECT_SOURCE",
+        "writeAcknowledgedAfterMs": 87,
+        "finishedAfterMs": 384,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 187,
+        "acceptedAfterMs": 380,
+        "finishedAfterMs": 5545,
+        "hostOutcome": "none",
+        "source": "apple"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 198,
+        "acceptedAfterMs": 250,
+        "finishedAfterMs": 2397,
+        "hostOutcome": "none",
+        "source": "apple"
+      }
+    ]
   }
 }

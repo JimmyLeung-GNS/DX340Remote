@@ -37,7 +37,7 @@ If the window expires, reopen phone setup on the player and retry **Connect** if
 
 **Go straight to downloaded playlists.** Tap **Player → Playlists**. Remote waits for Apple Music to be selected. A fresh read can wake the player. When the same downloaded playlist list is still open and valid, Remote 67 returns to it locally. To check for changes, tap **Playlists** inside Library. To return to an open album, song list or playlist detail, tap **Library** instead. Choosing just an app name under **Music app** switches control without opening a library or starting a track.
 
-**For a Mango playlist**, tap the three dots next to **Apple Music** while **Music** is selected. Choose **Playlists · assisted**. This opens Mango on the player. If Mango has no saved playlists, browse **Music** for your files. **Play from start** and **Shuffle** are currently available only on supported downloaded Apple Music playlists.
+**For a Mango playlist**, open **Library** and choose **Music**. When both apps are available, tap the three dots next to **Apple Music**. With Mango alone, choose **Mango categories**. If the player offers **Playlists · assisted**, selecting it opens Mango on the player. If Mango has no saved playlists, browse **Music** for your files. **Play from start** and **Shuffle** are currently available only on supported downloaded Apple Music playlists.
 
 ### One-time choices on the player
 

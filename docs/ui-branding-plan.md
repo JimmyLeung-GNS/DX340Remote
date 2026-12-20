@@ -2,6 +2,8 @@
 
 ## 21 December 2026 · Controls on the shared phone screen
 
+Remote 72 adapts the shortcuts and Library to the apps Companion can actually use. A Mango-only player with a Music folder and category access shows **Music** and **Mango categories** side by side. An Apple-only player can go straight to **Playlists**. Keep setup guidance visible if neither source is available. Tested the single-source cases in Flutter. Both sources were present on the physical DX340.
+
 Remote 71 puts a number beside each checked Mango queue title so repeated song names can be distinguished. The Pixel showed eight full rows above the playback bar and retained each tap position through playback and Pause. Unavailable rows have separate read-only semantics. Keep automatic paging anchored to the current list.
 
 On [the Pixel and DX340](test-results/2026-12-21-output-recovery.md), Player leads straight to **Music folders** and **Playlists** when available. Tapping available cover art opens a larger view. Lyrics keeps Play and Pause within reach and clears the text on dismissal. The volume number stays visible when adjustment is unavailable. Held presses expire if the target changes or the app goes behind Home.

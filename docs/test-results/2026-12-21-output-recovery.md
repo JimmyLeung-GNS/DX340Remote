@@ -28,11 +28,12 @@ These are local build labels. Verified the installed 118/65 digests against the 
 | 120 / 69 | `ca71cb4` | Verify previous and next Mango queue entries while paused. |
 | 121 / 70 | `f692b55` | Apply that check to a stable idle Mango session after a route change. Fix the narrow Restart label seen on the Pixel. |
 | 122 / 71 | `40c6aec` | Select a checked Mango queue entry from sleep. Number the rows and discard an obsolete list after selecting from Library. |
+| 123 / 72 | `2b084a9` | Reconnect without library probe samples. Show only enabled music apps. Separate output, playback and Bluetooth events in exported reports. |
 
-**Installed application source** `40c6aec916d1dce2199d36c4518e70bb54b403c4`.
+**Installed Android application source** `2b084a9b8284fa0042e2fcf24c2c402fe465207c`.
 
-* Companion 122 SHA-256 `055cc57a9e3c6c3a38e6c94019c3c622bce857b92c1e6c648a44e0060133a2d0`
-* Remote 71 SHA-256 `82d913a35b6d98c339db2971851859b55728dbd33df774a6885952c03431f239`
+* Companion 123 SHA-256 `883fcf3be99061b2f9b39cf5f22f6923a99faba0c66b1a70451286d4049b5c99`
+* Remote 72 SHA-256 `a746809e6e1745f826bb6501882b549e85255bf2a4f710725d7199be9ba29613`
 
 ## Method and limitations
 
@@ -42,6 +43,23 @@ These are local build labels. Verified the installed 118/65 digests against the 
 * Desk tests used USB power. An unchanged app session, authorization and display markers at the recorded observations are useful evidence. They do not establish the unplugged battery, walk or call results.
 
 ## Physical Android results by build
+
+### 123 / 72
+
+The Pixel displayed **Music folders**, **Playlists**, the current cover and the read-only output level. Both music apps were installed. The signed in-place updates returned to the approved connection within 3,078 and 7,531 ms respectively, without a change to the source sessions or DX340 wake markers.
+
+| Trial | Result |
+| --- | --- |
+| `queue72a` | **Verified** paused *OPENING VTR* → *PARTY IT UP* (5) → *MAGIC* (2). First playing observations took 1,484 and 1,547 ms. Paused at 4,552 and 5,032 ms. Stable positions in the same 28-row queue with the display off. |
+| `route72a`, `stopqueue72a` | **Verified** eight observations spanning wired 34, paired Windows receiver 50 and wired 34 again. The phone recorded two output changes, a stopped Mango session and a Restart offer with no new connection event. Tapping row 7 from stopped row 2 started *OVER* offline in 3,343 ms. Paused at 5,352 ms. No wake or playback through Windows. |
+| `activequeue72a` | **Verified** playing row 7 → *Mosaic* on row 3 in 1,766 ms. Paused at 5,513 ms. No wake, queued replay, row movement or change to Apple Music. |
+| `bg72a` | **Verified** the backgrounded Pixel recovered from a phone Bluetooth interruption after 8,266 ms. Only HELLO and AUTHORIZE before the return to Remote, then a single GET_STATE. Same processes and paused sessions, no player wake. |
+| `launch72a` | **Verified** offline 10/10 first-attempt cold authorizations (median 1,437.5 ms, maximum 1,796) and 10/10 first-attempt foreground state submissions (median 422 ms, maximum 453). Verified controls separately. Unchanged paused tracks and display wake markers. |
+| `playlist72a` | **Failed** to reuse Favourite Songs after Shuffle. A single tap played *Birthday Song* outside the prior queue. Seven songs in order 1, 4, 2, 6, 5, 3, 7. The source screenshot showed **No Songs Added** during playback. Companion reported `renewal=unavailable`, Remote showed **List changed** and disabled both actions. Paused at 9,121 ms. **Play from start was never sent.** A later read after waking the unsecured player exposed six rows again. No new BLE connection event. |
+| `d21music72` | **Verified** 20/20 offline files on Mango across four Music folders, 17 FLAC and three WAV. The phone started each from a sleeping player, with 20 play requests and 20 confirmed pauses. Paused at 6,153–6,793 ms. Every row stayed in place. No change to the Apple session or new connection event. |
+| `d21mx72` | **Verified** 20/20 offline Apple Music song taps from sleep, seven outside the full immediately preceding queue. Every row remained enabled and in place. Paused at 4,311–7,105 ms. All 96 requests completed, including 36 library reads, 20 selections, 20 state reads and 20 pauses. No new connection event. This run exercised individual songs, separate from the playlist button failure. |
+
+Review the selection records with `python -X utf8 scripts/summarize-library-trials.py docs/test-results/2026-12-21-output-recovery.json --builds 123 72`. Play request p95 (write / reply) was 250 / 5,722 ms for Apple Music and 167 / 8,511 ms for Mango. These times exclude preceding browse requests and do not measure audible output.
 
 ### 122 / 71
 
@@ -115,10 +133,12 @@ These are local builds and automated tests. See [the build commands](../continue
 | 120 / 69 | 590 | 991 |
 | 121 / 70 | 594 | 999 |
 | 122 / 71 | 602 | 1,031 |
+| 123 / 72 | 611 | 1,054 |
 
 * **Verified** the final builds above. Held Player, Library and Queue presses, stale volume targets, adjacent tracks, Restart layout, queue IDs and numbering had failing regression cases before their fixes. On Windows, regenerated local SDK paths caused release lint failures. Escaping the drive separator in the ignored properties file and rerunning lint on 71 gave zero errors and five warnings.
 * **Verified** Python discovery under `scripts` and `scripts/tests` (99 + 170 at 120/69). The queue request schema accepted three valid examples and rejected 26 invalid examples at 122/71. Run `python -X utf8 scripts/summarize-library-trials.py docs/test-results/2026-12-21-output-recovery.json --controls` to review complete control trials separately.
 * **Historical evidence only.** Rechecking seven earlier unplugged recordings yielded two arming timeouts, one interruption and four excluded short intervals. The earlier street report contained 27 Mango SOURCE_NOT_READY replies in 105 requests. No recorded link transition in that interval establishes what the audio accessory did.
+* **Verified on 123/72.** The old two-source logic failed 21 of 22 new Flutter tests. The revised suite covers both platform styles with a single app, no supported apps, large text, a disabled target and a stale press. One old test sent a switch with no app ID. It now tests a real switch and a separate rejection case. The full suite, builds and lint passed (release lint had five warnings). Android included six source catalog tests. Python discovery passed 99 + 175 tests, including 40 for reports. These checks do not establish physical single-source compatibility.
 * **Verified separately on Windows.** The [Swift protocol runner](../windows-continuation.md#run-the-swift-protocol-checks-on-windows) parsed 11 Swift files for syntax and compiled the shared framing module. At `2b084a9`, 35 XCTest methods passed with Swift 6.4.4. At `d4d8501`, all 36 passed including JSON playback types, output baselines and the shared journal fixtures. This used the Windows Foundation code path. An early invocation lacked the Testing runtime path, and an unconditional import of CoreFoundation later failed on Windows. Reran successfully with the local runtime and a platform-specific boolean check. Verified restoration of the calling environment.
 * **Not tested on these builds.** Hosted workflows, the CryptoKit artwork module, Apple SDK compilation, iPhone installation and BLE. The older unsigned iPhone package from `df932e6` passed local archive validation again. That package lacks these changes.
 
