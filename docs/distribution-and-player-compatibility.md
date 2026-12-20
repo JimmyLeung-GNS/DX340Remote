@@ -16,6 +16,25 @@ The DX340's installed Play Store package was observed; device certification, acc
 
 ## Player compatibility
 
+### Inventory a second Android DAP without installing anything
+
+Connect the intended DAP by USB with debugging already authorized. From the project root, use Python 3.10 or newer with Android SDK platform-tools on PATH.
+
+```powershell
+python scripts/android-player-inventory.py --list
+python scripts/android-player-inventory.py --transport <current-number> --save
+```
+
+Replace `<current-number>` with the transport number next to the intended model. Use `--adb` with the local ADB executable path if needed. If two devices have the same model, isolate the intended one before choosing. Re-list after changing a cable. The reader selects one current ADB transport, checks the model, USB debugging interface and active Android user, and checks the endpoint again before publishing. It never launches an app, alters the radio or sends playback commands. Omit `--save` to print only. Saved JSON is under the ignored `artifacts/player-inventory/`. Review the build and model fields before sharing.
+
+* **Minimum requirements** covers Companion’s API 31 floor and the exact Bluetooth LE feature. A pass permits further investigation. It does not test the installer, a peripheral advertisement or BLE control.
+* **Applications** reports the active user's installed and enabled state for Companion, Mango and Apple Music. A matching assisted version means the version pair is recognized by the existing adapter. The firmware, language, layout, permissions and actual playback are separate checks. A vendor music app outside this list still needs its own adapter.
+* **Physical checks** start as `not tested` on every run. Record evidence separately for each model and firmware. Start with installation and BLE peripheral advertising, then protected authorization and one read with the window closed. Check both sleep and audio output changes before attempting source-specific selections. Leave volume unverified until a separate local measurement is authorized.
+
+The app still uses the version checks in `AssistedSource.kt` and its live capabilities. This inventory cannot grant a permission, approve a controller or enable an adapter.
+
+### Physical verification for each player
+
 The new setup path discovers the project's Companion service rather than matching the DX340 product name. The last approved player's native OS identity is remembered; a different player requires an explicit choice. Source capabilities remain reported separately from connection readiness. These changes are a foundation for wider support, not proof that other DAPs work.
 
 The current Android companion and remote require Android12/API31 or newer. DX340 Android13 is the physically tested DAP; no other make/model has been verified. Older Android DAPs need a scoped compatibility investigation, and closed/non-Android operating systems need their own supported integration. Do not promise "most DAPs" or lower minSdk without testing permission, BLE hosting and lifecycle differences.

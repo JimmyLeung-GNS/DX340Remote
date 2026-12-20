@@ -54,6 +54,7 @@ def validate(report):
     require(report['platform'] in ('android', 'ios'), 'Unsupported platform')
     require(isinstance(report['modelInstanceId'], str) and SAFE.fullmatch(report['modelInstanceId']), 'Invalid model instance ID')
     require(type(report['authorized']) is bool, 'Invalid authorization observation')
+    require(isinstance(report['connectionPhase'], str), 'Invalid connection phase')
     for key in ('evictedRequests', 'evictedConnections'):
         require(type(report[key]) is int and report[key] >= 0, 'Invalid eviction counter')
     app = report['app']
@@ -270,23 +271,118 @@ def read_report(path):
     return json.loads(data, object_pairs_hook=unique_pairs)
 
 
+def request_problems(rows):
+    """Fold identical problems only across successful status reads for the same source."""
+    groups = []
+    current = None
+    reads = 0
+    for number, row in enumerate(rows, 1):
+        op, source = row['operation'], row['source']
+        applied = row['terminalApplied']
+        result = row['result']
+        success = result == 'result' and applied
+        if result in ('result', 'error', 'other_reply') and not applied:
+            result = 'unapplied_reply'
+        error = row['error']
+        if current and source == current['source'] and op == 'GET_STATE' and success:
+            if current['operation'] != 'GET_STATE':
+                reads += 1
+                continue
+        same = current and (op, source) == (current['operation'], current['source'])
+        if success:
+            if same:
+                current['nextSameOperation'] = (row['hostOutcome'] if row['hostOutcome'] != 'none' else 'result')
+            current = None
+        else:
+            if same and result == current['result'] and error == current['error']:
+                current['stateReadsBetween'] += reads
+            else:
+                current = dict(first=number, operation=op, source=source, result=result, error=error,
+                               attempts=0, stateReadsBetween=0, nextSameOperation=None, acceptedWithoutReply=0)
+                groups.append(current)
+            current['last'] = number
+            current['attempts'] += 1
+            if row['accepted'] and row['result'] not in ('result', 'error', 'other_reply'):
+                current['acceptedWithoutReply'] += 1
+        reads = 0
+    return groups
+
+
+def link_changes(phases):
+    """Count a return only if the earlier connected phase was observed."""
+    changes = []
+    active = []
+    connected = False
+    anchor = None
+    recovery_phases = {'connecting', 'retrying', 'waiting'}
+    for i, event in enumerate(phases):
+        phase = event['phase']
+        if active or (connected and phase in recovery_phases):
+            active.append(event)
+            if phase not in recovery_phases or i == len(phases) - 1:
+                clocks = [anchor] + [p['atMs'] for p in active]
+                span = None
+                if phase == 'connected' and None not in clocks and clocks == sorted(clocks):
+                    # Exclude the unknown time spent connected before the first retry.
+                    span = clocks[-1] - clocks[1]
+                changes.append(dict(firstPhase=active[0]['phase'], finalPhase=phase,
+                                    retries=sum(p['phase'] == 'retrying' for p in active), phaseSpanMs=span))
+                active = []
+        connected = phase == 'connected'
+        if connected:
+            anchor = event['atMs']
+    return changes
+
+
+def recovery(after, before=None):
+    """One retained history or one fully overlapping interval. No request or device IDs."""
+    anchor = []
+    if before is None:
+        validate(after)
+        trace = interval_timeline(after['requests'], after['connections'])
+    else:
+        trace = since(before, after, timeline=True)['timeline']
+        if (before['authorized'] and before['connectionPhase'] == 'connected'
+                and before['connections'] and before['connections'][-1]['phase'] == 'connected'):
+            anchor = before['connections'][-1:]
+    phases, rows = trace['connections'], trace['requests']
+    return dict(baselineExcluded=before is not None, requests=len(rows), connectionEvents=len(phases),
+                historyTruncated=bool(after['evictedRequests'] or after['evictedConnections']),
+                lastPhase=after['connectionPhase'] if after['connectionPhase'] in PHASES else 'other',
+                authorizedAtExport=after['authorized'], linkChanges=link_changes(anchor + phases),
+                requestProblems=request_problems(rows), physicalRecovery='NOT_ADJUDICATED',
+                scope='Request numbers follow registration order within the retained interval. '
+                      'Same operation and source do not identify the same action. '
+                      'Phase spans include time the player may be absent. No proof of radio continuity, '
+                      'accessory identity, automatic retry, playback, or acoustic output.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('reports', nargs='+', help='Explicit paths to phone JSON exports')
     parser.add_argument('--allow-multiple-sessions', action='store_true', help='Combine Android model instances with the same APK digest/OS environment; iOS stays one session per summary')
     parser.add_argument('--since', metavar='BASELINE', help='Count only new requests since this idle export from the same phone session')
     parser.add_argument('--timeline', action='store_true', help='With --since, include ordered request and connection evidence without IDs')
+    parser.add_argument('--recovery', action='store_true',
+                        help='Review one report or --since interval for failed requests and connection changes')
     args = parser.parse_args()
+    if args.recovery and (args.timeline or len(args.reports) != 1 or args.allow_multiple_sessions):
+        parser.error('--recovery needs one report, optionally with --since')
     if args.timeline and args.since is None:
         parser.error('--timeline requires --since and one later report')
     if args.since is not None and (len(args.reports) != 1 or args.allow_multiple_sessions):
         parser.error('--since requires a single later report from the same session')
     try:
-        if args.since is not None:
+        if args.recovery:
+            result = recovery(read_report(args.reports[0]), read_report(args.since) if args.since is not None else None)
+        elif args.since is not None:
             result = since(read_report(args.since), read_report(args.reports[0]), timeline=args.timeline)
         else:
             result = summarize([read_report(p) for p in args.reports], args.allow_multiple_sessions)
-    except (ReportError, OSError, json.JSONDecodeError, UnicodeDecodeError, TypeError) as error:
+    except (ReportError, OSError, json.JSONDecodeError, UnicodeDecodeError, TypeError, RecursionError, ValueError) as error:
+        if args.recovery:
+            parser.exit(2, 'Cannot review recovery. ' +
+                        (str(error) if isinstance(error, ReportError) else 'Check report paths and format.') + '\n')
         parser.exit(2, 'Cannot summarize reports: ' + str(error) + '\n')
     print(json.dumps(result, indent=2))
 

@@ -32,6 +32,25 @@ Builds, simulator exports and fixture timings do not pass T04. Physical exports 
 
 ## Summarizing exports
 
+### Did the link drop, or did a source stop responding?
+
+Keep an export from just before the problem and another after recovery. Use local paths, as raw exports include device and build information.
+
+```powershell
+python scripts/summarize-connection-reports.py --recovery artifacts/after.json
+python scripts/summarize-connection-reports.py --recovery --since artifacts/before.json artifacts/after.json
+```
+
+The first command reviews retained history. The second excludes the baseline and checks that both exports describe the same session with enough overlap. A truncated history can omit the beginning of a problem. Review these fields together.
+
+* `linkChanges` starts from an observed connected phase. Connecting, waiting or retrying can lead to a return, failure or an unfinished attempt. The span runs from the first such event to the connected event and includes time the other device might have been unavailable. Missing or decreasing clock values leave the duration unknown.
+* `requestProblems` groups consecutive failures of one operation, source and reason, allowing successful state reads for that source between them. The first and last numbers count requests from one in the selected interval. A subsequent success for the same operation could refer to another song. A lost reply after acceptance leaves the outcome uncertain. Check state before issuing any new action.
+* `authorizedAtExport` describes one moment. A history with no connection change cannot establish radio continuity. Check the player process, Bluetooth events, source app and playback position separately.
+
+For example, the retained December street report shows 27 Mango `SOURCE_NOT_READY` errors across requests 66–100, interleaved with eight successful state reads. It contains no observed connected-to-retry transition in that span. That helps distinguish an unavailable source from a lost link. It leaves the original headphone test open.
+
+### Timing and operation counts
+
 Run `python scripts/summarize-connection-reports.py <first.json> <second.json>` with explicit export paths. The standard-library tool rejects mixed reported build/platform/OS environments, conflicting request identities/receipts, duplicate JSON keys and oversized/unexpected report fields. Separate Android model sessions require the explicit `--allow-multiple-sessions` option and an identical APK digest/OS environment. iPhone reports have app versions but no binary digest, so distinct iPhone model sessions remain separate even with this option; retain external source/build provenance. Reused development version numbers do not establish binary identity. Request IDs are deduplicated with their model instance, so process restarts do not collide. Repeated eviction counters use the maximum per session rather than being added on every export.
 
 The output groups operations by source and separates ATT logical-write acknowledgements, accepted receipts, terminal replies, applied successful results and host-observed applied results. The analyser reads both legacy rows and the optional write field; overlapping exports can add a later write callback without replacing the first protocol receipt. Conflicting known write timings and write callbacks attributed after local termination are rejected. Timeouts/losses/errors remain outcome counts. Percentiles use nearest rank; missing or invalid-clock samples do not become zeros. Empty reports retain zero samples and null percentiles. Eviction totals describe native history-window evictions; some rows may have been recovered from an earlier export, so they are not a count of missing rows in the merged union. Every summary says `physicalT04=NOT_ADJUDICATED`: reports alone cannot establish the complete controlled source/phone/local-track matrix or audible output. Overlapping exports do not inflate the sample count.

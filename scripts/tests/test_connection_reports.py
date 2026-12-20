@@ -29,6 +29,117 @@ def row(id='request-A', **changes):
 
 
 class ReportsTest(unittest.TestCase):
+    def test_repeated_mango_failures_with_live_reads_use_registration_order(self):
+        errors = [row(f'm{i}', operation='SET_PLAYING', result='error', error='SOURCE_NOT_READY',
+                      terminalApplied=True) for i in range(3)]
+        state = row('read', operation='GET_STATE', result='result', terminalApplied=True)
+        play = row('resolved', operation='SET_PLAYING', result='result', terminalApplied=True,
+                   hostOutcome='observed')
+        result = reports.recovery(report([state, *errors[:2], dict(state, id='read2'), errors[2], play]))
+        self.assertEqual(result['requestProblems'], [
+            dict(first=2, last=5, operation='SET_PLAYING', source='mango', result='error',
+                 error='SOURCE_NOT_READY', attempts=3, stateReadsBetween=1,
+                 nextSameOperation='observed', acceptedWithoutReply=0)])
+        self.assertEqual(result['physicalRecovery'], 'NOT_ADJUDICATED')
+
+    def test_different_sources_failed_reads_and_unapplied_replies_break_a_run(self):
+        reject = row('a', result='error', error='OUTPUT_CHANGED', terminalApplied=True)
+        problem = reports.recovery(report([
+            reject, dict(reject, id='b', source='apple'), dict(reject, id='c', source='apple', operation='BROWSE'),
+            row('read', operation='GET_STATE', result='result', terminalApplied=False),
+            dict(reject, id='d', source='apple', operation='BROWSE'),
+            row('lost', source='apple', result='connection_lost', accepted=True),
+            row('new', source='apple', result='result', hostOutcome='dispatched', terminalApplied=True),
+        ]))['requestProblems']
+        self.assertEqual([p['first'] for p in problem], [1, 2, 3, 4, 5, 6])
+        self.assertEqual(problem[3]['result'], 'unapplied_reply')
+        self.assertEqual(problem[5]['nextSameOperation'], 'dispatched')
+        self.assertEqual(problem[5]['acceptedWithoutReply'], 1)
+        self.assertTrue(all(i['stateReadsBetween'] == 0 for i in problem))
+
+    def test_state_after_last_error_is_not_counted_between_errors(self):
+        bad = row('fail', source='apple', result='error', error='UI_TREE_CHANGED', terminalApplied=True)
+        state = row('s', operation='GET_STATE', source='apple', result='result', terminalApplied=True)
+        reply = row('again', source='apple', result='result', terminalApplied=True)
+        result = reports.recovery(report([bad, state, reply]))
+        self.assertEqual(result['requestProblems'][0]['stateReadsBetween'], 0)
+        self.assertEqual(result['requestProblems'][0]['nextSameOperation'], 'result')
+        self.assertEqual(reports.recovery(report([bad, dict(state, source='mango'), reply]))
+                         ['requestProblems'][0]['nextSameOperation'], None)
+
+    def test_measures_only_a_known_connected_return(self):
+        first = dict(report(), authorized=True, connectionPhase='connected',
+                     connections=[{'atMs': 7, 'phase': 'connected'}])
+        after = dict(first, connections=first['connections'] + [
+            {'atMs': 100, 'phase': 'connecting'}, {'atMs': 201, 'phase': 'retrying'},
+            {'atMs': 810, 'phase': 'connecting'}, {'atMs': 2500, 'phase': 'connected'}])
+        result = reports.recovery(after, first)
+        self.assertEqual(result['linkChanges'], [
+            dict(firstPhase='connecting', finalPhase='connected', retries=1, phaseSpanMs=2400)])
+        self.assertFalse(result['requestProblems'])
+        self.assertEqual(reports.recovery(after)['linkChanges'], result['linkChanges'])
+        # Do not promote the very first connection, or a connection after an explicit stop.
+        prefixed = dict(after, connections=[{'atMs': 1, 'phase': 'idle'}, {'atMs': 2, 'phase': 'connecting'}]
+                        + after['connections'] + [{'atMs': 2510, 'phase': 'idle'},
+                                                {'atMs': 2650, 'phase': 'connecting'},
+                                                {'atMs': 2900, 'phase': 'connected'}])
+        self.assertEqual(reports.recovery(prefixed)['linkChanges'], result['linkChanges'])
+
+    def test_disconnected_unfinished_and_unordered_phases_are_never_timed_as_success(self):
+        for times, final, expected in [([12, None, 31], 'connected', None), ([12, 5, 31], 'connected', None),
+                                       ([12, 15, 31], 'failed', None), ([12, 15, 31], 'waiting', None)]:
+            seq = [('connected', 1), ('connecting', times[0]), ('retrying', times[1]), (final, times[2])]
+            result = reports.recovery(dict(report(), connections=[{'phase': k, 'atMs': t} for k, t in seq]))
+            self.assertEqual(result['linkChanges'], [
+                dict(firstPhase='connecting', finalPhase=final, retries=1, phaseSpanMs=expected)])
+
+    def test_recovery_needs_ordered_time_from_the_previous_connection(self):
+        for at in [None, 999]:
+            first = dict(report(), authorized=True, connectionPhase='connected',
+                         connections=[{'phase': 'connected', 'atMs': at}])
+            later = dict(first, connections=first['connections'] + [
+                {'phase': 'retrying', 'atMs': 10}, {'phase': 'connected', 'atMs': 20}])
+            for baseline in [None, first]:
+                changes = reports.recovery(later, baseline)['linkChanges']
+                self.assertEqual(len(changes), 1)
+                self.assertIsNone(changes[0]['phaseSpanMs'])
+            # A later ordered interval is independently measurable.
+            later['connections'].extend([{'phase': 'retrying', 'atMs': 30}, {'phase': 'connected', 'atMs': 40}])
+            self.assertEqual(reports.recovery(later)['linkChanges'][1]['phaseSpanMs'], 10)
+
+    def test_invalid_export_phase_is_rejected_before_summarizing(self):
+        with self.assertRaises(reports.ReportError):
+            reports.recovery(dict(report(), connectionPhase=[]))
+
+    def test_recovery_input_cannot_leak_data_or_join_sessions(self):
+        data = report([row('private-id', result='error', terminalApplied=True, error='private title'),
+                       row('second', result='timeout', accepted=True), row('wait')])
+        data['os']['model'] = 'private model'
+        data['connections'] = [{'phase': 'connected', 'atMs': 1}, {'phase': 'private reason', 'atMs': 3}]
+        data['evictedRequests'] = 1
+        original = copy.deepcopy(data)
+        result = reports.recovery(data)
+        self.assertTrue(result['historyTruncated'])
+        self.assertEqual(result['requestProblems'][0]['error'], 'OTHER')
+        self.assertEqual(result['requestProblems'][1]['acceptedWithoutReply'], 1)
+        self.assertEqual(result['requestProblems'][2]['result'], 'pending')
+        self.assertNotIn('private', json.dumps(result))
+        self.assertEqual(original, data)
+        with self.assertRaises(reports.ReportError):
+            reports.recovery(data, report(session='another'))
+
+    def test_reset_limits_before_history_and_interrupted_return(self):
+        old = dict(report([row('past', result='timeout')]), authorized=True, connectionPhase='connected',
+                   connections=[{'phase': 'connected', 'atMs': 4}])
+        after = dict(old, connections=old['connections'] + [
+            {'phase': 'retrying', 'atMs': 100}, {'phase': 'idle', 'atMs': 110},
+            {'phase': 'connecting', 'atMs': 120}, {'phase': 'connected', 'atMs': 130}])
+        self.assertEqual(reports.recovery(after, old)['requestProblems'], [])
+        self.assertEqual(reports.recovery(after, old)['linkChanges'],
+                         [dict(firstPhase='retrying', finalPhase='idle', retries=1, phaseSpanMs=None)])
+        with self.assertRaises(reports.ReportError):
+            reports.recovery(after, dict(old, requests=[row('past')]))
+
     def test_submission_is_separate_from_acknowledgement_and_application(self):
         value = reports.summarize([report([row(firstWriteSubmittedAfterMs=2, writeAcknowledgedAfterMs=8)])])
         group = value['groups'][0]
