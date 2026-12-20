@@ -520,7 +520,7 @@ class _PhoneShellState extends State<PhoneShell>
 
   Widget trackSummary(String title, String artist, String album) {
     final theme = Theme.of(context).textTheme;
-    final details = Column(
+    Widget details({bool abbreviated = false}) => Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -528,17 +528,26 @@ class _PhoneShellState extends State<PhoneShell>
           header: true,
           child: Text(
             title.isEmpty ? 'No track connected' : title,
-            style: theme.headlineSmall,
+            style: abbreviated ? theme.titleLarge : theme.headlineSmall,
+            maxLines: abbreviated ? 2 : null,
+            overflow: abbreviated ? TextOverflow.ellipsis : null,
           ),
         ),
         if (artist.isNotEmpty) ...[
           const SizedBox(height: 4),
-          Text(artist, style: theme.titleMedium),
+          Text(
+            artist,
+            style: theme.titleMedium,
+            maxLines: abbreviated ? 1 : null,
+            overflow: abbreviated ? TextOverflow.ellipsis : null,
+          ),
         ],
         if (album.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(
             album,
+            maxLines: abbreviated ? 1 : null,
+            overflow: abbreviated ? TextOverflow.ellipsis : null,
             style: theme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -546,7 +555,7 @@ class _PhoneShellState extends State<PhoneShell>
         ],
       ],
     );
-    if (title.isEmpty || !remote.authorized) return details;
+    if (title.isEmpty || !remote.authorized) return details();
     return LayoutBuilder(
       builder: (context, bounds) {
         final compact =
@@ -557,18 +566,61 @@ class _PhoneShellState extends State<PhoneShell>
           ios: apple,
           size: compact ? 92 : 112,
         );
-        return compact
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [picture, const SizedBox(height: 12), details],
-              )
-            : Row(
-                children: [
-                  picture,
-                  const SizedBox(width: 16),
-                  Expanded(child: details),
-                ],
-              );
+        if (compact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [picture, const SizedBox(height: 12), details()],
+          );
+        }
+        // The title, artist and album can arrive in separate callbacks. Give
+        // them a common footprint so a long name never displaces a shortcut.
+        final identity = remote.songDetailsIdentity;
+        void open() {
+          if (identity != null) {
+            unawaited(showSongDetails(context, remote, identity));
+          }
+        }
+
+        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        return Row(
+          children: [
+            picture,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                header: true,
+                button: true,
+                label: [
+                  title,
+                  artist,
+                  album,
+                ].where((s) => s.isNotEmpty).join(', '),
+                hint: 'Show song details',
+                excludeSemantics: true,
+                onTap: open,
+                child: InkWell(
+                  key: ValueKey(identity),
+                  onTap: open,
+                  borderRadius: BorderRadius.circular(12),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: 112 * scale),
+                    child: Row(
+                      children: [
+                        Expanded(child: details(abbreviated: true)),
+                        const SizedBox(width: 4),
+                        Icon(
+                          apple ? CupertinoIcons.info : Icons.info_outline,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
       },
     );
   }
@@ -760,12 +812,6 @@ class _PhoneShellState extends State<PhoneShell>
               : 'Volume is unavailable for this output.',
         ),
       if (remote.sources.isNotEmpty) sourceControls(),
-      const SizedBox(height: 12),
-      action(
-        'Refresh player',
-        perform(true, () => remote.command('GET_STATE')),
-        icon: Icons.refresh,
-      ),
     ];
   }
 
@@ -2361,10 +2407,13 @@ class _PhoneShellState extends State<PhoneShell>
                 onPressed: onTap,
                 child: Icon(CupertinoIcons.refresh, semanticLabel: label),
               )
-            : IconButton(
-                onPressed: onTap,
-                tooltip: label,
-                icon: const Icon(Icons.refresh),
+            : Tooltip(
+                message: label,
+                excludeFromSemantics: true,
+                child: IconButton(
+                  onPressed: onTap,
+                  icon: Icon(Icons.refresh, semanticLabel: label),
+                ),
               ),
       );
 
@@ -2514,10 +2563,15 @@ class _PhoneShellState extends State<PhoneShell>
               ios: apple,
             )
           : null;
-      final libraryAction =
-          collection &&
-              !remote.libraryInvalidated &&
-              (remote.hasSongSearch || remote.hasPlaylistActions)
+      final barAction = _tab.value == 0 && remote.authorized
+          ? reloadButton(
+              ValueKey(('player', remote.playbackGesture)),
+              'Refresh player',
+              perform(true, () => remote.command('GET_STATE'), playback: true),
+            )
+          : collection &&
+                !remote.libraryInvalidated &&
+                (remote.hasSongSearch || remote.hasPlaylistActions)
           ? libraryShortcuts(remote.listLocation!, sectionAction)
           : sectionAction;
       final goUp = perform(
@@ -2589,7 +2643,7 @@ class _PhoneShellState extends State<PhoneShell>
           ),
           child: CupertinoPageScaffold(
             navigationBar: CupertinoNavigationBar(
-              trailing: libraryAction,
+              trailing: barAction,
               leading: leading
                   ? CupertinoButton(
                       padding: EdgeInsets.zero,
@@ -2637,7 +2691,7 @@ class _PhoneShellState extends State<PhoneShell>
       }
       return Scaffold(
         appBar: AppBar(
-          actions: [?libraryAction],
+          actions: [?barAction],
           leading: leading
               ? IconButton(
                   onPressed: goUp,

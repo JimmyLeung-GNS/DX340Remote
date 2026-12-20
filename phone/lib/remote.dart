@@ -397,6 +397,15 @@ class Remote extends ChangeNotifier {
     _clearSelectionArt();
   }
 
+  Object? get songDetailsIdentity =>
+      !_foreground ||
+          _tab != 0 ||
+          !authorized ||
+          _cancelling ||
+          textValue(state['title']).isEmpty
+      ? null
+      : (_coverScope, scope, state['title'], state['artist'], state['album']);
+
   Object? get artworkIdentity => !_foreground || _tab != 0 || artwork == null
       ? null
       : (

@@ -2,6 +2,78 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'remote.dart';
 
+// Close only this preview when its track changes, even if another route
+// has since taken focus. A position update should leave the preview open.
+Future<void> _preview(
+  BuildContext context,
+  Remote remote,
+  Object identity,
+  Object? Function() current,
+  DialogRoute<void> route,
+) async {
+  if (identity != current()) return;
+  final navigator = Navigator.of(context);
+  void check() {
+    if (identity == current()) return;
+    remote.removeListener(check);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (navigator.mounted && route.isActive) navigator.removeRoute(route);
+    });
+  }
+
+  remote.addListener(check);
+  try {
+    await navigator.push(route);
+  } finally {
+    remote.removeListener(check);
+  }
+}
+
+Future<void> showSongDetails(
+  BuildContext context,
+  Remote remote,
+  Object identity,
+) {
+  final fields = [
+    for (final name in ['title', 'artist', 'album'])
+      if (textValue(remote.state[name]).trim().isNotEmpty)
+        textValue(remote.state[name]),
+  ];
+  return _preview(
+    context,
+    remote,
+    identity,
+    () => remote.songDetailsIdentity,
+    DialogRoute<void>(
+      context: context,
+      builder: (context) {
+        void close() => Navigator.pop(context);
+        return AlertDialog.adaptive(
+          scrollable: true,
+          title: const Text('Song details'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final field in fields)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(field),
+                ),
+            ],
+          ),
+          actions: [
+            if (Theme.of(context).platform == TargetPlatform.iOS)
+              CupertinoDialogAction(onPressed: close, child: const Text('Done'))
+            else
+              TextButton(onPressed: close, child: const Text('Done')),
+          ],
+        );
+      },
+    ),
+  );
+}
+
 /// Enlarge only the art that Player can already show. Never fetch a larger
 /// file, store track metadata or restore the dialog after returning.
 class ArtworkView extends StatelessWidget {
@@ -17,7 +89,6 @@ class ArtworkView extends StatelessWidget {
 
   Future<void> _show(BuildContext context, Object identity) async {
     if (remote.artworkIdentity != identity) return;
-    final navigator = Navigator.of(context);
     final route = DialogRoute<void>(
       context: context,
       barrierColor: Colors.black87,
@@ -91,22 +162,13 @@ class ArtworkView extends StatelessWidget {
         );
       },
     );
-    void check() {
-      if (identity == remote.artworkIdentity) return;
-      remote.removeListener(check);
-      // A back gesture or another route may have taken focus in this frame.
-      // Retire this dialog only, even if another song has the same artwork.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (navigator.mounted && route.isActive) navigator.removeRoute(route);
-      });
-    }
-
-    remote.addListener(check);
-    try {
-      await navigator.push(route);
-    } finally {
-      remote.removeListener(check);
-    }
+    await _preview(
+      context,
+      remote,
+      identity,
+      () => remote.artworkIdentity,
+      route,
+    );
   }
 
   @override

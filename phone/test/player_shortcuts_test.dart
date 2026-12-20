@@ -43,10 +43,11 @@ Future<(Remote, FakeBridge)> _setup(
   Json initial, {
   double scale = 1,
   double width = 400,
+  double height = 960,
 }) async {
   debugDefaultTargetPlatformOverride = platform;
   addTearDown(() => debugDefaultTargetPlatformOverride = null);
-  t.view.physicalSize = Size(width, 960);
+  t.view.physicalSize = Size(width, height);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   t.platformDispatcher.textScaleFactorTestValue = scale;
@@ -63,7 +64,194 @@ Future<(Remote, FakeBridge)> _setup(
 
 void main() {
   const a = Remote.appleMusic, m = Remote.mango;
+  const longTitle =
+      'Opening night live concert at the hall (Anniversary tour, second encore, full version)';
+  const longAlbum =
+      'All concerts recorded live, including the extended anniversary edition and every guest appearance';
+  Json playerSong({bool long = true}) {
+    final d = _player(a)..['status'] = 'Connected to player';
+    d['state'].addAll({
+      'title': long ? longTitle : 'New track',
+      'artist': 'Artist',
+      'album': long ? longAlbum : 'New album',
+      'duration': 240000,
+      'position': 7000,
+      'volume': {'current': 34, 'verified': false},
+      'lyricsKey': '1' * 64,
+    });
+    d['state']['capabilities'].addAll({
+      'canPlay': true,
+      'canSeek': true,
+      'canPrevious': true,
+      'canNext': true,
+    });
+    return d;
+  }
+
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets(
+      '$platform long titles keep Play and both library shortcuts in place',
+      (t) async {
+        final (r, b) = await _setup(
+          t,
+          platform,
+          playerSong(),
+          width: 411,
+          height: 824,
+        );
+        final labels = ['Music folders', 'Playlists'];
+        List<Rect> buttons() => [
+          t.getRect(
+            (platform == TargetPlatform.iOS
+                    ? find.bySemanticsLabel('Play')
+                    : find.text('Play'))
+                .hitTestable(),
+          ),
+          for (final text in labels) t.getRect(find.text(text).hitTestable()),
+        ];
+        final initial = buttons();
+        expect(
+          initial.last.bottom,
+          lessThan(t.getTopLeft(find.text('Library').last).dy - 20),
+        );
+        r.accept(playerSong(long: false));
+        await t.pumpAndSettle();
+        expect(buttons(), initial);
+        expect(b.calls, isEmpty);
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform full song details are local and retire with the current track',
+      (t) async {
+        final (r, b) = await _setup(
+          t,
+          platform,
+          playerSong(),
+          width: 390,
+          height: 776,
+        );
+        await t.tap(find.text(longTitle));
+        await t.pumpAndSettle();
+        expect(find.text('Song details'), findsOneWidget);
+        expect(find.text(longAlbum), findsNWidgets(2));
+        expect(t.widget<Text>(find.text(longAlbum).last).maxLines, isNull);
+        await t.tap(find.text('Done'));
+        await t.pumpAndSettle();
+        expect(find.text('Song details'), findsNothing);
+        await t.tap(find.text(longTitle));
+        await t.pumpAndSettle();
+        r.accept(playerSong(long: false));
+        await t.pumpAndSettle();
+        expect(find.text(longAlbum), findsNothing);
+        expect(find.text('Song details'), findsNothing);
+        expect(b.calls, isEmpty);
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform Refresh stays in reach above long titles and requests only state',
+      (t) async {
+        final (_, b) = await _setup(
+          t,
+          platform,
+          playerSong(),
+          width: 340,
+          height: 640,
+        );
+        final refresh = find.bySemanticsLabel('Refresh player').hitTestable();
+        expect(t.getCenter(refresh).dy, lessThan(90));
+        await t.tap(refresh);
+        await t.pumpAndSettle();
+        expect(b.calls.single.$2['type'], 'GET_STATE');
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform enlarged type can read the full track without a dialog',
+      (t) async {
+        final (_, b) = await _setup(
+          t,
+          platform,
+          playerSong(),
+          scale: 2,
+          width: 320,
+          height: 700,
+        );
+        expect(t.widget<Text>(find.text(longTitle)).maxLines, isNull);
+        expect(t.widget<Text>(find.text(longAlbum)).maxLines, isNull);
+        expect(
+          find.bySemanticsLabel('Refresh player').hitTestable(),
+          findsOneWidget,
+        );
+        expect(t.takeException(), isNull);
+        expect(b.calls, isEmpty);
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    for (final event in ['suspend', 'disconnect', 'player', 'metadata']) {
+      testWidgets(
+        '$platform a song preview closes on $event but survives progress',
+        (t) async {
+          final (r, b) = await _setup(
+            t,
+            platform,
+            playerSong(),
+            scale: 1.2,
+            width: 375,
+            height: 674,
+          );
+          await t.tap(find.text(longTitle));
+          await t.pumpAndSettle();
+          r.accept(playerSong()..['state']['position'] = 12000);
+          await t.pumpAndSettle();
+          expect(find.text('Song details'), findsOneWidget);
+          switch (event) {
+            case 'suspend':
+              r.setForeground(false);
+            case 'disconnect':
+              r.accept(_player(a, approved: false));
+            case 'player':
+              r.accept(
+                playerSong()..['connectionSetup']['coverScope'] = 'b' * 32,
+              );
+            case 'metadata':
+              r.accept(playerSong()..['state']['artist'] = 'New artist');
+          }
+          await t.pumpAndSettle();
+          expect(find.text('Song details'), findsNothing);
+          expect(t.takeException(), isNull);
+          expect(b.calls, isEmpty);
+          await t.pumpWidget(const SizedBox());
+          debugDefaultTargetPlatformOverride = null;
+        },
+      );
+    }
+
+    testWidgets(
+      '$platform a held title cannot open details of its replacement',
+      (t) async {
+        final (r, b) = await _setup(t, platform, playerSong());
+        final tap = await t.startGesture(t.getCenter(find.text(longTitle)));
+        r.accept(playerSong(long: false));
+        await tap.up();
+        await t.pumpAndSettle();
+        expect(find.text('Song details'), findsNothing);
+        expect(b.calls, isEmpty);
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
     testWidgets(
       '$platform return to checked playlists is local until explicit refresh',
       (t) async {
