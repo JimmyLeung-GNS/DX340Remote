@@ -164,6 +164,8 @@ On an approved Android 13 or newer phone, open **Player** in the shared Remote. 
 python scripts/verify-saved-player-return.py --phone PHONE_SERIAL --player PLAYER_SERIAL --rounds 10
 ```
 
+On an Android player with **only one supported source enabled**, add `--single-source apple` or `--single-source mango`. First confirm the active user's installation with [the player inventory](distribution-and-player-compatibility.md#inventory-a-second-android-dap-without-installing-anything). Keep that app paused with a known position. The observer checks the enabled packages, current Android user, sole supported media session and the corresponding paused label on Remote. An extra supported session, both apps enabled, a switch of user or an unknown output fails this check. Leave both apps enabled on the DX340 and use the default two-source test there. Music apps outside the two supported packages are out of scope. A single-source return does not verify local files or Apple Music downloads.
+
 For a network check, begin with Wi-Fi off and Bluetooth on at both ends and no ADB reverse mappings. Add `--offline no-route` to require those conditions and no active default network. For the stricter Android T01 check, first turn off cellular data on the phone through its normal settings and use the following command.
 
 ```powershell

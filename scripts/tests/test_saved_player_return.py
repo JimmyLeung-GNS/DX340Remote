@@ -114,6 +114,92 @@ SERVER = ('GATT Client Map\n  Entries: 1\n  Connections: 1\nGATT Server Map\n  E
           '  Application\n    ' + m.COMPANION + ' (Registered)\n    Connections: 0\nGATT Handle Map\n')
 
 
+class SingleSource(unittest.TestCase):
+    def test_requires_exact_session_even_when_an_extra_session_is_paused(self):
+        for source in m.SOURCES:
+            with self.subTest(source=source):
+                row = SOURCE.format(source, 500)
+                self.assertEqual(m.source_positions(row, (source,)), {source: 500})
+                self.assertEqual(m.source_positions(row + SOURCE.format('other', 0), (source,)), {source: 500})
+                for malformed in ('', MEDIA, row + row, row.replace('state=2', 'state=3'),
+                                  SOURCE.format(source, -1), SOURCE.format('other', 0)):
+                    with self.assertRaises(m.CheckFailed):
+                        m.source_positions(malformed, (source,))
+
+    def test_visible_source_label_must_match_the_session(self):
+        tab = NODE.format('Player&#10;Tab 1 of 4', m.REMOTE).replace('/>', ' selected="true"/>')
+        for pkg, name in zip(m.SOURCES, ['Mango Player', 'Apple Music']):
+            label = NODE.format(name + ' · Paused', m.REMOTE).replace('clickable="true"', 'clickable="false"')
+            live = UI.replace('</hierarchy>', tab + label + '</hierarchy>')
+            self.assertEqual(m.controls(live, (pkg,)), 'play_and_refresh')
+            for bad in (UI, live.replace(label, label * 2), live.replace('Paused', 'Playing'),
+                        live.replace('selected="true"', 'selected="false"'),
+                        live.replace(label, label.replace('clickable="false"', 'clickable="true"'))):
+                self.assertFalse(m.controls(bad, (pkg,)))
+            other, = (x for x in m.SOURCES if x != pkg)
+            self.assertFalse(m.controls(live, (other,)))
+
+    def test_filters_enabled_packages_and_checks_user_twice(self):
+        for name, source in zip(['mango', 'apple'], m.SOURCES):
+            device = m.Device('adb', 'local', False)
+            def reply(*args):
+                if args == ('am', 'get-current-user'):
+                    return '10'
+                self.assertEqual(args[:6], ('pm', 'list', 'packages', '-e', '--user', '10'))
+                self.assertIn(args[6], m.SOURCES)
+                return 'package:' + args[6] + ('' if args[6] == source else '.other')
+            device.shell = Mock(side_effect=reply)
+            self.assertEqual(device.check_sources(name), ((source,), '10'))
+            self.assertEqual(device.shell.call_count, 4)
+
+    def test_missing_unreadable_ambiguous_both_and_wrong_source_fail_closed(self):
+        device = m.Device('adb', 'local', False)
+        mango, apple = ('package:' + pkg for pkg in m.SOURCES)
+        for replies in [('0', mango, apple, '0'), ('0', '', apple, '0'), ('0', '', '', '0'),
+                        ('0', mango, '', '10'), ('0', 'permission denied', '', '0'),
+                        ('0', mango + '\n' + mango, '', '0'), ('0', mango, 'package:other', '0'),
+                        ('not a user', mango, '', '0')]:
+            with self.subTest(replies=replies), self.assertRaises(m.CheckFailed):
+                device.shell = Mock(side_effect=replies)
+                device.check_sources('mango')
+
+    def test_checked_source_is_required_before_each_session_read(self):
+        device = m.Device('adb', 'local', False)
+        device.single = 'apple'
+        device.shell = Mock(side_effect=[SOURCE.format(m.SOURCES[1], 5), AUDIO])
+        device.check_sources = Mock(side_effect=[((m.SOURCES[1],), '10'), ((m.SOURCES[1],), '0')])
+        self.assertEqual(device.media()[0], {m.SOURCES[1]: 5})
+        with self.assertRaises(m.CheckFailed):
+            device.media()
+        self.assertEqual(device.shell.call_count, 2)
+
+    def test_wrong_source_stops_before_opening_or_stopping_the_phone(self):
+        phone, player = Mock(), Mock()
+        phone.shell.side_effect = ['a' * 36, '37']
+        player.shell.return_value = 'b' * 36
+        player.check_sources.side_effect = m.CheckFailed('Both enabled')
+        report = {'trials': []}
+        with self.assertRaisesRegex(m.CheckFailed, 'Both enabled'):
+            m.run(phone, player, 1, report, Mock(), single='apple')
+        self.assertEqual(report, dict(singleSource='apple', phoneApk=phone.build.return_value,
+                                      playerApk=player.build.return_value, trials=[]))
+        phone.check_phone.assert_not_called()
+        self.assertEqual(phone.shell.call_count, 2)
+        self.assertEqual(player.single, phone.single)
+
+    def test_phone_requires_its_configured_source_after_resume(self):
+        phone = m.Device('adb', 'local', True)
+        phone.single = 'apple'
+        phone.activity = Mock(return_value=True)
+        tab = NODE.format('Player&#10;Tab 1 of 4', m.REMOTE).replace('/>', ' selected="true"/>')
+        label = NODE.format('Apple Music · Paused', m.REMOTE).replace('clickable="true"', 'clickable="false"')
+        live = UI.replace('</hierarchy>', tab + label + '</hierarchy>')
+        phone.shell = Mock(side_effect=['showing=false', '0', live, 'showing=false', '0',
+                                       live.replace('Apple Music', 'Mango Player')])
+        self.assertEqual(phone.check_phone(), 'play_and_refresh')
+        self.assertFalse(phone.check_phone())
+
+
 class NetworkChecks(unittest.TestCase):
     def setUp(self):
         self.phone, self.player = Mock(), Mock()

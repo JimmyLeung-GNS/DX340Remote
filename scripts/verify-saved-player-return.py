@@ -14,7 +14,9 @@ import xml.etree.ElementTree as ET
 REMOTE = 'org.dx340.remote.controller'
 COMPANION = 'org.dx340.remote.host'
 LAUNCHER = REMOTE + '/org.dx340.remote.dx340_phone.MainActivity'
-SOURCES = ('com.ibasso.music', 'com.apple.android.music')
+APPS = {'mango': 'com.ibasso.music', 'apple': 'com.apple.android.music'}
+SOURCES = tuple(APPS.values())
+PAUSED = {APPS['mango']: 'Mango Player · Paused', APPS['apple']: 'Apple Music · Paused'}
 ROOT = Path(__file__).resolve().parents[1] / 'artifacts' / 'saved-player-return'
 # Keep the original observer limit for ordinary cold launches. A real, foreground
 # VISIBLE_WAIT can outlive it. The extension never changes the ten-second target.
@@ -32,7 +34,7 @@ def require(ok, reason):
         raise CheckFailed(reason)
 
 
-def source_positions(text):
+def source_positions(text, expected=SOURCES):
     """Keep sessions separate. Never use metadata, filenames or the next app's state."""
     packages = re.split(r'(?m)^\s*package=(\S*)\s*$', text)
     positions = {}
@@ -42,9 +44,9 @@ def source_positions(text):
         states = re.findall(r'(?m)^\s*state=PlaybackState \{state=(-?\d+), position=(-?\d+),', body)
         require(package not in positions and len(states) == 1, 'Ambiguous source session')
         state, position = states[0]
-        require(state == '2' and int(position) >= 0, 'Both sources must stay paused with known positions')
+        require(state == '2' and int(position) >= 0, 'Sources must stay paused with known positions')
         positions[package] = int(position)
-    require(len(positions) == len(SOURCES), 'Missing Apple Music or Mango session')
+    require(positions and set(positions) == set(expected), 'Missing or unexpected Apple Music or Mango session')
     return positions
 
 
@@ -58,7 +60,7 @@ def audio_output(text):
     return int(levels[0]), routes[0].strip()
 
 
-def controls(xml):
+def controls(xml, expected=SOURCES):
     """Describe only the live controls visible on the phone's Player tab."""
     start, end = xml.find('<hierarchy'), xml.rfind('</hierarchy>')
     if start < 0 or end <= start:
@@ -79,12 +81,14 @@ def controls(xml):
                 and re.search(r'\nTab \d+ of \d+$', n.get('content-desc', ''))]
     if selected and selected != [player]:
         return False
+    paused = [n.get('content-desc') for n in enabled if n.get('clickable') == 'false' and
+              n.get('content-desc') in PAUSED.values()]
+    if len(expected) == 1 and (selected != [player] or paused != [PAUSED[expected[0]]]):
+        return False
     if 'Refresh player' in actions:
         return 'play_and_refresh'
     if selected != [player] or any(n.get('content-desc') == 'Refresh player' for n in remote):
         return False
-    paused = [n for n in enabled if n.get('clickable') == 'false' and
-              n.get('content-desc') in ('Mango Player · Paused', 'Apple Music · Paused')]
     buttons = [n.get('content-desc') for n in enabled if n.get('class') == 'android.widget.Button'
                and n.get('clickable') == 'true']
     if len(paused) == 1 and all(buttons.count(label) == 1 for label in (player, 'Previous', 'Play', 'Next')):
@@ -234,6 +238,8 @@ class Device:
         self.component = self.package + ('/.RemoteService' if phone else '/.HostService')
         self.tag = 'DX340RemoteClient' if phone else 'DX340Remote'
         self.fg = '341' if phone else '340'
+        self.single = None
+        self.source_user = None
 
     def shell(self, *args, raw=False):
         mode = 'exec-out' if raw else 'shell'
@@ -281,8 +287,33 @@ class Device:
         text = self.shell('logcat', '-d', '-v', 'epoch', '-T', stamp, '-s', self.tag + ':I', "'*:S'")
         return events(text, self.tag, pid, stamp)
 
+    def check_sources(self, name):
+        """Only accept a single source when the other supported app is unavailable."""
+        require(name in APPS and self.package == COMPANION, 'Unknown player source')
+        user = self.shell('am', 'get-current-user')
+        require(re.fullmatch('[0-9]{1,9}', user), 'Active Android user unreadable')
+        enabled = []
+        for package in SOURCES:
+            reply = self.shell('pm', 'list', 'packages', '-e', '--user', user, package)
+            found = set()
+            for line in reply.splitlines():
+                match = re.fullmatch(r'package:([\w.]+)', line.strip())
+                require(match and package in match[1] and match[1] not in found,
+                        'Enabled source inventory is ambiguous')
+                found.add(match[1])
+            if package in found:
+                enabled.append(package)
+        require(self.shell('am', 'get-current-user') == user, 'Active Android user changed')
+        require(enabled == [APPS[name]], 'Expected exactly one enabled supported source matching --single-source')
+        return tuple(enabled), user
+
     def media(self):
-        return (source_positions(self.shell('dumpsys', 'media_session')),
+        expected = SOURCES
+        if self.single:
+            expected, user = self.check_sources(self.single)
+            require(self.source_user in (None, user), 'Active Android user changed')
+            self.source_user = user
+        return (source_positions(self.shell('dumpsys', 'media_session'), expected),
                 audio_output(self.shell('dumpsys', 'audio')))
 
     def screen(self):
@@ -295,7 +326,8 @@ class Device:
         # UI Automator can interrupt accessibility services. Never use it on the player.
         require(self.shell('settings', 'get', 'secure', 'accessibility_enabled') == '0',
                 'Skip UI automation while an accessibility service is active on the phone')
-        return controls(self.shell('uiautomator', 'dump', '/dev/tty', raw=True))
+        expected = (APPS[self.single],) if self.single else SOURCES
+        return controls(self.shell('uiautomator', 'dump', '/dev/tty', raw=True), expected)
 
 
 def idle_server(text):
@@ -336,7 +368,8 @@ def observe_idle(phone, player, host_pid, baseline, seconds, report, save):
         time.sleep(min(30, seconds - elapsed))
 
 
-def run(phone, player, count, report, save, idle_seconds=0, offline=None):
+def run(phone, player, count, report, save, idle_seconds=0, offline=None, single=None):
+    require(single is None or single in APPS, 'Unknown single source')
     require(offline in (None, 'no-route', 'cellular-off'), 'Unsupported offline check')
     require(0 <= idle_seconds <= 3600 and (not idle_seconds or count == 1),
             'Use one round for an idle interval of up to 3600 seconds')
@@ -349,6 +382,11 @@ def run(phone, player, count, report, save, idle_seconds=0, offline=None):
         check_network(phone, player, offline, report.setdefault('networkBefore', {}))
     report['phoneApk'] = phone.build()
     report['playerApk'] = player.build()
+    player.single = phone.single = single
+    player.source_user = None
+    if single:
+        report['singleSource'] = single
+        _, player.source_user = player.check_sources(single)
     host_pid = player.pid()
     require(host_pid and player.service() and not player.activity(), 'Close Companion and leave control running')
     require(phone.pid() and phone.service() and phone.check_phone(), 'Live paused phone controls required')
@@ -376,6 +414,8 @@ def run(phone, player, count, report, save, idle_seconds=0, offline=None):
                          15, 'No player disconnect event')
                 if idle_seconds:
                     observe_idle(phone, player, host_pid, baseline, idle_seconds, report, save)
+                    if offline:
+                        check_network(phone, player, offline, trial.setdefault('networkAtIdleEnd', {}))
             else:
                 phone.shell('input', 'keyevent', 'KEYCODE_HOME')
                 left = True
@@ -417,6 +457,9 @@ def main():
     parser.add_argument('--player', required=True)
     parser.add_argument('--adb', default='adb')
     parser.add_argument('--rounds', type=int, choices=range(1, 21), default=1)
+    parser.add_argument('--single-source', choices=APPS,
+                        help='Only for a player with exactly one enabled supported app. '
+                             'Verify the installed source, session and visible paused status.')
     parser.add_argument('--offline', choices=('no-route', 'cellular-off'),
                         help='Check both endpoints before and after each launch. No settings are changed. '
                              'cellular-off also requires explicit phone mobile data off.')
@@ -439,7 +482,7 @@ def main():
 
     try:
         run(Device(args.adb, args.phone, True), Device(args.adb, args.player, False), args.rounds, report, save,
-            args.idle_seconds, args.offline)
+            args.idle_seconds, args.offline, args.single_source)
         report['completed'] = True
     except CheckFailed as error:
         report['failure'] = str(error)
