@@ -72,7 +72,7 @@ def controls(xml):
     actions = [n.get('content-desc', '') for n in enabled if n.get('clickable') == 'true']
     if actions.count('Play') != 1 or {'Pause', 'Cancel connection'} & set(actions):
         return False
-    # The large cover and longer titles can put Refresh below the fold.
+    # On older builds long titles could put Refresh below the fold.
     # Never scroll, refresh or accept the mini-player on another tab.
     player = 'Player\nTab 1 of 4'
     selected = [n.get('content-desc') for n in remote if n.get('selected') == 'true'
@@ -90,6 +90,46 @@ def controls(xml):
     if len(paused) == 1 and all(buttons.count(label) == 1 for label in (player, 'Previous', 'Play', 'Next')):
         return 'paused_transport'
     return False
+
+
+def cellular_off(phone):
+    """Check the global preference and any numeric per-subscription overrides.
+
+    Omit subscription and carrier information. An absent SIM or an unreadable
+    preference is never evidence of an explicit off setting.
+    """
+    mobile = phone.shell('settings', 'get', 'global', 'mobile_data')
+    lines = phone.shell('settings', 'list', 'global', '|', 'grep', '-E',
+                        "'^mobile_data[0-9]*='", '||', 'true').splitlines()
+    preferences = {}
+    for line in lines:
+        match = re.fullmatch(r'(mobile_data[0-9]*)=([01])', line.strip())
+        if not match or match[1] in preferences:
+            return None
+        preferences[match[1]] = match[2]
+    if mobile not in ('0', '1') or preferences.get('mobile_data') != mobile:
+        return None
+    return all(v == '0' for v in preferences.values())
+
+
+def check_network(phone, player, mode, result):
+    """Record point-in-time observations only. Never change any radio."""
+    require(mode in ('no-route', 'cellular-off'), 'Unsupported offline check')
+    result['verified'] = False
+    for key, device in (('phone', phone), ('player', player)):
+        wifi = device.shell('settings', 'get', 'global', 'wifi_on')
+        bluetooth = device.shell('settings', 'get', 'global', 'bluetooth_on')
+        dump = device.shell('dumpsys', 'connectivity', '|', 'grep', "'Active default network:'", '||', 'true')
+        default = re.findall(r'(?m)^[ \t]*Active default network:[ \t]*([^\r\n]*)', dump)
+        result[key] = dict(wifiOff=wifi == '0', bluetoothOn=bluetooth == '1',
+                           noDefault=len(default) == 1 and default[0].strip() == 'none',
+                           noReverse=not device.has_reverse())
+    valid = all(all(result[key].values()) for key in ('phone', 'player'))
+    result['phone']['cellularOff'] = cellular_off(phone)
+    require(valid, 'Need Wi-Fi off, Bluetooth on, no default route and no ADB reverse on both devices')
+    require(mode != 'cellular-off' or result['phone']['cellularOff'] is True,
+            'Strict check requires explicit cellular data off on the phone')
+    result['verified'] = True
 
 
 def events(text, tag, pid, since=None):
@@ -206,6 +246,11 @@ class Device:
         require(not value or value.isdigit(), 'Ambiguous or invalid package process')
         return value
 
+    def has_reverse(self):
+        proc = subprocess.run(self.command + ['reverse', '--list'], capture_output=True, timeout=15)
+        require(proc.returncode == 0, 'Cannot check ADB reverse')
+        return bool(proc.stdout.strip())
+
     def build(self):
         path = self.shell('pm', 'path', self.package).removeprefix('package:')
         require(re.fullmatch(r'/data/app/[-_A-Za-z0-9./~=+]+/base\.apk', path), 'Expected a single APK')
@@ -291,13 +336,17 @@ def observe_idle(phone, player, host_pid, baseline, seconds, report, save):
         time.sleep(min(30, seconds - elapsed))
 
 
-def run(phone, player, count, report, save, idle_seconds=0):
+def run(phone, player, count, report, save, idle_seconds=0, offline=None):
+    require(offline in (None, 'no-route', 'cellular-off'), 'Unsupported offline check')
     require(0 <= idle_seconds <= 3600 and (not idle_seconds or count == 1),
             'Use one round for an idle interval of up to 3600 seconds')
     boots = {device.shell('cat', '/proc/sys/kernel/random/boot_id') for device in (phone, player)}
     require(len(boots) == 2 and all(re.fullmatch(r'[a-f0-9-]{36}', x) for x in boots),
             'Two separate devices required')
     require(int(phone.shell('getprop', 'ro.build.version.sdk')) >= 33, 'Android 13+ phone required')
+    if offline:
+        report['offlineCheck'] = offline
+        check_network(phone, player, offline, report.setdefault('networkBefore', {}))
     report['phoneApk'] = phone.build()
     report['playerApk'] = player.build()
     host_pid = player.pid()
@@ -314,6 +363,8 @@ def run(phone, player, count, report, save, idle_seconds=0):
                 and player.media() == baseline, 'Player process, activity or playback changed')
         require(phone.pid() == initial_phone and phone.service() and phone.activity()
                 and 'showing=false' in phone.shell('dumpsys', 'window', 'policy'), 'Remote interrupted')
+        if offline:
+            check_network(phone, player, offline, trial.setdefault('networkBefore', {}))
         left = False
         try:
             if cold:
@@ -353,6 +404,8 @@ def run(phone, player, count, report, save, idle_seconds=0):
                 'Playback, output, process, service or player window changed')
         trial.update(verify_exchange(cold, phone.events(ptime, phone_pid), player.events(htime, host_pid),
                                      extended=trial.get('extendedObservation', False)))
+        if offline:
+            check_network(phone, player, offline, trial.setdefault('networkAfter', {}))
         trial.update(displayAfter=player.screen(), verified=True)
         print(json.dumps(trial), flush=True)
         save()
@@ -364,6 +417,9 @@ def main():
     parser.add_argument('--player', required=True)
     parser.add_argument('--adb', default='adb')
     parser.add_argument('--rounds', type=int, choices=range(1, 21), default=1)
+    parser.add_argument('--offline', choices=('no-route', 'cellular-off'),
+                        help='Check both endpoints before and after each launch. No settings are changed. '
+                             'cellular-off also requires explicit phone mobile data off.')
     parser.add_argument('--idle-seconds', type=int, default=0,
                         help='Sample a closed, idle DX340 while Remote is stopped (1–3600 s, one round only)')
     args = parser.parse_args()
@@ -383,7 +439,7 @@ def main():
 
     try:
         run(Device(args.adb, args.phone, True), Device(args.adb, args.player, False), args.rounds, report, save,
-            args.idle_seconds)
+            args.idle_seconds, args.offline)
         report['completed'] = True
     except CheckFailed as error:
         report['failure'] = str(error)

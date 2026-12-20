@@ -1,4 +1,6 @@
+from contextlib import redirect_stdout
 import importlib.util
+import io
 import json
 from pathlib import Path
 import unittest
@@ -110,6 +112,175 @@ class Parsers(unittest.TestCase):
 
 SERVER = ('GATT Client Map\n  Entries: 1\n  Connections: 1\nGATT Server Map\n  Entries: 1\n'
           '  Application\n    ' + m.COMPANION + ' (Registered)\n    Connections: 0\nGATT Handle Map\n')
+
+
+class NetworkChecks(unittest.TestCase):
+    def setUp(self):
+        self.phone, self.player = Mock(), Mock()
+        self.raw = {
+            'wifi_on': '0', 'bluetooth_on': '1', 'mobile_data': '0',
+            'mobile': 'mobile_data=0\nmobile_data5=0',
+            'network': 'Active default network: none\nOther private values',
+        }
+
+        def shell(*args):
+            if args[:3] == ('settings', 'get', 'global'):
+                return self.raw[args[3]]
+            if args[:3] == ('settings', 'list', 'global'):
+                return self.raw['mobile']
+            self.assertEqual(args[:2], ('dumpsys', 'connectivity'))
+            return self.raw['network']
+        for device in (self.phone, self.player):
+            device.shell.side_effect = shell
+            device.has_reverse.return_value = False
+
+    def check(self, network='cellular-off'):
+        result = {}
+        m.check_network(self.phone, self.player, network, result)
+        return result
+
+    def test_strict_evidence_excludes_raw_network_details_and_subscription_ids(self):
+        result = self.check()
+        self.assertTrue(result['verified'])
+        self.assertTrue(result['phone']['cellularOff'])
+        self.assertTrue(result['phone']['noReverse'])
+        self.assertNotIn('cellularOff', result['player'])
+        self.assertNotIn('mobile_data5', json.dumps(result))
+        self.assertNotIn('private', json.dumps(result))
+
+    def test_no_route_is_distinct_from_explicit_off_even_without_a_sim(self):
+        self.raw.update(mobile_data='1', mobile='mobile_data=1')
+        result = self.check('no-route')
+        self.assertFalse(result['phone']['cellularOff'])
+        self.assertTrue(result['verified'])
+        with self.assertRaises(m.CheckFailed):
+            self.check()
+
+    def test_unreadable_or_conflicting_subscription_settings_are_not_off(self):
+        for value in ('', 'mobile_data=0\nmobile_data1=1', 'mobile_data=1', 'mobile_data3=0',
+                      'mobile_data=0\nmobile_data3=0\nmobile_data3=0', 'mobile_data=0\nmobile_data1=null'):
+            with self.subTest(value=value):
+                self.raw['mobile'] = value
+                with self.assertRaises(m.CheckFailed):
+                    self.check()
+
+    def test_reject_routing_and_unrecognized_outputs(self):
+        for key, values in [('wifi_on', ['1', 'null', '2']), ('bluetooth_on', ['0', 'null']),
+                            ('network', ['', 'Active default network: 100',
+                                         'Inactive default network: none',
+                                         'Active default network: none\nActive default network: 123',
+                                         'Active default network: none over USB'])]:
+            previous = self.raw[key]
+            for value in values:
+                with self.subTest(value=value, key=key):
+                    self.raw[key] = value
+                    with self.assertRaises(m.CheckFailed):
+                        self.check('no-route')
+            self.raw[key] = previous
+        for device in (self.phone, self.player):
+            device.has_reverse.return_value = True
+            with self.assertRaises(m.CheckFailed):
+                self.check()
+            device.has_reverse.return_value = False
+
+    def test_reads_reverse_list_only_without_exposing_mappings(self):
+        device = m.Device('adb', 'local', True)
+        for raw, expected in [(b'', False), (b'\r\n', False), (b'private tcp:8080 tcp:8080', True)]:
+            with patch.object(m.subprocess, 'run', return_value=Mock(returncode=0, stdout=raw)) as run:
+                self.assertEqual(device.has_reverse(), expected)
+                self.assertEqual(run.call_args.args[0], ['adb', '-s', 'local', 'reverse', '--list'])
+        with patch.object(m.subprocess, 'run', return_value=Mock(returncode=1, stdout=b'')):
+            with self.assertRaises(m.CheckFailed):
+                device.has_reverse()
+
+    def test_wrong_mode_fails_before_devices_are_touched(self):
+        with self.assertRaises(m.CheckFailed):
+            m.run(self.phone, self.player, 1, {}, Mock(), offline='anything')
+        for device in (self.phone, self.player):
+            self.assertEqual(device.mock_calls, [])
+
+    def test_failed_preflight_keeps_evidence_and_never_navigates(self):
+        report = {'trials': []}
+        for device, boot in [(self.phone, 'a'), (self.player, 'b')]:
+            read = device.shell.side_effect
+            def commands(*args, read=read, boot=boot):
+                if args[0] == 'cat':
+                    return boot * 36
+                if args[0] == 'getprop':
+                    return '37'
+                return read(*args)
+            device.shell.side_effect = commands
+        self.raw.update(mobile_data='1', mobile='mobile_data=1')
+        with self.assertRaisesRegex(m.CheckFailed, 'cellular'):
+            m.run(self.phone, self.player, 1, report, Mock(), offline='cellular-off')
+        self.assertFalse(report['networkBefore']['verified'])
+        self.assertFalse(report['networkBefore']['phone']['cellularOff'])
+        self.assertEqual(report['trials'], [])
+        self.assertFalse(self.phone.check_phone.called)
+        self.assertNotIn('stop-app', str(self.phone.shell.mock_calls))
+
+    def fake_cycle(self, change=None):
+        phone, player = self.phone, self.player
+        original = phone.shell.side_effect
+        phone.pid.return_value = '11'
+        player.pid.return_value = '44'
+        phone.activity.return_value = True
+        player.activity.return_value = False
+        phone.service.return_value = player.service.return_value = True
+        player.screen.return_value = 'OFF'
+        phone.check_phone.return_value = 'play_and_refresh'
+        player.events.side_effect = [[('ADVERTISING', 'DISCONNECTED')], PLAYER, PLAYER, []]
+        phone.events.side_effect = [COLD, WARM, WARM]
+        player.shell.side_effect = lambda *args: 'b' * 36 if args[0] == 'cat' else original(*args)
+
+        def commands(*args):
+            if args[0] == 'cat':
+                return 'a' * 36
+            if args[0] == 'getprop':
+                return '37'
+            if args[:2] == ('dumpsys', 'window'):
+                return 'showing=false'
+            if args[0] == 'cmd':
+                phone.pid.return_value = ''
+                phone.service.return_value = False
+            elif args[0] == 'input':
+                phone.activity.return_value = False
+            elif args[0] == 'am':
+                phone.activity.return_value = True
+                phone.pid.return_value = '22'
+                phone.service.return_value = True
+                if change:
+                    self.raw.update(change)
+            else:
+                return original(*args)
+        phone.shell.side_effect = commands
+
+    def test_changed_network_after_first_launch_does_not_count_or_retry(self):
+        self.fake_cycle(change={'network': 'Active default network: 101'})
+        report = {'trials': []}
+        with self.assertRaisesRegex(m.CheckFailed, 'default route'):
+            m.run(self.phone, self.player, 1, report, Mock(), offline='no-route')
+        self.assertTrue(report['networkBefore']['verified'])
+        first, = report['trials']
+        self.assertTrue(first['networkBefore']['verified'])
+        self.assertFalse(first['networkAfter']['verified'])
+        self.assertFalse(first['verified'])
+        self.assertEqual(m.summarize(report['trials'])['cold']['verified'], 0)
+
+    def test_strict_round_includes_checks_around_each_launch(self):
+        self.fake_cycle()
+        report = {'trials': []}
+        with patch.object(m.time, 'sleep'), redirect_stdout(io.StringIO()):
+            m.run(self.phone, self.player, 1, report, Mock(), offline='cellular-off')
+        self.assertEqual(report['offlineCheck'], 'cellular-off')
+        self.assertEqual([t['mode'] for t in report['trials']], ['cold', 'warm'])
+        for trial in report['trials']:
+            self.assertTrue(trial['verified'])
+            self.assertTrue(trial['networkBefore']['verified'])
+            self.assertTrue(trial['networkAfter']['verified'])
+            self.assertTrue(trial['networkAfter']['phone']['cellularOff'])
+        self.assertEqual(self.phone.has_reverse.call_count, 5)
+        self.assertEqual(self.player.has_reverse.call_count, 5)
 
 
 class IdleReturn(unittest.TestCase):
