@@ -37,6 +37,20 @@ USB = """USB MANAGER STATE (dumpsys usb):
 FEATURES = 'feature:reqGlEsVersion=0x30002\nfeature:android.hardware.bluetooth_le\n'
 APPS = {'com.ibasso.music': ('4.1.37', 240), 'com.apple.android.music': ('7.1.0', 1635),
         'org.dx340.remote.host': ('0.1.0', 1)}
+VENDOR = 'vendor.dap.music'
+HEADER = 'MEDIA SESSION SERVICE (dumpsys media_session)\n'
+SESSION = """    ownerPid=121, ownerUid=10231, userId=0
+    package=vendor.dap.music
+    launchIntent=privateIntent
+    mediaButtonReceiver=privateReceiver
+    active=true
+    flags=7
+    rating type=0
+    controllers: 2
+    state=PlaybackState {state=2, position=12345, buffered position=0, speed=1.0, updated=50, actions=1078, custom actions=[privateAction], error=privateTitle}
+    audioAttrs=privateOutput
+    metadata: privateAlbum
+"""
 
 
 class Fake:
@@ -49,6 +63,8 @@ class Fake:
         self.devices = DEVICES
         self.user = '0'
         self.usb = USB
+        self.services = {}
+        self.media = HEADER + SESSION
 
     def __call__(self, *args):
         self.calls.append(args)
@@ -73,7 +89,7 @@ class Fake:
                 rest.insert(0, flag)
             assert rest[:-1] == ['--user', self.user]
             package = rest[-1]
-            assert package in APPS
+            assert package in APPS or package == VENDOR
             if package not in self.apps or enabled and package in self.disabled:
                 return 'package:' + package + '.extra versionCode:23'
             return f'package:{package} versionCode:{self.apps[package][1]}'
@@ -83,6 +99,13 @@ class Fake:
             return (f'Packages:\n  Package [{package}] (abc):\n    versionCode={code} minSdk=28\n'
                     f'    versionName={name}\n    dataDir=/private/ignore\nHidden system packages:\n'
                     f'  Package [{package}] (old):\n    versionCode=12\n    versionName=0.0\n')
+        if command[:3] == ('cmd', 'package', 'query-services'):
+            assert command[3:7] == ('--components', '--user', self.user, '-a')
+            assert command[7] in m.LIBRARY_ACTIONS.values()
+            assert command[8] == '-p' and command[9] in self.apps and len(command) == 10
+            return self.services.get(command[7], 'No services found')
+        if command == ('dumpsys', 'media_session'):
+            return self.media
         raise AssertionError(args)
 
 
@@ -146,6 +169,8 @@ class Inventory(unittest.TestCase):
 
     def test_report_is_prerequisites_only(self):
         report = self.report()
+        self.assertNotIn('sourceProbe', report)
+        self.assertFalse(any('query-services' in c or 'media_session' in c for c in self.shell.calls))
         self.assertEqual(report['minimumRequirements'], 'met')
         self.assertEqual(report['player']['api'], 33)
         self.assertEqual(report['player']['firmware'], PROPS['ro.build.display.id'])
@@ -168,6 +193,98 @@ class Inventory(unittest.TestCase):
         self.assertEqual(apps['mango']['assistedVersion'], 'matches')
         self.assertEqual(apps['appleMusic'], {'state': 'absent'})
         self.assertEqual(apps['companion'], {'state': 'absent'})
+
+    def test_vendor_services_and_public_flags_are_candidates_only(self):
+        self.shell.apps[VENDOR] = ('1.5', 7)
+        self.shell.services[m.LIBRARY_ACTIONS['mediaBrowser']] = (
+            VENDOR + '/.PrivateService\n' + VENDOR + '/other.Private$Nested')
+        report = m.inspect(self.shell, 12, VENDOR)
+        probe = report['sourceProbe']
+        self.assertFalse(probe['knownSource'])
+        self.assertEqual(probe['application']['versionName'], '1.5')
+        self.assertEqual(probe['serviceMatches'], {'mediaBrowser': 2, 'media3Library': 0})
+        self.assertEqual(probe['session'], {'state': 'observed', 'advertisedActions': [
+            'play', 'pause', 'next', 'previous', 'playFromMediaId']})
+        self.assertEqual(probe['playback'], 'not tested')
+        self.assertEqual(probe['browsing'], 'not tested')
+        self.assertEqual(set(report['physicalChecks'].values()), {'not tested'})
+        for sensitive in ('private', '10231', '12345', 'media_session', 'transport_id', 'userId'):
+            self.assertNotIn(sensitive, json.dumps(report).lower())
+
+    def test_repeat_known_source_version_and_service_check_with_no_session(self):
+        self.shell.user = '11'
+        package = m.APPS['mango']
+        self.shell.services[m.LIBRARY_ACTIONS['media3Library']] = package + '/.Library'
+        self.shell.media = HEADER + SESSION.replace(VENDOR, package)
+        report = m.inspect(self.shell, 12, package)
+        probe = report['sourceProbe']
+        self.assertTrue(probe['knownSource'])
+        self.assertEqual(probe['application'], report['applications']['mango'])
+        self.assertEqual(probe['serviceMatches'], {'mediaBrowser': 0, 'media3Library': 1})
+        self.assertEqual(probe['session'], {'state': 'not observed'})
+
+    def test_skip_session_and_service_reads_if_absent_or_disabled(self):
+        for state in ('absent', 'disabled'):
+            if state == 'disabled':
+                self.shell.apps[VENDOR] = ('1.5', 7)
+                self.shell.disabled.add(VENDOR)
+            probe = m.inspect(self.shell, 12, VENDOR)['sourceProbe']
+            self.assertEqual(probe['application']['state'], state)
+            self.assertNotIn('session', probe)
+            self.assertNotIn('serviceMatches', probe)
+            self.assertFalse(any('query-services' in c or 'media_session' in c for c in self.shell.calls))
+
+    def test_reject_partial_foreign_duplicate_and_unreadable_components(self):
+        for line in ('', 'Permission denial', 'another.package/.Service', VENDOR + '.extra/.Service',
+                     VENDOR + '/.One\n' + VENDOR + '/' + VENDOR + '.One',
+                     'No services found\n' + VENDOR + '/.One', VENDOR + '/.Music\nUnknown'):
+            with self.subTest(line=line), self.assertRaises(m.InventoryError):
+                m.service_count(line, VENDOR)
+
+    def test_unsafe_or_wildcard_package_fails_before_adb(self):
+        for package in ('', '*', 'com', 'com.', '.player', 'com.1', 'vendor.player ',
+                        'x.y\n', 'x.y;echo', 'a.b&&echo', 'a.b|echo', 'a.' + 'v' * 254):
+            with self.subTest(package=package), self.assertRaises(m.InventoryError):
+                m.inspect(self.shell, 12, package)
+        self.assertEqual(self.shell.calls, [])
+
+    def test_package_replaced_or_disabled_during_read_is_rejected(self):
+        for change in ('disable', 'version', 'remove'):
+            self.shell = Fake()
+            self.shell.apps[VENDOR] = ('1.5', 7)
+            def changed(*args):
+                if args[-1] == 'media_session':
+                    if change == 'disable':
+                        self.shell.disabled.add(VENDOR)
+                    elif change == 'version':
+                        self.shell.apps[VENDOR] = ('1.6', 8)
+                    else:
+                        del self.shell.apps[VENDOR]
+                return self.shell(*args)
+            with self.subTest(change=change), self.assertRaises(m.InventoryError):
+                m.inspect(changed, 12, VENDOR)
+
+    def test_ambiguous_or_missing_state_never_exports_flags(self):
+        for raw in ('', 'Permission Denial: private message', HEADER + SESSION * 2,
+                    HEADER + SESSION.replace('actions=1078', 'actions=invalid, actions=1078'),
+                    HEADER + SESSION.replace('active=true', 'active=unknown'),
+                    HEADER + SESSION.replace('actions=1078', 'actions=9999999999999999999'),
+                    HEADER + SESSION.replace('state=PlaybackState', 'state=null\n    state=PlaybackState'),
+                    HEADER + SESSION.split('state=')[0] + SESSION.replace(VENDOR, 'different.app')):
+            with self.subTest(raw=raw):
+                self.assertEqual(m.session_flags(raw, '0', VENDOR), {'state': 'unclear'})
+
+    def test_filter_other_profiles_inactive_sessions_and_unrelated_packages(self):
+        ignored = (SESSION.replace('userId=0', 'userId=10') + SESSION.replace(VENDOR, VENDOR + '.extra')
+                   + SESSION.replace('active=true', 'active=false'))
+        raw = HEADER + 'Media button session is ' + VENDOR + '\n' + ignored
+        self.assertEqual(m.session_flags(raw, '0', VENDOR), {'state': 'not observed'})
+        valid = SESSION.replace('state=2', 'state=PAUSED(2)').replace('actions=1078', 'actions=15104')
+        self.assertEqual(m.session_flags(raw + valid, '0', VENDOR), {
+            'state': 'observed', 'advertisedActions': ['toggle', 'seek', 'skipToQueueItem',
+                                                      'playFromUri', 'playFromSearch']})
+        self.assertEqual(m.session_flags(HEADER + SESSION.replace('actions=1078', 'actions=1'),
+                                         '0', VENDOR)['advertisedActions'], [])
 
     def test_package_and_code_have_to_match_together(self):
         for name, code, outcome in (('6.5.3', 1599, 'matches'), ('6.5.3', 1635, 'unverified'),

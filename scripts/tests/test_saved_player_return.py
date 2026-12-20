@@ -89,6 +89,23 @@ class Parsers(unittest.TestCase):
             with self.subTest(audio=bad), self.assertRaises(m.CheckFailed):
                 m.audio_output(bad)
 
+    def test_named_and_numeric_framework_states_must_both_be_paused(self):
+        for raw in (MEDIA.replace('state=2', 'state=PAUSED(2)'),
+                    MEDIA.replace('state=2', 'state=PAUSED(2)', 1)):
+            self.assertEqual(m.source_positions(raw), dict(zip(m.SOURCES, (102, 207))))
+        for value in ('PLAYING(3)', 'PLAYING(2)', 'PAUSED(3)', 'PAUSED', 'SOME_OTHER_STATE(2)'):
+            with self.subTest(state=value), self.assertRaises(m.CheckFailed):
+                m.source_positions(MEDIA.replace('state=2', 'state=' + value, 1))
+        for position in ('-1', '9223372036854775808', '0' * 20):
+            with self.subTest(position=position), self.assertRaises(m.CheckFailed):
+                m.source_positions(MEDIA.replace('102', position))
+
+    def test_conflicting_or_incomplete_second_session_state_is_ambiguous(self):
+        for duplicate in ('null', 'PlaybackState {state=PAUSED(2), position=55, speed=0.0}',
+                          'PlaybackState {state=PLAYING(3), position=77, speed=1.0}', 'unavailable'):
+            with self.subTest(duplicate=duplicate), self.assertRaises(m.CheckFailed):
+                m.source_positions(MEDIA + '  state=' + duplicate + '\n')
+
     def test_display_state_fails_closed_on_ambiguity(self):
         device = m.Device('adb', 'player', False)
         for display, expected in [('OFF', 'OFF'), ('ON', 'ON'), ('DOZE', 'unknown'),

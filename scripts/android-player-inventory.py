@@ -13,6 +13,12 @@ APPS = {'companion': 'org.dx340.remote.host', 'mango': 'com.ibasso.music',
         'appleMusic': 'com.apple.android.music'}
 # Matches AssistedSource.checkVersion. Version is only one of the gates.
 ASSISTED = {'mango': {('4.1.37', 240)}, 'appleMusic': {('6.5.3', 1599), ('7.1.0', 1635)}}
+LIBRARY_ACTIONS = {'mediaBrowser': 'android.media.browse.MediaBrowserService',
+                   'media3Library': 'androidx.media3.session.MediaLibraryService'}
+# Public android.media.session.PlaybackState flags, not a list of proven commands.
+SESSION_FLAGS = {'play': 4, 'pause': 2, 'toggle': 512, 'next': 32, 'previous': 16,
+                 'seek': 256, 'skipToQueueItem': 4096, 'playFromMediaId': 1024,
+                 'playFromUri': 8192, 'playFromSearch': 2048}
 
 
 class InventoryError(RuntimeError):
@@ -106,7 +112,89 @@ def application(shell, user, name, package):
     return result
 
 
-def inspect(run, transport):
+def service_count(raw, package):
+    """Count matching components, never include their names in a saved report."""
+    if raw.strip() == 'No services found':
+        return 0
+    components = set()
+    error = 'Could not verify package-specific service results.'
+    for line in raw.splitlines():
+        match = re.fullmatch(re.escape(package) + r'/(\.?[a-zA-Z_$][\w$]*(?:\.[\w$]+)*)',
+                             line.strip(), re.ASCII)
+        require(match, error)
+        component = package + match[1] if match[1].startswith('.') else match[1]
+        require(component not in components, error)
+        components.add(component)
+    require(components, error)
+    return len(components)
+
+
+def session_flags(raw, user, package):
+    """Read one active framework session. Discard media, extras and custom actions."""
+    # Never infer the owner from the last media button receiver, controller list,
+    # tag or track data. Require adjacent framework identity lines for this user.
+    lines = raw.splitlines()
+    if not lines or not lines[0].startswith('MEDIA SESSION SERVICE'):
+        return {'state': 'unclear'}
+    sessions = []
+    for i, line in enumerate(lines[:-1]):
+        owner = re.fullmatch(r'(\s*)ownerPid=\d+, ownerUid=\d+, userId=(\d+)', line)
+        if not owner or owner[2] != user or lines[i + 1] != owner[1] + 'package=' + package:
+            continue
+        active = None
+        flags = None
+        for row in lines[i + 2:i + 18]:
+            if not row.startswith(owner[1]):
+                break
+            field = row[len(owner[1]):]
+            if field.startswith(('package=', 'ownerPid=', 'audioAttrs=', 'metadata:', 'queueTitle=')):
+                break
+            if field.startswith('active='):
+                if active is not None:
+                    return {'state': 'unclear'}
+                active = field
+            if field.startswith('state='):
+                # Only accept the public numeric actions field before any custom data.
+                match = re.match(r'state=PlaybackState \{state=(?:-?\d+|[A-Z_]+\(-?\d+\)), '
+                                 r'position=-?\d+, buffered position=-?\d+, '
+                                 r'speed=-?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?, '
+                                 r'updated=\d+, actions=(\d{1,19})(?:,|})', field)
+                flags = int(match[1]) if match else None
+                break
+        if active != 'active=false':
+            sessions.append(flags if active == 'active=true' else None)
+    if not sessions:
+        return {'state': 'not observed'}
+    if len(sessions) != 1 or sessions[0] is None or sessions[0] >= 1 << 63:
+        return {'state': 'unclear'}
+    return {'state': 'observed', 'advertisedActions': [
+        name for name, flag in SESSION_FLAGS.items() if sessions[0] & flag]}
+
+
+def source_probe(shell, user, package, apps):
+    name = next((key for key in APPS if APPS[key] == package), None)
+    initial = apps[name] if name else application(shell, user, name, package)
+    result = {'package': package, 'application': initial, 'knownSource': name in ASSISTED,
+              'browsing': 'not tested', 'playback': 'not tested'}
+    if initial['state'] == 'enabled':
+        result['serviceMatches'] = {
+            key: service_count(shell('cmd', 'package', 'query-services', '--components',
+                                     '--user', user, '-a', action, '-p', package), package)
+            for key, action in LIBRARY_ACTIONS.items()
+        }
+        result['session'] = session_flags(shell('dumpsys', 'media_session'), user, package)
+    require(application(shell, user, name, package) == initial,
+            'Source application changed during the inventory. Discarding the partial report.')
+    return result
+
+
+def inspect(run, transport, source_package=None):
+    if source_package is not None:
+        # adb shell passes arguments to a second shell. Allow exactly one application ID.
+        require(len(source_package) <= 255 and re.fullmatch(
+            r'[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+', source_package),
+            'Specify one exact Android application ID.')
+
     def endpoint():
         selected = transports(run('devices', '-l')).get(transport)
         require(selected, 'Transport unavailable. Connect via USB, authorize ADB and list again.')
@@ -153,6 +241,7 @@ def inspect(run, transport):
             'Cannot verify the Android feature inventory.')
     ble = any(re.fullmatch(r'feature:android\.hardware\.bluetooth_le(?:=\d+)?', f.strip()) for f in features)
     apps = {name: application(shell, user, name, package) for name, package in APPS.items()}
+    probe = source_probe(shell, user, source_package, apps) if source_package else None
     check_usb()
     require(shell('am', 'get-current-user').strip() == user and endpoint() == initial,
             'Device or active Android user changed. Discarding the partial inventory.')
@@ -161,6 +250,7 @@ def inspect(run, transport):
         'player': player, 'minimumApi': MIN_API, 'declaresBluetoothLE': ble,
         'minimumRequirements': 'met' if player['api'] >= MIN_API and ble else 'blocked',
         'applications': apps,
+        **({'sourceProbe': probe} if probe else {}),
         'physicalChecks': dict.fromkeys(('installation', 'blePeripheral', 'encryptedControl',
                                         'sleepReconnect', 'headphoneChange', 'volume', 'musicFolders',
                                         'mangoPlayback', 'appleDownloads', 'applePlayback'), 'not tested'),
@@ -173,18 +263,19 @@ def main():
     choice = parser.add_mutually_exclusive_group(required=True)
     choice.add_argument('--list', action='store_true', help='Show model and temporary transport number')
     choice.add_argument('--transport', type=int, help='Select one current USB transport by number')
+    parser.add_argument('--source-package', help='Optionally inspect one music app by exact application ID')
     parser.add_argument('--save', action='store_true', help='Save under artifacts/player-inventory')
     args = parser.parse_args()
     run = reader(args.adb)
     if args.list:
-        if args.save:
-            parser.error('Use --save with --transport.')
+        if args.save or args.source_package is not None:
+            parser.error('Use --save or --source-package with --transport.')
         devices = candidates(run('devices', '-l'))
         require(devices, 'No eligible device found. Connect a player by USB and authorize debugging.')
         for key, model in sorted(devices.items()):
             print(f'{key:>4}  {model}')
         return
-    report = inspect(run, args.transport)
+    report = inspect(run, args.transport, args.source_package)
     encoded = json.dumps(report, indent=2, ensure_ascii=True) + '\n'
     if args.save:
         destination = Path(__file__).resolve().parents[1] / 'artifacts' / 'player-inventory'

@@ -91,6 +91,12 @@ class Hold(unittest.TestCase):
         self.assertEqual(result['largestGapSeconds'], 30)
         self.assertAlmostEqual(result['recorderSeconds'], 1801.27)
 
+    def test_named_paused_state_keeps_private_track_comparison(self):
+        named = MEDIA.replace('state=2', 'state=PAUSED(2)')
+        self.assertEqual(m.sources(named), m.sources(MEDIA))
+        with self.assertRaises(m.PLAYER['CheckFailed']):
+            m.sources(named.replace('state=PAUSED(2)', 'state=PLAYING(2)', 1))
+
     def test_arming_failure_kept_with_no_samples(self):
         self.files = {k: v for k, v in self.files.items() if not k[0].isdigit() and k != 'started-uptime'}
         self.files['arming.tsv'] = '70.00\ttrue\tON\t0\n'

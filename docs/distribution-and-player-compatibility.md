@@ -33,6 +33,24 @@ Replace `<current-number>` with the transport number next to the intended model.
 
 The app still uses the version checks in `AssistedSource.kt` and its live capabilities. This inventory cannot grant a permission, approve a controller or enable an adapter.
 
+### Check a vendor music app before writing an adapter
+
+When you know the music app's exact Android application ID, add it to a single USB inventory. For example, the following queries Mango on the selected player. Substitute the number shown by `--list`.
+
+```powershell
+python scripts/android-player-inventory.py --transport <current-number> --source-package com.ibasso.music --save
+```
+
+The optional check limits its service queries to that package and the active Android user. It reads the system media session snapshot in memory. Only version information, service counts and a fixed set of public action names can reach the source report. No session dump, titles, controller identities, custom actions or component names are saved. It skips disabled or missing packages and checks for a changed application or user before returning the inventory. Omit `--source-package` to skip the extra reads.
+
+| Report | How to use it |
+| --- | --- |
+| `knownSource` | Whether the existing Companion recognizes the application ID. Check exact assisted versions separately. |
+| `serviceMatches` | Counts per service action. The same service may match both queries. A match suggests testing a [framework browser](https://developer.android.com/reference/android/service/media/MediaBrowserService) or [Media3 library](https://developer.android.com/media/media3/session/serve-content) client. The app can still decline a client or return no playable items. |
+| `session` | For a single active session, lists selected [PlaybackState actions](https://developer.android.com/reference/android/media/session/PlaybackState) advertised at that moment. `not observed` means no matching active session was identified. `unclear` means the format or identity could not be resolved reliably. Recheck when the owner has a song loaded. |
+
+Before adding a source to Companion, verify the public interface with the actual player and firmware. Check that the intended song plays with the display off, including a selection outside the previous queue. A reported play-from-ID or skip action alone leaves browsing and playback **not tested**. Keep other sources and their verification records separate.
+
 ### Physical verification for each player
 
 The new setup path discovers the project's Companion service rather than matching the DX340 product name. The last approved player's native OS identity is remembered; a different player requires an explicit choice. Source capabilities remain reported separately from connection readiness. These changes are a foundation for wider support, not proof that other DAPs work.

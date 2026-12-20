@@ -41,11 +41,13 @@ def source_positions(text, expected=SOURCES):
     for package, body in zip(packages[1::2], packages[2::2]):
         if package not in SOURCES:
             continue
-        states = re.findall(r'(?m)^\s*state=PlaybackState \{state=(-?\d+), position=(-?\d+),', body)
+        # Count every state line before interpreting it. Newer Android versions
+        # include a state name. Reject an inconsistent name/code or second state.
+        states = re.findall(r'(?m)^[ \t]*state=([^\r\n]*)', body)
         require(package not in positions and len(states) == 1, 'Ambiguous source session')
-        state, position = states[0]
-        require(state == '2' and int(position) >= 0, 'Sources must stay paused with known positions')
-        positions[package] = int(position)
+        paused = re.match(r'PlaybackState \{state=(?:2|PAUSED\(2\)), position=([0-9]{1,19}),', states[0])
+        require(paused and int(paused[1]) < 1 << 63, 'Sources must stay paused with known positions')
+        positions[package] = int(paused[1])
     require(positions and set(positions) == set(expected), 'Missing or unexpected Apple Music or Mango session')
     return positions
 
