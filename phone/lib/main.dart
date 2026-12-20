@@ -772,7 +772,19 @@ class _PhoneShellState extends State<PhoneShell>
   Widget sourceControls() => LayoutBuilder(
     builder: (context, constraints) {
       final gesture = remote.playbackGesture;
-      final shortcuts = remote.sources.any(
+      final apps = remote.availableSources;
+      if (apps.isEmpty) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            label('No supported music app is enabled.', heading: true),
+            label(
+              'Enable Mango Player or Apple Music on the player, then refresh.',
+            ),
+          ],
+        );
+      }
+      final shortcuts = apps.any(
         (s) => remote.offersShortcut(textValue(s['id'])),
       );
       final columns =
@@ -810,9 +822,9 @@ class _PhoneShellState extends State<PhoneShell>
           );
         }
         return action(
-          '$name${source['installed'] == false ? ' · unavailable' : ''}',
+          name,
           perform(
-            !remote.busy && source['installed'] != false,
+            !remote.busy && remote.canChooseApp(id),
             () => remote.command('SELECT_SOURCE', {'source': id}),
             playback: true,
           ),
@@ -921,7 +933,7 @@ class _PhoneShellState extends State<PhoneShell>
             )
           else
             label('Music app', heading: true),
-          for (final source in remote.sources) row(source),
+          for (final source in apps) row(source),
         ],
       );
     },
@@ -945,11 +957,23 @@ class _PhoneShellState extends State<PhoneShell>
     final enabled = remote.canNavigateLibrary;
     final colors = Theme.of(context).colorScheme;
     final localName = remote.hasMusicFolder ? 'Music' : 'Mango';
-    Widget choice(String id, String title, IconData icon) {
-      final current = selected == id;
+    final mango = remote.hasLibrary(Remote.mango);
+    final music = remote.hasLibrary(Remote.appleMusic);
+    final categories = remote.hasMangoCategories;
+    final direct = categories && !music;
+    Widget choice(String id, String title, IconData icon, {bool more = false}) {
+      final current =
+          selected == id &&
+          (!direct ||
+              (more
+                  ? !remote.musicPage && remote.library.isNotEmpty
+                  : remote.musicPage || remote.library.isEmpty));
       final callback = perform(
-        enabled && (!current || remote.can('canBrowse')),
-        () => remote.openLibrary(id),
+        enabled &&
+            (selected != id || remote.can('canBrowse')) &&
+            (!more || !remote.libraryInvalidated),
+        more ? remote.mangoCategories : () => remote.openLibrary(id),
+        playback: true,
       );
       final foreground = apple
           ? (current
@@ -984,6 +1008,7 @@ class _PhoneShellState extends State<PhoneShell>
       );
       final radius = BorderRadius.circular(apple ? 9 : 26);
       final button = Semantics(
+        key: ValueKey((remote.playbackGesture, id, more)),
         label: title,
         button: true,
         selected: current,
@@ -1023,8 +1048,16 @@ class _PhoneShellState extends State<PhoneShell>
         mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          choice(Remote.mango, localName, Icons.folder_outlined),
-          choice(Remote.appleMusic, 'Apple Music', Icons.music_note_outlined),
+          if (mango) choice(Remote.mango, localName, Icons.folder_outlined),
+          if (music)
+            choice(Remote.appleMusic, 'Apple Music', Icons.music_note_outlined),
+          if (direct)
+            choice(
+              Remote.mango,
+              'Mango categories',
+              Icons.library_music_outlined,
+              more: true,
+            ),
         ],
       ),
     );
@@ -1032,11 +1065,12 @@ class _PhoneShellState extends State<PhoneShell>
     final more = perform(
       enabled && !remote.libraryInvalidated,
       remote.mangoCategories,
+      playback: true,
     );
     return Row(
       children: [
         Expanded(child: choices),
-        if (selected == Remote.mango && remote.hasMusicFolder) ...[
+        if (categories && !direct) ...[
           const SizedBox(width: 6),
           SizedBox.square(
             dimension: 48,
@@ -1228,7 +1262,9 @@ class _PhoneShellState extends State<PhoneShell>
                           : 'Tap Apple Music to open Downloaded on the player.'
                     : 'Tap Browse source library to open the music app on your player.'
               : remote.hasLibraryChoices
-              ? 'Choose a library above.'
+              ? remote.hasMusicFolder && !remote.hasLibrary(Remote.appleMusic)
+                    ? 'Open Music to browse folders on this player.'
+                    : 'Choose a library above.'
               : 'Tap Browse source library to see albums, artists and folders.',
         ),
       if (remote.canGoBack && !remote.showingRun)

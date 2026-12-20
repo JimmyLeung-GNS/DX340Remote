@@ -492,7 +492,10 @@ class RemoteModel(private val context: Context) {
                 }
             }
             if (type == "ERROR") {
-                data.optJSONObject("state")?.takeIf { reply.optString("hostEpoch") == epoch }?.let { applyState(it, false) }
+                data.optJSONObject("state")?.takeIf { reply.optString("hostEpoch") == epoch }?.let {
+                    applyState(it, false)
+                    data.optJSONArray("sources")?.let { list -> sources = list }
+                }
                 if (operation == "GET_ARTWORK") { journal.markTerminalApplied(id); update(); return }
                 browseLocations.remove(id)
                 if (id == activeBrowseId) library = JSONObject()
@@ -650,6 +653,7 @@ class RemoteModel(private val context: Context) {
         "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED" -> "The player's screen changed or did not settle. Refresh the library before retrying."
         "UI_MODE_DISABLED" -> "On DX340, enable the selected player's optional browsing mode."
         "MANGO_PLAYBACK_STOPPED" -> MANGO_STOPPED_STATUS
+        "MISSING_SOURCE" -> "This music app is unavailable. Check the player or choose another app."
         "SOURCE_NOT_READY" -> "Choose a song in Library to start playback on the player."
         "OUTPUT_CHANGED" -> "Audio output changed. Check the track before pressing Play."
         "STALE_SOURCE" -> "The player changed. Check the current track before trying again."

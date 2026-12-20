@@ -947,26 +947,68 @@ class Remote extends ChangeNotifier {
   ({String target, String player, bool shortcut})? _opening;
   Timer? _openTimer;
   int _openGeneration = 0;
-  bool get hasLibraryChoices =>
+  // A source may be disabled, absent or the sole usable app on a player.
+  // Older bridges can omit the catalog entirely. Keep their live controls
+  // without inventing a second app or an app-specific shortcut.
+  Json? _app(String id) {
+    final rows = sources.where((s) => s['id'] == id);
+    if (rows.length != 1) return null;
+    final app = rows.single;
+    if (app['installed'] != true ||
+        (app.containsKey('availability') &&
+            app['availability'] != 'available')) {
+      return null;
+    }
+    return app;
+  }
+
+  bool get currentAppUnavailable {
+    final current = state['source'];
+    if (current != appleMusic && current != mango) return false;
+    if (!sources.any(
+      (s) => s.containsKey('installed') || s.containsKey('availability'),
+    )) {
+      return false;
+    }
+    return _app(current) == null;
+  }
+
+  bool canChooseApp(String id) =>
       authorized &&
-      [mango, appleMusic].every(
-        (id) => sources.any(
-          (source) => source['id'] == id && source['installed'] != false,
-        ),
-      ) &&
-      (caps.containsKey('canBrowseMusicFolder') ||
-          sources.any(
-            (source) => object(
-              source['capabilities'],
-            ).containsKey('canBrowseMusicFolder'),
-          ));
-  bool get hasMusicFolder => state['source'] == mango
-      ? can('canBrowseMusicFolder')
-      : sources.any(
-          (source) =>
-              source['id'] == mango &&
-              object(source['capabilities'])['canBrowseMusicFolder'] == true,
-        );
+      !_cancelling &&
+      (id == mango || id == appleMusic) &&
+      _app(id) != null;
+  List<Json> get availableSources => [
+    for (final app in sources)
+      if (canChooseApp(textValue(app['id'])) ||
+          (app['id'] == state['source'] &&
+              !app.containsKey('installed') &&
+              !app.containsKey('availability') &&
+              !currentAppUnavailable))
+        app,
+  ];
+  Json _appCaps(String id) =>
+      state['source'] == id ? caps : object(_app(id)?['capabilities']);
+  bool hasLibrary(String id) =>
+      canChooseApp(id) &&
+      (_appCaps(mango).containsKey('canBrowseMusicFolder') ||
+          (id == appleMusic && _appCaps(id)['appleSections'] == true));
+  bool get hasLibraryChoices => hasLibrary(mango) || hasLibrary(appleMusic);
+  bool get hasMusicFolder =>
+      hasLibrary(mango) && _appCaps(mango)['canBrowseMusicFolder'] == true;
+  bool get hasMangoCategories =>
+      state['source'] == mango &&
+      hasMusicFolder &&
+      can('canBrowse') &&
+      (!caps.containsKey('canBrowseMangoCategories') ||
+          can('canBrowseMangoCategories'));
+  Object get _appChoices => (
+    hasLibrary(mango),
+    hasLibrary(appleMusic),
+    currentAppUnavailable,
+    hasMusicFolder,
+    hasMangoCategories,
+  );
   bool get musicPage => library['musicFolder'] == true;
   bool get currentMusicReady => !musicPage || can('canPlayMusicFile');
   bool get canWake => can('canWakeForLibrary');
@@ -975,14 +1017,11 @@ class Remote extends ChangeNotifier {
   // The source list is a hint. Recheck the live capabilities after switching.
   bool offersShortcut(String target) {
     if (!authorized || _cancelling || _coverScope.isEmpty) return false;
-    final matches = sources.where((s) => s['id'] == target);
-    if (matches.length != 1 || matches.single['installed'] != true) {
+    if (!canChooseApp(target) ||
+        (target != state['source'] && !hasLibrary(target))) {
       return false;
     }
-    if (target != state['source'] && !hasLibraryChoices) return false;
-    final c = target == state['source']
-        ? caps
-        : object(matches.single['capabilities']);
+    final c = _appCaps(target);
     if (c['canBrowse'] != true) return false;
     return switch (target) {
       mango => c['browseMode'] == 'direct' && c['canBrowseMusicFolder'] == true,
@@ -1099,9 +1138,8 @@ class Remote extends ChangeNotifier {
   Future<void> openLibrary(String target) async {
     if (!_foreground ||
         _tab != 1 ||
-        !hasLibraryChoices ||
-        !canNavigateLibrary ||
-        !{mango, appleMusic}.contains(target)) {
+        !hasLibrary(target) ||
+        !canNavigateLibrary) {
       return;
     }
     if (appending) {
@@ -1160,6 +1198,11 @@ class Remote extends ChangeNotifier {
           : 'Playlists are unavailable. Check Apple Music browsing in Companion.';
       return;
     }
+    if (!hasLibrary(opening.target)) {
+      cancelLibrarySwitch();
+      error = 'This music app is no longer available on the player.';
+      return;
+    }
     if (state['source'] != opening.target || mutationPending) return;
     cancelLibrarySwitch();
     if (can('canBrowse') && !libraryLoading && !busy) {
@@ -1170,10 +1213,9 @@ class Remote extends ChangeNotifier {
   }
 
   Future<void> mangoCategories() async {
-    if (!hasLibraryChoices ||
-        state['source'] != mango ||
-        !hasMusicFolder ||
-        !can('canBrowse') ||
+    if (!hasMangoCategories ||
+        !_foreground ||
+        _tab != 1 ||
         libraryInvalidated ||
         !canNavigateLibrary) {
       return;
@@ -1206,6 +1248,7 @@ class Remote extends ChangeNotifier {
   Object _transportGesture = Object();
   Object get transportGesture => _transportGesture;
   Object get _transportTarget => (
+    currentAppUnavailable,
     state['title'],
     state['artist'],
     state['album'],
@@ -1942,7 +1985,10 @@ class Remote extends ChangeNotifier {
       _dispatchingMutation ||
       _cancelling;
   bool can(String capability) =>
-      authorized && !_cancelling && caps[capability] == true;
+      authorized &&
+      !_cancelling &&
+      caps[capability] == true &&
+      !currentAppUnavailable;
   bool action(String capability) => can(capability) && !busy;
 
   // Presence changes the meaning of the controls. An empty or damaged
@@ -2065,8 +2111,11 @@ class Remote extends ChangeNotifier {
   bool get assistedReady => can(
     caps['browseMode'] == 'ui-assisted' ? 'canBrowse' : 'canBrowseFolders',
   );
-  String get browseExplanation =>
-      textValue(caps['uiBrowseReason'] ?? caps['reason']);
+  String get browseExplanation => currentAppUnavailable
+      ? (availableSources.isEmpty
+            ? 'Enable a supported music app on the player, then refresh.'
+            : 'Choose an available music app above.')
+      : textValue(caps['uiBrowseReason'] ?? caps['reason']);
   bool _dispatchingBrowse = false;
   String _requestedSection = '';
   String? get appleLoadingLabel {
@@ -2111,7 +2160,9 @@ class Remote extends ChangeNotifier {
             ? appleLibrary
                   ? 'Page expired. Reload $recoverySection.'
                   : 'Reopen Apple Music for fresh tracks.'
-            : 'Reopen Music for fresh tracks.')
+            : hasMusicFolder
+            ? 'Reopen Music for fresh tracks.'
+            : 'Reopen Mango for fresh tracks.')
       : libraryInvalidated
       ? 'Page expired. Tap Browse source library.'
       : '';
@@ -2158,6 +2209,7 @@ class Remote extends ChangeNotifier {
       final previousScope = scope;
       final previousPlayer = _coverScope;
       final previousOutput = state['outputRevision'];
+      final previousApps = _appChoices;
       final previousTarget = _transportTarget;
       final previousVolume = _volumeTarget;
       final previousQueue = _queueTarget;
@@ -2192,7 +2244,9 @@ class Remote extends ChangeNotifier {
           previousVolume != _volumeTarget) {
         _volumeGesture = Object();
       }
-      if (reset || previousOutput != state['outputRevision']) {
+      if (reset ||
+          previousOutput != state['outputRevision'] ||
+          previousApps != _appChoices) {
         _retirePlaybackGestures();
       }
       if (mutationPending) _navigation = null;
@@ -2550,6 +2604,10 @@ class Remote extends ChangeNotifier {
   ]) async {
     if (!authorized ||
         _cancelling ||
+        (currentAppUnavailable &&
+            type != 'GET_STATE' &&
+            type != 'SELECT_SOURCE') ||
+        (type == 'SELECT_SOURCE' && !canChooseApp(textValue(args['source']))) ||
         (capability != null && !can(capability))) {
       return false;
     }

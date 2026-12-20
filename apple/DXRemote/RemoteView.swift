@@ -60,7 +60,9 @@ private struct PlayerView: View {
             if !connection.sources.isEmpty { Section("Source") {
                 ForEach(connection.sources.indices, id: \.self) { i in
                     let source = connection.sources[i]
-                    Button(source["name"] as? String ?? "Source") { connection.send("SELECT_SOURCE", args: ["source": source["id"] ?? ""]) }.disabled(!connection.authorized)
+                    if source["installed"] as? Bool != false {
+                        Button(source["name"] as? String ?? "Source") { connection.send("SELECT_SOURCE", args: ["source": source["id"] ?? ""]) }.disabled(!connection.authorized)
+                    }
                 }
             } }
         }.refreshable { connection.send("GET_STATE"); connection.send("LIST_SOURCES") }

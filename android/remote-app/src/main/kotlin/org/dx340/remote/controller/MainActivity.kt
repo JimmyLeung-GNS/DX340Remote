@@ -77,6 +77,7 @@ class MainActivity : Activity() {
                 button("Refresh player", model.authorized) { model.send("GET_STATE") }
                 for (i in 0 until model.sources.length()) {
                     val source = model.sources.getJSONObject(i)
+                    if (!source.optBoolean("installed", true)) continue
                     button("Control ${source.optString("name")}", model.authorized) { parents.clear(); model.send("SELECT_SOURCE", JSONObject().put("source", source.getString("id"))) }
                 }
             }

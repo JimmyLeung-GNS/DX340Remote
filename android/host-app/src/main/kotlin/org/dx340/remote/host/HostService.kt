@@ -380,7 +380,7 @@ class HostService : Service() {
                 ble.pairingUntil = 0
                 ble.setControlling(device, true)
                 record("CONTROLLER_CONNECTED: approved controller; playback unchanged")
-                respond("RESULT", JSONObject().put("authorized", true).put("state", sources.state()).put("sources", sources.sources())); return
+                respond("RESULT", JSONObject().put("authorized", true).put("state", sources.state()).put("sources", sources.sources(includeProbe = false))); return
             }
             if (op == "REQUEST_CONTROL") {
                 require(approved.contains(device.address)) { "LOCAL_APPROVAL_REQUIRED" }
@@ -407,7 +407,7 @@ class HostService : Service() {
                 // then submit the new owner's grant ahead of the old link's notice.
                 val displaced = previous?.takeUnless { it == device }
                 if (displaced != null) ble.setControlling(displaced, false)
-                val value = respond("RESULT", JSONObject().put("authorized", true).put("state", sources.state()).put("sources", sources.sources()))
+                val value = respond("RESULT", JSONObject().put("authorized", true).put("state", sources.state()).put("sources", sources.sources(includeProbe = false)))
                 ledger.finish(id, value)
                 if (displaced != null) ble.notifyDisplaced(displaced) {
                     if (authorization.current(displaced.address) == null) {
@@ -430,6 +430,9 @@ class HostService : Service() {
             if (op in setOf("SELECT_SOURCE", "SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "PLAY_ADJACENT", "ADJUST_VOLUME", "SET_SHUFFLE", "SET_REPEAT")) { gateLease = mutationGate.enter(id) }
             val args = request.optJSONObject("args") ?: JSONObject()
             fun result(data: JSONObject) { val value = respond("RESULT", data); ledger.finish(id, value); releaseGate() }
+            fun appState(includeApps: Boolean) = JSONObject().put("state", sources.state()).apply {
+                if (includeApps) put("sources", sources.sources(includeProbe = false))
+            }
             fun playbackError(code: String) = JSONObject().put("code", code).apply {
                 if (code == "OUTPUT_CHANGED" || code == "MANGO_PLAYBACK_STOPPED" || code == "MANGO_PLAYBACK_UNCONFIRMED") {
                     // Refresh the approved controller without asking it to repeat the command.
@@ -437,7 +440,12 @@ class HostService : Service() {
                 }
             }
             when (op) {
-                "LIST_SOURCES", "GET_CAPABILITIES" -> result(JSONObject().put("sources", sources.sources()))
+                "LIST_SOURCES", "GET_CAPABILITIES" -> {
+                    val changed = sources.refreshApps()
+                    result(JSONObject().put("sources", sources.sources()).apply {
+                        if (changed) put("state", sources.state())
+                    })
+                }
                 "GET_STATE", "SUBSCRIBE_STATE" -> {
                     // Debug-only silence following a genuine acknowledged write.
                     // Consume just this idle read, including its normal refresh
@@ -449,15 +457,31 @@ class HostService : Service() {
                     }
                     // Explicit refresh can recover permission/observer state without restarting
                     // the companion or replaying any playback operation.
-                    sources.refresh()
-                    result(JSONObject().put("state", sources.state()))
+                    val changed = sources.refreshApps()
+                    if (!changed) sources.refresh()
+                    result(appState(changed))
                 }
                 "SELECT_SOURCE" -> {
+                    val changed = sources.refreshApps()
+                    if (!sources.available(args.getString("source"))) {
+                        ledger.finish(id, respond("ERROR", appState(true).put("code", "MISSING_SOURCE")))
+                        releaseGate()
+                        return
+                    }
                     phoneMusic.choose(args.getString("source"), sources::select)
-                    result(JSONObject().put("state", sources.state()))
+                    result(appState(changed))
                 }
                 else -> {
                     RoutingPolicy.validate(epoch, request.getString("hostEpoch"), sources.selected, request.getString("source"), sources.epoch(sources.selected), request.getString("sourceEpoch"), true)
+                    val changed = sources.refreshApps(onlySelected = true)
+                    val missing = !sources.available(sources.selected)
+                    if (changed || missing) {
+                        // Never dispatch with an ID from a replaced app or replay the action.
+                        val code = if (missing) "MISSING_SOURCE" else "STALE_SOURCE"
+                        ledger.finish(id, respond("ERROR", appState(true).put("code", code)))
+                        releaseGate()
+                        return
+                    }
                     if (!sources.matchesOutput(op, args)) {
                         ledger.finish(id, respond("ERROR", playbackError("OUTPUT_CHANGED")))
                         releaseGate()

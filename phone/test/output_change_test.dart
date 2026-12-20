@@ -75,10 +75,14 @@ void main() {
       expect(r.playbackGesture, same(old));
       r.accept(_on(snapshot(), _changed));
       expect(r.playbackGesture, isNot(same(old)));
+      r.accept(_on(page(), _changed));
+      await r.command('SELECT_SOURCE', {'source': Remote.appleMusic});
+      expect(bridge.calls.removeLast().$2['args'], {
+        'source': Remote.appleMusic,
+      });
       for (final op in [
         'GET_STATE',
         'GET_QUEUE',
-        'SELECT_SOURCE',
         'ADJUST_VOLUME',
         'SET_PLAYING',
       ]) {

@@ -736,6 +736,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if type == "ERROR" {
             if reply["hostEpoch"] as? String == hostEpoch, let fresh = data["state"] as? [String: Any] {
                 applyState(fresh, notifyLibraryChange: false)
+                if let list = data["sources"] as? [[String: Any]] { sources = list }
             }
             if operation == "GET_ARTWORK" { journal.markTerminalApplied(id: id); return }
             browseLocations[id] = nil
@@ -879,6 +880,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         case "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED": return "The player's screen changed or did not settle. Refresh the library before retrying."
         case "UI_MODE_DISABLED": return "On DX340, enable the selected player's optional browsing mode."
         case "MANGO_PLAYBACK_STOPPED": return Self.mangoStoppedStatus
+        case "MISSING_SOURCE": return "This music app is unavailable. Check the player or choose another app."
         case "SOURCE_NOT_READY": return "Choose a song in Library to start playback on the player."
         case "OUTPUT_CHANGED": return "Audio output changed. Check the track before pressing Play."
         case "STALE_SOURCE": return "The player changed. Check the current track before trying again."
