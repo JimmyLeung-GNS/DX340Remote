@@ -33,7 +33,9 @@ If the window expires, reopen phone setup on the player and retry **Connect** if
 
 **Music** opens the folders under Internal storage → Music. To reread the folder you’re in, tap the circular arrow **Reload folder** beside its title. This returns to the first row and keeps the Back button. Tap **Music** at the top to start from Internal storage → Music again. Neither action starts a song. **Apple Music** starts with the playlists downloaded on the player. Switch between them at the top of **Library**. The phone waits for the player to confirm the selected source. Companion remembers the music app you last chose from an approved phone. If Companion restarts, it tries that app first if it is still available. Choosing an app or reconnecting does not start a song.
 
-**Go straight to local folders.** If Apple Music is selected and you want the DX340 to stay asleep, choose **Player → Music app → Mango Player** on your phone. Wait for Mango Player to appear at the top, then tap **Library**. If Mango is already selected, just tap **Library**. Choose **Music** to go back to the top of the folder tree. Tapping Library while Apple Music is selected can wake the DX340 to open Apple Music.
+**Go straight to local folders.** Tap **Player → Music folders**. Even from Apple Music, this opens the Music folder you granted to Companion without first waking Apple Music. Browsing keeps the display off. Choosing a file may wake the player to find it in Mango. If the shortcut is missing, check **Choose Music folder** below. On an older phone build, select **Mango Player** in **Music app** first, then open **Library**.
+
+**Go straight to downloaded playlists.** Tap **Player → Playlists**. Remote waits for Apple Music to be selected. A fresh read can wake the player. When the same downloaded playlist list is still open and valid, Remote 67 returns to it locally. To check for changes, tap **Playlists** inside Library. To return to an open album, song list or playlist detail, tap **Library** instead. Choosing just an app name under **Music app** switches control without opening a library or starting a track.
 
 **For a Mango playlist**, tap the three dots next to **Apple Music** while **Music** is selected. Choose **Playlists · assisted**. This opens Mango on the player. If Mango has no saved playlists, browse **Music** for your files. **Play from start** and **Shuffle** are currently available only on supported downloaded Apple Music playlists.
 
@@ -88,7 +90,9 @@ With previews enabled, a blank row in Songs or a playlist can show the current s
 
 Scroll to see more. Supported lists load the next rows automatically. After saving covers, tap the item you want once. **Finding your selection…** means the phone is checking the current row on the player. After loading several more pages, finding an earlier song can take 15 seconds or longer. If the library has changed, reopen the section and choose the item again. You can tap another section once while more tracks load. If you see **Opening Albums…**, Remote is finishing the current read before it switches. If you leave Library or lose the connection, the switch is canceled.
 
-When filtering loaded rows, clear the field to continue scrolling. In an album or playlist tap a track. On a playlist with both controls, use **Play from start** or **Shuffle**. **Play first song** selects a single row where available. In **Player**, tap **Lyrics** for the current Apple Music song. Some songs have no available words or only an excerpt. Closing the sheet discards the text. Keep Apple Music downloads managed by Apple Music on **SD Card**.
+When filtering loaded rows, clear the field to continue scrolling. In an album or playlist tap a track. On a playlist with both controls, use **Play from start** or **Shuffle**. **Play first song** selects a single row where available. Keep Apple Music downloads managed by Apple Music on **SD Card**.
+
+**Artwork and lyrics.** In Remote 67, tap the cover in **Player** to enlarge it. Pinch to zoom. It uses the picture already on your phone, so small previews may look soft. The music note is a placeholder. Tap **Lyrics** for the current Apple Music song. Some songs have only an excerpt or no words available. You can pause while the phone reads the lyrics, then play or pause without closing the sheet. Closing the sheet, changing songs or leaving Remote discards the text.
 
 ### When playback changes
 
@@ -98,13 +102,21 @@ Tap the song once. A progress indicator marks your choice while the player respo
 
 **After changing headphones**, allow a moment for the output to settle. Check the volume number for the new output. The DX340 can remember a different number for each route. Open **Player** on your phone. If playback has continued, leave it playing. If paused, tap **Play** once. When Mango stops and resets the position, tap **Restart** once to start that track from the beginning. It can take about three seconds to confirm. In [the DX340 tests](test-results/2026-12-17-bluetooth-output.md), this worked with the screen off and without Refresh.
 
+**To hear a different song in Mango**, tap **Play previous** or **Play next** beside the center button. These start the neighboring track even if the current one is paused or stopped. You can leave the player in your bag. An unavailable direction is dimmed, for example at the beginning or end of the queue. If the queue changed, check the title before choosing again. While music is playing, the usual skip controls follow Mango’s own behavior. The checked choices require a supported Mango version and an identifiable queue. Use **Music folders** to pick a file directly.
+
+If the output changes mid-tap, Remote can cancel the selection. A source may already have received it. Check the current song, playback state and volume before tapping again. Pause stays available when the player supports it. Reconnecting never repeats a play command.
+
+If **Read only** appears beside the volume number, you can still play music. Tap the label for an explanation. Use the player’s own volume control to make changes. A press that began before you left Remote, changed tracks or changed outputs may be discarded. Check the screen before making a fresh selection.
+
 If a song request was interrupted, check Player before trying again. You can save a report under **Setup → Connection help** without reconnecting or starting a song.
 
 If Mango shows a title but stops, its music index may point to an old file. When offered, use **Open local folders** and select the actual file once. If a page expires, browse again. A second track with the same title can be a different queue entry. Check Player first if you see a selection warning.
 
 If Mango folders say **browsing isn’t running**, open **Companion → Manage browsing → Open Accessibility settings** on the player. If **DX340 Mango browsing** is already on but stays inactive, turn just that service off and on again. Tap **Browse source library** once on the phone. You can keep using the supported playback controls and native albums without this step.
 
-If Queue says **Read-only queue**, choose tracks from **Library**. Some sources only allow the queue to be displayed. Those entries stay disabled.
+**Pick another song in the current Mango queue.** On supported builds, open **Queue** and tap a numbered song. The number distinguishes recordings with the same title. You can leave the DX340 display off. To change albums or select a file by name, use **Player → Music folders**.
+
+If the list changed, tap **Refresh queue**, then select the song again. Remote never repeats the old selection. If Queue says **Read-only queue**, choose tracks from **Library**. Rows without enough information to identify the song stay disabled.
 
 If Remote reports an Apple Music region notice, check the notice on the player and handle it there. Then use the reload icon in Library. The app never accepts a music-service prompt on your behalf.
 

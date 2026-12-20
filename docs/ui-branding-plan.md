@@ -1,5 +1,15 @@
 # Pending task UX-01: app UI and logo design
 
+## 21 December 2026 · Controls on the shared phone screen
+
+Remote 71 puts a number beside each checked Mango queue title so repeated song names can be distinguished. The Pixel showed eight full rows above the playback bar and retained each tap position through playback and Pause. Unavailable rows have separate read-only semantics. Keep automatic paging anchored to the current list.
+
+On [the Pixel and DX340](test-results/2026-12-21-output-recovery.md), Player leads straight to **Music folders** and **Playlists** when available. Tapping available cover art opens a larger view. Lyrics keeps Play and Pause within reach and clears the text on dismissal. The volume number stays visible when adjustment is unavailable. Held presses expire if the target changes or the app goes behind Home.
+
+After an audio disconnect leaves Mango stopped, the center button says **Restart** with an explanation below. The first rendering on Remote 69 split the word on the Pixel. Remote 70 fits it on one line. Both side controls stayed in place across the tested transitions to Pause and back. Phone screenshots and interaction checks are Android evidence. Cupertino rendering tests do not replace checking VoiceOver, Dynamic Type, personal installation and BLE on a physical iPhone.
+
+## Earlier design history
+
 1 November2026 final scoped toolbar confirmation: source07c native iPhone Browse action uses contrast-safe system blue; measured7.56089:1 after old4.01698 failure.90Flutter/Android build/lint and exact shared iPhone41254110437 SUCCESS/archive/capture checks pass. Both07c and prior3571 jobs are CLOSED; no pending review or additional polish loop for this correction. [Evidence](test-results/2026-11-01-library-contrast.md). Original icons already implemented31Oct; full broaderUX/physical iPhone acceptance remains incomplete.
 
 1 November2026 continuation: the original icon family was already implemented and verified in [31 October icon evidence](test-results/2026-10-31-icon-family.md); older pending-icon entries below are historical. Current3571 Library recovery toolbar has86 Flutter/Android build/lint and focused Pixel source checks; [evidence](test-results/2026-11-01-library-recovery-toolbar.md). Shared iPhone41252477906 is still live until its terminal artifact/capture review is recorded. Broader UX/physical iPhone/accessibility/acceptance remain incomplete.

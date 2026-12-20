@@ -1,6 +1,28 @@
 # Phone connection acceptance
 
+When a player stops responding, export the phone report before restarting either app. Use the [recovery summary](connection-reports.md#did-the-link-drop-or-did-a-source-stop-responding) to separate link changes from repeated source errors. Use the [unplugged procedure](unplugged-observation.md) for a battery-powered hold. A USB-powered run goes in a separate record.
+
+### Original Bluetooth accessory
+
+With both sources paused, note the current output and level. Keep the same approved Remote process and save a baseline under **Setup → Connection help**. Put the player to sleep. Connect the actual accessory and check the route, current level and link before any playback action. Record one deliberate Play and Pause on the intended output. Disconnect while paused and allow the original intended wired output to return. Check the output and level again. Open Remote and use one fresh Play, Restart or checked queue selection according to the live state. Avoid Refresh unless it is required. Record the first attempt, then any recovery separately. Save a second report before closing the app. Repeat for the other source.
+
+Compare the two exports with [the recovery command](connection-reports.md#did-the-link-drop-or-did-a-source-stop-responding). Check live source state, advancing position, the idle source and the player power markers independently. A new audio revision, a stopped source and a lost controller connection are separate observations. Keep calls, changes during active playback and real out-of-range returns in separate trials. Never send music to an unintended output.
+
 ## Compare the recorded Android builds
+
+### Pick a non-neighboring song without waking Mango
+
+Use a verified Mango 4.1.37 (240) queue and the original verified native selection mode. Record the full public order, output, link, other source, app versions and power markers. Start from a paused middle song with a wired headset at the current level. With the DX340 asleep, open **Queue**. Compare the numbers and titles. Tap a nonadjacent row once. Check one `PLAY_QUEUE_ITEM`, a fresh observed result, exact public ordinal, title, artist, advancing playback and a deliberate Pause. Repeat during active playback and across a route stop only after the intended output returns. Check unchanged queue, no wake, no repeated or competing playback and unchanged level. Do not infer file identity from queue metadata.
+
+Repeat after selecting a file in a different folder. Queue should read the replacement list on the next visit. A stale row must never skip to the reused ordinal. Test this with a changed queue revision in a fixture, then on hardware when the old phone view can be retained. A refresh may read but must not play. Keep simulated changes, source-local probes, phone BLE and audibility separate.
+
+### Select a neighboring Mango song after an audio change
+
+Start on a paused middle song. Read the current public queue and ordinal. With the display off, use **Play previous** and **Play next** in separate trials. Check the exact neighboring title, artist, ordinal, playing state and advancing position before pausing. At the ends, the unavailable direction must stay disabled. Repeat after the accessory disconnects if Mango reports Stopped. The center action may now say **Restart**. Check that its text fits and turns into Pause only after a deliberate tap and a playing report.
+
+For each selection expect exactly one `PLAY_ADJACENT` with an observed result, followed by the deliberate Pause. The host can reject a changed queue, source, route or controller. Do not retry automatically or count a displayed title, a dispatch receipt or a stationary Buffering state as playback. Check the other source, output number, wake markers and connection report separately. A Windows receiver can exercise route discovery and loss with music paused. Keep that evidence separate from real headphones and never send audio through the PC.
+
+On Remote 68, include interruptions while pressing a control. In widget tests, hold a song row across Home and return. Let go before the next frame and after a redraw. The list must stay still, the interrupted touch must do nothing and a fresh tap must target the original row. Repeat with Queue and with two tracks that share a title but have different albums. Test changing the output, verified range, permission and current level with synthetic volume values only. On the physical phone check **Read only** and **Done** without sending a volume command.
 
 Review the [December selection records](test-results/2026-12-19-apple-library.json) before comparing a new run. For example, use the two local APK numbers to show the Apple Music and Mango trials on Companion 118 and Remote 65.
 
@@ -54,9 +76,19 @@ For the stale case, move the player list after the phone loads it. The old tap m
 
 ### Open Music while Apple Music is selected
 
+For Remote 66 and later, test **Player → Music folders** directly first. On a cross-app shortcut, check a single SELECT_SOURCE to Mango followed by a direct BROWSE. No Apple Music section request or source wake should precede the file tap. On 67, also test the shortcut after a Mango assisted page expired. Verify a new root without any stale parent or action. Then check the older two-step path below separately.
+
 Start on the phone’s Player screen with both apps paused and the DX340 asleep. Record both positions and the last Android sleep and wake times. Under Music app choose Mango Player, verify the source changed, then tap Library. Choose an artist and album under Internal storage → Music. Neither the wake time nor the selected track should change. A new file tap can wake the DX340. Check the file, album, playback and the same enabled phone row after Pause. Opening Library first would request the selected Apple Music section, which can wake the player.
 
 For a separate inventory check, go to **Mango categories → Playlists · assisted**. This intentionally opens Mango. On an empty Mango list, confirm **New Playlist** on the player and the empty state on the phone. Don't create a playlist. See [the observed case](test-results/2026-12-19-apple-library.md#opening-music-without-waking-apple-music).
+
+### Return to checked Playlists and verify the output
+
+1. On Remote 67, open **Player → Playlists**. Check that Apple Music’s downloaded playlists actually appear. Return to Player. Turn off the DX340 display. Record the latest wake and sleep markers, current source and playback position.
+2. Tap **Playlists** again. When the same list is still valid, it should reappear without a BROWSE or a wake. Tap the Playlists section inside Library to refresh explicitly. This can wake the DX340. Separately test another player, lost access, an invalidated page and a changed source epoch. None should accept the old controls.
+3. Open a downloaded playlist with both actions. Check **Shuffle** and **Play from start** individually from sleep, recording the full previous and resulting public queues, released row bounds, playback state and advancing position. Check each button remains usable. Keep any auto-paging BROWSEs separate from PLAY_ITEM.
+4. During active assisted tests avoid `uiautomator dump` on the **player**. It can interrupt the service reading the source. Use a focused source screenshot (never lyrics), public media state and the app's read-only diagnostics. The separate Android **phone** may be inspected with UI Automator when it has no conflicting service. Treat disturbed runs separately.
+5. On each physical accessory change, record the route and level on both ends, Bluetooth continuity and the source after disconnect. Never play through the Windows receiver. A new output revision must not replay a held action. If an action already reached the source, inspect actual playback before any new tap. A held-gesture simulation and an idle A2DP change each answer only part of this test.
 
 ### Switching from a playing file to a downloaded song
 

@@ -1,0 +1,6714 @@
+{
+  "evidenceDate": "2026-12-20/21 HKT",
+  "scope": "USB powered. Observed source playback, no inference of audibility. No volume writes. Tests labelled offline used Bluetooth on both devices with Wi-Fi off and no default network. Pixel mobile data preference 1, SIM absent/not ready. Strict cellular-off T01 remains open.",
+  "source66": "39d3562311af4c11e42008d8f0e7299cc40b84fe",
+  "source67": "923eda60559d60a175cef9b10e71e182fb9f9202",
+  "apk": {
+    "companion119": {
+      "installed": "90afe4d163cc968aef6fec3f9f2bb98e07db2df246b7f1a7adc0e5f75fc5d8e8",
+      "previous": "e2752e33434c626293c08f312186e95feddcb027637db0f28b8f5ad937526cb8",
+      "matchedSigner": true,
+      "checkedMs": 2875,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": true
+    },
+    "remote66": {
+      "installed": "6804d2f233f5d34e918df8ebfe06d81e594fb43a569e09ad4d600acb9e106c02",
+      "previous": "622d923d61d61640c6abf23afdbc502e4ad40eff5441ee0e9fe8be25ed7cdb9b",
+      "matchedSigner": true,
+      "checkedMs": 7813,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": false
+    },
+    "remote67": {
+      "installed": "d319bd7c7d8335da30cbf5a046aeb60b8d24cf6347a985776093690cbd27118b",
+      "previous": "6804d2f233f5d34e918df8ebfe06d81e594fb43a569e09ad4d600acb9e106c02",
+      "matchedSigner": true,
+      "checkedMs": null,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "panel": true,
+        "access": true,
+        "prefs": true,
+        "volumeMounted": true,
+        "bt": true,
+        "pbt": true,
+        "wifi": true
+      },
+      "newEpoch": null
+    },
+    "remote68": {
+      "installed": "5410d6473fe25a691c9dfcc9925b589d2d9bc1687b9942e4e321d3ea4a9e9931",
+      "previous": "d319bd7c7d8335da30cbf5a046aeb60b8d24cf6347a985776093690cbd27118b",
+      "matchedSigner": true,
+      "checkedMs": 5796,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": false
+    },
+    "companion120": {
+      "installed": "1181910c2fac9f5cb48269eb8fc1296850c4838183a8cd694055be5a13394b48",
+      "previous": "90afe4d163cc968aef6fec3f9f2bb98e07db2df246b7f1a7adc0e5f75fc5d8e8",
+      "matchedSigner": true,
+      "checkedMs": 3172,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": true,
+      "noWake": true
+    },
+    "remote69": {
+      "installed": "513c1f367823d0deb9b188cb692568645eb5a282701cb862705b2d91a516e5de",
+      "previous": "5410d6473fe25a691c9dfcc9925b589d2d9bc1687b9942e4e321d3ea4a9e9931",
+      "matchedSigner": true,
+      "checkedMs": 7500,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": false,
+      "noWake": true
+    },
+    "companion121": {
+      "installed": "57fd87d0a272d3cfc4b79c84b98026a6260466f49f46515cc1e5081a84aa48f9",
+      "previous": "1181910c2fac9f5cb48269eb8fc1296850c4838183a8cd694055be5a13394b48",
+      "matchedSigner": true,
+      "checkedMs": 3484,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": true,
+      "noWake": true
+    },
+    "remote70": {
+      "installed": "790e65b0686eb431a020486a7c53846c96ef3f970f09ccfffea82c53974176be",
+      "previous": "513c1f367823d0deb9b188cb692568645eb5a282701cb862705b2d91a516e5de",
+      "matchedSigner": true,
+      "checkedMs": 7344,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": false,
+      "noWake": true
+    },
+    "companion122": {
+      "installed": "055cc57a9e3c6c3a38e6c94019c3c622bce857b92c1e6c648a44e0060133a2d0",
+      "previous": "57fd87d0a272d3cfc4b79c84b98026a6260466f49f46515cc1e5081a84aa48f9",
+      "matchedSigner": true,
+      "checkedMs": 3469,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": true,
+      "noWake": true
+    },
+    "remote71": {
+      "installed": "82d913a35b6d98c339db2971851859b55728dbd33df774a6885952c03431f239",
+      "previous": "790e65b0686eb431a020486a7c53846c96ef3f970f09ccfffea82c53974176be",
+      "matchedSigner": true,
+      "checkedMs": 7297,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": false,
+      "noWake": true
+    }
+  },
+  "device": {
+    "player": "iBasso DX340 · Android 13 · eng.iBasso.20260812.181952",
+    "phone": "Pixel 9a · Android 17 · CP3A.261005.005",
+    "apple": "7.1.0 (1635) English",
+    "mango": "4.1.37 (240)"
+  },
+  "companion119_remote66": {
+    "winaudio119b": {
+      "status": "verified",
+      "kind": "paired Windows A2DP, no play request",
+      "samples": 8,
+      "levels": [
+        34,
+        50,
+        34
+      ],
+      "mangoSession": [
+        2,
+        2,
+        1
+      ],
+      "revisions": 3,
+      "controllerConnectedAtSamples": true,
+      "unchangedWakeMarkers": true
+    },
+    "restart119": {
+      "status": "verified",
+      "offline": true,
+      "track": "CALL",
+      "observedAfterMs": 2734,
+      "playingMs": 0,
+      "pausedMs": 5352,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "OFF",
+      "operations": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        2954,
+        415
+      ],
+      "outcomes": [
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    },
+    "playlist119a": {
+      "status": "interrupted after Shuffle",
+      "offline": true,
+      "track": "Sanketsu-girl",
+      "observedAfterMs": 4375,
+      "playingMs": 0,
+      "pausedMs": 12700,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "ON",
+      "beforeCount": 21,
+      "afterCount": 7,
+      "outsideBefore": true,
+      "sameMembers": true,
+      "ordered": false,
+      "operations": [
+        "SELECT_SOURCE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        315,
+        5474,
+        2278,
+        3384,
+        3037,
+        4791,
+        238,
+        434
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": []
+    },
+    "playlist119b": {
+      "status": "verified",
+      "offline": true,
+      "shuffle": {
+        "track": "Mabataki",
+        "observedAfterMs": 4343,
+        "playingMs": 0,
+        "pausedMs": 9370,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 7,
+        "afterCount": 7,
+        "outsideBefore": false,
+        "sameMembers": true,
+        "ordered": false
+      },
+      "fromStart": {
+        "track": "Birthday Song",
+        "observedAfterMs": 4469,
+        "playingMs": 0,
+        "pausedMs": 9419,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 7,
+        "afterCount": 7,
+        "outsideBefore": false,
+        "sameMembers": true,
+        "ordered": true
+      },
+      "operations": [
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "GET_ARTWORK",
+        "SET_PLAYING",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        5940,
+        2023,
+        2751,
+        2515,
+        4244,
+        341,
+        1576,
+        387,
+        2136,
+        2728,
+        493,
+        384
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "none",
+        "observed",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": []
+    },
+    "folder119b": {
+      "status": "verified",
+      "offline": true,
+      "noWakeWhileBrowsing": true,
+      "file": "03. SHOUT & SHAKE.flac",
+      "track": "SHOUT & SHAKE",
+      "observedAfterMs": 10047,
+      "playingMs": 0,
+      "pausedMs": 8464,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "ON",
+      "stablePhoneBounds": true,
+      "operations": [
+        "SELECT_SOURCE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        283,
+        451,
+        279,
+        642,
+        8507,
+        345,
+        358
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": [],
+      "transitions": [
+        [
+          1468,
+          2,
+          2,
+          "CALL"
+        ],
+        [
+          9468,
+          3,
+          3,
+          "CALL"
+        ],
+        [
+          10047,
+          3,
+          3,
+          "SHOUT & SHAKE"
+        ]
+      ]
+    },
+    "bg119a": {
+      "status": "verified",
+      "offline": true,
+      "beforeReturn": {
+        "observedAuths": 1,
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "connectionInBackground": true
+      },
+      "afterReturn": {
+        "observedAuths": 1,
+        "allWrites": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "sameProcesses": true
+      },
+      "backgroundReauthorizedAfterMs": 9969,
+      "operations": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "observedRepliesMs": [
+        157,
+        830,
+        448
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "connected"
+      ]
+    },
+    "hold119b": {
+      "status": "verified",
+      "offline": true,
+      "USB": true,
+      "track": "Zero",
+      "observedAfterMs": 3797,
+      "playingMs": 0,
+      "pausedMs": 8983,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "ON",
+      "stablePhoneBounds": true,
+      "renewal": "published",
+      "operations": [
+        "SELECT_SOURCE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "GET_STATE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        461,
+        6709,
+        2260,
+        3491,
+        2242,
+        1419,
+        2418,
+        2351,
+        439,
+        5419,
+        634,
+        586
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": [],
+      "interval": {
+        "samples": 62,
+        "retries": 0,
+        "seconds": 1829.984,
+        "complete": true
+      },
+      "checks": {
+        "writes": [],
+        "reconnections": 0,
+        "lost": 0,
+        "unchanged": {
+          "hostPid": true,
+          "phonePid": true,
+          "wake": true,
+          "sleep": true,
+          "pixel": true,
+          "epoch": true,
+          "states": true,
+          "audio": true,
+          "links": true,
+          "windows": true
+        }
+      },
+      "return": {
+        "match": true,
+        "unchanged": true,
+        "noWake": true,
+        "writes": [
+          "GET_STATE"
+        ]
+      },
+      "beforeCount": 7,
+      "afterCount": 21,
+      "outsideBefore": true
+    }
+  },
+  "interruptions": {
+    "winaudio119a": "Strict unchanged-session check failed. Disconnect stopped Mango and reset its position.",
+    "folder119a": "Inconclusive. Old title with new active ID. Cleanup Pause before sustained playback check.",
+    "playlist119a": "The selected track advanced. A player UI dump coincided with an expired list and lost adapter counters. No second playlist action on this attempt.",
+    "hold119a": "ADB read failed in preflight before sleep sampling.",
+    "bg68a": "PC ADB server timeout during service check after player reauthorization. Incomplete before-return evidence.",
+    "prev68b": "Next from pause left Yell buffering. Stopped before Previous. Only a new, explicit Restart in stall68a recovered playback.",
+    "stopskip69a": "Next from Stopped moved the title to the requested row but remained buffering at 0. Cleanup observed state 6. A new Restart tap in repair69a recovered that song.",
+    "adj70a": "ADB desktop server failed a window-focus read during the before screenshot. No command or playback change. Both radios restored."
+  },
+  "companion119_remote67": {
+    "art67": {
+      "status": "verified",
+      "enlarged": true,
+      "returned": true,
+      "unchanged": true,
+      "noWake": true,
+      "connection": true,
+      "writes": []
+    },
+    "return67a": {
+      "status": "verified",
+      "offline": true,
+      "first": {
+        "active": true,
+        "wake": true,
+        "noPlay": true
+      },
+      "return": {
+        "writes": [],
+        "noWake": true,
+        "unchanged": true
+      },
+      "refresh": {
+        "writes": [
+          "BROWSE",
+          "BROWSE"
+        ],
+        "display": "ON",
+        "unchanged": true
+      },
+      "operations": [
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE"
+      ],
+      "observedRepliesMs": [
+        6719,
+        2569,
+        5383,
+        2788
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "connections": []
+    },
+    "folder67a": {
+      "status": "verified",
+      "offline": true,
+      "noWakeWhileBrowsing": true,
+      "file": "02. 白日夢.wav",
+      "track": "白日夢",
+      "observedAfterMs": 11360,
+      "playingMs": 0,
+      "pausedMs": 7781,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "ON",
+      "stablePhoneBounds": true,
+      "operations": [
+        "SELECT_SOURCE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        509,
+        1101,
+        370,
+        1008,
+        10058,
+        530,
+        577
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": []
+    },
+    "playlist67a": {
+      "status": "verified",
+      "offline": true,
+      "observedVisibleRows": 6,
+      "shuffle": {
+        "track": "Fleeting Girl",
+        "observedAfterMs": 3907,
+        "playingMs": 0,
+        "pausedMs": 9464,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 21,
+        "afterCount": 7,
+        "outsideBefore": true,
+        "sameMembers": true,
+        "ordered": false
+      },
+      "fromStart": {
+        "track": "Birthday Song",
+        "observedAfterMs": 4890,
+        "playingMs": 0,
+        "pausedMs": 9703,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 7,
+        "afterCount": 7,
+        "outsideBefore": false,
+        "sameMembers": true,
+        "ordered": true
+      },
+      "operations": [
+        "SELECT_SOURCE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        447,
+        5384,
+        2538,
+        3427,
+        4467,
+        4332,
+        682,
+        536,
+        2400,
+        3255,
+        388,
+        597
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": []
+    },
+    "album67a": {
+      "status": "verified",
+      "offline": true,
+      "track": "Zero",
+      "observedAfterMs": 3859,
+      "playingMs": 0,
+      "pausedMs": 9624,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "ON",
+      "stablePhoneBounds": true,
+      "renewal": "published",
+      "operations": [
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        6461,
+        2388,
+        3354,
+        2152,
+        1757,
+        2414,
+        2539,
+        5334,
+        587,
+        594
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": [],
+      "beforeCount": 7,
+      "afterCount": 21,
+      "outsideBefore": true
+    },
+    "lyrics67a": {
+      "status": "verified",
+      "offline": true,
+      "sheet": {
+        "opened": true,
+        "ready": true,
+        "noPlayback": true,
+        "fallback": false,
+        "excerpt": false,
+        "awake": true,
+        "reads": [
+          "GET_LYRICS"
+        ]
+      },
+      "controls": {
+        "start": 9839,
+        "end": 15775,
+        "active": 3,
+        "paused": 2,
+        "sameTrack": true,
+        "otherUnchanged": true,
+        "noWake": true,
+        "writes": [
+          "GET_LYRICS",
+          "SET_PLAYING",
+          "SET_PLAYING"
+        ]
+      },
+      "operations": [
+        "GET_LYRICS",
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        4616,
+        579,
+        452
+      ],
+      "outcomes": [
+        "none",
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    },
+    "bg67a": {
+      "status": "verified",
+      "offline": true,
+      "beforeReturn": {
+        "observedAuths": 1,
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "connectionInBackground": true
+      },
+      "afterReturn": {
+        "observedAuths": 1,
+        "allWrites": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "sameProcesses": true
+      },
+      "backgroundReauthorizedAfterMs": 9781,
+      "operations": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "observedRepliesMs": [
+        141,
+        979,
+        427
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "connected"
+      ]
+    },
+    "launch67a": {
+      "status": "verified",
+      "offline": true,
+      "unit": "First observed host authorization (cold) or submitted GET_STATE (warm) after launch, in ms. Separate from UI availability.",
+      "noWake": true,
+      "unchanged": true,
+      "summary": {
+        "cold": {
+          "attempted": 5,
+          "verified": 5,
+          "firstAttempt": 5,
+          "medianMs": 1734,
+          "maximumMs": 1781,
+          "recovered": 0,
+          "withinTenSeconds": 5
+        },
+        "warm": {
+          "attempted": 5,
+          "verified": 5,
+          "firstAttempt": 5,
+          "medianMs": 375,
+          "maximumMs": 406
+        }
+      },
+      "trials": [
+        {
+          "mode": "cold",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1328,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 375,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1781,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1734,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 375,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1734,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 375,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1609,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 329,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        }
+      ]
+    },
+    "hold67a": {
+      "status": "verified",
+      "offline": true,
+      "USB": true,
+      "track": "OPENING VTR",
+      "observedAfterMs": 9625,
+      "playingMs": 0,
+      "pausedMs": 7593,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "ON",
+      "stablePhoneBounds": true,
+      "operations": [
+        "SELECT_SOURCE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "GET_STATE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        310,
+        457,
+        234,
+        635,
+        311,
+        8375,
+        443,
+        367
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": [],
+      "interval": {
+        "samples": 62,
+        "retries": 0,
+        "seconds": 1830.14,
+        "complete": true
+      },
+      "checks": {
+        "writes": [],
+        "reconnections": 0,
+        "lost": 0,
+        "unchanged": {
+          "hostPid": true,
+          "phonePid": true,
+          "wake": true,
+          "sleep": true,
+          "pixel": true,
+          "epoch": true,
+          "states": true,
+          "audio": true,
+          "links": true,
+          "windows": true,
+          "output": true
+        }
+      },
+      "return": {
+        "match": true,
+        "unchanged": true,
+        "noWake": true,
+        "writes": [
+          "GET_STATE"
+        ]
+      },
+      "folder": {
+        "artist": "AAA",
+        "album": "WAY OF GLORY",
+        "song": "01. OPENING VTR.flac",
+        "off": true,
+        "noWake": true,
+        "unchanged": true
+      }
+    }
+  },
+  "source68": "4d230367273cc869b22fe7ea5c55380ff3443046",
+  "companion119_remote68": {
+    "vol68": {
+      "status": "verified",
+      "unchanged": true,
+      "noWake": true,
+      "writes": [],
+      "returned": true,
+      "volume": [
+        "headset(4)",
+        34
+      ]
+    },
+    "bg68a": {
+      "status": "interrupted",
+      "offline": true,
+      "authorizationMsOnly": 9313,
+      "operations": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "observedRepliesMs": [
+        581,
+        593,
+        277
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "connected"
+      ]
+    },
+    "bg68b": {
+      "status": "verified",
+      "offline": true,
+      "beforeReturn": {
+        "observedAuths": 1,
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "connectionInBackground": true
+      },
+      "afterReturn": {
+        "observedAuths": 1,
+        "allWrites": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "sameProcesses": true
+      },
+      "backgroundReauthorizedAfterMs": 9172,
+      "operations": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "observedRepliesMs": [
+        597,
+        575,
+        216
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "connected"
+      ]
+    },
+    "launch68a": {
+      "status": "verified",
+      "offline": true,
+      "unit": "First observed host authorization (cold) or submitted GET_STATE (warm) after launch, in ms. Separate from UI availability.",
+      "noWake": true,
+      "unchanged": true,
+      "summary": {
+        "cold": {
+          "attempted": 5,
+          "verified": 5,
+          "firstAttempt": 5,
+          "medianMs": 1704,
+          "maximumMs": 2078,
+          "recovered": 0,
+          "withinTenSeconds": 5
+        },
+        "warm": {
+          "attempted": 5,
+          "verified": 5,
+          "firstAttempt": 5,
+          "medianMs": 406,
+          "maximumMs": 422
+        }
+      },
+      "trials": [
+        {
+          "mode": "cold",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1687,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 343,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1734,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1391,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 2078,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1704,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 375,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        }
+      ]
+    },
+    "prev68a": {
+      "status": "failed to reach previous song",
+      "offline": true,
+      "before": {
+        "old": "Calling",
+        "previous": "One Night Animal",
+        "row": [
+          "21",
+          "20"
+        ],
+        "position": 17752,
+        "queue": 28
+      },
+      "observed": "Calling restarted",
+      "endPositionMs": 11532,
+      "operations": [
+        "PREVIOUS",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        147,
+        300,
+        332
+      ],
+      "outcomes": [
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": []
+    },
+    "prev68b": {
+      "status": "failed to start next song",
+      "offline": true,
+      "before": "Calling",
+      "after": "Yell",
+      "endState": 6,
+      "positionMs": 0,
+      "previousSent": false
+    },
+    "stall68a": {
+      "status": "verified",
+      "offline": true,
+      "track": "Yell",
+      "observedAfterMs": 2734,
+      "playingMs": 0,
+      "pausedMs": 5192,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "OFF",
+      "traceIncludingFailedNext": {
+        "operations": [
+          "NEXT",
+          "GET_STATE",
+          "SET_PLAYING",
+          "SET_PLAYING"
+        ],
+        "observedRepliesMs": [
+          117,
+          300,
+          3050,
+          291
+        ],
+        "outcomes": [
+          "dispatched",
+          "none",
+          "observed",
+          "observed"
+        ],
+        "connections": []
+      }
+    },
+    "playlist68a": {
+      "status": "verified",
+      "offline": true,
+      "observedVisibleRows": 6,
+      "shuffle": {
+        "track": "Mabataki",
+        "observedAfterMs": 3953,
+        "playingMs": 0,
+        "pausedMs": 9274,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 21,
+        "afterCount": 7,
+        "outsideBefore": true,
+        "sameMembers": true,
+        "ordered": false
+      },
+      "fromStart": {
+        "track": "Birthday Song",
+        "observedAfterMs": 4531,
+        "playingMs": 0,
+        "pausedMs": 9419,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 7,
+        "afterCount": 7,
+        "outsideBefore": false,
+        "sameMembers": true,
+        "ordered": true
+      },
+      "operations": [
+        "SELECT_SOURCE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        262,
+        6300,
+        1933,
+        2942,
+        3181,
+        4455,
+        258,
+        400,
+        2131,
+        2525,
+        552,
+        395
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": []
+    },
+    "album68a": {
+      "status": "verified",
+      "offline": true,
+      "track": "Zero",
+      "observedAfterMs": 3875,
+      "playingMs": 0,
+      "pausedMs": 9516,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "ON",
+      "stablePhoneBounds": true,
+      "renewal": "published",
+      "operations": [
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        5749,
+        1765,
+        2748,
+        1888,
+        1578,
+        2082,
+        1761,
+        4907,
+        322,
+        377
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": [],
+      "beforeCount": 7,
+      "afterCount": 21,
+      "outsideBefore": true
+    },
+    "lyrics68a": {
+      "status": "verified",
+      "offline": true,
+      "sheet": {
+        "opened": true,
+        "ready": true,
+        "noPlayback": true,
+        "fallback": false,
+        "excerpt": false,
+        "awake": true,
+        "reads": [
+          "GET_LYRICS"
+        ]
+      },
+      "controls": {
+        "start": 9752,
+        "end": 15688,
+        "active": 3,
+        "paused": 2,
+        "sameTrack": true,
+        "otherUnchanged": true,
+        "noWake": true,
+        "writes": [
+          "GET_LYRICS",
+          "SET_PLAYING",
+          "SET_PLAYING"
+        ]
+      },
+      "operations": [
+        "GET_LYRICS",
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        4064,
+        417,
+        352
+      ],
+      "outcomes": [
+        "none",
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    }
+  },
+  "buildsSha256": {
+    "companion": {
+      "119": "90afe4d163cc968aef6fec3f9f2bb98e07db2df246b7f1a7adc0e5f75fc5d8e8",
+      "120": "1181910c2fac9f5cb48269eb8fc1296850c4838183a8cd694055be5a13394b48",
+      "121": "57fd87d0a272d3cfc4b79c84b98026a6260466f49f46515cc1e5081a84aa48f9",
+      "122": "055cc57a9e3c6c3a38e6c94019c3c622bce857b92c1e6c648a44e0060133a2d0"
+    },
+    "phone": {
+      "66": "6804d2f233f5d34e918df8ebfe06d81e594fb43a569e09ad4d600acb9e106c02",
+      "67": "d319bd7c7d8335da30cbf5a046aeb60b8d24cf6347a985776093690cbd27118b",
+      "68": "5410d6473fe25a691c9dfcc9925b589d2d9bc1687b9942e4e321d3ea4a9e9931",
+      "69": "513c1f367823d0deb9b188cb692568645eb5a282701cb862705b2d91a516e5de",
+      "70": "790e65b0686eb431a020486a7c53846c96ef3f970f09ccfffea82c53974176be",
+      "71": "82d913a35b6d98c339db2971851859b55728dbd33df774a6885952c03431f239"
+    }
+  },
+  "currentPlaybackControls68": {
+    "mango": {
+      "local": "controls68M",
+      "companion": 119,
+      "phone": 68,
+      "offline": true,
+      "source": "mango",
+      "controls": 100,
+      "distinctNext": 20,
+      "otherSourceUnchanged": true,
+      "firstTapOutsideCount": "Play",
+      "lastTapOutsideCount": "Pause",
+      "uninterrupted": true,
+      "wakeMarkersUnchanged": true,
+      "oneTapPerControl": true,
+      "allTitlesAndPhoneButtonsMatched": true,
+      "startingQueueSize": 28,
+      "endingQueueSize": 28,
+      "initial": "OPENING VTR",
+      "orderedTitles": [
+        "MAGIC",
+        "Mosaic",
+        "Next Stage",
+        "PARTY IT UP",
+        "NEW",
+        "OVER",
+        "涙のない世界",
+        "ココア",
+        "風に薫る夏の記憶",
+        "恋音と雨空",
+        "Dangerous Gamble",
+        "Jewel",
+        "GAME OVER?",
+        "No Way Back",
+        "S.O.L",
+        "LEAP of FAITH",
+        "SHOW TIME",
+        "Eighth Wonder",
+        "One Night Animal",
+        "Calling"
+      ],
+      "finalQueuePrefixChecked": 3,
+      "activeRow": "public queue ID",
+      "minimumRemainingByEstimatedDurationMs": 58325.0,
+      "totalRequests": 122,
+      "otherRequests": {
+        "GET_STATE": 20
+      },
+      "timings": {
+        "all": {
+          "writeResponse": {
+            "count": 100,
+            "minMs": 62,
+            "medianMs": 86.0,
+            "p95Ms": 102,
+            "maxMs": 104
+          },
+          "reply": {
+            "count": 100,
+            "minMs": 109,
+            "medianMs": 347.0,
+            "p95Ms": 463,
+            "maxMs": 483
+          },
+          "observation": {
+            "count": 100,
+            "minMs": 266.0,
+            "medianMs": 453.0,
+            "p95Ms": 500.0,
+            "maxMs": 532.0
+          }
+        },
+        "Next": {
+          "writeResponse": {
+            "count": 20,
+            "minMs": 76,
+            "medianMs": 86.0,
+            "p95Ms": 103,
+            "maxMs": 104
+          },
+          "reply": {
+            "count": 20,
+            "minMs": 109,
+            "medianMs": 122.5,
+            "p95Ms": 136,
+            "maxMs": 143
+          },
+          "observation": {
+            "count": 20,
+            "minMs": 406.0,
+            "medianMs": 438.0,
+            "p95Ms": 469.0,
+            "maxMs": 469.0
+          }
+        },
+        "Play": {
+          "writeResponse": {
+            "count": 40,
+            "minMs": 70,
+            "medianMs": 89.0,
+            "p95Ms": 102,
+            "maxMs": 104
+          },
+          "reply": {
+            "count": 40,
+            "minMs": 374,
+            "medianMs": 432.5,
+            "p95Ms": 468,
+            "maxMs": 483
+          },
+          "observation": {
+            "count": 40,
+            "minMs": 407.0,
+            "medianMs": 469.0,
+            "p95Ms": 500.0,
+            "maxMs": 500.0
+          }
+        },
+        "Pause": {
+          "writeResponse": {
+            "count": 40,
+            "minMs": 62,
+            "medianMs": 83.0,
+            "p95Ms": 96,
+            "maxMs": 100
+          },
+          "reply": {
+            "count": 40,
+            "minMs": 269,
+            "medianMs": 336.0,
+            "p95Ms": 370,
+            "maxMs": 415
+          },
+          "observation": {
+            "count": 40,
+            "minMs": 266.0,
+            "medianMs": 453.0,
+            "p95Ms": 515.0,
+            "maxMs": 532.0
+          }
+        }
+      },
+      "controlsObserved": [
+        {
+          "action": "Next",
+          "number": 1,
+          "observationMs": 438.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 76,
+          "replyMs": 113
+        },
+        {
+          "action": "Pause",
+          "number": 1,
+          "observationMs": 469.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 96,
+          "replyMs": 330
+        },
+        {
+          "action": "Play",
+          "number": 1,
+          "observationMs": 453.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 78,
+          "replyMs": 388
+        },
+        {
+          "action": "Pause",
+          "number": 1,
+          "observationMs": 437.0,
+          "positionMs": 11960,
+          "uiRereads": 0,
+          "ackMs": 77,
+          "replyMs": 319
+        },
+        {
+          "action": "Play",
+          "number": 1,
+          "observationMs": 453.0,
+          "positionMs": 12326,
+          "uiRereads": 0,
+          "ackMs": 97,
+          "replyMs": 423
+        },
+        {
+          "action": "Next",
+          "number": 2,
+          "observationMs": 469.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 130
+        },
+        {
+          "action": "Pause",
+          "number": 2,
+          "observationMs": 453.0,
+          "positionMs": 6313,
+          "uiRereads": 0,
+          "ackMs": 100,
+          "replyMs": 342
+        },
+        {
+          "action": "Play",
+          "number": 2,
+          "observationMs": 484.0,
+          "positionMs": 6662,
+          "uiRereads": 0,
+          "ackMs": 98,
+          "replyMs": 430
+        },
+        {
+          "action": "Pause",
+          "number": 2,
+          "observationMs": 516.0,
+          "positionMs": 12104,
+          "uiRereads": 0,
+          "ackMs": 97,
+          "replyMs": 340
+        },
+        {
+          "action": "Play",
+          "number": 2,
+          "observationMs": 422.0,
+          "positionMs": 12470,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 415
+        },
+        {
+          "action": "Next",
+          "number": 3,
+          "observationMs": 438.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 119
+        },
+        {
+          "action": "Pause",
+          "number": 3,
+          "observationMs": 469.0,
+          "positionMs": 5993,
+          "uiRereads": 0,
+          "ackMs": 71,
+          "replyMs": 350
+        },
+        {
+          "action": "Play",
+          "number": 3,
+          "observationMs": 422.0,
+          "positionMs": 6350,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 379
+        },
+        {
+          "action": "Pause",
+          "number": 3,
+          "observationMs": 484.0,
+          "positionMs": 11632,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 336
+        },
+        {
+          "action": "Play",
+          "number": 3,
+          "observationMs": 453.0,
+          "positionMs": 11990,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 465
+        },
+        {
+          "action": "Next",
+          "number": 4,
+          "observationMs": 468.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 117
+        },
+        {
+          "action": "Pause",
+          "number": 4,
+          "observationMs": 500.0,
+          "positionMs": 6313,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 332
+        },
+        {
+          "action": "Play",
+          "number": 4,
+          "observationMs": 438.0,
+          "positionMs": 6662,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 394
+        },
+        {
+          "action": "Pause",
+          "number": 4,
+          "observationMs": 422.0,
+          "positionMs": 12104,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 346
+        },
+        {
+          "action": "Play",
+          "number": 4,
+          "observationMs": 485.0,
+          "positionMs": 12470,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 434
+        },
+        {
+          "action": "Next",
+          "number": 5,
+          "observationMs": 453.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 104,
+          "replyMs": 136
+        },
+        {
+          "action": "Pause",
+          "number": 5,
+          "observationMs": 437.0,
+          "positionMs": 6793,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 327
+        },
+        {
+          "action": "Play",
+          "number": 5,
+          "observationMs": 422.0,
+          "positionMs": 7142,
+          "uiRereads": 0,
+          "ackMs": 72,
+          "replyMs": 374
+        },
+        {
+          "action": "Pause",
+          "number": 5,
+          "observationMs": 500.0,
+          "positionMs": 12584,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 339
+        },
+        {
+          "action": "Play",
+          "number": 5,
+          "observationMs": 500.0,
+          "positionMs": 12950,
+          "uiRereads": 0,
+          "ackMs": 104,
+          "replyMs": 483
+        },
+        {
+          "action": "Next",
+          "number": 6,
+          "observationMs": 422.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 131
+        },
+        {
+          "action": "Pause",
+          "number": 6,
+          "observationMs": 500.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 324
+        },
+        {
+          "action": "Play",
+          "number": 6,
+          "observationMs": 484.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 100,
+          "replyMs": 450
+        },
+        {
+          "action": "Pause",
+          "number": 6,
+          "observationMs": 437.0,
+          "positionMs": 11960,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 326
+        },
+        {
+          "action": "Play",
+          "number": 6,
+          "observationMs": 469.0,
+          "positionMs": 12326,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 438
+        },
+        {
+          "action": "Next",
+          "number": 7,
+          "observationMs": 437.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 120
+        },
+        {
+          "action": "Pause",
+          "number": 7,
+          "observationMs": 391.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 62,
+          "replyMs": 290
+        },
+        {
+          "action": "Play",
+          "number": 7,
+          "observationMs": 485.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 481
+        },
+        {
+          "action": "Pause",
+          "number": 7,
+          "observationMs": 438.0,
+          "positionMs": 11960,
+          "uiRereads": 0,
+          "ackMs": 74,
+          "replyMs": 317
+        },
+        {
+          "action": "Play",
+          "number": 7,
+          "observationMs": 453.0,
+          "positionMs": 12326,
+          "uiRereads": 0,
+          "ackMs": 89,
+          "replyMs": 401
+        },
+        {
+          "action": "Next",
+          "number": 8,
+          "observationMs": 453.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 124
+        },
+        {
+          "action": "Pause",
+          "number": 8,
+          "observationMs": 484.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 332
+        },
+        {
+          "action": "Play",
+          "number": 8,
+          "observationMs": 485.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 433
+        },
+        {
+          "action": "Pause",
+          "number": 8,
+          "observationMs": 485.0,
+          "positionMs": 11960,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 316
+        },
+        {
+          "action": "Play",
+          "number": 8,
+          "observationMs": 468.0,
+          "positionMs": 12326,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 443
+        },
+        {
+          "action": "Next",
+          "number": 9,
+          "observationMs": 469.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 103,
+          "replyMs": 143
+        },
+        {
+          "action": "Pause",
+          "number": 9,
+          "observationMs": 453.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 316
+        },
+        {
+          "action": "Play",
+          "number": 9,
+          "observationMs": 453.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 102,
+          "replyMs": 413
+        },
+        {
+          "action": "Pause",
+          "number": 9,
+          "observationMs": 500.0,
+          "positionMs": 11800,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 350
+        },
+        {
+          "action": "Play",
+          "number": 9,
+          "observationMs": 422.0,
+          "positionMs": 12158,
+          "uiRereads": 0,
+          "ackMs": 75,
+          "replyMs": 401
+        },
+        {
+          "action": "Next",
+          "number": 10,
+          "observationMs": 453.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 121
+        },
+        {
+          "action": "Pause",
+          "number": 10,
+          "observationMs": 438.0,
+          "positionMs": 5993,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 317
+        },
+        {
+          "action": "Play",
+          "number": 10,
+          "observationMs": 468.0,
+          "positionMs": 6350,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 412
+        },
+        {
+          "action": "Pause",
+          "number": 10,
+          "observationMs": 406.0,
+          "positionMs": 11632,
+          "uiRereads": 0,
+          "ackMs": 71,
+          "replyMs": 314
+        },
+        {
+          "action": "Play",
+          "number": 10,
+          "observationMs": 438.0,
+          "positionMs": 11990,
+          "uiRereads": 0,
+          "ackMs": 89,
+          "replyMs": 431
+        },
+        {
+          "action": "Next",
+          "number": 11,
+          "observationMs": 406.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 77,
+          "replyMs": 109
+        },
+        {
+          "action": "Pause",
+          "number": 11,
+          "observationMs": 453.0,
+          "positionMs": 5993,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 362
+        },
+        {
+          "action": "Play",
+          "number": 11,
+          "observationMs": 469.0,
+          "positionMs": 6350,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 454
+        },
+        {
+          "action": "Pause",
+          "number": 11,
+          "observationMs": 484.0,
+          "positionMs": 11632,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 355
+        },
+        {
+          "action": "Play",
+          "number": 11,
+          "observationMs": 407.0,
+          "positionMs": 11990,
+          "uiRereads": 0,
+          "ackMs": 70,
+          "replyMs": 380
+        },
+        {
+          "action": "Next",
+          "number": 12,
+          "observationMs": 438.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 95,
+          "replyMs": 136
+        },
+        {
+          "action": "Pause",
+          "number": 12,
+          "observationMs": 266.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 322
+        },
+        {
+          "action": "Play",
+          "number": 12,
+          "observationMs": 469.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 98,
+          "replyMs": 436
+        },
+        {
+          "action": "Pause",
+          "number": 12,
+          "observationMs": 469.0,
+          "positionMs": 11960,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 343
+        },
+        {
+          "action": "Play",
+          "number": 12,
+          "observationMs": 469.0,
+          "positionMs": 12326,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 428
+        },
+        {
+          "action": "Next",
+          "number": 13,
+          "observationMs": 437.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 102,
+          "replyMs": 133
+        },
+        {
+          "action": "Pause",
+          "number": 13,
+          "observationMs": 469.0,
+          "positionMs": 6313,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 339
+        },
+        {
+          "action": "Play",
+          "number": 13,
+          "observationMs": 484.0,
+          "positionMs": 6662,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 463
+        },
+        {
+          "action": "Pause",
+          "number": 13,
+          "observationMs": 485.0,
+          "positionMs": 11944,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 336
+        },
+        {
+          "action": "Play",
+          "number": 13,
+          "observationMs": 468.0,
+          "positionMs": 12302,
+          "uiRereads": 0,
+          "ackMs": 89,
+          "replyMs": 432
+        },
+        {
+          "action": "Next",
+          "number": 14,
+          "observationMs": 469.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 126
+        },
+        {
+          "action": "Pause",
+          "number": 14,
+          "observationMs": 453.0,
+          "positionMs": 5993,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 308
+        },
+        {
+          "action": "Play",
+          "number": 14,
+          "observationMs": 438.0,
+          "positionMs": 6350,
+          "uiRereads": 0,
+          "ackMs": 98,
+          "replyMs": 379
+        },
+        {
+          "action": "Pause",
+          "number": 14,
+          "observationMs": 407.0,
+          "positionMs": 11792,
+          "uiRereads": 0,
+          "ackMs": 66,
+          "replyMs": 295
+        },
+        {
+          "action": "Play",
+          "number": 14,
+          "observationMs": 500.0,
+          "positionMs": 12158,
+          "uiRereads": 0,
+          "ackMs": 95,
+          "replyMs": 415
+        },
+        {
+          "action": "Next",
+          "number": 15,
+          "observationMs": 422.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 78,
+          "replyMs": 117
+        },
+        {
+          "action": "Pause",
+          "number": 15,
+          "observationMs": 437.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 310
+        },
+        {
+          "action": "Play",
+          "number": 15,
+          "observationMs": 469.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 76,
+          "replyMs": 404
+        },
+        {
+          "action": "Pause",
+          "number": 15,
+          "observationMs": 266.0,
+          "positionMs": 11800,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 338
+        },
+        {
+          "action": "Play",
+          "number": 15,
+          "observationMs": 484.0,
+          "positionMs": 12158,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 457
+        },
+        {
+          "action": "Next",
+          "number": 16,
+          "observationMs": 438.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 121
+        },
+        {
+          "action": "Pause",
+          "number": 16,
+          "observationMs": 438.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 63,
+          "replyMs": 269
+        },
+        {
+          "action": "Play",
+          "number": 16,
+          "observationMs": 500.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 443
+        },
+        {
+          "action": "Pause",
+          "number": 16,
+          "observationMs": 484.0,
+          "positionMs": 11800,
+          "uiRereads": 0,
+          "ackMs": 89,
+          "replyMs": 364
+        },
+        {
+          "action": "Play",
+          "number": 16,
+          "observationMs": 438.0,
+          "positionMs": 12158,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 426
+        },
+        {
+          "action": "Next",
+          "number": 17,
+          "observationMs": 437.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 119
+        },
+        {
+          "action": "Pause",
+          "number": 17,
+          "observationMs": 453.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 343
+        },
+        {
+          "action": "Play",
+          "number": 17,
+          "observationMs": 469.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 104,
+          "replyMs": 468
+        },
+        {
+          "action": "Pause",
+          "number": 17,
+          "observationMs": 468.0,
+          "positionMs": 11960,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 348
+        },
+        {
+          "action": "Play",
+          "number": 17,
+          "observationMs": 485.0,
+          "positionMs": 12326,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 445
+        },
+        {
+          "action": "Next",
+          "number": 18,
+          "observationMs": 438.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 95,
+          "replyMs": 127
+        },
+        {
+          "action": "Pause",
+          "number": 18,
+          "observationMs": 468.0,
+          "positionMs": 5833,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 370
+        },
+        {
+          "action": "Play",
+          "number": 18,
+          "observationMs": 437.0,
+          "positionMs": 6182,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 433
+        },
+        {
+          "action": "Pause",
+          "number": 18,
+          "observationMs": 406.0,
+          "positionMs": 11624,
+          "uiRereads": 0,
+          "ackMs": 75,
+          "replyMs": 373
+        },
+        {
+          "action": "Play",
+          "number": 18,
+          "observationMs": 453.0,
+          "positionMs": 11624,
+          "uiRereads": 0,
+          "ackMs": 77,
+          "replyMs": 442
+        },
+        {
+          "action": "Next",
+          "number": 19,
+          "observationMs": 422.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 130
+        },
+        {
+          "action": "Pause",
+          "number": 19,
+          "observationMs": 515.0,
+          "positionMs": 5993,
+          "uiRereads": 0,
+          "ackMs": 96,
+          "replyMs": 353
+        },
+        {
+          "action": "Play",
+          "number": 19,
+          "observationMs": 484.0,
+          "positionMs": 6350,
+          "uiRereads": 0,
+          "ackMs": 89,
+          "replyMs": 466
+        },
+        {
+          "action": "Pause",
+          "number": 19,
+          "observationMs": 453.0,
+          "positionMs": 11792,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 314
+        },
+        {
+          "action": "Play",
+          "number": 19,
+          "observationMs": 469.0,
+          "positionMs": 12158,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 463
+        },
+        {
+          "action": "Next",
+          "number": 20,
+          "observationMs": 422.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 115
+        },
+        {
+          "action": "Pause",
+          "number": 20,
+          "observationMs": 532.0,
+          "positionMs": 6473,
+          "uiRereads": 0,
+          "ackMs": 96,
+          "replyMs": 415
+        },
+        {
+          "action": "Play",
+          "number": 20,
+          "observationMs": 484.0,
+          "positionMs": 6830,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 457
+        },
+        {
+          "action": "Pause",
+          "number": 20,
+          "observationMs": 453.0,
+          "positionMs": 12112,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 344
+        },
+        {
+          "action": "Play",
+          "number": 20,
+          "observationMs": 469.0,
+          "positionMs": 12470,
+          "uiRereads": 0,
+          "ackMs": 72,
+          "replyMs": 397
+        }
+      ]
+    },
+    "apple": {
+      "local": "controls68A",
+      "companion": 119,
+      "phone": 68,
+      "offline": true,
+      "source": "apple",
+      "controls": 100,
+      "distinctNext": 20,
+      "otherSourceUnchanged": true,
+      "firstTapOutsideCount": "Play",
+      "lastTapOutsideCount": "Pause",
+      "uninterrupted": true,
+      "wakeMarkersUnchanged": true,
+      "oneTapPerControl": true,
+      "allTitlesAndPhoneButtonsMatched": true,
+      "startingQueueSize": 21,
+      "endingQueueSize": 1,
+      "initial": "Zero",
+      "orderedTitles": [
+        "Paradise Paradise",
+        "One Night Animal",
+        "SHE no Jijitsu",
+        "Hallelujah",
+        "Get Chu!",
+        "Wonderful Life",
+        "Akirerukuraiwagamamanajiyuu",
+        "A Piece of My Word",
+        "Love Candle",
+        "Crash",
+        "Body Talker",
+        "Mirage",
+        "Virgin F",
+        "Blood on Fire",
+        "Sunshine",
+        "Music!!!",
+        "Friday Party",
+        "Welcome to This World",
+        "Mikansei",
+        "Hurricane-Lili, Boston-Mari (Original long version)"
+      ],
+      "finalQueuePrefixChecked": 1,
+      "activeRow": "0 throughout",
+      "minimumRemainingByEstimatedDurationMs": 146828.0,
+      "totalRequests": 122,
+      "otherRequests": {
+        "GET_STATE": 20
+      },
+      "timings": {
+        "all": {
+          "writeResponse": {
+            "count": 100,
+            "minMs": 63,
+            "medianMs": 87.0,
+            "p95Ms": 97,
+            "maxMs": 103
+          },
+          "reply": {
+            "count": 100,
+            "minMs": 102,
+            "medianMs": 339.0,
+            "p95Ms": 471,
+            "maxMs": 511
+          },
+          "observation": {
+            "count": 100,
+            "minMs": 390.0,
+            "medianMs": 453.0,
+            "p95Ms": 672.0,
+            "maxMs": 4922.0
+          }
+        },
+        "Next": {
+          "writeResponse": {
+            "count": 20,
+            "minMs": 75,
+            "medianMs": 87.5,
+            "p95Ms": 98,
+            "maxMs": 102
+          },
+          "reply": {
+            "count": 20,
+            "minMs": 102,
+            "medianMs": 131.0,
+            "p95Ms": 139,
+            "maxMs": 147
+          },
+          "observation": {
+            "count": 20,
+            "minMs": 437.0,
+            "medianMs": 640.0,
+            "p95Ms": 1031.0,
+            "maxMs": 4922.0
+          }
+        },
+        "Play": {
+          "writeResponse": {
+            "count": 40,
+            "minMs": 74,
+            "medianMs": 87.5,
+            "p95Ms": 96,
+            "maxMs": 97
+          },
+          "reply": {
+            "count": 40,
+            "minMs": 376,
+            "medianMs": 430.5,
+            "p95Ms": 492,
+            "maxMs": 511
+          },
+          "observation": {
+            "count": 40,
+            "minMs": 391.0,
+            "medianMs": 453.0,
+            "p95Ms": 485.0,
+            "maxMs": 500.0
+          }
+        },
+        "Pause": {
+          "writeResponse": {
+            "count": 40,
+            "minMs": 63,
+            "medianMs": 84.0,
+            "p95Ms": 97,
+            "maxMs": 103
+          },
+          "reply": {
+            "count": 40,
+            "minMs": 283,
+            "medianMs": 328.5,
+            "p95Ms": 352,
+            "maxMs": 370
+          },
+          "observation": {
+            "count": 40,
+            "minMs": 390.0,
+            "medianMs": 437.5,
+            "p95Ms": 484.0,
+            "maxMs": 484.0
+          }
+        }
+      },
+      "controlsObserved": [
+        {
+          "action": "Next",
+          "number": 1,
+          "observationMs": 469.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 127
+        },
+        {
+          "action": "Pause",
+          "number": 1,
+          "observationMs": 422.0,
+          "positionMs": 7700,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 333
+        },
+        {
+          "action": "Play",
+          "number": 1,
+          "observationMs": 453.0,
+          "positionMs": 7836,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 473
+        },
+        {
+          "action": "Pause",
+          "number": 1,
+          "observationMs": 453.0,
+          "positionMs": 14133,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 328
+        },
+        {
+          "action": "Play",
+          "number": 1,
+          "observationMs": 454.0,
+          "positionMs": 14367,
+          "uiRereads": 0,
+          "ackMs": 89,
+          "replyMs": 408
+        },
+        {
+          "action": "Next",
+          "number": 2,
+          "observationMs": 469.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 133
+        },
+        {
+          "action": "Pause",
+          "number": 2,
+          "observationMs": 390.0,
+          "positionMs": 7368,
+          "uiRereads": 0,
+          "ackMs": 71,
+          "replyMs": 314
+        },
+        {
+          "action": "Play",
+          "number": 2,
+          "observationMs": 453.0,
+          "positionMs": 7488,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 475
+        },
+        {
+          "action": "Pause",
+          "number": 2,
+          "observationMs": 437.0,
+          "positionMs": 13947,
+          "uiRereads": 0,
+          "ackMs": 78,
+          "replyMs": 306
+        },
+        {
+          "action": "Play",
+          "number": 2,
+          "observationMs": 469.0,
+          "positionMs": 14193,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 429
+        },
+        {
+          "action": "Next",
+          "number": 3,
+          "observationMs": 4922.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "firstTitleMs": 234.0,
+          "oldPositionMs": 14193,
+          "observationBound": "Next title had the older playback timestamp. Used later fresh session receipt completion as a conservative upper bound.",
+          "ackMs": 75,
+          "replyMs": 102
+        },
+        {
+          "action": "Pause",
+          "number": 3,
+          "observationMs": 422.0,
+          "positionMs": 7668,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 323
+        },
+        {
+          "action": "Play",
+          "number": 3,
+          "observationMs": 453.0,
+          "positionMs": 7677,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 396
+        },
+        {
+          "action": "Pause",
+          "number": 3,
+          "observationMs": 406.0,
+          "positionMs": 14034,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 331
+        },
+        {
+          "action": "Play",
+          "number": 3,
+          "observationMs": 469.0,
+          "positionMs": 14121,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 404
+        },
+        {
+          "action": "Next",
+          "number": 4,
+          "observationMs": 578.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 77,
+          "replyMs": 110
+        },
+        {
+          "action": "Pause",
+          "number": 4,
+          "observationMs": 484.0,
+          "positionMs": 7241,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 323
+        },
+        {
+          "action": "Play",
+          "number": 4,
+          "observationMs": 469.0,
+          "positionMs": 7401,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 429
+        },
+        {
+          "action": "Pause",
+          "number": 4,
+          "observationMs": 437.0,
+          "positionMs": 13772,
+          "uiRereads": 0,
+          "ackMs": 97,
+          "replyMs": 330
+        },
+        {
+          "action": "Play",
+          "number": 4,
+          "observationMs": 453.0,
+          "positionMs": 14019,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 376
+        },
+        {
+          "action": "Next",
+          "number": 5,
+          "observationMs": 500.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 134
+        },
+        {
+          "action": "Pause",
+          "number": 5,
+          "observationMs": 437.0,
+          "positionMs": 8794,
+          "uiRereads": 0,
+          "ackMs": 78,
+          "replyMs": 298
+        },
+        {
+          "action": "Play",
+          "number": 5,
+          "observationMs": 453.0,
+          "positionMs": 8968,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 467
+        },
+        {
+          "action": "Pause",
+          "number": 5,
+          "observationMs": 453.0,
+          "positionMs": 15340,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 335
+        },
+        {
+          "action": "Play",
+          "number": 5,
+          "observationMs": 453.0,
+          "positionMs": 15586,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 411
+        },
+        {
+          "action": "Next",
+          "number": 6,
+          "observationMs": 640.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 98,
+          "replyMs": 131
+        },
+        {
+          "action": "Pause",
+          "number": 6,
+          "observationMs": 406.0,
+          "positionMs": 6844,
+          "uiRereads": 0,
+          "ackMs": 63,
+          "replyMs": 283
+        },
+        {
+          "action": "Play",
+          "number": 6,
+          "observationMs": 485.0,
+          "positionMs": 6965,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 471
+        },
+        {
+          "action": "Pause",
+          "number": 6,
+          "observationMs": 469.0,
+          "positionMs": 13337,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 344
+        },
+        {
+          "action": "Play",
+          "number": 6,
+          "observationMs": 453.0,
+          "positionMs": 13583,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 424
+        },
+        {
+          "action": "Next",
+          "number": 7,
+          "observationMs": 625.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 122
+        },
+        {
+          "action": "Pause",
+          "number": 7,
+          "observationMs": 453.0,
+          "positionMs": 8008,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 326
+        },
+        {
+          "action": "Play",
+          "number": 7,
+          "observationMs": 469.0,
+          "positionMs": 8185,
+          "uiRereads": 0,
+          "ackMs": 95,
+          "replyMs": 444
+        },
+        {
+          "action": "Pause",
+          "number": 7,
+          "observationMs": 453.0,
+          "positionMs": 14469,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 328
+        },
+        {
+          "action": "Play",
+          "number": 7,
+          "observationMs": 484.0,
+          "positionMs": 14715,
+          "uiRereads": 0,
+          "ackMs": 97,
+          "replyMs": 451
+        },
+        {
+          "action": "Next",
+          "number": 8,
+          "observationMs": 688.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 130
+        },
+        {
+          "action": "Pause",
+          "number": 8,
+          "observationMs": 438.0,
+          "positionMs": 8701,
+          "uiRereads": 0,
+          "ackMs": 69,
+          "replyMs": 314
+        },
+        {
+          "action": "Play",
+          "number": 8,
+          "observationMs": 469.0,
+          "positionMs": 8881,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 421
+        },
+        {
+          "action": "Pause",
+          "number": 8,
+          "observationMs": 484.0,
+          "positionMs": 15079,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 329
+        },
+        {
+          "action": "Play",
+          "number": 8,
+          "observationMs": 437.0,
+          "positionMs": 15325,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 416
+        },
+        {
+          "action": "Next",
+          "number": 9,
+          "observationMs": 640.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 114
+        },
+        {
+          "action": "Pause",
+          "number": 9,
+          "observationMs": 422.0,
+          "positionMs": 7643,
+          "uiRereads": 0,
+          "ackMs": 74,
+          "replyMs": 303
+        },
+        {
+          "action": "Play",
+          "number": 9,
+          "observationMs": 469.0,
+          "positionMs": 7749,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 453
+        },
+        {
+          "action": "Pause",
+          "number": 9,
+          "observationMs": 484.0,
+          "positionMs": 14034,
+          "uiRereads": 0,
+          "ackMs": 103,
+          "replyMs": 340
+        },
+        {
+          "action": "Play",
+          "number": 9,
+          "observationMs": 406.0,
+          "positionMs": 14193,
+          "uiRereads": 0,
+          "ackMs": 75,
+          "replyMs": 378
+        },
+        {
+          "action": "Next",
+          "number": 10,
+          "observationMs": 453.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 131
+        },
+        {
+          "action": "Pause",
+          "number": 10,
+          "observationMs": 453.0,
+          "positionMs": 7819,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 367
+        },
+        {
+          "action": "Play",
+          "number": 10,
+          "observationMs": 485.0,
+          "positionMs": 7923,
+          "uiRereads": 0,
+          "ackMs": 95,
+          "replyMs": 511
+        },
+        {
+          "action": "Pause",
+          "number": 10,
+          "observationMs": 422.0,
+          "positionMs": 14297,
+          "uiRereads": 0,
+          "ackMs": 97,
+          "replyMs": 340
+        },
+        {
+          "action": "Play",
+          "number": 10,
+          "observationMs": 453.0,
+          "positionMs": 14541,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 428
+        },
+        {
+          "action": "Next",
+          "number": 11,
+          "observationMs": 672.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 147
+        },
+        {
+          "action": "Pause",
+          "number": 11,
+          "observationMs": 453.0,
+          "positionMs": 6849,
+          "uiRereads": 0,
+          "ackMs": 97,
+          "replyMs": 336
+        },
+        {
+          "action": "Play",
+          "number": 11,
+          "observationMs": 469.0,
+          "positionMs": 6965,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 405
+        },
+        {
+          "action": "Pause",
+          "number": 11,
+          "observationMs": 438.0,
+          "positionMs": 13163,
+          "uiRereads": 0,
+          "ackMs": 96,
+          "replyMs": 331
+        },
+        {
+          "action": "Play",
+          "number": 11,
+          "observationMs": 422.0,
+          "positionMs": 13409,
+          "uiRereads": 0,
+          "ackMs": 78,
+          "replyMs": 397
+        },
+        {
+          "action": "Next",
+          "number": 12,
+          "observationMs": 515.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 98,
+          "replyMs": 137
+        },
+        {
+          "action": "Pause",
+          "number": 12,
+          "observationMs": 438.0,
+          "positionMs": 7721,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 313
+        },
+        {
+          "action": "Play",
+          "number": 12,
+          "observationMs": 438.0,
+          "positionMs": 7836,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 409
+        },
+        {
+          "action": "Pause",
+          "number": 12,
+          "observationMs": 437.0,
+          "positionMs": 14034,
+          "uiRereads": 0,
+          "ackMs": 81,
+          "replyMs": 306
+        },
+        {
+          "action": "Play",
+          "number": 12,
+          "observationMs": 453.0,
+          "positionMs": 14280,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 435
+        },
+        {
+          "action": "Next",
+          "number": 13,
+          "observationMs": 671.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 136
+        },
+        {
+          "action": "Pause",
+          "number": 13,
+          "observationMs": 454.0,
+          "positionMs": 7585,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 313
+        },
+        {
+          "action": "Play",
+          "number": 13,
+          "observationMs": 453.0,
+          "positionMs": 7749,
+          "uiRereads": 0,
+          "ackMs": 96,
+          "replyMs": 402
+        },
+        {
+          "action": "Pause",
+          "number": 13,
+          "observationMs": 437.0,
+          "positionMs": 13792,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 323
+        },
+        {
+          "action": "Play",
+          "number": 13,
+          "observationMs": 500.0,
+          "positionMs": 14019,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 464
+        },
+        {
+          "action": "Next",
+          "number": 14,
+          "observationMs": 656.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 117
+        },
+        {
+          "action": "Pause",
+          "number": 14,
+          "observationMs": 422.0,
+          "positionMs": 7114,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 343
+        },
+        {
+          "action": "Play",
+          "number": 14,
+          "observationMs": 453.0,
+          "positionMs": 7227,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 433
+        },
+        {
+          "action": "Pause",
+          "number": 14,
+          "observationMs": 422.0,
+          "positionMs": 13435,
+          "uiRereads": 0,
+          "ackMs": 97,
+          "replyMs": 370
+        },
+        {
+          "action": "Play",
+          "number": 14,
+          "observationMs": 469.0,
+          "positionMs": 13511,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 444
+        },
+        {
+          "action": "Next",
+          "number": 15,
+          "observationMs": 656.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 134
+        },
+        {
+          "action": "Pause",
+          "number": 15,
+          "observationMs": 422.0,
+          "positionMs": 7523,
+          "uiRereads": 0,
+          "ackMs": 72,
+          "replyMs": 299
+        },
+        {
+          "action": "Play",
+          "number": 15,
+          "observationMs": 484.0,
+          "positionMs": 7662,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 448
+        },
+        {
+          "action": "Pause",
+          "number": 15,
+          "observationMs": 438.0,
+          "positionMs": 14121,
+          "uiRereads": 0,
+          "ackMs": 99,
+          "replyMs": 352
+        },
+        {
+          "action": "Play",
+          "number": 15,
+          "observationMs": 453.0,
+          "positionMs": 14280,
+          "uiRereads": 0,
+          "ackMs": 97,
+          "replyMs": 439
+        },
+        {
+          "action": "Next",
+          "number": 16,
+          "observationMs": 719.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 139
+        },
+        {
+          "action": "Pause",
+          "number": 16,
+          "observationMs": 422.0,
+          "positionMs": 7571,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 343
+        },
+        {
+          "action": "Play",
+          "number": 16,
+          "observationMs": 453.0,
+          "positionMs": 7590,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 417
+        },
+        {
+          "action": "Pause",
+          "number": 16,
+          "observationMs": 438.0,
+          "positionMs": 14034,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 338
+        },
+        {
+          "action": "Play",
+          "number": 16,
+          "observationMs": 438.0,
+          "positionMs": 14121,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 425
+        },
+        {
+          "action": "Next",
+          "number": 17,
+          "observationMs": 1031.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 76,
+          "replyMs": 114
+        },
+        {
+          "action": "Pause",
+          "number": 17,
+          "observationMs": 453.0,
+          "positionMs": 7361,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 342
+        },
+        {
+          "action": "Play",
+          "number": 17,
+          "observationMs": 469.0,
+          "positionMs": 7488,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 432
+        },
+        {
+          "action": "Pause",
+          "number": 17,
+          "observationMs": 469.0,
+          "positionMs": 13860,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 331
+        },
+        {
+          "action": "Play",
+          "number": 17,
+          "observationMs": 391.0,
+          "positionMs": 14106,
+          "uiRereads": 0,
+          "ackMs": 74,
+          "replyMs": 433
+        },
+        {
+          "action": "Next",
+          "number": 18,
+          "observationMs": 484.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 102,
+          "replyMs": 139
+        },
+        {
+          "action": "Pause",
+          "number": 18,
+          "observationMs": 406.0,
+          "positionMs": 7854,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 312
+        },
+        {
+          "action": "Play",
+          "number": 18,
+          "observationMs": 453.0,
+          "positionMs": 8010,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 420
+        },
+        {
+          "action": "Pause",
+          "number": 18,
+          "observationMs": 437.0,
+          "positionMs": 14295,
+          "uiRereads": 0,
+          "ackMs": 76,
+          "replyMs": 313
+        },
+        {
+          "action": "Play",
+          "number": 18,
+          "observationMs": 453.0,
+          "positionMs": 14541,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 443
+        },
+        {
+          "action": "Next",
+          "number": 19,
+          "observationMs": 672.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 133
+        },
+        {
+          "action": "Pause",
+          "number": 19,
+          "observationMs": 422.0,
+          "positionMs": 7624,
+          "uiRereads": 0,
+          "ackMs": 76,
+          "replyMs": 305
+        },
+        {
+          "action": "Play",
+          "number": 19,
+          "observationMs": 454.0,
+          "positionMs": 7749,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 417
+        },
+        {
+          "action": "Pause",
+          "number": 19,
+          "observationMs": 453.0,
+          "positionMs": 13947,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 322
+        },
+        {
+          "action": "Play",
+          "number": 19,
+          "observationMs": 438.0,
+          "positionMs": 14193,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 446
+        },
+        {
+          "action": "Next",
+          "number": 20,
+          "observationMs": 437.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 78,
+          "replyMs": 111
+        },
+        {
+          "action": "Pause",
+          "number": 20,
+          "observationMs": 484.0,
+          "positionMs": 7802,
+          "uiRereads": 0,
+          "ackMs": 95,
+          "replyMs": 334
+        },
+        {
+          "action": "Play",
+          "number": 20,
+          "observationMs": 484.0,
+          "positionMs": 7923,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 494
+        },
+        {
+          "action": "Pause",
+          "number": 20,
+          "observationMs": 422.0,
+          "positionMs": 14382,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 350
+        },
+        {
+          "action": "Play",
+          "number": 20,
+          "observationMs": 484.0,
+          "positionMs": 14628,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 492
+        }
+      ]
+    }
+  },
+  "source69": "ca71cb4aa4f26e5d7d0d39f6d3d86160935b7487",
+  "companion120_remote69": {
+    "adj69a": {
+      "status": "verified",
+      "offline": true,
+      "checks": {
+        "queue": true,
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "startingRow": 22,
+      "start": "Yell",
+      "queueSize": 28,
+      "stablePausedTargets": true,
+      "distinctOfferAfterEachPause": true,
+      "cases": [
+        {
+          "direction": "previous",
+          "ordinal": 21,
+          "track": "Calling",
+          "observedAfterMs": 1469,
+          "playingMs": 0,
+          "pausedMs": 5675,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF"
+        },
+        {
+          "direction": "previous",
+          "ordinal": 20,
+          "track": "One Night Animal",
+          "observedAfterMs": 1500,
+          "playingMs": 0,
+          "pausedMs": 5673,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF"
+        },
+        {
+          "direction": "next",
+          "ordinal": 21,
+          "track": "Calling",
+          "observedAfterMs": 1547,
+          "playingMs": 0,
+          "pausedMs": 6793,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF"
+        },
+        {
+          "direction": "next",
+          "ordinal": 22,
+          "track": "Yell",
+          "observedAfterMs": 1578,
+          "playingMs": 0,
+          "pausedMs": 5673,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF"
+        }
+      ],
+      "operations": [
+        "PLAY_ADJACENT",
+        "SET_PLAYING",
+        "PLAY_ADJACENT",
+        "SET_PLAYING",
+        "PLAY_ADJACENT",
+        "SET_PLAYING",
+        "PLAY_ADJACENT",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        1608,
+        368,
+        1806,
+        436,
+        1838,
+        435,
+        1848,
+        446
+      ],
+      "outcomes": [
+        "observed",
+        "observed",
+        "observed",
+        "observed",
+        "observed",
+        "observed",
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    },
+    "bg69a": {
+      "status": "verified",
+      "offline": true,
+      "beforeReturn": {
+        "observedAuths": 1,
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "connectionInBackground": true
+      },
+      "afterReturn": {
+        "observedAuths": 1,
+        "allWrites": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "sameProcesses": true
+      },
+      "backgroundReauthorizedAfterMs": 8672,
+      "operations": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "observedRepliesMs": [
+        149,
+        781,
+        512
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "connected"
+      ]
+    },
+    "route69a": {
+      "status": "verified",
+      "kind": "paired Windows A2DP, no play request",
+      "samples": 8,
+      "levels": [
+        34,
+        50,
+        34
+      ],
+      "mangoStateAndPosition": [
+        [
+          2,
+          5673
+        ],
+        [
+          2,
+          5673
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "revisions": 3,
+      "controllerConnectedAtSamples": true,
+      "unchangedWakeMarkers": true,
+      "operations": [],
+      "observedRepliesMs": [],
+      "outcomes": [],
+      "connections": []
+    },
+    "recover69a": {
+      "status": "verified",
+      "offline": true,
+      "track": "Yell",
+      "observedAfterMs": 2688,
+      "playingMs": 0,
+      "pausedMs": 5513,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "OFF",
+      "operations": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        3165,
+        549
+      ],
+      "outcomes": [
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    },
+    "route69b": {
+      "status": "verified",
+      "kind": "paired Windows A2DP, no play request",
+      "samples": 7,
+      "levels": [
+        34,
+        50,
+        34
+      ],
+      "mangoStateAndPosition": [
+        [
+          2,
+          5513
+        ],
+        [
+          2,
+          5513
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "revisions": 3,
+      "controllerConnectedAtSamples": true,
+      "unchangedWakeMarkers": true
+    },
+    "stopskip69a": {
+      "status": "failed to play after a route stop",
+      "offline": true,
+      "start": "Yell",
+      "startState": 1,
+      "next": "さよならの前に",
+      "endState": 6,
+      "endPositionMs": 0,
+      "lastCheckAfterMs": 15500,
+      "noWake": true,
+      "operations": [
+        "NEXT",
+        "GET_STATE"
+      ],
+      "observedRepliesMs": [
+        183,
+        487
+      ],
+      "outcomes": [
+        "dispatched",
+        "none"
+      ],
+      "connections": []
+    },
+    "repair69a": {
+      "status": "verified",
+      "offline": true,
+      "track": "さよならの前に",
+      "observedAfterMs": 2750,
+      "playingMs": 0,
+      "pausedMs": 4392,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "OFF",
+      "operations": [
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        3157,
+        595
+      ],
+      "outcomes": [
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    }
+  },
+  "source70": "f692b5584268f79570c0e0410b1eadd59fb5fab9",
+  "companion121_remote70": {
+    "adj70a": {
+      "status": "interrupted before first tap",
+      "offline": true,
+      "operations": [],
+      "observedRepliesMs": [],
+      "outcomes": [],
+      "connections": []
+    },
+    "adj70b": {
+      "status": "verified",
+      "offline": true,
+      "checks": {
+        "queue": true,
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "startingRow": 23,
+      "start": "さよならの前に",
+      "queueSize": 28,
+      "stablePausedTargets": true,
+      "distinctOfferAfterEachPause": true,
+      "cases": [
+        {
+          "direction": "previous",
+          "ordinal": 22,
+          "track": "Yell",
+          "observedAfterMs": 1546,
+          "playingMs": 0,
+          "pausedMs": 4552,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF"
+        }
+      ],
+      "operations": [
+        "PLAY_ADJACENT",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        2123,
+        716
+      ],
+      "outcomes": [
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    },
+    "route70a": {
+      "status": "verified",
+      "kind": "paired Windows A2DP, no play request",
+      "samples": 8,
+      "levels": [
+        34,
+        50,
+        34
+      ],
+      "mangoStateAndPosition": [
+        [
+          2,
+          4552
+        ],
+        [
+          2,
+          4552
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "revisions": 3,
+      "controllerConnectedAtSamples": true,
+      "unchangedWakeMarkers": true
+    },
+    "stopstep70a": {
+      "status": "verified",
+      "offline": true,
+      "checks": {
+        "queue": true,
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "startingRow": 22,
+      "start": "Yell",
+      "queueSize": 28,
+      "stablePausedTargets": true,
+      "distinctOfferAfterEachPause": true,
+      "cases": [
+        {
+          "direction": "next",
+          "ordinal": 23,
+          "track": "さよならの前に",
+          "observedAfterMs": 2734,
+          "playingMs": 0,
+          "pausedMs": 4712,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF"
+        }
+      ],
+      "operations": [
+        "PLAY_ADJACENT",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        3447,
+        752
+      ],
+      "outcomes": [
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    },
+    "route70b": {
+      "status": "verified",
+      "kind": "paired Windows A2DP, no play request",
+      "samples": 8,
+      "levels": [
+        34,
+        50,
+        34
+      ],
+      "mangoStateAndPosition": [
+        [
+          2,
+          4712
+        ],
+        [
+          2,
+          4712
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "revisions": 3,
+      "controllerConnectedAtSamples": true,
+      "unchangedWakeMarkers": true
+    },
+    "stopstep70b": {
+      "status": "verified",
+      "offline": true,
+      "checks": {
+        "queue": true,
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "startingRow": 23,
+      "start": "さよならの前に",
+      "queueSize": 28,
+      "stablePausedTargets": true,
+      "distinctOfferAfterEachPause": true,
+      "cases": [
+        {
+          "direction": "previous",
+          "ordinal": 22,
+          "track": "Yell",
+          "observedAfterMs": 3312,
+          "playingMs": 0,
+          "pausedMs": 5993,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF"
+        }
+      ],
+      "operations": [
+        "PLAY_ADJACENT",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        3417,
+        710
+      ],
+      "outcomes": [
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    },
+    "bg70a": {
+      "status": "verified",
+      "offline": true,
+      "beforeReturn": {
+        "observedAuths": 1,
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "connectionInBackground": true
+      },
+      "afterReturn": {
+        "observedAuths": 1,
+        "allWrites": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "sameProcesses": true
+      },
+      "backgroundReauthorizedAfterMs": 9703,
+      "operations": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "observedRepliesMs": [
+        105,
+        831,
+        549
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "connected"
+      ]
+    },
+    "launch70a": {
+      "status": "verified",
+      "offline": true,
+      "unit": "First observed host authorization (cold) or submitted GET_STATE (warm) after launch, in ms. Separate from UI availability.",
+      "noWake": true,
+      "unchanged": true,
+      "summary": {
+        "cold": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 1711.0,
+          "maximumMs": 2094,
+          "recovered": 0,
+          "withinTenSeconds": 10
+        },
+        "warm": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 390.5,
+          "maximumMs": 438
+        }
+      },
+      "trials": [
+        {
+          "mode": "cold",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 359,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1765,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 390,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1781,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 2094,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 360,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1703,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 391,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 6,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1672,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 6,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 391,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 7,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1750,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 7,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 375,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 8,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1703,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 8,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 438,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 9,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1188,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 9,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 344,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 10,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1719,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 10,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        }
+      ]
+    },
+    "playlist70a": {
+      "status": "verified",
+      "offline": true,
+      "observedVisibleRows": 6,
+      "shuffle": {
+        "track": "Birthday Song",
+        "observedAfterMs": 3907,
+        "playingMs": 0,
+        "pausedMs": 9447,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 1,
+        "afterCount": 7,
+        "outsideBefore": true,
+        "sameMembers": true,
+        "ordered": false,
+        "ordinalsInOriginalList": [
+          1,
+          7,
+          3,
+          4,
+          6,
+          2,
+          5
+        ]
+      },
+      "fromStart": {
+        "track": "Birthday Song",
+        "observedAfterMs": 4516,
+        "playingMs": 0,
+        "pausedMs": 9816,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 7,
+        "afterCount": 7,
+        "outsideBefore": false,
+        "sameMembers": true,
+        "ordered": true,
+        "ordinalsInOriginalList": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "operations": [
+        "SELECT_SOURCE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        263,
+        6593,
+        2162,
+        2828,
+        3330,
+        4529,
+        284,
+        405,
+        2110,
+        2874,
+        179,
+        420
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": []
+    },
+    "hold70a": {
+      "status": "verified",
+      "offline": true,
+      "USB": true,
+      "track": "Zero",
+      "observedAfterMs": 3875,
+      "playingMs": 0,
+      "pausedMs": 9872,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "ON",
+      "stablePhoneBounds": true,
+      "renewal": "published",
+      "operations": [
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "GET_STATE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        5989,
+        1894,
+        3040,
+        1918,
+        1604,
+        2122,
+        1836,
+        308,
+        4863,
+        353,
+        408
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": [],
+      "interval": {
+        "samples": 62,
+        "retries": 0,
+        "seconds": 1830.094,
+        "complete": true
+      },
+      "checks": {
+        "writes": [],
+        "reconnections": 0,
+        "lost": 0,
+        "unchanged": {
+          "hostPid": true,
+          "phonePid": true,
+          "wake": true,
+          "sleep": true,
+          "pixel": true,
+          "epoch": true,
+          "states": true,
+          "audio": true,
+          "links": true,
+          "windows": true
+        }
+      },
+      "return": {
+        "match": true,
+        "unchanged": true,
+        "noWake": true,
+        "writes": [
+          "GET_STATE"
+        ]
+      },
+      "beforeCount": 7,
+      "afterCount": 21,
+      "outsideBefore": true
+    },
+    "lyrics70a": {
+      "status": "verified",
+      "offline": true,
+      "sheet": {
+        "opened": true,
+        "ready": true,
+        "noPlayback": true,
+        "fallback": false,
+        "excerpt": false,
+        "awake": true,
+        "reads": [
+          "GET_LYRICS"
+        ]
+      },
+      "controls": {
+        "start": 10100,
+        "end": 16211,
+        "active": 3,
+        "paused": 2,
+        "sameTrack": true,
+        "otherUnchanged": true,
+        "noWake": true,
+        "writes": [
+          "GET_LYRICS",
+          "SET_PLAYING",
+          "SET_PLAYING"
+        ]
+      },
+      "operations": [
+        "GET_LYRICS",
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        4169,
+        418,
+        331
+      ],
+      "outcomes": [
+        "none",
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    },
+    "folder70a": {
+      "status": "verified",
+      "offline": true,
+      "noWakeWhileBrowsing": true,
+      "file": "01. OPENING VTR.flac",
+      "track": "OPENING VTR",
+      "observedAfterMs": 9750,
+      "playingMs": 0,
+      "pausedMs": 8464,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "ON",
+      "stablePhoneBounds": true,
+      "operations": [
+        "SELECT_SOURCE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        278,
+        525,
+        326,
+        568,
+        8082,
+        352,
+        422
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": []
+    }
+  },
+  "source71": "40c6aec916d1dce2199d36c4518e70bb54b403c4",
+  "companion122_remote71": {
+    "qopen71": {
+      "status": "verified",
+      "count": 28,
+      "operations": [
+        "GET_QUEUE"
+      ],
+      "observedRepliesMs": [
+        408
+      ],
+      "outcomes": [
+        "none"
+      ],
+      "connections": []
+    },
+    "queue71a": {
+      "status": "interrupted before tap",
+      "reason": "Preflight expected Queue after exporting a report. Export returned to Player.",
+      "noSelection": true
+    },
+    "queue71b": {
+      "status": "interrupted before tap",
+      "reason": "The test expected a two-line accessibility label to fit a single line.",
+      "noSelection": true
+    },
+    "queue71c": {
+      "status": "verified",
+      "offline": true,
+      "items": 28,
+      "initialPlaybackState": 2,
+      "unchanged": {
+        "queue": true,
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "steps": [
+        {
+          "from": 1,
+          "ordinal": 5,
+          "track": "PARTY IT UP",
+          "observedAfterMs": 2157,
+          "playingMs": 0,
+          "pausedMs": 5192,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF",
+          "stablePhoneBounds": true
+        },
+        {
+          "from": 5,
+          "ordinal": 2,
+          "track": "MAGIC",
+          "observedAfterMs": 1625,
+          "playingMs": 0,
+          "pausedMs": 4872,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF",
+          "stablePhoneBounds": true
+        }
+      ],
+      "operations": [
+        "PLAY_QUEUE_ITEM",
+        "SET_PLAYING",
+        "PLAY_QUEUE_ITEM",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        1838,
+        420,
+        1819,
+        356
+      ],
+      "outcomes": [
+        "observed",
+        "observed",
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    },
+    "route71a": {
+      "status": "verified",
+      "kind": "paired Windows A2DP, no play request",
+      "samples": 7,
+      "levels": [
+        34,
+        50,
+        34
+      ],
+      "mangoStateAndPosition": [
+        [
+          2,
+          4872
+        ],
+        [
+          2,
+          4872
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "revisions": 3,
+      "controllerConnectedAtSamples": true,
+      "unchangedWakeMarkers": true
+    },
+    "stopqueue71a": {
+      "status": "verified",
+      "offline": true,
+      "items": 28,
+      "initialPlaybackState": 1,
+      "unchanged": {
+        "queue": true,
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "steps": [
+        {
+          "from": 2,
+          "ordinal": 7,
+          "track": "OVER",
+          "observedAfterMs": 3203,
+          "playingMs": 0,
+          "pausedMs": 5192,
+          "otherUnchanged": true,
+          "displayBefore": "OFF",
+          "displayDuring": "OFF",
+          "stablePhoneBounds": true
+        }
+      ],
+      "operations": [
+        "PLAY_QUEUE_ITEM",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        3056,
+        382
+      ],
+      "outcomes": [
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    },
+    "activequeue71a": {
+      "status": "verified",
+      "offline": true,
+      "queue": {
+        "total": 28,
+        "from": 7,
+        "to": 3,
+        "old": "OVER",
+        "new": "Mosaic"
+      },
+      "unchanged": {
+        "queue": true,
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "stablePhoneBounds": true,
+      "observedAfterMs": 1812,
+      "playingMs": 0,
+      "pausedMs": 5513,
+      "operations": [
+        "SET_PLAYING",
+        "PLAY_QUEUE_ITEM",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        386,
+        1806,
+        380
+      ],
+      "outcomes": [
+        "observed",
+        "observed",
+        "observed"
+      ],
+      "connections": []
+    },
+    "bg71a": {
+      "status": "verified",
+      "offline": true,
+      "beforeReturn": {
+        "observedAuths": 1,
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "connectionInBackground": true
+      },
+      "afterReturn": {
+        "observedAuths": 1,
+        "allWrites": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "sameProcesses": true
+      },
+      "backgroundReauthorizedAfterMs": 8532,
+      "operations": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "observedRepliesMs": [
+        68,
+        963,
+        199
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "connected"
+      ]
+    },
+    "launch71a": {
+      "status": "verified",
+      "offline": true,
+      "unit": "First observed host authorization (cold) or submitted GET_STATE (warm) after launch, in ms. Separate from UI availability.",
+      "noWake": true,
+      "unchanged": true,
+      "summary": {
+        "cold": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 1367.5,
+          "maximumMs": 1813,
+          "recovered": 0,
+          "withinTenSeconds": 10
+        },
+        "warm": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 406.0,
+          "maximumMs": 438
+        }
+      },
+      "trials": [
+        {
+          "mode": "cold",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1765,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 1,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1360,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 2,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1813,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 3,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 360,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1750,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 4,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 359,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1360,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 5,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 407,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 6,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1359,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 6,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 438,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 7,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1750,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 7,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 375,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 8,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 985,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 8,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 390,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 9,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1312,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 9,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 10,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 1375,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 10,
+          "verified": true,
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "displayAfter": "OFF"
+        }
+      ]
+    },
+    "controls71M": {
+      "status": "interrupted before first tap",
+      "reason": "Preflight expected Next while paused Mango offered Play next song.",
+      "writes": []
+    },
+    "playlist71a": {
+      "status": "verified",
+      "offline": true,
+      "observedVisibleRows": 6,
+      "shuffle": {
+        "track": "谁 (Live)",
+        "observedAfterMs": 4515,
+        "playingMs": 0,
+        "pausedMs": 9634,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 21,
+        "afterCount": 7,
+        "outsideBefore": true,
+        "sameMembers": true,
+        "ordered": false,
+        "ordinalsInOriginalList": [
+          6,
+          1,
+          3,
+          7,
+          2,
+          4,
+          5
+        ]
+      },
+      "fromStart": {
+        "track": "Birthday Song",
+        "observedAfterMs": 4531,
+        "playingMs": 0,
+        "pausedMs": 9796,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 7,
+        "afterCount": 7,
+        "outsideBefore": false,
+        "sameMembers": true,
+        "ordered": true,
+        "ordinalsInOriginalList": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "operations": [
+        "SELECT_SOURCE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        250,
+        6749,
+        2436,
+        3060,
+        3279,
+        4127,
+        238,
+        423,
+        2155,
+        2235,
+        285,
+        414
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": []
+    }
+  },
+  "currentPlaybackControls71": {
+    "mango": {
+      "local": "controls71Mb",
+      "companion": 122,
+      "phone": 71,
+      "offline": true,
+      "source": "mango",
+      "controls": 100,
+      "distinctNext": 20,
+      "otherSourceUnchanged": true,
+      "firstTapOutsideCount": "Play",
+      "lastTapOutsideCount": "Pause",
+      "uninterrupted": true,
+      "wakeMarkersUnchanged": true,
+      "oneTapPerControl": true,
+      "allTitlesAndPhoneButtonsMatched": true,
+      "startingQueueSize": 28,
+      "endingQueueSize": 28,
+      "initial": "Mosaic",
+      "orderedTitles": [
+        "Next Stage",
+        "PARTY IT UP",
+        "NEW",
+        "OVER",
+        "涙のない世界",
+        "ココア",
+        "風に薫る夏の記憶",
+        "恋音と雨空",
+        "Dangerous Gamble",
+        "Jewel",
+        "GAME OVER?",
+        "No Way Back",
+        "S.O.L",
+        "LEAP of FAITH",
+        "SHOW TIME",
+        "Eighth Wonder",
+        "One Night Animal",
+        "Calling",
+        "Yell",
+        "さよならの前に"
+      ],
+      "finalQueuePrefixChecked": 3,
+      "activeRow": "public queue ID",
+      "minimumRemainingByEstimatedDurationMs": 57903.0,
+      "totalRequests": 122,
+      "otherRequests": {
+        "GET_STATE": 20
+      },
+      "timings": {
+        "all": {
+          "writeResponse": {
+            "count": 100,
+            "minMs": 71,
+            "medianMs": 90.5,
+            "p95Ms": 98,
+            "maxMs": 108
+          },
+          "reply": {
+            "count": 100,
+            "minMs": 101,
+            "medianMs": 377.5,
+            "p95Ms": 593,
+            "maxMs": 759
+          },
+          "observation": {
+            "count": 100,
+            "minMs": 265.0,
+            "medianMs": 469.0,
+            "p95Ms": 516.0,
+            "maxMs": 594.0
+          }
+        },
+        "Next": {
+          "writeResponse": {
+            "count": 20,
+            "minMs": 71,
+            "medianMs": 90.5,
+            "p95Ms": 101,
+            "maxMs": 108
+          },
+          "reply": {
+            "count": 20,
+            "minMs": 101,
+            "medianMs": 128.5,
+            "p95Ms": 145,
+            "maxMs": 148
+          },
+          "observation": {
+            "count": 20,
+            "minMs": 422.0,
+            "medianMs": 469.0,
+            "p95Ms": 500.0,
+            "maxMs": 594.0
+          }
+        },
+        "Play": {
+          "writeResponse": {
+            "count": 40,
+            "minMs": 71,
+            "medianMs": 92.0,
+            "p95Ms": 99,
+            "maxMs": 99
+          },
+          "reply": {
+            "count": 40,
+            "minMs": 361,
+            "medianMs": 448.5,
+            "p95Ms": 627,
+            "maxMs": 759
+          },
+          "observation": {
+            "count": 40,
+            "minMs": 422.0,
+            "medianMs": 484.0,
+            "p95Ms": 516.0,
+            "maxMs": 531.0
+          }
+        },
+        "Pause": {
+          "writeResponse": {
+            "count": 40,
+            "minMs": 71,
+            "medianMs": 89.0,
+            "p95Ms": 94,
+            "maxMs": 97
+          },
+          "reply": {
+            "count": 40,
+            "minMs": 323,
+            "medianMs": 367.0,
+            "p95Ms": 396,
+            "maxMs": 415
+          },
+          "observation": {
+            "count": 40,
+            "minMs": 265.0,
+            "medianMs": 469.0,
+            "p95Ms": 500.0,
+            "maxMs": 531.0
+          }
+        }
+      },
+      "controlsObserved": [
+        {
+          "action": "Next",
+          "number": 1,
+          "observationMs": 469.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 126
+        },
+        {
+          "action": "Pause",
+          "number": 1,
+          "observationMs": 484.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 369
+        },
+        {
+          "action": "Play",
+          "number": 1,
+          "observationMs": 453.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 95,
+          "replyMs": 361
+        },
+        {
+          "action": "Pause",
+          "number": 1,
+          "observationMs": 469.0,
+          "positionMs": 11960,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 387
+        },
+        {
+          "action": "Play",
+          "number": 1,
+          "observationMs": 437.0,
+          "positionMs": 11960,
+          "uiRereads": 0,
+          "ackMs": 78,
+          "replyMs": 437
+        },
+        {
+          "action": "Next",
+          "number": 2,
+          "observationMs": 422.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 105
+        },
+        {
+          "action": "Pause",
+          "number": 2,
+          "observationMs": 468.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 96,
+          "replyMs": 367
+        },
+        {
+          "action": "Play",
+          "number": 2,
+          "observationMs": 516.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 638
+        },
+        {
+          "action": "Pause",
+          "number": 2,
+          "observationMs": 453.0,
+          "positionMs": 11960,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 385
+        },
+        {
+          "action": "Play",
+          "number": 2,
+          "observationMs": 469.0,
+          "positionMs": 12326,
+          "uiRereads": 0,
+          "ackMs": 96,
+          "replyMs": 413
+        },
+        {
+          "action": "Next",
+          "number": 3,
+          "observationMs": 454.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 79,
+          "replyMs": 122
+        },
+        {
+          "action": "Pause",
+          "number": 3,
+          "observationMs": 468.0,
+          "positionMs": 5993,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 365
+        },
+        {
+          "action": "Play",
+          "number": 3,
+          "observationMs": 500.0,
+          "positionMs": 6350,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 448
+        },
+        {
+          "action": "Pause",
+          "number": 3,
+          "observationMs": 468.0,
+          "positionMs": 11792,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 352
+        },
+        {
+          "action": "Play",
+          "number": 3,
+          "observationMs": 453.0,
+          "positionMs": 12158,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 420
+        },
+        {
+          "action": "Next",
+          "number": 4,
+          "observationMs": 594.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 108,
+          "replyMs": 148
+        },
+        {
+          "action": "Pause",
+          "number": 4,
+          "observationMs": 468.0,
+          "positionMs": 6473,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 360
+        },
+        {
+          "action": "Play",
+          "number": 4,
+          "observationMs": 500.0,
+          "positionMs": 6830,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 598
+        },
+        {
+          "action": "Pause",
+          "number": 4,
+          "observationMs": 468.0,
+          "positionMs": 12432,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 395
+        },
+        {
+          "action": "Play",
+          "number": 4,
+          "observationMs": 454.0,
+          "positionMs": 12782,
+          "uiRereads": 0,
+          "ackMs": 76,
+          "replyMs": 434
+        },
+        {
+          "action": "Next",
+          "number": 5,
+          "observationMs": 453.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 130
+        },
+        {
+          "action": "Pause",
+          "number": 5,
+          "observationMs": 485.0,
+          "positionMs": 6313,
+          "uiRereads": 0,
+          "ackMs": 89,
+          "replyMs": 382
+        },
+        {
+          "action": "Play",
+          "number": 5,
+          "observationMs": 500.0,
+          "positionMs": 6662,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 465
+        },
+        {
+          "action": "Pause",
+          "number": 5,
+          "observationMs": 469.0,
+          "positionMs": 11944,
+          "uiRereads": 0,
+          "ackMs": 97,
+          "replyMs": 367
+        },
+        {
+          "action": "Play",
+          "number": 5,
+          "observationMs": 500.0,
+          "positionMs": 12302,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 464
+        },
+        {
+          "action": "Next",
+          "number": 6,
+          "observationMs": 437.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 129
+        },
+        {
+          "action": "Pause",
+          "number": 6,
+          "observationMs": 500.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 378
+        },
+        {
+          "action": "Play",
+          "number": 6,
+          "observationMs": 438.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 80,
+          "replyMs": 399
+        },
+        {
+          "action": "Pause",
+          "number": 6,
+          "observationMs": 485.0,
+          "positionMs": 11960,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 363
+        },
+        {
+          "action": "Play",
+          "number": 6,
+          "observationMs": 500.0,
+          "positionMs": 12326,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 593
+        },
+        {
+          "action": "Next",
+          "number": 7,
+          "observationMs": 453.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 122
+        },
+        {
+          "action": "Pause",
+          "number": 7,
+          "observationMs": 531.0,
+          "positionMs": 6313,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 352
+        },
+        {
+          "action": "Play",
+          "number": 7,
+          "observationMs": 516.0,
+          "positionMs": 6662,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 613
+        },
+        {
+          "action": "Pause",
+          "number": 7,
+          "observationMs": 265.0,
+          "positionMs": 11944,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 372
+        },
+        {
+          "action": "Play",
+          "number": 7,
+          "observationMs": 500.0,
+          "positionMs": 12302,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 433
+        },
+        {
+          "action": "Next",
+          "number": 8,
+          "observationMs": 453.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 89,
+          "replyMs": 130
+        },
+        {
+          "action": "Pause",
+          "number": 8,
+          "observationMs": 453.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 365
+        },
+        {
+          "action": "Play",
+          "number": 8,
+          "observationMs": 422.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 99,
+          "replyMs": 382
+        },
+        {
+          "action": "Pause",
+          "number": 8,
+          "observationMs": 453.0,
+          "positionMs": 12120,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 385
+        },
+        {
+          "action": "Play",
+          "number": 8,
+          "observationMs": 469.0,
+          "positionMs": 12470,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 439
+        },
+        {
+          "action": "Next",
+          "number": 9,
+          "observationMs": 469.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 123
+        },
+        {
+          "action": "Pause",
+          "number": 9,
+          "observationMs": 468.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 359
+        },
+        {
+          "action": "Play",
+          "number": 9,
+          "observationMs": 484.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 96,
+          "replyMs": 464
+        },
+        {
+          "action": "Pause",
+          "number": 9,
+          "observationMs": 437.0,
+          "positionMs": 11960,
+          "uiRereads": 0,
+          "ackMs": 89,
+          "replyMs": 388
+        },
+        {
+          "action": "Play",
+          "number": 9,
+          "observationMs": 453.0,
+          "positionMs": 12326,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 445
+        },
+        {
+          "action": "Next",
+          "number": 10,
+          "observationMs": 484.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 125
+        },
+        {
+          "action": "Pause",
+          "number": 10,
+          "observationMs": 437.0,
+          "positionMs": 5993,
+          "uiRereads": 0,
+          "ackMs": 71,
+          "replyMs": 323
+        },
+        {
+          "action": "Play",
+          "number": 10,
+          "observationMs": 500.0,
+          "positionMs": 6350,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 449
+        },
+        {
+          "action": "Pause",
+          "number": 10,
+          "observationMs": 484.0,
+          "positionMs": 11952,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 354
+        },
+        {
+          "action": "Play",
+          "number": 10,
+          "observationMs": 484.0,
+          "positionMs": 12302,
+          "uiRereads": 0,
+          "ackMs": 89,
+          "replyMs": 407
+        },
+        {
+          "action": "Next",
+          "number": 11,
+          "observationMs": 484.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 145
+        },
+        {
+          "action": "Pause",
+          "number": 11,
+          "observationMs": 484.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 415
+        },
+        {
+          "action": "Play",
+          "number": 11,
+          "observationMs": 453.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 85,
+          "replyMs": 376
+        },
+        {
+          "action": "Pause",
+          "number": 11,
+          "observationMs": 469.0,
+          "positionMs": 11960,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 377
+        },
+        {
+          "action": "Play",
+          "number": 11,
+          "observationMs": 515.0,
+          "positionMs": 12326,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 519
+        },
+        {
+          "action": "Next",
+          "number": 12,
+          "observationMs": 437.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 101,
+          "replyMs": 140
+        },
+        {
+          "action": "Pause",
+          "number": 12,
+          "observationMs": 422.0,
+          "positionMs": 5993,
+          "uiRereads": 0,
+          "ackMs": 74,
+          "replyMs": 346
+        },
+        {
+          "action": "Play",
+          "number": 12,
+          "observationMs": 469.0,
+          "positionMs": 6350,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 444
+        },
+        {
+          "action": "Pause",
+          "number": 12,
+          "observationMs": 469.0,
+          "positionMs": 11792,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 382
+        },
+        {
+          "action": "Play",
+          "number": 12,
+          "observationMs": 422.0,
+          "positionMs": 11792,
+          "uiRereads": 0,
+          "ackMs": 71,
+          "replyMs": 435
+        },
+        {
+          "action": "Next",
+          "number": 13,
+          "observationMs": 500.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 128
+        },
+        {
+          "action": "Pause",
+          "number": 13,
+          "observationMs": 454.0,
+          "positionMs": 6473,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 398
+        },
+        {
+          "action": "Play",
+          "number": 13,
+          "observationMs": 516.0,
+          "positionMs": 6830,
+          "uiRereads": 0,
+          "ackMs": 84,
+          "replyMs": 627
+        },
+        {
+          "action": "Pause",
+          "number": 13,
+          "observationMs": 468.0,
+          "positionMs": 12112,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 355
+        },
+        {
+          "action": "Play",
+          "number": 13,
+          "observationMs": 438.0,
+          "positionMs": 12470,
+          "uiRereads": 0,
+          "ackMs": 77,
+          "replyMs": 396
+        },
+        {
+          "action": "Next",
+          "number": 14,
+          "observationMs": 437.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 71,
+          "replyMs": 101
+        },
+        {
+          "action": "Pause",
+          "number": 14,
+          "observationMs": 469.0,
+          "positionMs": 6473,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 357
+        },
+        {
+          "action": "Play",
+          "number": 14,
+          "observationMs": 484.0,
+          "positionMs": 6830,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 494
+        },
+        {
+          "action": "Pause",
+          "number": 14,
+          "observationMs": 485.0,
+          "positionMs": 12112,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 361
+        },
+        {
+          "action": "Play",
+          "number": 14,
+          "observationMs": 485.0,
+          "positionMs": 12470,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 456
+        },
+        {
+          "action": "Next",
+          "number": 15,
+          "observationMs": 500.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 83,
+          "replyMs": 128
+        },
+        {
+          "action": "Pause",
+          "number": 15,
+          "observationMs": 469.0,
+          "positionMs": 6313,
+          "uiRereads": 0,
+          "ackMs": 75,
+          "replyMs": 352
+        },
+        {
+          "action": "Play",
+          "number": 15,
+          "observationMs": 484.0,
+          "positionMs": 6662,
+          "uiRereads": 0,
+          "ackMs": 99,
+          "replyMs": 441
+        },
+        {
+          "action": "Pause",
+          "number": 15,
+          "observationMs": 469.0,
+          "positionMs": 11944,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 378
+        },
+        {
+          "action": "Play",
+          "number": 15,
+          "observationMs": 469.0,
+          "positionMs": 12302,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 473
+        },
+        {
+          "action": "Next",
+          "number": 16,
+          "observationMs": 500.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 95,
+          "replyMs": 127
+        },
+        {
+          "action": "Pause",
+          "number": 16,
+          "observationMs": 453.0,
+          "positionMs": 5993,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 396
+        },
+        {
+          "action": "Play",
+          "number": 16,
+          "observationMs": 485.0,
+          "positionMs": 6350,
+          "uiRereads": 0,
+          "ackMs": 99,
+          "replyMs": 470
+        },
+        {
+          "action": "Pause",
+          "number": 16,
+          "observationMs": 500.0,
+          "positionMs": 11792,
+          "uiRereads": 0,
+          "ackMs": 90,
+          "replyMs": 368
+        },
+        {
+          "action": "Play",
+          "number": 16,
+          "observationMs": 469.0,
+          "positionMs": 12158,
+          "uiRereads": 0,
+          "ackMs": 98,
+          "replyMs": 458
+        },
+        {
+          "action": "Next",
+          "number": 17,
+          "observationMs": 484.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 133
+        },
+        {
+          "action": "Pause",
+          "number": 17,
+          "observationMs": 453.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 88,
+          "replyMs": 365
+        },
+        {
+          "action": "Play",
+          "number": 17,
+          "observationMs": 469.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 96,
+          "replyMs": 436
+        },
+        {
+          "action": "Pause",
+          "number": 17,
+          "observationMs": 453.0,
+          "positionMs": 11960,
+          "uiRereads": 0,
+          "ackMs": 82,
+          "replyMs": 370
+        },
+        {
+          "action": "Play",
+          "number": 17,
+          "observationMs": 531.0,
+          "positionMs": 12326,
+          "uiRereads": 0,
+          "ackMs": 97,
+          "replyMs": 759
+        },
+        {
+          "action": "Next",
+          "number": 18,
+          "observationMs": 422.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 130
+        },
+        {
+          "action": "Pause",
+          "number": 18,
+          "observationMs": 484.0,
+          "positionMs": 5993,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 369
+        },
+        {
+          "action": "Play",
+          "number": 18,
+          "observationMs": 484.0,
+          "positionMs": 6350,
+          "uiRereads": 0,
+          "ackMs": 93,
+          "replyMs": 471
+        },
+        {
+          "action": "Pause",
+          "number": 18,
+          "observationMs": 485.0,
+          "positionMs": 11792,
+          "uiRereads": 0,
+          "ackMs": 77,
+          "replyMs": 348
+        },
+        {
+          "action": "Play",
+          "number": 18,
+          "observationMs": 484.0,
+          "positionMs": 12158,
+          "uiRereads": 0,
+          "ackMs": 96,
+          "replyMs": 475
+        },
+        {
+          "action": "Next",
+          "number": 19,
+          "observationMs": 469.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 92,
+          "replyMs": 143
+        },
+        {
+          "action": "Pause",
+          "number": 19,
+          "observationMs": 469.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 87,
+          "replyMs": 364
+        },
+        {
+          "action": "Play",
+          "number": 19,
+          "observationMs": 500.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 447
+        },
+        {
+          "action": "Pause",
+          "number": 19,
+          "observationMs": 484.0,
+          "positionMs": 12120,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 355
+        },
+        {
+          "action": "Play",
+          "number": 19,
+          "observationMs": 453.0,
+          "positionMs": 12470,
+          "uiRereads": 0,
+          "ackMs": 98,
+          "replyMs": 460
+        },
+        {
+          "action": "Next",
+          "number": 20,
+          "observationMs": 500.0,
+          "positionMs": 0,
+          "uiRereads": 0,
+          "ackMs": 91,
+          "replyMs": 131
+        },
+        {
+          "action": "Pause",
+          "number": 20,
+          "observationMs": 437.0,
+          "positionMs": 6153,
+          "uiRereads": 0,
+          "ackMs": 72,
+          "replyMs": 364
+        },
+        {
+          "action": "Play",
+          "number": 20,
+          "observationMs": 485.0,
+          "positionMs": 6518,
+          "uiRereads": 0,
+          "ackMs": 95,
+          "replyMs": 439
+        },
+        {
+          "action": "Pause",
+          "number": 20,
+          "observationMs": 516.0,
+          "positionMs": 12120,
+          "uiRereads": 0,
+          "ackMs": 86,
+          "replyMs": 373
+        },
+        {
+          "action": "Play",
+          "number": 20,
+          "observationMs": 469.0,
+          "positionMs": 12470,
+          "uiRereads": 0,
+          "ackMs": 94,
+          "replyMs": 466
+        }
+      ]
+    }
+  }
+}

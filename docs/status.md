@@ -1,5 +1,15 @@
 # Implementation status
 
+## 21 December 2026 · Recover controls after a Bluetooth audio change
+
+[Current handoff](continue-with-another-ai.md) · [Verified results and failures](test-results/2026-12-21-output-recovery.md) · [Builds and trial data](test-results/2026-12-21-output-recovery.json)
+
+* **Reproduced.** Releasing the paired Windows receiver kept the Pixel connected but stopped paused Mango at zero. A normal skip could show the intended title and still stall. A paused Previous could restart the current track. Keep the street headset test separate.
+* **Installed and verified.** Companion 122 and Remote 71 from `40c6aec` added numbered Mango Queue selection. One tap after the Windows receiver disconnected played row 7 from stopped row 2. Two selections from paused and one from playing also reached the intended nonadjacent track with no DX340 wake. The approved Pixel reauthorized behind Home in 8,532 ms. Offline cold authorizations and foreground returns each passed 10/10. No automatic playback.
+* **Phone.** Direct Player links to Music folders and Playlists, checked list reuse, larger available artwork, controls in Lyrics, guarded held presses, read-only level details and a legible Restart. Preserved the original native clients and shared Flutter UI.
+* **Verified on 121/70.** Separate Windows receiver disconnects left Mango stopped. Play next and Play previous each recovered the correct neighboring song on a fresh tap. Verified 10/10 cold authorizations, 10/10 foreground returns and a 30-minute powered open-album hold. Apple Music Shuffle and Play from start produced different orders of the same seven downloaded songs with the same opening track. Verified *Zero* outside that queue, Lyrics controls and *OPENING VTR* from a Music folder.
+* **Open.** Original accessory, strict cellular-off T01, unplugged 30 minutes, range, calls, bag, walk, battery, other player models, personally signed iPhone and later Watch. Earlier 118/65 and current results are deliberately separate. No new hosted CI result is inferred from the previous green workflows.
+
 ## 20 December 2026 · Companion 118 and Remote 65 controls and sleep completed
 
 [Copyable prompts and setup](continue-with-another-ai.md) · [Latest hardware results](test-results/2026-12-19-apple-library.md#powered-sleep-on-118-and-65) · [Next work](continue-with-another-ai.md#next-work-in-order)
