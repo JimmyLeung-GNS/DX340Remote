@@ -6,6 +6,37 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class JournalReportJsonTest {
+    @Test fun aFullHistoryStillFitsAnExportAndDoesNotDisplaceACommand() {
+        var clock = 0L
+        val journal = RequestJournal { clock }
+        repeat(280) { index ->
+            clock += 1_000_000L
+            val id = index.toString().padStart(64, '0')
+            val even = index % 2 == 0
+            journal.phase(if (even) "bluetoothOff" else "connected")
+            if (even) journal.abandon()
+            journal.playback("com.apple.android.music", if (even) 6 else 1, false,
+                index.toString(16).padStart(32, '0'))
+            journal.begin(id, "PLAY_QUEUE_ITEM", "com.ibasso.music")
+            clock += 100
+            journal.writeSubmitted(id)
+            journal.writeAcknowledged(id)
+            journal.reply(id, "ACCEPTED")
+            clock += 10_000
+            journal.reply(id, "ERROR", error = "MANGO_PLAYBACK_UNCONFIRMED")
+            journal.markTerminalApplied(id)
+        }
+        val data = JournalReportJson.encode(journal)
+        for (name in listOf("requests", "connections", "playback")) {
+            assertEquals(256, data.getJSONArray(name).length())
+        }
+        assertEquals(24, data.getInt("evictedPlayback"))
+        // Reserve 16 KiB for the application and OS fields and export notices.
+        assertTrue(data.toString(2).toByteArray().size <= 240 * 1024)
+        val first = data.getJSONArray("playback").getJSONObject(0)
+        assertEquals(setOf("source", "atMs", "output", "restart", "state"), first.keys().asSequence().toSet())
+        assertEquals("baseline", first.getString("output"))
+    }
     @Test fun unknownTimingsRemainExplicitNullAcrossRealJsonSerialization() {
         var clock = 100L; val journal = RequestJournal { clock }
         clock = 105; journal.begin("read", "GET_STATE", "mango")

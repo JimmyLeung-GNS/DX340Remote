@@ -431,6 +431,12 @@ public final class RequestJournal {
     private var order: [String] = []
     private var connections: [[String: Any]] = []
     private var evictedRequests: Int64 = 0, evictedConnections: Int64 = 0
+    private struct Observation: Equatable {
+        let source: String, state: String, restart: Bool, revision: String?
+    }
+    private var previous: Observation?
+    private var playbackEvents: [[String: Any]] = []
+    private var evictedPlayback: Int64 = 0
     private static let clockOrigin = ContinuousClock.now
     public static func monotonicMilliseconds() -> Int64 {
         let elapsed = clockOrigin.duration(to: ContinuousClock.now).components
@@ -450,6 +456,34 @@ public final class RequestJournal {
         guard connections.last?["phase"] as? String != phase else { return }
         if connections.count == capacity { connections.removeFirst(); evictedConnections += 1 }
         connections.append(["atMs": elapsed(now(), origin) as Any? ?? NSNull(), "phase": phase])
+    }
+    /// Record changes in an authorized, live state only. A revision is never exported.
+    public func playback(source: String, state: Int?, restart: Bool, output: String?) {
+        let category: String
+        switch state {
+        case 0: category = "none"
+        case 1: category = "stopped"
+        case 2: category = "paused"
+        case 3: category = "playing"
+        case 6: category = "buffering"
+        case 7: category = "error"
+        default: category = "unknown"
+        }
+        let token = output.flatMap { value -> String? in
+            guard value.utf8.count == 32,
+                  value.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }) else { return nil }
+            return value
+        }
+        let next = Observation(source: Self.sourceCategory(source), state: category, restart: restart, revision: token)
+        guard next != previous else { return }
+        let change: String
+        if token == nil { change = "unknown" }
+        else if previous?.revision == nil { change = "baseline" }
+        else { change = previous?.revision == token ? "same" : "changed" }
+        previous = next
+        if playbackEvents.count == min(capacity, 256) { playbackEvents.removeFirst(); evictedPlayback += 1 }
+        playbackEvents.append(["atMs": elapsed(now(), origin) as Any? ?? NSNull(), "source": next.source,
+                               "state": category, "restart": restart, "output": change])
     }
     @discardableResult public func reply(id: String, type: String, outcome: String = "", error: String = "") -> [String: Any]? {
         guard var entry = entries[id], entry.result == "pending" else { return nil }
@@ -484,7 +518,10 @@ public final class RequestJournal {
         entry.result = Self.endings.contains(reason) ? reason : "other"; entry.finishedAfter = elapsed(now(), entry.start)
         entries[id] = entry; return snapshot(entry)
     }
-    @discardableResult public func abandon(reason: String = "connection_lost") -> [[String: Any]] { order.compactMap { finish(id: $0, reason: reason) } }
+    @discardableResult public func abandon(reason: String = "connection_lost") -> [[String: Any]] {
+        previous = nil
+        return order.compactMap { finish(id: $0, reason: reason) }
+    }
     private func snapshot(_ e: Entry) -> [String: Any] {
         ["id": e.id, "operation": e.operation, "source": e.source, "startedMs": elapsed(e.start, origin) as Any? ?? NSNull(),
          "writeAcknowledgedAfterMs": e.writeAcknowledgedAfter as Any? ?? NSNull(),
@@ -493,9 +530,14 @@ public final class RequestJournal {
          "result": e.result, "terminalApplied": e.terminalApplied, "hostOutcome": e.outcome, "error": e.error as Any? ?? NSNull()]
     }
     public func report() -> [String: Any] {
-        ["formatVersion": 1, "clock": "monotonic_ms_relative_to_model", "capacity": capacity,
+        var result: [String: Any] = ["formatVersion": 1, "clock": "monotonic_ms_relative_to_model", "capacity": capacity,
          "evictedRequests": evictedRequests, "evictedConnections": evictedConnections,
          "requests": order.compactMap { entries[$0].map(snapshot) }, "connections": connections]
+        if !playbackEvents.isEmpty {
+            result["evictedPlayback"] = evictedPlayback
+            result["playback"] = playbackEvents
+        }
+        return result
     }
     private static let operations: Set<String> = ["HELLO", "AUTHORIZE", "REQUEST_CONTROL", "GET_STATE", "GET_QUEUE", "GET_ARTWORK", "GET_LYRICS", "GET_CAPABILITIES", "LIST_SOURCES", "SUBSCRIBE_STATE", "SET_PLAYING", "NEXT", "PREVIOUS", "PLAY_ADJACENT", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME", "BROWSE", "SEARCH", "SET_SHUFFLE", "SET_REPEAT"]
     // Wire source IDs are package names. Export only these fixed categories.
@@ -507,7 +549,7 @@ public final class RequestJournal {
         default: return "other"
         }
     }
-    private static let errors: Set<String> = ["AUTHORIZATION_DENIED", "LOCAL_APPROVAL_REQUIRED", "CONTROLLER_BUSY", "STALE_HOST", "STALE_CONTROL", "CONTROL_REQUEST_USED", "STALE_SOURCE", "SOURCE_UNAVAILABLE", "SOURCE_NOT_READY", "SOURCE_BUSY", "UNSUPPORTED", "STALE_LIBRARY", "EXPIRED_ITEM", "STALE_QUEUE", "STALE_ARTWORK", "INVALID_REQUEST", "BAD_REQUEST", "MALFORMED_REQUEST", "PROTOCOL_MISMATCH", "STALE_VOLUME", "VOLUME_AT_BOUNDARY", "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY", "UI_PERMISSION_REQUIRED", "UI_SCREEN_UNLOCK_REQUIRED", "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_UNEXPECTED_SCREEN", "UI_STORAGE_CONTEXT_REQUIRED", "UI_VERSION_UNVERIFIED", "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED", "UI_MODE_DISABLED", "UI_BUSY", "APPLE_SESSION_STARTED", "APPLE_SELECTION_UNCONFIRMED", "UI_PLAYER_COVERED", "APPLE_REGION_NOTICE", "OUTPUT_CHANGED", "MANGO_PLAYBACK_STOPPED", "MANGO_PLAYBACK_UNCONFIRMED", "LYRICS_UNAVAILABLE", "MUSIC_FOLDER_UNAVAILABLE", "RESPONSE_TOO_LARGE"]
+    private static let errors: Set<String> = ["AUTHORIZATION_DENIED", "LOCAL_APPROVAL_REQUIRED", "CONTROLLER_BUSY", "STALE_HOST", "STALE_CONTROL", "CONTROL_REQUEST_USED", "STALE_SOURCE", "SOURCE_UNAVAILABLE", "SOURCE_NOT_READY", "SOURCE_BUSY", "UNSUPPORTED", "UNSUPPORTED_CAPABILITY", "MISSING_SOURCE", "SOURCE_TIMEOUT", "OTHER_SOURCE_PLAYING", "STALE_LIBRARY", "EXPIRED_ITEM", "STALE_QUEUE", "STALE_ARTWORK", "INVALID_REQUEST", "BAD_REQUEST", "MALFORMED_REQUEST", "PROTOCOL_MISMATCH", "STALE_VOLUME", "VOLUME_AT_BOUNDARY", "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY", "UI_PERMISSION_REQUIRED", "UI_SCREEN_UNLOCK_REQUIRED", "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_UNEXPECTED_SCREEN", "UI_STORAGE_CONTEXT_REQUIRED", "UI_VERSION_UNVERIFIED", "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED", "UI_MODE_DISABLED", "UI_BUSY", "APPLE_SESSION_STARTED", "APPLE_SELECTION_UNCONFIRMED", "UI_PLAYER_COVERED", "APPLE_REGION_NOTICE", "OUTPUT_CHANGED", "MANGO_PLAYBACK_STOPPED", "MANGO_PLAYBACK_UNCONFIRMED", "LYRICS_UNAVAILABLE", "MUSIC_FOLDER_UNAVAILABLE", "RESPONSE_TOO_LARGE"]
     private static let phases: Set<String> = ["idle", "preparing", "searching", "choosing", "connecting", "retrying", "waiting", "approval", "busy", "switching", "moved", "connected", "permission", "bluetoothOff", "unsupported", "failed"]
     private static let endings: Set<String> = ["timeout", "send_failed", "connection_lost", "session_reset"]
 }

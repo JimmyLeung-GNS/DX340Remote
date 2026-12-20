@@ -29,6 +29,69 @@ def row(id='request-A', **changes):
 
 
 class ReportsTest(unittest.TestCase):
+    def test_source_output_and_link_are_distinct_in_a_shared_native_fixture(self):
+        path = Path(__file__).resolve().parents[2] / 'protocol/fixtures/request-journal.json'
+        case = next(c for c in json.loads(path.read_text(encoding='utf8')) if 'playback' in c['expected'])
+        data = dict(report(), **case['expected'])
+        result = reports.recovery(data)
+        self.assertEqual(result['requests'], 0)
+        self.assertEqual(result['linkChanges'], [])
+        self.assertEqual(result['physicalRecovery'], 'NOT_ADJUDICATED')
+        self.assertEqual(result['playback']['changes'], data['playback'])
+        self.assertEqual(result['playback']['outputChanges'], 2)
+        self.assertEqual(result['playback']['restartOffers'], 1)
+        self.assertNotIn('unknown device', json.dumps(result))
+        self.assertNotIn('private', json.dumps(result))
+
+    def test_missing_playback_history_is_unknown_not_zero(self):
+        before = report()
+        self.assertIsNone(reports.recovery(before)['playback'])
+        initial = dict(atMs=10, source='apple', state='playing', output='baseline', restart=False)
+        after = dict(before, playback=[initial], evictedPlayback=0)
+        self.assertEqual(reports.recovery(after, before)['playback']['changes'], [initial])
+        self.assertEqual(reports.recovery(after, after)['playback']['changes'], [])
+        with self.assertRaises(reports.ReportError):
+            reports.since(after, before)
+
+    def test_known_source_errors_survive_export_while_unsupported_text_stays_private(self):
+        for code in ('UNSUPPORTED_CAPABILITY', 'MISSING_SOURCE', 'SOURCE_TIMEOUT', 'OTHER_SOURCE_PLAYING',
+                     'not a known category'):
+            failed = row('x', result='error', error=code, terminalApplied=True)
+            expected = 'OTHER' if code.startswith('not ') else code
+            self.assertEqual(reports.recovery(report([failed]))['requestProblems'][0]['error'], expected)
+
+    def test_playback_suffix_has_its_own_evictions_and_no_silent_gaps(self):
+        a = dict(atMs=1, source='mango', state='paused', output='baseline', restart=False)
+        b = dict(a, atMs=2, output='changed', state='stopped', restart=True)
+        c = dict(a, atMs=3, output='same', state='playing')
+        before = dict(report(), capacity=2, playback=[a, b], evictedPlayback=0)
+        after = dict(before, playback=[b, c], evictedPlayback=1)
+        self.assertEqual(reports.since(before, after, timeline=True)['timeline']['playback'], [c])
+        result = reports.recovery(after, before)
+        self.assertTrue(result['historyTruncated'])
+        self.assertEqual(result['playback']['outputChanges'], 0)
+        self.assertEqual(result['playback']['changes'], [c])
+        for bad in (dict(after, playback=[a, c]), dict(after, evictedPlayback=3), dict(after, playback=[c])):
+            with self.subTest(bad=bad), self.assertRaises(reports.ReportError):
+                reports.since(before, bad)
+
+    def test_playback_is_bounded_allowlisted_and_never_echoes_unknown_values(self):
+        a = dict(atMs=None, source='mango', state='stopped', output='unknown', restart=False)
+        valid = dict(report(), playback=[a], evictedPlayback=0)
+        self.assertIsNone(reports.recovery(valid)['playback']['changes'][0]['atMs'])
+        for values in ({'title': 'private'}, {'source': 'private'}, {'output': 'a'*32},
+                       {'atMs': False}, {'atMs': -1}, {'state': 'private'}, {'restart': 1},
+                       {'state': []}, {'source': None}, {'output': {}}):
+            with self.subTest(values=values), self.assertRaises(reports.ReportError) as error:
+                reports.recovery(dict(valid, playback=[dict(a, **values)]))
+            self.assertNotIn('private', str(error.exception))
+        for bad in (dict(report(), playback=[a]), dict(report(), evictedPlayback=0),
+                    dict(valid, evictedPlayback=True), dict(valid, evictedPlayback=-1),
+                    dict(valid, playback=[a]*257), dict(valid, capacity=1, playback=[a, a]),
+                    dict(valid, playback=[]), dict(valid, playback='private')):
+            with self.subTest(bad=bad), self.assertRaises(reports.ReportError):
+                reports.recovery(bad)
+
     def test_failed_paused_play_is_distinct_from_a_regular_skip(self):
         trial = report([
             row('a', operation='PLAY_ADJACENT', result='error', error='STALE_SOURCE', terminalApplied=True),

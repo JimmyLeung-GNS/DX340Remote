@@ -8,6 +8,9 @@ from pathlib import Path
 import re
 
 ROOT_KEYS = set('formatVersion clock capacity evictedRequests evictedConnections requests connections modelInstanceId app os platform authorized connectionPhase timingScope privacy'.split())
+PLAYBACK_KEYS = {'playback', 'evictedPlayback'}
+PLAYBACK_STATES = {'none', 'stopped', 'paused', 'playing', 'buffering', 'error', 'unknown'}
+OUTPUT_OBSERVATIONS = {'baseline', 'unknown', 'same', 'changed'}
 ROW_KEYS = set('id operation source startedMs accepted acceptedAfterMs finishedAfterMs result terminalApplied hostOutcome error'.split())
 WRITE_ACK = 'writeAcknowledgedAfterMs'
 WRITE_SUBMITTED = 'firstWriteSubmittedAfterMs'
@@ -21,7 +24,8 @@ PHASES = set('idle preparing searching choosing connecting retrying waiting appr
 ERROR_CODES = set("""
     AUTHORIZATION_DENIED LOCAL_APPROVAL_REQUIRED CONTROLLER_BUSY STALE_HOST STALE_CONTROL
     CONTROL_REQUEST_USED STALE_SOURCE SOURCE_UNAVAILABLE SOURCE_NOT_READY SOURCE_BUSY
-    UNSUPPORTED STALE_LIBRARY EXPIRED_ITEM STALE_QUEUE STALE_ARTWORK INVALID_REQUEST
+    UNSUPPORTED UNSUPPORTED_CAPABILITY MISSING_SOURCE SOURCE_TIMEOUT OTHER_SOURCE_PLAYING
+    STALE_LIBRARY EXPIRED_ITEM STALE_QUEUE STALE_ARTWORK INVALID_REQUEST
     BAD_REQUEST MALFORMED_REQUEST PROTOCOL_MISMATCH STALE_VOLUME VOLUME_AT_BOUNDARY
     VOLUME_PROFILE_CHANGED VOLUME_VERIFICATION_REQUIRED VOLUME_SOURCE_NOT_READY
     UI_PERMISSION_REQUIRED UI_SCREEN_UNLOCK_REQUIRED UI_FOREGROUND_REQUIRED UI_SETUP_REQUIRED
@@ -47,7 +51,8 @@ def milliseconds(value):
 
 
 def validate(report):
-    require(type(report) is dict and set(report) == ROOT_KEYS, 'Unexpected report fields')
+    require(type(report) is dict and set(report) in (ROOT_KEYS, ROOT_KEYS | PLAYBACK_KEYS),
+            'Unexpected report fields')
     require(type(report['formatVersion']) is int and report['formatVersion'] == 1, 'Unsupported format version')
     require(report['clock'] == 'monotonic_ms_relative_to_model', 'Unsupported clock')
     require(type(report['capacity']) is int and 1 <= report['capacity'] <= 512, 'Invalid history capacity')
@@ -57,6 +62,21 @@ def validate(report):
     require(isinstance(report['connectionPhase'], str), 'Invalid connection phase')
     for key in ('evictedRequests', 'evictedConnections'):
         require(type(report[key]) is int and report[key] >= 0, 'Invalid eviction counter')
+    if 'playback' in report:
+        events = report['playback']
+        require(type(events) is list and 1 <= len(events) <= min(256, report['capacity']),
+                'Invalid playback history length')
+        require(type(report['evictedPlayback']) is int and report['evictedPlayback'] >= 0,
+                'Invalid playback eviction counter')
+        require(not report['evictedPlayback'] or len(events) == min(256, report['capacity']),
+                'Truncated playback history')
+        for event in events:
+            require(type(event) is dict and set(event) == {'atMs', 'source', 'state', 'restart', 'output'}
+                    and milliseconds(event['atMs']) and type(event['restart']) is bool
+                    and type(event['source']) is str and event['source'] in SOURCES
+                    and type(event['state']) is str and event['state'] in PLAYBACK_STATES
+                    and type(event['output']) is str and event['output'] in OUTPUT_OBSERVATIONS,
+                    'Invalid playback observation')
     app = report['app']
     keys = {'id', 'versionName', 'versionCode'} | ({'baseApkSha256'} if report['platform'] == 'android' else set())
     require(type(app) is dict and set(app) == keys, 'Unexpected app fields')
@@ -229,12 +249,12 @@ def since(before, after, *, timeline=False):
     require(all(r['result'] != 'pending' for r in before['requests']),
             'The earlier report has unfinished requests. Repeat with an idle baseline.')
 
-    def suffix(key, counter):
-        old, new = before[key], after[key]
-        evicted = after[counter] - before[counter]
+    def suffix(key, counter, maximum=None):
+        old, new = before.get(key, []), after.get(key, [])
+        evicted = after.get(counter, 0) - before.get(counter, 0)
         require(0 <= evicted <= len(old), 'Reports out of order or missing intervening history')
         if evicted:
-            require(len(new) == after['capacity'], 'Truncated history after eviction')
+            require(len(new) == (maximum or after['capacity']), 'Truncated history after eviction')
         shared = old[evicted:]
         require(len(new) >= len(shared), 'Incomplete overlap between reports')
         for first, second in zip(shared, new):
@@ -243,11 +263,12 @@ def since(before, after, *, timeline=False):
                 # Never count an update to an earlier entry as a new request.
                 require(merge(first, second) == second, 'Existing request changed or reports out of order')
             else:
-                require(first == second, 'Connection history does not overlap')
+                require(first == second, 'Observation history does not overlap')
         return new[len(shared):]
 
     rows = suffix('requests', 'evictedRequests')
     phases = suffix('connections', 'evictedConnections')
+    playback = suffix('playback', 'evictedPlayback', min(256, after['capacity']))
     earlier = {r['id'] for r in before['requests']}
     require(not any(r['id'] in earlier for r in rows), 'Reused request ID across exports')
     value = summarize([dict(after, requests=rows, connections=phases)])
@@ -255,6 +276,8 @@ def since(before, after, *, timeline=False):
     value['interval'] = {'baselineExcluded': True, 'newConnectionEvents': len(phases)}
     if timeline:
         value['timeline'] = interval_timeline(rows, phases)
+        if 'playback' in after:
+            value['timeline']['playback'] = [dict(event) for event in playback]
     return value
 
 
@@ -340,14 +363,26 @@ def recovery(after, before=None):
     if before is None:
         validate(after)
         trace = interval_timeline(after['requests'], after['connections'])
+        if 'playback' in after:
+            trace['playback'] = [dict(event) for event in after['playback']]
     else:
         trace = since(before, after, timeline=True)['timeline']
         if (before['authorized'] and before['connectionPhase'] == 'connected'
                 and before['connections'] and before['connections'][-1]['phase'] == 'connected'):
             anchor = before['connections'][-1:]
     phases, rows = trace['connections'], trace['requests']
+    playback = None
+    if 'playback' in trace:
+        changes = trace['playback']
+        playback = dict(changes=changes,
+                        outputChanges=sum(event['output'] == 'changed' for event in changes),
+                        restartOffers=sum(event['restart'] for event in changes),
+                        scope='Changes in received player state. A new output revision does not identify '
+                              'an accessory or prove which output was active. A baseline starts a comparison.')
     return dict(baselineExcluded=before is not None, requests=len(rows), connectionEvents=len(phases),
-                historyTruncated=bool(after['evictedRequests'] or after['evictedConnections']),
+                historyTruncated=bool(after['evictedRequests'] or after['evictedConnections']
+                                      or after.get('evictedPlayback', 0)),
+                playback=playback,
                 lastPhase=after['connectionPhase'] if after['connectionPhase'] in PHASES else 'other',
                 authorizedAtExport=after['authorized'], linkChanges=link_changes(anchor + phases),
                 requestProblems=request_problems(rows), physicalRecovery='NOT_ADJUDICATED',

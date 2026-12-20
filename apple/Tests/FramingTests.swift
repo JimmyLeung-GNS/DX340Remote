@@ -192,11 +192,29 @@ final class FramingTests: XCTestCase {
                 case "finish": journal.finish(id: step["id"] as! String, reason: step["reason"] as! String)
                 case "abandon": journal.abandon(reason: step["reason"] as! String)
                 case "phase": journal.phase(step["phase"] as! String)
+                case "playback": journal.playback(source: step["source"] as! String, state: step["state"] as? Int,
+                                                  restart: step["restart"] as! Bool, output: step["output"] as? String)
                 default: XCTFail("Unknown fixture action")
                 }
             }
             XCTAssertTrue(NSDictionary(dictionary: journal.report()).isEqual(to: item["expected"] as! [AnyHashable: Any]), item["name"] as! String)
         }
+    }
+    func testPlaybackHistoryOmitsIdentifiersAndBoundsTransitions() throws {
+        let journal = RequestJournal(now: { 100 })
+        let token = String(repeating: "a", count: 32)
+        journal.playback(source: "private-app-name", state: nil, restart: false, output: token)
+        let first = journal.report()
+        for i in 0..<1000 {
+            journal.playback(source: "com.ibasso.music", state: i % 2 == 0 ? 1 : 3, restart: false, output: token)
+        }
+        let result = journal.report()
+        XCTAssertEqual((result["playback"] as? [[String: Any]])?.count, 256)
+        XCTAssertEqual(result["evictedPlayback"] as? Int64, 745)
+        XCTAssertEqual((first["playback"] as? [[String: Any]])?.count, 1)
+        let text = String(decoding: try JSONSerialization.data(withJSONObject: first), as: UTF8.self)
+        XCTAssertFalse(text.contains("private-app-name"))
+        XCTAssertFalse(text.contains(token))
     }
     func testRequestJournalStaysBoundedAndSnapshotsDoNotMutate() throws {
         var clock: Int64 = 100; let journal = RequestJournal(capacity: 128, now: { clock })

@@ -31,11 +31,48 @@ class RequestJournalTest {
                     "finish" -> journal.finish(s.getString("id"), s.getString("reason"))
                     "abandon" -> journal.abandon(s.getString("reason"))
                     "phase" -> journal.phase(s.getString("phase"))
+                    "playback" -> journal.playback(s.getString("source"), s.getInt("state"), s.getBoolean("restart"), s.getString("output"))
                     else -> fail("Unknown fixture action")
                 }
             }
             assertEquals(c.getString("name"), normalized(c.getJSONObject("expected")), normalized(journal.report()))
         }
+    }
+    @Test fun playbackChangesExcludeIdentifiersAndKeepOnlyRecentChanges() {
+        var clock = 100L
+        val journal = RequestJournal { clock }
+        val token = "5".repeat(32)
+        journal.playback("private-app-name", 2, false, token)
+        val first = JSONObject(journal.report())
+        assertFalse(first.toString().contains(token))
+        assertFalse(first.toString().contains("private-app-name"))
+        repeat(1000) {
+            clock++
+            journal.playback("com.ibasso.music", if (it % 2 == 0) 1 else 3, false, token)
+        }
+        val result = JSONObject(journal.report())
+        assertEquals(256, result.getJSONArray("playback").length())
+        assertEquals(745, result.getInt("evictedPlayback"))
+        assertEquals(1, first.getJSONArray("playback").length())
+        assertEquals(0, result.getJSONArray("requests").length())
+        assertEquals(0, result.getJSONArray("connections").length())
+    }
+    @Test fun aMissingOutputBreaksComparisonAndAnInvalidClockStaysUnknown() {
+        var time = 99L
+        val journal = RequestJournal(3) { time }
+        journal.playback("mango", 2, false, "f".repeat(32))
+        journal.playback("mango", 2, false, null)
+        journal.playback("mango", 2, false, "f".repeat(32) + "\n")
+        journal.playback("mango", 2, false, "d".repeat(32))
+        time = 1
+        journal.playback("mango", 2, true, "d".repeat(32))
+        val result = JSONObject(journal.report())
+        val rows = result.getJSONArray("playback")
+        assertEquals(1, result.getInt("evictedPlayback"))
+        assertEquals("unknown", rows.getJSONObject(0).getString("output"))
+        assertEquals("baseline", rows.getJSONObject(1).getString("output"))
+        assertEquals("same", rows.getJSONObject(2).getString("output"))
+        assertTrue(rows.getJSONObject(2).isNull("atMs"))
     }
     @Test fun sustainedRequestsAreBoundedAndPreviouslyReturnedSnapshotsStayImmutable() {
         var clock = 100L; val journal = RequestJournal(128) { clock }

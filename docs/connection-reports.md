@@ -6,6 +6,19 @@ History belongs to the current native model instance and is cleared by process r
 
 Format version 1 contains allowlisted operation/source/error/connection categories, request IDs and relative monotonic milliseconds. Unknown categories become `OTHER`/`other`. Music metadata, command arguments, item IDs, paths, artwork, Bluetooth identities, host epochs and credentials are excluded. App/OS versions and generic device model identify the software environment. Android additionally hashes its own installed base APK, outside the BLE callback thread. No source storage is scanned.
 
+### What changed when the headphones disconnected
+
+Newer reports include up to 256 changes in the state received from the approved player. Recording starts at the first live state after authorization. Refreshes with the same playback state, source, restart option and output revision add no rows. The report records the phone's receipt time, a source category, a playback category, whether the player offered Restart, and how the output revision compared with the last reading. It never exports the revision, headphone name, address, volume or song. There are no additional BLE requests.
+
+* **baseline** is the first valid output reading after connection or an unknown reading. Reconnection alone never counts as an audio change.
+* **changed** means Companion saw a different output revision. The system can add or remove an output while a different device is playing. This observation alone cannot identify the accessory or the active route.
+* **same** means the revision matched the immediately preceding reading. The source can still stop.
+* **unknown** means that reading had no usable revision. The next valid one starts a new comparison.
+
+Use `--recovery` below. If `playback` is null, the export has no such evidence. Otherwise compare `playback.changes` with `linkChanges` and `requestProblems`. A changed revision followed by stopped Mango and an available Restart can explain a loss of playback while the phone still controls the player. A restart offer does not mean anyone pressed it. Check for a fresh request and advancing playback. A phone process restart clears the history. A reconnect starts a new baseline and keeps the prior history.
+
+The optional format-1 fields `playback` and `evictedPlayback` appear together. Entries are bounded by the lower of 256 and the journal capacity. A baseline comparison checks overlap independently for this list, the requests and the link. A missing interval or a different model instance cannot establish a continuous session.
+
 The native journals map the actual wire source IDs `com.ibasso.music` and `com.apple.android.music` to the fixed report categories `mango` and `apple`. Short category names remain accepted; unknown package names, lookalikes and case variants become `other`. This affects diagnostics only; wire IDs and source routing are unchanged. Earlier builds exported real package IDs as `other`; preserve those reports and do not infer or rewrite their source categories afterward.
 
 Connection entries record native setup-phase assignments; the root `connectionPhase` separately captures current derived permission/radio/authorization readiness. This is not continuous radio observation. Unsolicited state events are not matched request receipts and do not create latency samples. In particular, a dispatched-only action followed by a later state event does not acquire an inferred observed-state duration in this journal.

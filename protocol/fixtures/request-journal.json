@@ -1,5 +1,35 @@
 [
   {
+    "name": "source state and output changes are independent of the control link",
+    "capacity": 7,
+    "steps": [
+      {"at": 1, "action": "phase", "phase": "connected"},
+      {"at": 2, "action": "playback", "source": "com.ibasso.music", "state": 2, "restart": false, "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      {"at": 3, "action": "playback", "source": "com.ibasso.music", "state": 2, "restart": false, "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      {"at": 4, "action": "playback", "source": "com.ibasso.music", "state": 2, "restart": false, "output": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+      {"at": 5, "action": "playback", "source": "com.ibasso.music", "state": 1, "restart": true, "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      {"at": 6, "action": "playback", "source": "com.ibasso.music", "state": 1, "restart": true, "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      {"at": 7, "action": "playback", "source": "com.ibasso.music", "state": 3, "restart": false, "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      {"at": 8, "action": "abandon", "reason": "connection_lost"},
+      {"at": 9, "action": "playback", "source": "com.apple.android.music", "state": 6, "restart": false, "output": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+      {"at": 10, "action": "playback", "source": "private", "state": 1000, "restart": false, "output": "unknown device"}
+    ],
+    "expected": {
+      "formatVersion": 1, "clock": "monotonic_ms_relative_to_model", "capacity": 7,
+      "evictedRequests": 0, "evictedConnections": 0, "requests": [],
+      "connections": [{"atMs": 1, "phase": "connected"}],
+      "evictedPlayback": 0,
+      "playback": [
+        {"atMs": 2, "source": "mango", "state": "paused", "restart": false, "output": "baseline"},
+        {"atMs": 4, "source": "mango", "state": "paused", "restart": false, "output": "changed"},
+        {"atMs": 5, "source": "mango", "state": "stopped", "restart": true, "output": "changed"},
+        {"atMs": 7, "source": "mango", "state": "playing", "restart": false, "output": "same"},
+        {"atMs": 9, "source": "apple", "state": "buffering", "restart": false, "output": "baseline"},
+        {"atMs": 10, "source": "other", "state": "unknown", "restart": false, "output": "unknown"}
+      ]
+    }
+  },
+  {
     "name": "explicit adjacent song is distinct from an ordinary skip",
     "capacity": 2,
     "steps": [

@@ -813,6 +813,16 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         }
     }
     private func applyState(_ new: [String: Any], notifyLibraryChange: Bool = true) {
+        if authorized {
+            let caps = new["capabilities"] as? [String: Any]
+            let value = new["playbackState"] as? NSNumber
+            let state: Int? = value.flatMap { CFGetTypeID($0) == CFBooleanGetTypeID() ? nil : Int(exactly: $0) }
+            let restart = (caps?["restartCurrent"] as? NSNumber).map {
+                CFGetTypeID($0) == CFBooleanGetTypeID() && $0.boolValue
+            } ?? false
+            journal.playback(source: new["source"] as? String ?? "", state: state,
+                             restart: restart, output: new["outputRevision"] as? String)
+        }
         if lyricsRequest?.key != (new["lyricsKey"] as? String) { cancelLyrics() }
         func context(_ value: [String: Any]) -> BrowseContext {
             BrowseContext(source: value["source"] as? String ?? "", epoch: value["sourceEpoch"] as? String ?? "",

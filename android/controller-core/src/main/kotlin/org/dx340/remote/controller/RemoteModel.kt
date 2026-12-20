@@ -595,6 +595,8 @@ class RemoteModel(private val context: Context) {
     }
 
     private fun applyState(new: JSONObject, notifyLibraryChange: Boolean = true) {
+        if (authorized) journal.playback(new.optString("source"), new.opt("playbackState") as? Int,
+            new.optJSONObject("capabilities")?.opt("restartCurrent") == true, new.opt("outputRevision") as? String)
         if (lyricsRequest?.key != new.opt("lyricsKey")) cancelLyrics()
         fun context(value: JSONObject) = BrowseContext(value.optString("source"), value.optString("sourceEpoch"),
             value.optJSONObject("capabilities")?.optString("browseMode") ?: "", isAssistedReady(value))
