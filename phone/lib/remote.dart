@@ -1939,6 +1939,26 @@ class Remote extends ChangeNotifier {
         textValue(row['title']).trim().isNotEmpty;
   }
 
+  // The marker is display-only. A live session can change tracks without
+  // changing the ordered queue or the identity of a held selection.
+  bool isCurrentMangoRow(int index) {
+    if (queueLoading ||
+        !_mangoQueue ||
+        !canSelectQueueRow(index) ||
+        state['mangoQueuePosition'] is! int ||
+        state['mangoQueuePosition'] != queueOffset + index + 1) {
+      return false;
+    }
+    final key = state['mangoTrackKey'];
+    final row = queue[index];
+    return key is String &&
+        _queueOutputPattern.hasMatch(key) &&
+        row['mangoTrackKey'] == key &&
+        textValue(state['title']).trim() == textValue(row['title']).trim() &&
+        ((state['playbackState'] == 3 && state['playing'] == true) ||
+            (state['playbackState'] == 2 && state['playing'] == false));
+  }
+
   bool get hasQueueActions => queue.isEmpty
       ? can('canPlayQueueItem') || _mangoQueue
       : queue.asMap().keys.any(canSelectQueueRow);
@@ -1994,7 +2014,9 @@ class Remote extends ChangeNotifier {
                 e.value['id'] == queue[offset + e.key]['id'] &&
                 e.value['title'] == queue[offset + e.key]['title'] &&
                 e.value['mangoPlayable'] ==
-                    queue[offset + e.key]['mangoPlayable'],
+                    queue[offset + e.key]['mangoPlayable'] &&
+                e.value['mangoTrackKey'] ==
+                    queue[offset + e.key]['mangoTrackKey'],
           )) {
         return;
       }

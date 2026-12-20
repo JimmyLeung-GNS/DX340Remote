@@ -9,13 +9,37 @@ import java.security.MessageDigest
 /** A short-lived snapshot for one GET_QUEUE or one selection check. Never cache
  * the list or accept a media ID, title or path from the controller. */
 internal class MangoQueueSelection(
-    epoch: String,
+    private val epoch: String,
     private val rows: List<MangoResume.Row>,
     uriAt: (Int) -> String?
 ) {
     companion object {
         const val MODE = "mangoMediaId"
         private val ordinal = Regex("[1-9][0-9]{0,4}")
+
+        // A visual cue only. Metadata and the active ordinal are already in
+        // the session snapshot. Never read a queue for a state notification.
+        fun marker(epoch: String, track: MangoResume.Track): String? {
+            if (epoch.isBlank() || track.ordinal !in 1L..QueuePages.MAX_ITEMS.toLong() ||
+                track.title.isBlank() || track.artist.isBlank()) return null
+            val digest = MessageDigest.getInstance("SHA-256")
+            for (tag in listOf(epoch, track.ordinal.toString(), track.title.trim(),
+                track.artist.trim(), track.album.trim())) {
+                val bytes = tag.toByteArray(Charsets.UTF_8)
+                digest.update(bytes.size.toString().toByteArray(Charsets.US_ASCII))
+                digest.update(':'.code.toByte())
+                digest.update(bytes)
+            }
+            val bytes = digest.digest()
+            val hex = "0123456789abcdef"
+            return buildString(32) {
+                for (index in 0 until 16) {
+                    val n = bytes[index].toInt() and 255
+                    append(hex[n ushr 4])
+                    append(hex[n and 15])
+                }
+            }
+        }
     }
 
     val revision: String
@@ -57,6 +81,12 @@ internal class MangoQueueSelection(
     fun playable(index: Int): Boolean {
         val row = rows.getOrNull(index) ?: return false
         return numbered && !row.title.isNullOrBlank() && !row.artist.isNullOrBlank()
+    }
+
+    fun marker(index: Int): String? {
+        if (!playable(index)) return null
+        val row = rows[index]
+        return marker(epoch, MangoResume.Track(row.id, row.title.orEmpty(), row.artist.orEmpty(), row.album.orEmpty()))
     }
 
     fun target(args: JSONObject, output: String): MangoNativePlaybackId.Target {

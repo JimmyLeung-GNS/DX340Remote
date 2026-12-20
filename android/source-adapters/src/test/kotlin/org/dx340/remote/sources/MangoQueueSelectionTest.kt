@@ -18,6 +18,49 @@ class MangoQueueSelectionTest {
         assertEquals(reason, issue.message)
     }
 
+    @Test fun currentTrackCueUsesTheSessionAndOrdinalEvenForDuplicateTitles() {
+        val q = view()
+        val current = MangoResume.Track(53L, " Same song ", "Artist", "Album")
+        val key = MangoQueueSelection.marker("epoch", current)
+        assertTrue(key!!.matches(Regex("[0-9a-f]{32}")))
+        assertEquals(q.marker(52), key)
+        assertNotEquals(q.marker(0), key)
+        assertNull(q.marker(53))
+        assertNotEquals(view(epoch = "new").marker(52), key)
+        for (other in listOf(current.copy(title = "New"), current.copy(artist = "Guest"),
+            current.copy(album = "Live"), current.copy(album = ""))) {
+            assertNotEquals(key, MangoQueueSelection.marker("epoch", other))
+        }
+        for (invalid in listOf(current.copy(ordinal = 0L), current.copy(ordinal = 10001L),
+            current.copy(title = " "), current.copy(artist = ""))) {
+            assertNull(MangoQueueSelection.marker("epoch", invalid))
+        }
+        assertNull(MangoQueueSelection.marker(" ", current))
+        assertNotEquals(MangoQueueSelection.marker("epoch", current.copy(artist = "A:B", album = "C")),
+            MangoQueueSelection.marker("epoch", current.copy(artist = "A", album = "B:C")))
+        failWith("STALE_LIBRARY") { q.target(args().put("revision", key), output) }
+        failWith("INVALID_ARGUMENT") { q.target(args().put("mangoTrackKey", key), output) }
+    }
+
+    @Test fun marksOnlyPlayableRowsInTheRequestedWindow() {
+        val q = view(rows.dropLast(2) + listOf(row(52).copy(artist = null), row(53)))
+        val called = mutableListOf<Int>()
+        val page = QueuePages.render(rows.mapIndexed { i, row ->
+            QueuePages.Entry(row.id.toString(), row.title!!, q.playable(i))
+        }, q.revision, JSONObject().put("offset", 50).put("revision", q.revision)) { i ->
+            called.add(i)
+            q.marker(i)
+        }
+        assertEquals(listOf(50, 52), called)
+        val items = page.getJSONArray("items")
+        assertEquals(q.marker(50), items.getJSONObject(0).getString("mangoTrackKey"))
+        assertFalse(items.getJSONObject(1).has("mangoTrackKey"))
+        assertNull(q.marker(51))
+        assertEquals(q.marker(52), items.getJSONObject(2).getString("mangoTrackKey"))
+        assertFalse(page.toString().contains("Artist"))
+        assertNull(view(rows.reversed()).marker(0))
+    }
+
     @Test fun usesTheSelectedOrdinalEvenForEqualTitlesAcrossPages() {
         val q = view()
         val first = q.target(args(1), output)

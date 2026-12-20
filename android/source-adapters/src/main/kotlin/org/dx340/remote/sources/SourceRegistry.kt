@@ -410,6 +410,15 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             .put("lyricsKey", track?.key ?: JSONObject.NULL)
             .apply {
                 if (steps != null) put("mangoAdjacent", steps)
+                if (selected == PACKAGES.first() && caps.optBoolean("canPlayMangoQueue") &&
+                    (p?.state == PlaybackState.STATE_PLAYING || p?.state == PlaybackState.STATE_PAUSED)) {
+                    mangoTrack(m, p)?.let { current ->
+                        MangoQueueSelection.marker(epoch(selected), current)?.let { key ->
+                            put("mangoQueuePosition", current.ordinal)
+                            put("mangoTrackKey", key)
+                        }
+                    }
+                }
                 if (usingUi(selected)) uiLibrary?.coveredRevision?.let { put("appleCoveredRevision", it) }
             }
             .put("title", m?.getString("android.media.metadata.TITLE") ?: "No active track")
@@ -1027,7 +1036,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             val entries = queue.mapIndexed { index, item ->
                 QueuePages.Entry(item.queueId.toString(), item.description.title?.toString() ?: "Untitled", view.playable(index))
             }
-            return QueuePages.render(entries, view.revision, args)
+            return QueuePages.render(entries, view.revision, args, view::marker)
         }
         return QueuePages.render(queue.map { QueuePages.Entry(it.queueId.toString(), it.description.title?.toString() ?: "Untitled") }, queueRevision(queue), args)
     }

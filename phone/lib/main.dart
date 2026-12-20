@@ -1442,6 +1442,8 @@ class _PhoneShellState extends State<PhoneShell>
         remote.state['source'] == Remote.mango &&
         item.containsKey('mangoPlayable');
     final ordinal = remote.queueOffset + index + 1;
+    final current = numbered && !waiting && remote.isCurrentMangoRow(index);
+    final playing = remote.state['playing'] == true;
     Widget leading({required bool ios}) {
       if (!numbered) {
         return ios
@@ -1460,29 +1462,51 @@ class _PhoneShellState extends State<PhoneShell>
           : ios
           ? _readableActionBlue.resolveFrom(context)
           : Theme.of(context).colorScheme.primary;
+      final label = waiting
+          ? 'Selection pending, track $ordinal'
+          : canSelect
+          ? 'Play queue track $ordinal'
+          : 'Queue track $ordinal, read only';
       return Semantics(
-        label: waiting
-            ? 'Selection pending, track $ordinal'
-            : canSelect
-            ? 'Play queue track $ordinal'
-            : 'Queue track $ordinal, read only',
+        label: current
+            ? '$label, current song ${playing ? 'playing' : 'paused'}'
+            : label,
         excludeSemantics: true,
         child: SizedBox(
           width: 48,
           height: 36,
-          child: Center(
-            child: waiting
-                ? icon
-                : FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      '$ordinal',
-                      maxLines: 1,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.titleSmall?.copyWith(color: color),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: current ? color.withValues(alpha: 0.11) : null,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Center(
+              child: waiting
+                  ? icon
+                  : FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (current) ...[
+                            Icon(
+                              playing ? Icons.graphic_eq : Icons.pause_rounded,
+                              color: color,
+                              size: 16,
+                            ),
+                            const SizedBox(width: 2),
+                          ],
+                          Text(
+                            '$ordinal',
+                            maxLines: 1,
+                            style: Theme.of(
+                              context,
+                            ).textTheme.titleSmall?.copyWith(color: color),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
       );

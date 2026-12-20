@@ -9,7 +9,8 @@ object QueuePages {
     const val MAX_ITEMS = 10000
     const val MAX_PAGE_BYTES = 49152
 
-    fun render(queue: List<Entry>, revision: String, args: JSONObject): JSONObject {
+    fun render(queue: List<Entry>, revision: String, args: JSONObject,
+               marker: ((Int) -> String?)? = null): JSONObject {
         val rawOffset = if (args.has("offset")) args.get("offset") else 0
         require(rawOffset is Int || rawOffset is Long) { "INVALID_ARGUMENT" }
         val offsetLong = (rawOffset as Number).toLong()
@@ -28,6 +29,7 @@ object QueuePages {
             val entry = queue[index]
             items.put(JSONObject().put("id", entry.id).put("title", entry.title).apply {
                 entry.mangoPlayable?.let { put("mangoPlayable", it) }
+                if (entry.mangoPlayable == true) marker?.invoke(index)?.let { put("mangoTrackKey", it) }
             })
             continuation()
             if (result.toString().toByteArray(Charsets.UTF_8).size > MAX_PAGE_BYTES) {
