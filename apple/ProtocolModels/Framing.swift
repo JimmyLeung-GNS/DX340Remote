@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreFoundation)
+import CoreFoundation
+#endif
 
 public enum HostReplyDecision: String { case ignore, hello, current, reconnect }
 
@@ -456,6 +459,26 @@ public final class RequestJournal {
         guard connections.last?["phase"] as? String != phase else { return }
         if connections.count == capacity { connections.removeFirst(); evictedConnections += 1 }
         connections.append(["atMs": elapsed(now(), origin) as Any? ?? NSNull(), "phase": phase])
+    }
+    /// NSNumber bridges both JSON numbers and booleans. A true value must
+    /// never look like a stopped track, nor a numeric flag like Restart.
+    public func playback(liveState: [String: Any]) {
+        let value = liveState["playbackState"] as? NSNumber
+        func isBoolean(_ number: NSNumber) -> Bool {
+            #if canImport(CoreFoundation)
+            return CFGetTypeID(number) == CFBooleanGetTypeID()
+            #else
+            // Windows Foundation encodes decoded JSON booleans as chars.
+            return number.objCType.pointee == NSNumber(value: true).objCType.pointee
+            #endif
+        }
+        let state: Int? = value.flatMap { isBoolean($0) ? nil : Int(exactly: $0) }
+        let caps = liveState["capabilities"] as? [String: Any]
+        let restart = (caps?["restartCurrent"] as? NSNumber).map {
+            isBoolean($0) && $0.boolValue
+        } ?? false
+        playback(source: liveState["source"] as? String ?? "", state: state,
+                 restart: restart, output: liveState["outputRevision"] as? String)
     }
     /// Record changes in an authorized, live state only. A revision is never exported.
     public func playback(source: String, state: Int?, restart: Bool, output: String?) {

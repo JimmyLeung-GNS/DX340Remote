@@ -200,6 +200,34 @@ final class FramingTests: XCTestCase {
             XCTAssertTrue(NSDictionary(dictionary: journal.report()).isEqual(to: item["expected"] as! [AnyHashable: Any]), item["name"] as! String)
         }
     }
+    func testPlaybackReportRequiresTypedValuesFromLivePlayerState() throws {
+        let journal = RequestJournal(now: { 100 })
+        let valid = String(repeating: "c", count: 32)
+        let sample: [String: Any] = ["source": "com.ibasso.music", "playbackState": 1,
+            "outputRevision": valid, "capabilities": ["restartCurrent": true]]
+        func observe(_ raw: [String: Any]) throws {
+            let bytes = try JSONSerialization.data(withJSONObject: raw)
+            let decoded = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+            journal.playback(liveState: decoded)
+        }
+        try observe(sample)
+        try observe(sample.merging(["title": "No metadata in a report"]) { _, new in new })
+        for invalid in [true, "1", 1.75] as [Any] {
+            var row = sample
+            row["playbackState"] = invalid
+            row["capabilities"] = ["restartCurrent": 1]
+            try observe(row)
+        }
+        journal.abandon()
+        var rebound = sample
+        rebound["outputRevision"] = String(repeating: "d", count: 32)
+        try observe(rebound)
+        let events = try XCTUnwrap(journal.report()["playback"] as? [[String: Any]])
+        XCTAssertEqual(events.compactMap { $0["state"] as? String }, ["stopped", "unknown", "stopped"])
+        XCTAssertEqual(events.compactMap { $0["restart"] as? Bool }, [true, false, true])
+        XCTAssertEqual(events.compactMap { $0["output"] as? String }, ["baseline", "same", "baseline"])
+    }
+
     func testPlaybackHistoryOmitsIdentifiersAndBoundsTransitions() throws {
         let journal = RequestJournal(now: { 100 })
         let token = String(repeating: "a", count: 32)

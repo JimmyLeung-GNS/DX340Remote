@@ -6,6 +6,18 @@ Run the project commands in the background. Use ADB to operate the test devices 
 
 [OpenAI’s Windows Computer Use guidance](https://learn.chatgpt.com/docs/computer-use) explains that foreground control shares input. If the cursor moves unexpectedly, stop the task currently using Computer Use. To turn off desktop control, switch off **Settings → Computer Use → Control → Any App** if available. To reset a saved browser permission, remove it from **Always allow** if listed. An empty list doesn’t end a task that already has access. A task that really needs its own foreground desktop can run in a separate Windows virtual machine or on another device. These project tests need neither.
 
+## Run the Swift protocol checks on Windows
+
+21 December 2026. From the repository root in PowerShell 7, the development PC with the local x64 Swift 6.4.4 tools can run
+
+```powershell
+./scripts/test-swift-protocol.ps1 -SwiftCompiler ./work/swift-local/Developer/Toolchains/6.4.4+NoAsserts/usr/bin/swiftc.exe -Runtime ./work/swift-local/Runtime
+```
+
+The local files are ignored. They came from the [official Swift Windows release](https://www.swift.org/install/windows/) after verifying its Apple Inc. Authenticode signature. This PC already had Visual Studio 2022 Build Tools and the Windows SDK. Only the files under `work/swift-local` are used for Swift. The system PATH and editor configuration are unchanged. A different PC with an installed matching Windows compiler, SDK, runtime and XCTest on PATH can instead run `./scripts/test-swift-protocol.ps1`. Pass `-PlatformDeveloper` with the matching `Windows.platform/Developer` directory if the SDK is elsewhere. Do not transfer cached executables with a source handoff.
+
+The script parses the native app and bridge sources for syntax, compiles `Framing.swift` as a testable module and runs the real `FramingTests.swift` methods against repository fixtures. Output goes in a fresh directory under `artifacts/swift-windows`. It does not use SwiftPM, which would include the Apple CryptoKit artwork code. A Windows pass does not check the Apple SDK branches, iOS UI, signing, device installation or Bluetooth. Keep the [Mac checks](../scripts/build-apple.sh) and the [physical iPhone runbook](iphone-without-app-store.md) separate.
+
 ## VS Code says “Missing toolchain” on Windows
 
 The Swift extension can activate when this repository opens because it contains an Apple package. On 19 December 2026 the Windows extension log reported `Failed to find binary "swift" in PATH`. That warning concerns the local Swift compiler. **Keep the Android debug keystore and any Apple signing credentials unchanged.**
