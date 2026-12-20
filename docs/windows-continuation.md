@@ -6,6 +6,12 @@ Run the project commands in the background. Use ADB to operate the test devices 
 
 [OpenAI’s Windows Computer Use guidance](https://learn.chatgpt.com/docs/computer-use) explains that foreground control shares input. If the cursor moves unexpectedly, stop the task currently using Computer Use. To turn off desktop control, switch off **Settings → Computer Use → Control → Any App** if available. To reset a saved browser permission, remove it from **Always allow** if listed. An empty list doesn’t end a task that already has access. A task that really needs its own foreground desktop can run in a separate Windows virtual machine or on another device. These project tests need neither.
 
+## Check Android build outputs
+
+Both `./scripts/build-android.ps1` and `./scripts/build-phone.ps1` refresh `artifacts/SHA256SUMS.txt` after copying their APKs. Compare the exact Companion and phone digests with the installed packages and the latest [device report](test-results/2026-12-21-output-recovery.md). The list includes existing reference and probe APKs. A digest in this list establishes which file is on disk. Check the signer separately before any upgrade.
+
+Run `./scripts/test-apk-checksums.ps1` to check the inventory logic with isolated fixtures. After restoring an existing set of verified build outputs, `./scripts/update-apk-checksums.ps1` regenerates the local inventory without installing anything.
+
 ## Run the Swift protocol checks on Windows
 
 21 December 2026. From the repository root in PowerShell 7, the development PC with the local x64 Swift 6.4.4 tools can run

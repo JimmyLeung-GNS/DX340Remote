@@ -38,4 +38,5 @@ try {
     } finally { Pop-Location }
     Copy-Item build/app/outputs/flutter-apk/app-release.apk "$repo/artifacts/dx340-phone-0.2.0-development.apk"
     Get-FileHash "$repo/artifacts/dx340-phone-0.2.0-development.apk" -Algorithm SHA256 | Format-List | Out-File "$repo/artifacts/flutter-apk-sha256.txt"
+    & "$PSScriptRoot/update-apk-checksums.ps1"
 } finally { Pop-Location }

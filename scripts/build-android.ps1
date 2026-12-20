@@ -16,5 +16,5 @@ try {
     Copy-Item remote-app/build/outputs/apk/debug/remote-app-debug.apk "$repo/artifacts/dx340-remote-0.1.0-debug.apk"
     Copy-Item host-app/build/outputs/apk/androidTest/debug/host-app-debug-androidTest.apk "$repo/artifacts/dx340-source-probe-0.1.0-debug.apk"
     Copy-Item ui-probe-app/build/outputs/apk/debug/ui-probe-app-debug.apk "$repo/artifacts/dx340-ui-research-0.1.0-debug.apk"
-    Get-ChildItem "$repo/artifacts/dx340-*.apk" | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" } | Set-Content "$repo/artifacts/SHA256SUMS.txt"
+    & "$PSScriptRoot/update-apk-checksums.ps1"
 } finally { Pop-Location }
