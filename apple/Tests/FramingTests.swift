@@ -110,6 +110,27 @@ final class FramingTests: XCTestCase {
         }
     }
 
+    func testOnlyAnAlreadySubscribedRestorationCanGoStraightToHello() {
+        for restored in [true, false] {
+            var setup = PlayerLinkSetup()
+            setup.begin(restoredConnected: restored)
+            for event in [PlayerLinkSetup.Event.connected, .services, .characteristics] {
+                XCTAssertFalse(setup.hasRestoredSubscription(notifying: true))
+                XCTAssertTrue(setup.accept(event))
+            }
+            XCTAssertFalse(setup.hasRestoredSubscription(notifying: false))
+            XCTAssertEqual(setup.hasRestoredSubscription(notifying: true), restored)
+            XCTAssertTrue(setup.accept(.subscribed))
+            XCTAssertFalse(setup.hasRestoredSubscription(notifying: true))
+            setup.clear()
+            setup.begin()
+            for event in [PlayerLinkSetup.Event.connected, .services, .characteristics] {
+                XCTAssertTrue(setup.accept(event))
+            }
+            XCTAssertFalse(setup.hasRestoredSubscription(notifying: true))
+        }
+    }
+
     func testOnlyAuthorizationRenewsBoundedRecovery() {
         var recovery = PlayerLinkRecovery()
         recovery.begin(saved: false)

@@ -141,7 +141,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             if let restored = restoredTarget {
                 restoredTarget = nil
                 if resumeOnOpen && approvedID == restored.identifier && !wantsConnection && !authorized {
-                    startLink(restored, resume: true)
+                    startLink(restored, resume: true, restored: true)
                     return
                 }
                 central.cancelPeripheralConnection(restored)
@@ -234,14 +234,14 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
               devices.contains(where: { $0 === device }) else { return }
         startLink(device)
     }
-    private func startLink(_ device: CBPeripheral, resume: Bool = false) {
+    private func startLink(_ device: CBPeripheral, resume: Bool = false, restored: Bool = false) {
         pendingQuickConnect = false
         let saved = approvedID == device.identifier
         if !saved { resumeOnOpen = false }
         releaseLink()
         recovery.begin(saved: saved, resume: resume)
         peripheral = device; device.delegate = self; wantsConnection = true
-        beginConnection(device)
+        beginConnection(device, restored: restored && saved)
     }
     func disconnect() {
         pendingQuickConnect = false
@@ -251,23 +251,23 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         releaseLink()
         status = "Disconnected. Cached lists may be stale."
     }
-    private func releaseLink() {
+    private func releaseLink(phase: String = "idle") {
         let old = peripheral
         peripheral = nil; wantsConnection = false
         old?.delegate = nil
-        clearConnection()
+        clearConnection(phase: phase)
         devices = []
         if let old, manager?.state == .poweredOn, old.state != .disconnected {
             manager.cancelPeripheralConnection(old)
         }
     }
-    private func clearConnection() {
+    private func clearConnection(phase: String) {
         visibleWait = false
         linkSetup.clear()
         playbackArt.select(nil)
         cancelLyrics()
         journal.abandon(); stopDiscovery(); cancelApprovalCheck(); cancelSetupDeadline()
-        servicesInvalidated = false; connectionPhase = "idle"; abandonAssistedPage()
+        servicesInvalidated = false; connectionPhase = phase; abandonAssistedPage()
         connectionGeneration += 1
         retryTask?.cancel(); retryTask = nil
         connectionTimeout?.cancel(); connectionTimeout = nil
@@ -299,7 +299,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     @objc private func leavingRemote(_ notification: Notification) {
         if visibleWait { finishRecovery("Open Remote to reconnect.") }
     }
-    private func beginConnection(_ device: CBPeripheral, step: PlayerLinkRecovery.Step = .direct) {
+    private func beginConnection(_ device: CBPeripheral, step: PlayerLinkRecovery.Step = .direct,
+                                 restored: Bool = false) {
         guard wantsConnection, manager.state == .poweredOn else { return }
         let pending = (step == .wait || step == .visibleWait) && device.state != .connected
         visibleWait = pending && step == .visibleWait
@@ -310,8 +311,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         connectionPhase = pending ? "waiting" : "connecting"
         if visibleWait { status = "Keep Remote open. Turn on Bluetooth on the player and reopen Companion if it stopped. Remote will wait up to 3 more minutes." }
         else { status = pending ? "If Companion stopped, reopen it once. Remote will try to reconnect automatically." : "Connecting…" }
-        linkSetup.begin()
-        if device.state == .connected {
+        let connected = device.state == .connected
+        linkSetup.begin(restoredConnected: restored && connected)
+        if connected {
             discoverPlayer(device)
         } else {
             armConnectionTimeout(device, waiting: pending)
@@ -331,8 +333,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         }
     }
     private func finishRecovery(_ message: String) {
-        releaseLink()
-        connectionPhase = "failed"
+        releaseLink(phase: "failed")
         status = message
     }
     private func recover(_ device: CBPeripheral, reason: String, unavailable: Bool = false) {
@@ -343,12 +344,14 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             visible: UIApplication.shared.applicationState == .active, unavailable: unavailable)
         // Invalidate handles before asking CoreBluetooth to cancel the old connection.
         // A late disconnect must not clear a replacement scan, link or user cancellation.
-        releaseLink()
-        guard manager.state == .poweredOn, step != .stop else {
-            connectionPhase = "failed"; status = interrupted ?? reason
+        // Automatic loss must not look like an explicit Disconnect in reports.
+        let retry = manager.state == .poweredOn && step != .stop
+        releaseLink(phase: retry ? "retrying" : "failed")
+        guard retry else {
+            status = interrupted ?? reason
             return
         }
-        wantsConnection = true; connectionPhase = "retrying"
+        wantsConnection = true
         status = "Reconnecting to your player…"
         if step == .findSaved {
             findSaved(device.identifier)
@@ -457,8 +460,12 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         rx = service.characteristics?.first(where: { $0.uuid == CBUUID(string: Wire.rx) })
         tx = service.characteristics?.first(where: { $0.uuid == CBUUID(string: Wire.tx) })
         guard rx != nil, let tx else { finishRecovery("This player is missing the required Bluetooth services."); return }
-        // The encrypted CCC write invokes system BLE pairing, including MITM authentication on the host.
-        peripheral.setNotifyValue(true, for: tx)
+        if linkSetup.hasRestoredSubscription(notifying: tx.isNotifying) {
+            beginHandshake()
+        } else {
+            // Normal and reconnected links require a protected CCC write.
+            peripheral.setNotifyValue(true, for: tx)
+        }
     }
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         guard peripheral === self.peripheral, characteristic === tx else { return }
@@ -470,7 +477,12 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             resumeOnOpen = false
             finishRecovery("Pairing failed. Open phone setup in Companion and try again."); return
         }
-        guard connectionTimeout != nil, connectionPhase == "connecting", linkSetup.accept(.subscribed) else { return }
+        beginHandshake()
+    }
+    private func beginHandshake() {
+        guard connectionTimeout != nil, connectionPhase == "connecting", wantsConnection,
+              peripheral?.state == .connected, tx?.isNotifying == true,
+              linkSetup.accept(.subscribed) else { return }
         connectionTimeout?.cancel(); connectionTimeout = nil
         beginSetupDeadline()
         send("HELLO", bootstrap: true)

@@ -56,6 +56,8 @@ python scripts/summarize-connection-reports.py --recovery --since artifacts/befo
 
 The first command reviews retained history. The second excludes the baseline and checks that both exports describe the same session with enough overlap. A truncated history can omit the beginning of a problem. Review these fields together.
 
+The 21 December iPhone client records **retrying** directly when it drops a link for automatic recovery. Earlier iPhone clients could include **idle** while clearing the old link before retrying. An old report with that sequence cannot distinguish the reason for leaving the link. Keep the original log. Do not count it as a timed recovery or infer a deliberate Disconnect.
+
 * `linkChanges` starts from an observed connected phase. Connecting, waiting or retrying can lead to a return, failure or an unfinished attempt. The span runs from the first such event to the connected event and includes time the other device might have been unavailable. Missing or decreasing clock values leave the duration unknown.
 * `requestProblems` groups consecutive failures of one operation, source and reason, allowing successful state reads for that source between them. The first and last numbers count requests from one in the selected interval. A subsequent success for the same operation could refer to another song. A lost reply after acceptance leaves the outcome uncertain. Check state before issuing any new action.
 * `authorizedAtExport` describes one moment. A history with no connection change cannot establish radio continuity. Check the player process, Bluetooth events, source app and playback position separately.

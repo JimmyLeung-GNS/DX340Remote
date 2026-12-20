@@ -83,8 +83,21 @@ public struct PlayerLinkRecovery {
 struct PlayerLinkSetup {
     enum Event { case connected, services, characteristics, subscribed }
     private var next: Event?
-    mutating func begin() { next = .connected }
-    mutating func clear() { next = nil }
+    private var restored = false
+    mutating func begin(restoredConnected: Bool = false) {
+        next = .connected
+        restored = restoredConnected
+    }
+    mutating func clear() {
+        next = nil
+        restored = false
+    }
+
+    /// Reuse only an active subscription on the original restored connection.
+    /// This can start a fresh HELLO, never grant access or replay a command.
+    func hasRestoredSubscription(notifying: Bool) -> Bool {
+        next == .subscribed && restored && notifying
+    }
 
     mutating func accept(_ event: Event) -> Bool {
         guard next == event else { return false }
