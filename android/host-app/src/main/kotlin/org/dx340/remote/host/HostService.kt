@@ -428,6 +428,12 @@ class HostService : Service() {
             if (op in setOf("SELECT_SOURCE", "SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME", "SET_SHUFFLE", "SET_REPEAT")) { gateLease = mutationGate.enter(id) }
             val args = request.optJSONObject("args") ?: JSONObject()
             fun result(data: JSONObject) { val value = respond("RESULT", data); ledger.finish(id, value); releaseGate() }
+            fun playbackError(code: String) = JSONObject().put("code", code).apply {
+                if (code == "OUTPUT_CHANGED" || code == "MANGO_PLAYBACK_STOPPED" || code == "MANGO_PLAYBACK_UNCONFIRMED") {
+                    // Refresh the approved controller without asking it to repeat the command.
+                    runCatching { put("state", sources.state()) }
+                }
+            }
             when (op) {
                 "LIST_SOURCES", "GET_CAPABILITIES" -> result(JSONObject().put("sources", sources.sources()))
                 "GET_STATE", "SUBSCRIBE_STATE" -> {
@@ -450,6 +456,11 @@ class HostService : Service() {
                 }
                 else -> {
                     RoutingPolicy.validate(epoch, request.getString("hostEpoch"), sources.selected, request.getString("source"), sources.epoch(sources.selected), request.getString("sourceEpoch"), true)
+                    if (!sources.matchesOutput(op, args)) {
+                        ledger.finish(id, respond("ERROR", playbackError("OUTPUT_CHANGED")))
+                        releaseGate()
+                        return
+                    }
                     when (op) {
                         "BROWSE" -> {
                             respond("ACCEPTED")
@@ -518,13 +529,8 @@ class HostService : Service() {
                                 authorization.isCurrent(requestLease) && authenticated == device &&
                                     approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED
                             }, { renewal -> payload.put("renewal", renewal) }) { error ->
-                                val value = if (error == null) respond("RESULT", payload) else {
-                                    val failure = JSONObject().put("code", error)
-                                    if (error == "MANGO_PLAYBACK_STOPPED" || error == "MANGO_PLAYBACK_UNCONFIRMED") {
-                                        runCatching { failure.put("state", sources.state()) }
-                                    }
-                                    respond("ERROR", failure)
-                                }
+                                val value = if (error == null) respond("RESULT", payload)
+                                    else respond("ERROR", playbackError(error))
                                 ledger.finish(id, value)
                                 releaseGate()
                             }
@@ -539,7 +545,7 @@ class HostService : Service() {
                         "PLAY_QUEUE_ITEM" -> {
                             respond("ACCEPTED")
                             sources.playQueueItem(args, { authorization.isCurrent(requestLease) && authenticated == device && approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED }) { error ->
-                                val value = respond(if (error == null) "RESULT" else "ERROR", if (error == null) JSONObject().put("outcome", "dispatched") else JSONObject().put("code", error))
+                                val value = respond(if (error == null) "RESULT" else "ERROR", if (error == null) JSONObject().put("outcome", "dispatched") else playbackError(error))
                                 ledger.finish(id, value); releaseGate()
                             }
                         }

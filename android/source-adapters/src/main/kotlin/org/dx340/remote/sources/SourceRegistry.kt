@@ -56,7 +56,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             runCatching { manager.getActiveSessions(listener).none { it.packageName != selected && it.playbackState?.state !in listOf(PlaybackState.STATE_PAUSED, PlaybackState.STATE_STOPPED, PlaybackState.STATE_NONE) } }.getOrDefault(false)
     }, changed, ::routeChanged)
     private var selectionGeneration = 0L
-    private var routeGeneration = 0L
+    private val output = PlaybackOutput()
+    fun matchesOutput(op: String, args: JSONObject) = output.matches(op, args)
     private var rebinds = 0
     private var retiredMangoToken: android.media.session.MediaSession.Token? = null
     private var lastPlayCheck = JSONObject()
@@ -74,7 +75,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     }
     private fun routeChanged() {
         if (closed) return
-        routeGeneration++
+        output.changed()
         rebinds = 0
         // Android reports the device list before some players publish the replacement session.
         // Collapse the add/remove burst. These passes may observe state but never start music.
@@ -344,7 +345,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             .put("duration", duration).put("position", progress.position).put("playbackSpeed", progress.speed)
             .put("playing", p?.state == PlaybackState.STATE_PLAYING)
             .put("playbackState", p?.state ?: 0).put("capabilities", capabilities(selected))
-            .put("volume", outputVolume.state())
+            .put("outputRevision", output.revision).put("volume", outputVolume.state())
             .put("accessError", accessError ?: JSONObject.NULL)
     }
     fun select(pkg: String) {
@@ -418,6 +419,14 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     }
     fun playItem(args: JSONObject, stillAuthorized: () -> Boolean, refresh: ((JSONObject) -> Unit)? = null,
                  done: (String?) -> Unit) {
+        output.protect(stillAuthorized, done) { valid, finish ->
+            playOnCurrentOutput(args, valid, refresh?.let { publish ->
+                { page -> if (valid()) publish(page) }
+            }, finish)
+        }
+    }
+    private fun playOnCurrentOutput(args: JSONObject, stillAuthorized: () -> Boolean,
+                                    refresh: ((JSONObject) -> Unit)?, done: (String?) -> Unit) {
         if (!storage.active) { done("SOURCE_NOT_READY"); return }
         val pkg = selected
         val deadline = android.os.SystemClock.elapsedRealtime() + 10000
@@ -429,10 +438,9 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             val ui = (if (pkg == PACKAGES[0]) mangoUiLibrary else uiLibrary) ?: return done("UI_PERMISSION_REQUIRED")
             val id = args.optString("item"); val revision = args.optString("revision")
             val expected = epoch(pkg)
-            val route = routeGeneration
             val generation = selectionGeneration
             val allowed = {
-                route == routeGeneration && generation == selectionGeneration &&
+                generation == selectionGeneration &&
                     playbackGuard(pkg, expected, stillAuthorized) == null
             }
             playbackGuard(pkg, expected, stillAuthorized)?.let { done(it); return }
@@ -441,8 +449,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                 val invalid = ui.validatePlayable(id, revision)
                 if (invalid != null) { done(invalid); return@prepareItem }
                 preparePlayback(pkg, expected, allowed, deadline) { error ->
-                    if (route != routeGeneration) done("OUTPUT_CHANGED")
-                    else if (error != null) done(error)
+                    if (error != null) done(error)
                     else if (!allowed()) done("STALE_SOURCE")
                     else if (refresh != null && args.opt("renewPage") == true)
                         ui.playAndRefresh(id, revision, allowed, refresh, done)
@@ -486,12 +493,11 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         val ui = mangoUiLibrary ?: return done("UI_PERMISSION_REQUIRED")
         val pkg = PACKAGES.first()
         val expected = epoch(pkg)
-        val route = routeGeneration
         val generation = selectionGeneration
         val deadline = android.os.SystemClock.elapsedRealtime() + 26500
         val allowed = {
             playbackGuard(pkg, expected, stillAuthorized) == null && storage.active && music.available &&
-                routeGeneration == route && selectionGeneration == generation && android.os.SystemClock.elapsedRealtime() < deadline
+                selectionGeneration == generation && android.os.SystemClock.elapsedRealtime() < deadline
         }
         if (!allowed()) return done("SOURCE_NOT_READY")
         val id = args.getString("item")
@@ -508,9 +514,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             if (file == null) done(issue ?: "STALE_LIBRARY")
             else ui.prepareScreen(allowed) { screen ->
                 if (screen != null) done(screen)
-                else ui.playMusic(file.path, allowed, ::recheck) { failure ->
-                    done(if (failure != null && route != routeGeneration) "OUTPUT_CHANGED" else failure)
-                }
+                else ui.playMusic(file.path, allowed, ::recheck, done)
             }
         }
     }
@@ -545,6 +549,9 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         }, done)
     }
     fun playQueueItem(args: JSONObject, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
+        output.protect(stillAuthorized, done) { valid, finish -> playQueueOnCurrentOutput(args, valid, finish) }
+    }
+    private fun playQueueOnCurrentOutput(args: JSONObject, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
         val pkg = selected; val expected = epoch(pkg)
         fun validate() {
             playbackGuard(pkg, expected, stillAuthorized)?.let { error(it) }
@@ -596,7 +603,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     fun setPlaying(playing: Boolean, experimental: Boolean = false, stillAuthorized: () -> Boolean, done: (String?) -> Unit) {
         val pkg = selected
         val expected = epoch(pkg)
-        val route = routeGeneration
+        val route = output.changes
         val desired = if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED
         val diagnostic = JSONObject().put("requested", desired).put("route", route)
             .put("initial", controllers[pkg]?.playbackState?.state ?: -1).put("action", "none")
@@ -610,7 +617,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             if (!closed) changed()
         }
         fun guard(): String? = playbackGuard(pkg, expected, stillAuthorized) ?:
-            if (playing && route != routeGeneration) "OUTPUT_CHANGED" else null
+            if (playing && route != output.changes) "OUTPUT_CHANGED" else null
         try {
             require(accessError == null) { "PERMISSION_REVOKED" }
             if (playing) refresh()
@@ -671,8 +678,9 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                 if (!experimental && !capabilities(pkg).optBoolean(if (playing) "canPlay" else "canPause")) {
                     finish("UNSUPPORTED_CAPABILITY"); return
                 }
-                if (playing) preparePlayback(pkg, expected, stillAuthorized, deadline) { handoff ->
-                    if (handoff != null) finish(handoff) else dispatch(restart, target)
+                if (playing) preparePlayback(pkg, expected, { guard() == null }, deadline) { handoff ->
+                    val issue = guard() ?: handoff
+                    if (issue != null) finish(issue) else dispatch(restart, target)
                 } else dispatch(null, null)
             }
             if (playing && pkg == PACKAGES.first() && MangoResume.stalled(initial?.state)) {
@@ -966,7 +974,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         main.postDelayed({ finish(null, "SOURCE_TIMEOUT") }, 8000)
     }
     fun diagnostic(): JSONObject = JSONObject().put("device", android.os.Build.MODEL).put("os", android.os.Build.VERSION.RELEASE)
-        .put("outputChanges", routeGeneration).put("lastPlayCheck", lastPlayCheck)
+        .put("outputChanges", output.changes).put("lastPlayCheck", lastPlayCheck)
         .put("build", android.os.Build.DISPLAY).put("sources", sources()).put("state", state()).put("storage", storageDiagnostic()).put("reportedAudioManager", runCatching {
             val audio = context.getSystemService(android.media.AudioManager::class.java)
             JSONObject().put("musicMin", audio.getStreamMinVolume(android.media.AudioManager.STREAM_MUSIC))

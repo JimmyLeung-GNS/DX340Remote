@@ -771,6 +771,56 @@ void main() {
     }
   }
 
+  for (final action in PlaylistAction.values) {
+    test(
+      'an output change during the playlist check cancels ${action.name}',
+      () async {
+        final b = FakeBridge();
+        final r = await _withButtons(b);
+        Json event(Json frame, String revision) {
+          final data = apple(frame: frame);
+          data['state']['outputRevision'] = revision;
+          return data;
+        }
+
+        final first = 'a' * 32;
+        final second = 'b' * 32;
+        final previous = _buttons(_shortPlaylist('full'))
+          ..['applePlaylistFirstRead'] = true;
+        r.accept(event(previous, first));
+        final location = r.listLocation;
+        final row = r.libraryRows.first;
+        final tap = r.activateRow(r.listIdentity!, 0, row, playlist: action);
+        expect(b.calls.single.$2, {'parent': 'ui:check-playlist', 'page': 1});
+        r.accept(event({'loading': true}, second));
+        r.accept(event(_buttons(_shortPlaylist('new')), second));
+        await tap;
+        expect(b.calls.map((e) => e.$1), ['browse']);
+        expect(r.busy, isFalse);
+        expect(r.listIssue, contains('output changed'));
+        expect(r.listLocation, same(location));
+        expect(r.libraryInvalidated, isFalse);
+        expect(r.libraryRows.first, same(row));
+
+        b.calls.clear();
+        // The previous read already replaced every control. Only the fresh
+        // tap may use it, and the host must still validate the visible action.
+        await r.activateRow(r.listIdentity!, 0, row, playlist: action);
+        expect(b.calls.map((e) => e.$1), ['send']);
+        expect(b.calls.last.$2, {
+          'type': 'PLAY_ITEM',
+          'args': {
+            'item': action == PlaylistAction.start
+                ? 'ui:new:play'
+                : 'ui:new:shuffle',
+            'revision': 'new',
+            'outputRevision': second,
+          },
+        });
+      },
+    );
+  }
+
   test(
     'playlist actions recheck the complete page and never replay an old tap',
     () async {

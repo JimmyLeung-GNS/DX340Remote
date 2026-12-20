@@ -932,7 +932,7 @@ class Remote extends ChangeNotifier {
   final List<(String?, int)> _parents = [];
   static const mango = 'com.ibasso.music';
   static const appleMusic = 'com.apple.android.music';
-  ({String target, String player})? _opening;
+  ({String target, String player, bool shortcut})? _opening;
   Timer? _openTimer;
   int _openGeneration = 0;
   bool get hasLibraryChoices =>
@@ -958,6 +958,59 @@ class Remote extends ChangeNotifier {
   bool get musicPage => library['musicFolder'] == true;
   bool get currentMusicReady => !musicPage || can('canPlayMusicFile');
   bool get canWake => can('canWakeForLibrary');
+
+  // Only advertise a specific destination when the source described it.
+  // The source list is a hint. Recheck the live capabilities after switching.
+  bool offersShortcut(String target) {
+    if (!authorized || _cancelling || _coverScope.isEmpty) return false;
+    final matches = sources.where((s) => s['id'] == target);
+    if (matches.length != 1 || matches.single['installed'] != true) {
+      return false;
+    }
+    if (target != state['source'] && !hasLibraryChoices) return false;
+    final c = target == state['source']
+        ? caps
+        : object(matches.single['capabilities']);
+    if (c['canBrowse'] != true) return false;
+    return switch (target) {
+      mango => c['browseMode'] == 'direct' && c['canBrowseMusicFolder'] == true,
+      appleMusic =>
+        c['browseMode'] == 'ui-assisted' &&
+            c['appleSections'] == true &&
+            c['canWakeForLibrary'] == true,
+      _ => false,
+    };
+  }
+
+  // A shortcut is a single, deliberate navigation. Do not use enterTab(1)
+  // first: its normal default read could wake the app we're leaving.
+  bool openFromPlayer(String target, Object gesture) {
+    if (_tab != 0 ||
+        !identical(gesture, _playbackGesture) ||
+        !_foreground ||
+        !canNavigateLibrary ||
+        libraryLoading ||
+        !offersShortcut(target)) {
+      return false;
+    }
+    restoreTab(1);
+    if (state['source'] == target) {
+      unawaited(_openShortcut(target));
+    } else {
+      unawaited(_switchLibrary(target, shortcut: true));
+    }
+    return true;
+  }
+
+  Future<void> _openShortcut(String target) async {
+    if (target == appleMusic) {
+      await openSection('Playlists');
+    } else {
+      _parents.clear();
+      _collectionCover = null;
+      await _browse({'parent': 'music:root'});
+    }
+  }
 
   // An automatic BROWSE may still be scrolling the player when a person
   // taps another section. Serialize just this navigation with that read.
@@ -1034,9 +1087,13 @@ class Remote extends ChangeNotifier {
       await _openingPage();
       return;
     }
+    await _switchLibrary(target, shortcut: false);
+  }
+
+  Future<void> _switchLibrary(String target, {required bool shortcut}) async {
     _forgetAppleStart();
     final ticket = ++_openGeneration;
-    _opening = (target: target, player: _coverScope);
+    _opening = (target: target, player: _coverScope, shortcut: shortcut);
     _openTimer = Timer(const Duration(seconds: 9), () {
       if (_disposed || ticket != _openGeneration) return;
       cancelLibrarySwitch();
@@ -1044,6 +1101,7 @@ class Remote extends ChangeNotifier {
       notifyListeners();
     });
     notifyListeners();
+    if (_disposed || ticket != _openGeneration) return;
     final sent = await invoke('send', {
       'type': 'SELECT_SOURCE',
       'args': {'source': target},
@@ -1066,9 +1124,20 @@ class Remote extends ChangeNotifier {
       cancelLibrarySwitch();
       return;
     }
+    if (opening.shortcut && !offersShortcut(opening.target)) {
+      cancelLibrarySwitch();
+      error = opening.target == mango
+          ? 'Music folders are unavailable. Check folder access in Companion.'
+          : 'Playlists are unavailable. Check Apple Music browsing in Companion.';
+      return;
+    }
     if (state['source'] != opening.target || mutationPending) return;
     cancelLibrarySwitch();
-    if (can('canBrowse') && !libraryLoading && !busy) unawaited(_openingPage());
+    if (can('canBrowse') && !libraryLoading && !busy) {
+      unawaited(
+        opening.shortcut ? _openShortcut(opening.target) : _openingPage(),
+      );
+    }
   }
 
   Future<void> mangoCategories() async {
@@ -1089,6 +1158,11 @@ class Remote extends ChangeNotifier {
 
   String get scope =>
       '${state['source']}:${state['sourceEpoch']}:${caps['browseMode']}';
+  // A sink change retires playback gestures, not the queue, scroll position
+  // or the checked library rows. A legacy Companion has no outputRevision.
+  Object _playbackGesture = Object();
+  Object get playbackGesture => _playbackGesture;
+  static const _outputChanged = 'Audio output changed. Tap again to play.';
   Json get caps => object(state['capabilities']);
   _LibraryRun? _run;
   _PageRead? _reading;
@@ -1410,6 +1484,7 @@ class Remote extends ChangeNotifier {
     }
     final folder = item['browsable'] == true;
     final player = _coverScope;
+    final output = _playbackGesture;
     _cancelCoverBatch();
     final ticket = Object();
     _finding = ticket;
@@ -1422,6 +1497,7 @@ class Remote extends ChangeNotifier {
     bool current([_LibraryRun? replacement]) =>
         !_disposed &&
         identical(ticket, _finding) &&
+        identical(output, _playbackGesture) &&
         identical(identity, run.gesture) &&
         _foreground &&
         _tab == 1 &&
@@ -1445,7 +1521,9 @@ class Remote extends ChangeNotifier {
     void stop() {
       if (!identical(ticket, _finding)) return;
       _cancelFind();
-      listIssue = playlist != null
+      listIssue = !identical(output, _playbackGesture)
+          ? _outputChanged
+          : playlist != null
           ? 'Couldn’t verify this playlist. Reopen it and try again.'
           : 'Couldn’t verify this row. Tap it again or reopen the library.';
       if (!_disposed) notifyListeners();
@@ -1892,6 +1970,7 @@ class Remote extends ChangeNotifier {
       }
       final previousScope = scope;
       final previousPlayer = _coverScope;
+      final previousOutput = state['outputRevision'];
       final wasAuthorized = authorized;
       if (wasAuthorized && data['authorized'] == false) {
         _rememberInterruptedSection();
@@ -1914,6 +1993,12 @@ class Remote extends ChangeNotifier {
           !wasAuthorized ||
           !authorized ||
           _cancelling;
+      if (reset || previousOutput != state['outputRevision']) {
+        _playbackGesture = Object();
+        // A pending read may still provide checked rows. Let it finish,
+        // but neither a held tap nor its async lookup may start playback.
+        _run?.gesture = Object();
+      }
       if (mutationPending) _navigation = null;
       if (reset) {
         _resetSection(received);
@@ -2257,6 +2342,26 @@ class Remote extends ChangeNotifier {
     }
     final mutation = !{'GET_STATE', 'GET_QUEUE'}.contains(type);
     if (mutation && busy) return false;
+    final bindOutput = switch (type) {
+      'SET_PLAYING' => args['playing'] != false,
+      'PLAY_ITEM' ||
+      'PLAY_QUEUE_ITEM' ||
+      'NEXT' ||
+      'PREVIOUS' ||
+      'SEEK' => true,
+      _ => false,
+    };
+    final output = _playbackGesture;
+    if (bindOutput && state.containsKey('outputRevision')) {
+      final revision = state['outputRevision'];
+      if (revision is! String ||
+          !RegExp(r'^[0-9a-f]{32}$').hasMatch(revision)) {
+        error = 'Check the audio output. Refresh the player.';
+        notifyListeners();
+        return false;
+      }
+      args = {...args, 'outputRevision': revision};
+    }
     if (mutation) {
       _forgetAppleStart();
       _cancelCoverBatch();
@@ -2282,6 +2387,7 @@ class Remote extends ChangeNotifier {
       notifyListeners();
     }
     try {
+      if (bindOutput && !identical(output, _playbackGesture)) return false;
       return await invoke('send', {'type': type, 'args': args});
     } finally {
       if (mutation) {

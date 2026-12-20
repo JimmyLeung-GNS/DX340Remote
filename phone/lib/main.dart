@@ -106,10 +106,16 @@ class _PhoneShellState extends State<PhoneShell>
     final change = perform(
       remote.action(capability),
       () => remote.command('SET_PLAYING', {'playing': !playing}, capability),
+      playback: !playing,
     );
     final icon = playing ? Icons.pause : Icons.play_arrow;
     return SizedBox.square(
-      key: ValueKey((remote.scope, remote.state['title'], playing)),
+      key: ValueKey((
+        remote.scope,
+        remote.state['title'],
+        playing,
+        playing ? null : remote.playbackGesture,
+      )),
       dimension: 48,
       child: apple
           ? CupertinoButton(
@@ -230,12 +236,23 @@ class _PhoneShellState extends State<PhoneShell>
     );
   }
 
-  VoidCallback? perform(bool enabled, Future<dynamic> Function() callback) =>
-      enabled
-      ? () {
-          unawaited(callback());
-        }
-      : null;
+  VoidCallback? perform(
+    bool enabled,
+    Future<dynamic> Function() callback, {
+    bool playback = false,
+  }) {
+    if (!enabled) return null;
+    // A pointer can be released between a native event and the frame
+    // that replaces this control. Check the captured gesture here too.
+    final gesture = playback ? remote.playbackGesture : null;
+    return () {
+      if (gesture != null && !identical(gesture, remote.playbackGesture)) {
+        return;
+      }
+      unawaited(callback());
+    };
+  }
+
   void selectTab(int value) {
     if (_tab.value == value) {
       // A reconnected phone can already be on Library. Only a real tap
@@ -364,6 +381,7 @@ class _PhoneShellState extends State<PhoneShell>
     final change = perform(
       remote.action(capability),
       () => remote.command('SET_PLAYING', {'playing': !playing}, capability),
+      playback: !playing,
     );
     final icon = playing ? Icons.pause : Icons.play_arrow;
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 20;
@@ -374,8 +392,10 @@ class _PhoneShellState extends State<PhoneShell>
       final callback = perform(
         remote.action(cap),
         () => remote.command(forward ? 'NEXT' : 'PREVIOUS', {}, cap),
+        playback: true,
       );
       return SizedBox.square(
+        key: ValueKey((forward, remote.playbackGesture)),
         dimension: 56,
         child: apple
             ? CupertinoButton(
@@ -405,6 +425,11 @@ class _PhoneShellState extends State<PhoneShell>
           step(false),
           const SizedBox(width: 12),
           Flexible(
+            // Keep an in-progress Pause alive when the two skip buttons
+            // receive new keys during a sink change.
+            key: playing
+                ? const ValueKey('pause')
+                : ObjectKey(remote.playbackGesture),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 160, minHeight: 56),
               child: largeText
@@ -525,6 +550,17 @@ class _PhoneShellState extends State<PhoneShell>
     final artist = textValue(remote.state['artist']);
     final album = textValue(remote.state['album']);
     final key = remote.lyricsKey;
+    final lyrics = KeyedSubtree(
+      key: ValueKey(key),
+      child: action(
+        'Lyrics',
+        perform(
+          remote.canOpenLyrics,
+          () => showTrackLyrics(context, remote, key, apple),
+        ),
+        icon: Icons.lyrics_outlined,
+      ),
+    );
     final level = remote.volume['current'];
     final verified =
         remote.can('canAdjustVolume') && remote.volume['verified'] == true;
@@ -570,37 +606,9 @@ class _PhoneShellState extends State<PhoneShell>
           remote.can('canBrowse'))
         action('Choose a song', () => selectTab(1), icon: Icons.library_music),
       if (key.isNotEmpty)
-        Row(
-          children: [
-            if (remote.can('canSeek')) ...[
-              Expanded(
-                child: action(
-                  'Back 10 seconds',
-                  perform(remote.canSeekBackward, remote.seekBackward),
-                ),
-              ),
-              const SizedBox(width: 10),
-            ],
-            Expanded(
-              child: KeyedSubtree(
-                key: ValueKey(key),
-                child: action(
-                  'Lyrics',
-                  perform(
-                    remote.canOpenLyrics,
-                    () => showTrackLyrics(context, remote, key, apple),
-                  ),
-                  icon: Icons.lyrics_outlined,
-                ),
-              ),
-            ),
-          ],
-        )
+        remote.can('canSeek') ? pairedActions(seekButton(), lyrics) : lyrics
       else if (remote.can('canSeek'))
-        action(
-          'Back 10 seconds',
-          perform(remote.canSeekBackward, remote.seekBackward),
-        ),
+        seekButton(),
       const SizedBox(height: 8),
       const Divider(),
       Padding(
@@ -649,51 +657,14 @@ class _PhoneShellState extends State<PhoneShell>
           'Confirmed range ${remote.volume['verifiedMinimum']}–${remote.volume['verifiedMaximum']}. Recheck on DX340 after changing the output or gain.',
         ),
       ] else if (level is int)
-        const Text(
-          'Read only. Verify this output in Companion to enable adjustments.',
-        )
+        const Text('Read only. Verify the output in Companion.')
       else
         Text(
           textValue(remote.volume['reason']).isNotEmpty
               ? textValue(remote.volume['reason'])
               : 'Volume is unavailable for this output.',
         ),
-      if (remote.sources.isNotEmpty) ...[
-        label('Music app', heading: true),
-        for (final source in remote.sources)
-          if (source['id'] == remote.state['source'])
-            Semantics(
-              selected: true,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.check,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        textValue(source['name']),
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            action(
-              '${textValue(source['name'])}${source['installed'] == false ? ' · unavailable' : ''}',
-              perform(
-                !remote.busy && source['installed'] != false,
-                () => remote.command('SELECT_SOURCE', {'source': source['id']}),
-              ),
-              icon: Icons.music_note,
-            ),
-      ],
+      if (remote.sources.isNotEmpty) sourceControls(),
       const SizedBox(height: 12),
       action(
         'Refresh player',
@@ -702,6 +673,172 @@ class _PhoneShellState extends State<PhoneShell>
       ),
     ];
   }
+
+  Widget sourceControls() => LayoutBuilder(
+    builder: (context, constraints) {
+      final gesture = remote.playbackGesture;
+      final shortcuts = remote.sources.any(
+        (s) => remote.offersShortcut(textValue(s['id'])),
+      );
+      final columns =
+          shortcuts &&
+          constraints.maxWidth >=
+              300 * MediaQuery.textScalerOf(context).scale(15) / 15;
+      Widget app(Json source) {
+        final id = textValue(source['id']);
+        final name = textValue(source['name']);
+        if (id == remote.state['source']) {
+          return Semantics(
+            selected: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.check_circle,
+                    size: 20,
+                    color: apple
+                        ? _readableActionBlue.resolveFrom(context)
+                        : Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      name,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        return action(
+          '$name${source['installed'] == false ? ' · unavailable' : ''}',
+          perform(
+            !remote.busy && source['installed'] != false,
+            () => remote.command('SELECT_SOURCE', {'source': id}),
+            playback: true,
+          ),
+          icon: columns ? null : Icons.music_note,
+        );
+      }
+
+      Widget shortcut(String id) {
+        final local = id == Remote.mango;
+        final enabled = remote.canNavigateLibrary && !remote.libraryLoading;
+        void open() {
+          if (remote.openFromPlayer(id, gesture)) {
+            setState(() => _tab.value = 1);
+          }
+        }
+
+        final ink = apple && enabled
+            ? _readableActionBlue.resolveFrom(context)
+            : null;
+        final button = Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              local ? Icons.folder_outlined : Icons.playlist_play,
+              size: 21,
+              color: ink,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                local ? 'Music folders' : 'Playlists',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: ink),
+              ),
+            ),
+          ],
+        );
+        const inset = EdgeInsets.symmetric(vertical: 12, horizontal: 8);
+        return Semantics(
+          button: true,
+          enabled: enabled,
+          label: local ? 'Music folders' : 'Playlists',
+          hint: local
+              ? 'Browse Music in internal storage'
+              : 'Open downloaded playlists in Apple Music. May wake the player.',
+          onTap: enabled ? open : null,
+          excludeSemantics: true,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: apple
+                ? CupertinoButton.tinted(
+                    onPressed: enabled ? open : null,
+                    padding: inset,
+                    child: button,
+                  )
+                : FilledButton.tonal(
+                    onPressed: enabled ? open : null,
+                    style: FilledButton.styleFrom(padding: inset),
+                    child: button,
+                  ),
+          ),
+        );
+      }
+
+      Widget row(Json source) {
+        final id = textValue(source['id']);
+        final available = remote.offersShortcut(id);
+        final choice = app(source);
+        return KeyedSubtree(
+          key: ValueKey((gesture, id, available)),
+          child: columns
+              ? ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 56),
+                  child: Row(
+                    children: [
+                      Expanded(child: choice),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: available
+                            ? shortcut(id)
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    choice,
+                    if (available) ...[shortcut(id), const SizedBox(height: 8)],
+                  ],
+                ),
+        );
+      }
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (columns)
+            Row(
+              children: [
+                Expanded(child: label('Music app', heading: true)),
+                const SizedBox(width: 12),
+                Expanded(child: label('Browse', heading: true)),
+              ],
+            )
+          else
+            label('Music app', heading: true),
+          for (final source in remote.sources) row(source),
+        ],
+      );
+    },
+  );
+
+  Widget seekButton() => KeyedSubtree(
+    key: ObjectKey(remote.playbackGesture),
+    child: action(
+      'Back 10 seconds',
+      perform(remote.canSeekBackward, remote.seekBackward, playback: true),
+    ),
+  );
 
   Widget libraryChoices({required bool compact, required bool shortLabel}) {
     final selected = remote.state['source'];
@@ -1098,6 +1235,7 @@ class _PhoneShellState extends State<PhoneShell>
               revision: libraryRevision,
               sourceScope: sourceScope,
             ),
+      playback: !browsable,
     );
     final title = Text(
       textValue(item['title']).isEmpty ? 'Untitled' : textValue(item['title']),
@@ -1197,6 +1335,7 @@ class _PhoneShellState extends State<PhoneShell>
         queue,
         sourceScope,
         queue ? queueRevision : run ?? libraryRevision,
+        browsable ? null : remote.playbackGesture,
         item['id'],
         index,
       )),
