@@ -7,16 +7,38 @@ import org.junit.Test
 class MangoAdjacentTest {
     private val selector = MangoAdjacent()
     private val before = MangoResume.Track(21, "Calling", "AAA", "Way of Glory")
-    private val pause = MangoAdjacent.Pause("session", "a".repeat(32), before, 234)
+    private val pause = MangoAdjacent.Origin("session", "a".repeat(32), before, 234, 2)
     private fun row(i: Long, title: String) =
         MangoResume.Row(i, "__NOW_PLAY_MUSIC__$i", title, "AAA", "Way of Glory")
     private val list = MangoAdjacent.Window("queue", 28, row(20, "One Night Animal"), row(21, "Calling"), row(22, "Yell"))
-    private fun plan(window: MangoAdjacent.Window? = list, p: MangoAdjacent.Pause = pause) =
+    private fun plan(window: MangoAdjacent.Window? = list, p: MangoAdjacent.Origin = pause) =
         selector.offer(p) { window }
     private fun request(dir: String = "next", revision: String = plan().getString("revision")) =
         JSONObject().put("direction", dir).put("revision", revision).put("outputRevision", pause.output)
-    private fun target(args: JSONObject, window: MangoAdjacent.Window? = list, p: MangoAdjacent.Pause? = pause) =
+    private fun target(args: JSONObject, window: MangoAdjacent.Window? = list, p: MangoAdjacent.Origin? = pause) =
         selector.check(args, p) { window }
+
+    @Test fun onlyIdleOrRecognizedStalledStatesCanOfferPlayback() {
+        for (state in listOf(0, 1, 2, 6)) assertTrue(MangoAdjacent.eligible(state))
+        for (state in listOf(null, -1, 3, 4, 5, 7, 8, 9, 10, 11)) assertFalse(MangoAdjacent.eligible(state))
+        val prior = request()
+        assertEquals(0, selector.offer(pause.copy(state = 3)) { error("Playing cannot request a queue") }.length())
+        assertNull(target(prior))
+    }
+
+    @Test fun evenIdenticalLabelsAndUpdateTimesCannotCrossAStopOrRebuffer() {
+        val args = request()
+        for (state in listOf(0, 1, 6)) {
+            val stopped = pause.copy(state = state)
+            assertNull(target(args, p = stopped))
+            val revision = plan(p = stopped).getString("revision")
+            assertNotEquals(args.getString("revision"), revision)
+            val fresh = request(revision = revision)
+            assertEquals(22L, target(fresh, p = stopped)?.ordinal)
+            assertNull(target(fresh, p = pause))
+            assertNull(target(fresh, p = stopped.copy(updated = 235)))
+        }
+    }
 
     @Test fun observedPausedNextAndPreviousUseExactMangoIndexAndMatchPublicOrdinal() {
         val state = plan()
@@ -96,6 +118,31 @@ class MangoAdjacentTest {
         selector.clear()
         val end = plan(list.copy(size = 21))
         assertFalse(end.getBoolean("next"))
+    }
+
+    @Test fun explicitRefreshRecoversLateRowsAndRetiresChangedChoicesOnly() {
+        assertEquals(0, plan(null).length())
+        // An ordinary state push reuses even a negative sample.
+        assertEquals(0, plan().length())
+        selector.refreshed { list }
+        val original = request()
+        selector.refreshed { list }
+        assertEquals(22L, target(original)?.ordinal)
+        val replacement = list.copy(next = row(22, "Live"))
+        selector.refreshed { replacement }
+        assertNull(target(original))
+        val updated = plan(replacement)
+        assertNotEquals(original.getString("revision"), updated.getString("revision"))
+        assertEquals("Live", target(request(), replacement)?.title)
+        selector.refreshed { null }
+        assertNull(target(original))
+    }
+
+    @Test fun aRefreshWithoutAnOfferDoesNotScanTheQueue() {
+        selector.refreshed { error("No observation") }
+        plan()
+        selector.clear()
+        selector.refreshed { error("Retired observation") }
     }
 
     @Test fun malformedOrUnboundInputNeverSelectsARow() {

@@ -1891,9 +1891,13 @@ class Remote extends ChangeNotifier {
       state['source'] == mango && state.containsKey('mangoAdjacent');
 
   String? _adjacentRevision(bool forward) {
+    final idle =
+        state['playbackState'] == 2 ||
+        (caps['restartCurrent'] == true &&
+            const {0, 1, 6}.contains(state['playbackState']));
     if (!hasAdjacentControls ||
         state['playing'] != false ||
-        state['playbackState'] != 2 ||
+        !idle ||
         caps['canPlayNativeItem'] != true ||
         caps['canReadQueue'] != true ||
         caps[forward ? 'canNext' : 'canPrevious'] != true ||

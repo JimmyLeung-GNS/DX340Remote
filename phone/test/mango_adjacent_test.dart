@@ -119,6 +119,45 @@ void main() {
       }
     }
 
+    for (final state in [0, 1, 6]) {
+      testWidgets(
+        '$platform distinct adjacent choices after a route stop, state $state',
+        (t) async {
+          final d = paused();
+          d['state']['playbackState'] = state;
+          d['state']['capabilities']['restartCurrent'] = true;
+          final (_, b) = await show(t, d);
+          await t.tap(find.byIcon(Icons.skip_next));
+          expect(b.calls.single.$2['type'], 'PLAY_ADJACENT');
+          expect(b.calls.single.$2['args']['direction'], 'next');
+          b.calls.clear();
+          await t.tap(find.byIcon(Icons.play_arrow));
+          expect(b.calls.single.$2, {
+            'type': 'SET_PLAYING',
+            'args': {'playing': true, 'outputRevision': 'b' * 32},
+          });
+          await done(t);
+        },
+      );
+    }
+
+    if (platform == TargetPlatform.android) {
+      for (final width in [320.0, 411.0]) {
+        testWidgets('Restart stays on one line after route loss at $width', (
+          t,
+        ) async {
+          final d = paused();
+          d['state']['playbackState'] = 1;
+          d['state']['capabilities']['restartCurrent'] = true;
+          await show(t, d, width: width);
+          final restart = find.text('Restart');
+          expect(restart, findsOneWidget);
+          expect(t.getSize(restart).height, lessThan(30));
+          await done(t);
+        });
+      }
+    }
+
     testWidgets(
       '$platform missing, malformed or unavailable choices never dispatch a raw skip',
       (t) async {

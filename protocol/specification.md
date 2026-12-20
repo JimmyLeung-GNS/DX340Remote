@@ -91,7 +91,7 @@ Classify matched replies before ERROR or ACCEPTED dispatch and before applying r
 | SELECT_SOURCE | A confirmed choice of args.source sets the target and records the app package on the player for service recovery. It never starts playback. |
 | SET_PLAYING | args.playing explicit boolean; advertised action or exact-version physically tested desired-state adapter |
 | NEXT, PREVIOUS | Individually capability gated |
-| PLAY_ADJACENT | Play one checked neighbor of the paused Mango song. Requires the host offer, direction and both revisions. |
+| PLAY_ADJACENT | Play one checked neighbor of an idle Mango song. Requires the host offer, direction and both revisions. |
 | SEEK | args.position milliseconds, bounded by source duration |
 | BROWSE | args.parent nullable root, page >=0, revision; 25 items per page, max 50; source/revision-scoped IDs |
 | PLAY_ITEM | args.item previously browsed ID and args.revision; requires canPlayItem |
@@ -137,11 +137,13 @@ Companion 119 adds an optional v1 `state.outputRevision`. The value is an opaque
 * After authentication, request deduplication and source validation, Companion rejects a present, mismatched or malformed echo with `OUTPUT_CHANGED`. A v1 request without this field remains valid. During asynchronous preparation the host also checks for output changes locally, including when the phone is older. An older host cannot verify the phone's gesture, so a phone receiving no revision omits the echo.
 * An error may carry updated state for the same authorized session. A source action might already have happened before the change was observed. Inspect the resulting track, state and output. Never retry the mutation automatically. A duplicate request ID remains subject to the original request ledger.
 
-## Play an adjacent song from pause
+## Play an adjacent song from pause or a route stop
 
 Companion 120 and Remote 69 add an optional v1 operation. On verified Mango 4.1.37 (240), paused state may include `mangoAdjacent` with an opaque lower-case 32-hex `revision` and booleans `previous` and `next`. An empty object disables both directions. A live controller also needs `canReadQueue`, `canPlayNativeItem`, the advertised direction and the current output. The phone displays **Play previous** and **Play next**. There is no wrap at the ends. A missing offer on a legacy host leaves its ordinary skip interface unchanged.
 
-The only arguments to `PLAY_ADJACENT` are `direction` (exactly `previous` or `next`), the offered `revision` and `outputRevision`. No row number, title, path or media ID comes from the phone. Bind the offer to controller authorization, source epoch, paused track, Android playback update time, audio output, full queue revision and matching rows. Retire it on session, queue or controller changes. Validate again on both sides of a source handoff. A missing or changed target fails without falling through to a skip. Only the confirmed Mango version receives a zero-based play-from-media-ID call. The mutation gate and duplicate-request ledger cover the whole operation.
+Companion 121 and Remote 70 also support this offer when Mango reports None, Stopped or Buffering (states 0, 1 or 6) and advertises Restart. The center action still restarts the current song. For either neighbor the Companion waits for the same stable session observation for 1.2 seconds, using the existing Restart checks. Playing, changed state, a different track or a new update during this wait cancels the action. Idle state notifications reuse the checked result. Session refresh can repair a missed queue callback using rows already fetched by that refresh.
+
+The only arguments to `PLAY_ADJACENT` are `direction` (exactly `previous` or `next`), the offered `revision` and `outputRevision`. No row number, title, path or media ID comes from the phone. Bind the offer to controller authorization, source epoch, current track, playback state, Android playback update time, audio output, full queue revision and matching rows. Retire it on session, queue or controller changes. Validate again on both sides of a source handoff. A missing or changed target fails without falling through to a skip. Only the confirmed Mango version receives a zero-based play-from-media-ID call. The mutation gate and duplicate-request ledger cover the whole operation.
 
 Success requires a fresh public playing state with matching title, artist and ordinal sustained for at least one second. `observed` describes that source state. Hearing, advancing position and output quality require separate evidence. Observe for at most 3.5 seconds within the nine-second preparation and observation budget. Preserve the ordinary 12-second phone reply budget. Never send a second Play, skip or fallback when confirmation is missing. Ordinary Next and Previous while playing keep their existing behavior. Skip and seek also reject a competing active or indeterminate source.
 

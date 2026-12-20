@@ -131,7 +131,14 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         if (closed || accessError != null) return
         if (pkg == PACKAGES.first() && controller.sessionToken == retiredMangoToken) return
         if (tokens[pkg] == controller.sessionToken) {
-            callbackGuard.refreshQueue(pkg) { controller.queue != null }
+            callbackGuard.refreshQueue(pkg) {
+                val rows = controller.queue
+                if (pkg == PACKAGES.first() && pkg == selected) {
+                    try { adjacent.refreshed { mangoWindow(rows, it) } }
+                    catch (_: Exception) { adjacent.clear() }
+                }
+                rows != null
+            }
             return
         }
         // Query at attach/explicit refresh and observe availability through the
@@ -344,8 +351,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         val track = currentAppleTrack()
         val artKey = artwork.remember(selected, m?.getBitmap("android.media.metadata.ART") ?: m?.getBitmap("android.media.metadata.ALBUM_ART") ?: m?.description?.iconBitmap)
         val caps = capabilities(selected)
-        val steps = if (selected == PACKAGES.first() && c != null && p?.state == PlaybackState.STATE_PAUSED) {
-            pausedSteps(c, p, m, caps)
+        val steps = if (selected == PACKAGES.first() && c != null && p != null && MangoAdjacent.eligible(p.state)) {
+            adjacentSteps(c, p, m, caps)
         } else {
             adjacent.clear()
             null
@@ -599,9 +606,9 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         val d = description
         return MangoResume.Row(queueId, d.mediaId, d.title?.toString(), d.subtitle?.toString(), d.description?.toString())
     }
-    private fun mangoWindow(c: MediaController, track: MangoResume.Track): MangoAdjacent.Window? {
-        val queue = c.queue ?: return null
-        if (queue.size !in 1..QueuePages.MAX_ITEMS) return null
+    private fun mangoWindow(queue: List<android.media.session.MediaSession.QueueItem>?,
+                            track: MangoResume.Track): MangoAdjacent.Window? {
+        if (queue == null || queue.size !in 1..QueuePages.MAX_ITEMS) return null
         val i = track.ordinal.toInt() - 1
         val current = queue.getOrNull(i)?.mangoRow() ?: return null
         return MangoAdjacent.Window(queueRevision(queue), queue.size, queue.getOrNull(i - 1)?.mangoRow(),
@@ -611,15 +618,15 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         val app = context.packageManager.getPackageInfo(PACKAGES.first(), 0)
         return MangoNativePlaybackId.supports(app.versionName, app.longVersionCode)
     }
-    private fun pausedSteps(c: MediaController, p: PlaybackState, m: android.media.MediaMetadata?, caps: JSONObject): JSONObject? {
+    private fun adjacentSteps(c: MediaController, p: PlaybackState, m: android.media.MediaMetadata?, caps: JSONObject): JSONObject? {
         // No offer on other versions. On this version an empty record deliberately
-        // disables both directions instead of exposing Mango's unreliable paused skip.
+        // disables both directions instead of exposing Mango's unreliable idle skip.
         try {
             if (!adjacentVersion()) { adjacent.clear(); return null }
             val track = mangoTrack(m, p)
             if (track != null && caps.optBoolean("canPlayNativeItem") && caps.optBoolean("canReadQueue")) {
-                val pause = MangoAdjacent.Pause(epoch(selected), output.revision, track, p.lastPositionUpdateTime)
-                return adjacent.offer(pause) { mangoWindow(c, track) }
+                val origin = MangoAdjacent.Origin(epoch(selected), output.revision, track, p.lastPositionUpdateTime, p.state)
+                return adjacent.offer(origin) { mangoWindow(c.queue, track) }
             }
         } catch (_: Exception) { /* A failed queue read must not break GET_STATE or Pause. */ }
         adjacent.clear()
@@ -641,7 +648,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             fun validate(c: MediaController): MangoNativePlaybackId.Target {
                 guard()?.let { error(it) }
                 val state = c.playbackState
-                require(state != null && state.state == PlaybackState.STATE_PAUSED) { "STALE_SOURCE" }
+                require(state != null && MangoAdjacent.eligible(state.state)) { "STALE_SOURCE" }
                 val action = when (args.opt("direction")) {
                     "previous" -> PlaybackState.ACTION_SKIP_TO_PREVIOUS
                     "next" -> PlaybackState.ACTION_SKIP_TO_NEXT
@@ -650,17 +657,14 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                 require(state.actions and action != 0L && callbackGuard.canReadQueue(pkg) &&
                     nativeSelectionSupported(pkg) && adjacentVersion()) { "UNSUPPORTED_CAPABILITY" }
                 val track = mangoTrack(c, state) ?: error("STALE_SOURCE")
-                val pause = MangoAdjacent.Pause(expected, output.revision, track, state.lastPositionUpdateTime)
-                return adjacent.check(args, pause) { mangoWindow(c, track) } ?: error("STALE_SOURCE")
+                val origin = MangoAdjacent.Origin(expected, output.revision, track, state.lastPositionUpdateTime, state.state)
+                return adjacent.check(args, origin) { mangoWindow(c.queue, track) } ?: error("STALE_SOURCE")
             }
             fun failed(e: Exception) {
                 adjacent.clear()
                 finish(e.message?.takeIf { it.matches(Regex("[A-Z_]{3,64}")) } ?: "SOURCE_NOT_READY")
             }
-            try {
-                guard()?.let { error(it) }
-                val c = controllers.getValue(pkg)
-                val target = validate(c)
+            fun start(c: MediaController, target: MangoNativePlaybackId.Target) {
                 preparePlayback(pkg, expected, valid, deadline) { issue ->
                     if (issue != null) finish(issue)
                     else try {
@@ -671,6 +675,27 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                         }, finish)
                     } catch (e: Exception) { failed(e) }
                 }
+            }
+            try {
+                guard()?.let { error(it) }
+                val c = controllers.getValue(pkg)
+                val target = validate(c)
+                if (MangoResume.stalled(c.playbackState?.state)) {
+                    // A route stop or buffering can resolve without intervention.
+                    // Never start a neighbor if the origin changed as we waited.
+                    PlayReadiness({ android.os.SystemClock.elapsedRealtime() }, { delay, task -> main.postDelayed(task, delay) })
+                        .await(::guard, {
+                            val p = c.playbackState
+                            PlayReadiness.Sample(p?.state, mangoTrack(c, p), p?.lastPositionUpdateTime ?: 0L)
+                        }) { stable, issue ->
+                            if (issue != null) finish(issue)
+                            else if (stable == null) finish("STALE_SOURCE")
+                            else try {
+                                require(validate(c) == target) { "STALE_SOURCE" }
+                                start(c, target)
+                            } catch (e: Exception) { failed(e) }
+                        }
+                } else start(c, target)
             } catch (e: Exception) { failed(e) }
         }
     }

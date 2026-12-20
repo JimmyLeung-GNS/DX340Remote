@@ -364,9 +364,17 @@ class _PhoneShellState extends State<PhoneShell>
     final adjacent = remote.hasAdjacentControls;
     // Reserve the same three targets while switching from paused song
     // selection to normal playback. The labels can wrap within their slots.
+    final centerWidth = largeText
+        ? 64.0
+        : apple
+        ? 120.0
+        : 144.0;
+    // The list has 20 points of padding and each side has a 12-point gap.
     final stepWidth =
-        ((MediaQuery.sizeOf(context).width - (largeText ? 136 : 184)) / 2)
-            .clamp(56.0, 112.0);
+        ((MediaQuery.sizeOf(context).width - centerWidth - 64) / 2).clamp(
+          56.0,
+          112.0,
+        );
     Widget step(bool forward) {
       final direction = forward ? 'next' : 'previous';
       final title = adjacent
@@ -457,11 +465,9 @@ class _PhoneShellState extends State<PhoneShell>
                 ? const ValueKey('pause')
                 : ObjectKey(remote.playbackGesture),
             child: SizedBox(
-              width: largeText
-                  ? 64
-                  : apple && remote.can(capability)
+              width: apple && !largeText && remote.can(capability)
                   ? 56
-                  : 120,
+                  : centerWidth,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 56),
                 child: largeText
@@ -495,8 +501,11 @@ class _PhoneShellState extends State<PhoneShell>
                         child: Icon(icon, size: 32, semanticLabel: name),
                       )
                     : FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                        ),
                         onPressed: change,
-                        icon: Icon(icon, size: 28),
+                        icon: Icon(icon, size: 24),
                         label: Text(name, textAlign: TextAlign.center),
                       ),
               ),
