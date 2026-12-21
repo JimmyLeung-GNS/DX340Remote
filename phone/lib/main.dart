@@ -732,7 +732,7 @@ class _PhoneShellState extends State<PhoneShell>
       statusPanel(statusHeight),
       if (remote.state['accessError'] == 'NOTIFICATION_ACCESS_REQUIRED')
         label(
-          'On DX340, enable playback session access in Notification access settings, then refresh the player.',
+          'On your player, allow Companion in Notification access, then refresh.',
         ),
       const SizedBox(height: 14),
       trackSummary(title, artist, album),
@@ -802,7 +802,7 @@ class _PhoneShellState extends State<PhoneShell>
           ),
         ),
         label(
-          'Confirmed range ${remote.volume['verifiedMinimum']}–${remote.volume['verifiedMaximum']}. Recheck on DX340 after changing the output or gain.',
+          'Confirmed range ${remote.volume['verifiedMinimum']}–${remote.volume['verifiedMaximum']}. Recheck on your player after changing the output or gain.',
         ),
       ] else if (level is int) ...[
         if (!inlineHelp)
@@ -1282,7 +1282,7 @@ class _PhoneShellState extends State<PhoneShell>
       ];
     }
     return [
-      if (!remote.authorized) recovery('browse music on DX340'),
+      if (!remote.authorized) recovery('browse music on your player'),
       if (remote.libraryLoading && !remote.appending)
         Padding(
           padding: const EdgeInsets.all(16),
@@ -1696,7 +1696,7 @@ class _PhoneShellState extends State<PhoneShell>
             ? (remote.updatingQueue ? 'Updating queue…' : 'Queue changed.')
             : remote.queueTotal == 0
             ? 'The queue is empty.'
-            : 'Refresh to read the queue from DX340.',
+            : 'Refresh to read the queue from your player.',
       ),
     if (remote.queue.isNotEmpty && remote.queueTotal != null) queueRange(),
   ];
@@ -2029,6 +2029,10 @@ class _PhoneShellState extends State<PhoneShell>
       if (remote.libraryInvalidated || browseHint != null) return '';
       if (remote.appending) return 'Loading more…';
       if (remote.libraryLoading) return 'Loading $source…';
+      if (remote.searchingFolder) {
+        final name = textValue(remote.library['title']);
+        if (name.isNotEmpty && name != 'Music') return 'Searching in $name';
+      }
       if (remote.musicPage) return 'Internal storage · Music';
       if (remote.appleLibrary) return '';
       return remote.assisted
@@ -2149,6 +2153,40 @@ class _PhoneShellState extends State<PhoneShell>
   // After a deliberate browse, fill a short viewport. Beyond that read one
   // segment at a time as the user nears the end. No timer polls the player.
   bool _nearEndScheduled = false;
+  bool _continuedFilter = false;
+
+  // Continue an active filter once per deliberate scroll toward its end.
+  // Layout, keyboard, bounce and result updates cannot start more batches.
+  void scrollFolderResults(
+    ScrollNotification n,
+    Object folder,
+    Object gesture,
+  ) {
+    if (n is ScrollStartNotification && n.dragDetails != null) {
+      _continuedFilter = false;
+    }
+    final onward = switch (n) {
+      ScrollUpdateNotification() =>
+        n.dragDetails != null && (n.scrollDelta ?? 0) > 0,
+      OverscrollNotification() => n.dragDetails != null && n.overscroll > 0,
+      _ => false,
+    };
+    if (!onward ||
+        _continuedFilter ||
+        remote.readingFolderNames ||
+        remote.appending ||
+        !remote.listHasMore ||
+        n.metrics.extentAfter > n.metrics.viewportDimension * .75) {
+      return;
+    }
+    _continuedFilter = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _tab.value == 1) {
+        unawaited(remote.readFolderNames(folder, gesture));
+      }
+    });
+  }
+
   void checkNext(ScrollMetrics metrics, int tab) {
     if (_nearEndScheduled || metrics.axis != Axis.vertical) return;
     final atTop = metrics.pixels <= metrics.minScrollExtent;
@@ -2246,6 +2284,49 @@ class _PhoneShellState extends State<PhoneShell>
     final before = isQueue ? queueHeader() : libraryHeader();
     final after = isQueue ? queueFooter() : libraryFooter();
     final rows = isQueue ? remote.queue : remote.libraryRows;
+    final searching = !isQueue && remote.searchingFolder;
+    final filter = searching ? remote.folderQuery.trim().toLowerCase() : '';
+    final folder = searching ? remote.musicFolderLocation : null;
+    final gesture = searching ? remote.listIdentity : null;
+    // These are positions in the original checked list. Never look up a
+    // result by name, visible order or an obsolete copy of the file handle.
+    final matches = filter.isEmpty
+        ? null
+        : [
+            for (var i = 0; i < rows.length; i++)
+              if (textValue(rows[i]['title']).toLowerCase().contains(filter)) i,
+          ];
+    if (matches != null && folder != null && gesture != null) {
+      final more = remote.listHasMore;
+      final loading = remote.appending || remote.readingFolderNames;
+      final checked = rows.length;
+      final total = remote.library['total'];
+      final coverage = more && total is int && total > checked
+          ? '$checked of $total checked'
+          : '$checked checked';
+      final count = switch (matches.length) {
+        0 => 'No matches',
+        1 => '1 match',
+        final n => '$n matches',
+      };
+      after
+        ..clear()
+        ..add(Semantics(liveRegion: true, child: label('$count · $coverage')))
+        ..addAll([
+          if (loading)
+            pageIndicator(true)
+          else if (more)
+            action(
+              'Search further in this folder',
+              perform(
+                !remote.busy,
+                () => remote.readFolderNames(folder, gesture),
+              ),
+              icon: Icons.search,
+            ),
+        ]);
+    }
+    final visible = matches?.length ?? rows.length;
     return NotificationListener<ScrollMetricsNotification>(
       onNotification: (n) {
         if (n.depth == 0) checkNext(n.metrics, tab);
@@ -2254,6 +2335,9 @@ class _PhoneShellState extends State<PhoneShell>
       child: NotificationListener<ScrollNotification>(
         onNotification: (n) {
           if (n.depth != 0) return false;
+          if (matches != null && folder != null && gesture != null) {
+            scrollFolderResults(n, folder, gesture);
+          }
           if (n is ScrollStartNotification && n.dragDetails != null ||
               n is ScrollUpdateNotification && n.dragDetails != null ||
               n is OverscrollNotification && n.dragDetails != null) {
@@ -2267,7 +2351,12 @@ class _PhoneShellState extends State<PhoneShell>
           return false;
         },
         child: ListView.builder(
-          key: PageStorageKey(location),
+          // Keep the normal scroll position, but do not store search terms
+          // in PageStorage. A fresh edit starts the results at the top.
+          key: matches == null
+              ? PageStorageKey(location)
+              : ObjectKey(remote.folderFilter),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
             20,
@@ -2275,14 +2364,15 @@ class _PhoneShellState extends State<PhoneShell>
             20,
             32,
           ),
-          itemCount: before.length + rows.length + after.length,
+          itemCount: before.length + visible + after.length,
           itemBuilder: (context, i) {
             if (i < before.length) return before[i];
             final index = i - before.length;
-            if (index < rows.length) {
-              return musicRow(rows[index], queue: isQueue, index: index);
+            if (index < visible) {
+              final original = matches?[index] ?? index;
+              return musicRow(rows[original], queue: isQueue, index: original);
             }
-            return after[index - rows.length];
+            return after[index - visible];
           },
         ),
       ),
@@ -2453,6 +2543,106 @@ class _PhoneShellState extends State<PhoneShell>
               ),
       );
 
+  Widget folderField(Object folder) {
+    void change(String value) => remote.editFolderSearch(folder, value);
+    void submit(String _) => FocusScope.of(context).unfocus();
+    return SizedBox(
+      key: ObjectKey(folder),
+      height: 40,
+      child: apple
+          ? CupertinoSearchTextField(
+              autofocus: true,
+              placeholder: 'Find in folder',
+              autocorrect: false,
+              onChanged: change,
+              onSubmitted: submit,
+            )
+          : TextField(
+              autofocus: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              enableIMEPersonalizedLearning: false,
+              textInputAction: TextInputAction.search,
+              onChanged: change,
+              onSubmitted: submit,
+              decoration: InputDecoration(
+                hintText: 'Find in folder',
+                isDense: true,
+                filled: true,
+                fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+                prefixIcon: const Icon(Icons.search, size: 21),
+                prefixIconConstraints: const BoxConstraints(minWidth: 38),
+                border: const OutlineInputBorder(
+                  borderSide: BorderSide.none,
+                  borderRadius: BorderRadius.all(Radius.circular(20)),
+                ),
+                contentPadding: const EdgeInsetsDirectional.only(
+                  top: 8,
+                  bottom: 8,
+                  end: 10,
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget folderActions(Object folder) {
+    final searching = remote.searchingFolder;
+    final label = searching ? 'Close folder search' : 'Search this folder';
+    final gesture = remote.listIdentity;
+    void toggle() {
+      if (!identical(gesture, remote.listIdentity)) return;
+      if (searching) {
+        remote.closeFolderSearch(folder);
+      } else {
+        remote.startFolderSearch(folder);
+      }
+    }
+
+    final action = searching || remote.canNavigateLibrary ? toggle : null;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (remote.canSearchFolder)
+          Tooltip(
+            key: ValueKey((folder, searching)),
+            message: label,
+            excludeFromSemantics: true,
+            child: SizedBox.square(
+              dimension: 48,
+              child: apple
+                  ? CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: action,
+                      child: Icon(
+                        searching
+                            ? CupertinoIcons.xmark
+                            : CupertinoIcons.search,
+                        semanticLabel: label,
+                      ),
+                    )
+                  : IconButton(
+                      onPressed: action,
+                      icon: Icon(
+                        searching ? Icons.close : Icons.search,
+                        semanticLabel: label,
+                      ),
+                    ),
+            ),
+          ),
+        if (!searching)
+          reloadButton(
+            ValueKey((folder, 'reload')),
+            'Reload folder',
+            perform(
+              !remote.busy && !remote.libraryLoading,
+              () => remote.reloadMusicFolder(folder),
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget stableBrowsingContent(Widget content) => LayoutBuilder(
     builder: (context, bounds) {
       if (!remote.authorized) return content;
@@ -2579,15 +2769,11 @@ class _PhoneShellState extends State<PhoneShell>
           : _tabs[_tab.value];
       final leading = collection && remote.canGoBack;
       final folder = collection ? remote.musicFolderLocation : null;
+      final search = folder != null && remote.searchingFolder
+          ? folderField(folder)
+          : null;
       final sectionAction = folder != null
-          ? reloadButton(
-              ValueKey((folder, 'reload')),
-              'Reload folder',
-              perform(
-                !remote.busy && !remote.libraryLoading,
-                () => remote.reloadMusicFolder(folder),
-              ),
-            )
+          ? folderActions(folder)
           : collection &&
                 remote.appleSection.isNotEmpty &&
                 remote.appleLibrary &&
@@ -2690,7 +2876,9 @@ class _PhoneShellState extends State<PhoneShell>
                       ),
                     )
                   : null,
-              middle: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              middle:
+                  search ??
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
             child: SafeArea(
               bottom: false,
@@ -2725,45 +2913,53 @@ class _PhoneShellState extends State<PhoneShell>
           ),
         );
       }
-      return Scaffold(
-        appBar: AppBar(
-          actions: [?barAction],
-          leading: leading
-              ? IconButton(
-                  onPressed: goUp,
-                  tooltip: 'Back to parent',
-                  icon: const Icon(Icons.arrow_back),
-                )
-              : null,
-          title: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: collection && remote.appleLibrary
-                ? const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: -0.6,
-                    fontSize: 25,
+      return PopScope(
+        canPop: search == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && search != null) remote.closeFolderSearch(folder!);
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            actions: [?barAction],
+            leading: leading
+                ? IconButton(
+                    onPressed: goUp,
+                    tooltip: 'Back to parent',
+                    icon: const Icon(Icons.arrow_back),
                   )
                 : null,
+            title:
+                search ??
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: collection && remote.appleLibrary
+                      ? const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: -0.6,
+                          fontSize: 25,
+                        )
+                      : null,
+                ),
           ),
-        ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: browsing ? stableBrowsingContent(content) : content,
-              ),
+          body: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: browsing ? stableBrowsingContent(content) : content,
+                ),
+              ],
+            ),
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _tab.value,
+            onDestinationSelected: selectTab,
+            destinations: [
+              for (var i = 0; i < 4; i++)
+                NavigationDestination(icon: Icon(icons[i]), label: _tabs[i]),
             ],
           ),
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab.value,
-          onDestinationSelected: selectTab,
-          destinations: [
-            for (var i = 0; i < 4; i++)
-              NavigationDestination(icon: Icon(icons[i]), label: _tabs[i]),
-          ],
         ),
       );
     },

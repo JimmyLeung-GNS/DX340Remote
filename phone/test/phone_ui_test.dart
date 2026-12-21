@@ -214,7 +214,7 @@ void main() {
         debugDefaultTargetPlatformOverride = platform;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
         const reason =
-            'On DX340, enable playback session access in Notification access settings, then refresh the player.';
+            'On your player, allow Companion in Notification access, then refresh.';
         final remote = Remote(FakeBridge());
         await tester.pumpWidget(DX340App(remote: remote));
         await tester.pumpAndSettle();

@@ -1331,6 +1331,7 @@ class Remote extends ChangeNotifier {
       queueRevision.isNotEmpty;
   bool get canExtendLibrary =>
       automaticLibrary &&
+      folderQuery.trim().isEmpty &&
       !savingSection &&
       !busy &&
       !libraryLoading &&
@@ -1358,6 +1359,7 @@ class Remote extends ChangeNotifier {
   }
 
   void _clearList() {
+    _clearFolderSearch();
     _emptyLocation = Object();
     _cancelCoverBatch();
     _clearSelectionArt();
@@ -1370,6 +1372,7 @@ class Remote extends ChangeNotifier {
   }
 
   void _expireList() {
+    _clearFolderSearch();
     _cancelCoverBatch();
     _clearSelectionArt();
     _navigation = null;
@@ -1521,6 +1524,7 @@ class Remote extends ChangeNotifier {
     _LibraryRun run, {
     required bool forward,
     _SongReturn? songReturn,
+    bool Function()? stillRequested,
   }) async {
     if (_disposed ||
         !_foreground ||
@@ -1548,10 +1552,14 @@ class Remote extends ChangeNotifier {
     return _readPage(_PageRead(run, forward, songReturn: songReturn), {
       'parent': walk ?? parent,
       'page': number,
-    });
+    }, stillRequested: stillRequested);
   }
 
-  Future<bool> _readPage(_PageRead read, Json args) async {
+  Future<bool> _readPage(
+    _PageRead read,
+    Json args, {
+    bool Function()? stillRequested,
+  }) async {
     final gesture = _finding;
     read.requestGesture = gesture;
     _reading = read;
@@ -1562,7 +1570,8 @@ class Remote extends ChangeNotifier {
     });
     notifyListeners();
     if (!identical(_reading, read)) return false;
-    if (gesture != null && !identical(gesture, _finding)) {
+    if ((gesture != null && !identical(gesture, _finding)) ||
+        stillRequested?.call() == false) {
       if (identical(_finishingSongRead, read)) _finishingSongRead = null;
       _reading = null;
       read.finish(false);
@@ -2451,6 +2460,7 @@ class Remote extends ChangeNotifier {
           ..forEach((row) => row.remove('thumb'));
       }
       _acceptLibrary(nextLibrary);
+      if (_folderQuery != null && !canSearchFolder) _clearFolderSearch();
       if (savingSection && (mutationPending || !_coverSection)) {
         _cancelCoverBatch();
       }
@@ -2642,6 +2652,7 @@ class Remote extends ChangeNotifier {
 
   void setForeground(bool value) {
     if (_foreground && !value) {
+      _clearFolderSearch();
       _transportGesture = Object();
       _volumeGesture = Object();
       _retirePlaybackGestures();
@@ -2885,6 +2896,7 @@ class Remote extends ChangeNotifier {
   /// Sync navigation after restoration without replaying an action.
   void restoreTab(int index) {
     if (_tab == index || index < 0 || index > 3) return;
+    _clearFolderSearch();
     _cancelQueueUpdate();
     _forgetAppleStart();
     _cancelCoverBatch();
@@ -2899,6 +2911,7 @@ class Remote extends ChangeNotifier {
   /// requires the player's explicit wake option and section support.
   Future<void> enterTab(int index) async {
     if (_tab != index) {
+      _clearFolderSearch();
       _cancelQueueUpdate();
       _forgetAppleStart();
       _cancelCoverBatch();
@@ -2992,6 +3005,118 @@ class Remote extends ChangeNotifier {
     }
   }
 
+  // Search is a view of one live, direct Music folder. The query never
+  // crosses the bridge. Additional pages use the normal checked read path.
+  String? _folderQuery;
+  Timer? _folderDelay;
+  Object? _folderScan;
+  // A different output revokes a tap, but it should not scroll the results.
+  Object _folderFilter = Object();
+  Object get folderFilter => _folderFilter;
+  bool get canSearchFolder {
+    if (musicFolderLocation == null || !fromBeginning) return false;
+    final total = library['total'];
+    final loaded = libraryRows.length;
+    return total is int &&
+        loaded > 0 &&
+        total <= 10000 &&
+        (listHasMore ? loaded < total : loaded == total);
+  }
+
+  bool get searchingFolder => _folderQuery != null && canSearchFolder;
+  bool get readingFolderNames => _folderScan != null;
+  String get folderQuery => _folderQuery ?? '';
+  static const folderPageLimit = 4;
+
+  bool _currentFolder(Object location) =>
+      !_disposed &&
+      _foreground &&
+      _tab == 1 &&
+      canSearchFolder &&
+      identical(location, musicFolderLocation);
+
+  void _clearFolderSearch() {
+    if (_folderQuery == null) return;
+    _folderDelay?.cancel();
+    _folderDelay = null;
+    _folderScan = null;
+    _folderQuery = null;
+    _folderFilter = Object();
+    _run?.gesture = Object();
+    _libraryIntent = false;
+    _cancelFind();
+  }
+
+  void startFolderSearch(Object location) {
+    if (!_currentFolder(location) || searchingFolder || !canNavigateLibrary) {
+      return;
+    }
+    _folderFilter = Object();
+    _run!.gesture = Object();
+    _libraryIntent = false;
+    _folderQuery = '';
+    notifyListeners();
+  }
+
+  void closeFolderSearch(Object location) {
+    if (!_currentFolder(location) || !searchingFolder) return;
+    _clearFolderSearch();
+    notifyListeners();
+  }
+
+  void editFolderSearch(Object location, String value) {
+    if (!_currentFolder(location) ||
+        !searchingFolder ||
+        value == _folderQuery) {
+      return;
+    }
+    _clearFolderSearch();
+    _folderQuery = value;
+    final gesture = listIdentity!;
+    if (value.trim().isNotEmpty && listHasMore && !busy) {
+      _folderDelay = Timer(const Duration(milliseconds: 400), () {
+        unawaited(readFolderNames(location, gesture));
+      });
+    }
+    notifyListeners();
+  }
+
+  Future<void> readFolderNames(Object location, Object gesture) async {
+    bool current() =>
+        _currentFolder(location) &&
+        identical(listIdentity, gesture) &&
+        folderQuery.trim().isNotEmpty &&
+        !busy &&
+        listHasMore;
+    if (!current() || readingFolderNames) return;
+    _folderDelay?.cancel();
+    final ticket = _folderScan = Object();
+    try {
+      for (
+        var i = 0;
+        i < folderPageLimit && current() && identical(ticket, _folderScan);
+        i++
+      ) {
+        final pending = _reading;
+        if (pending != null) notifyListeners();
+        if (!current() || !identical(ticket, _folderScan)) return;
+        final read =
+            pending?.result.future ??
+            _moveList(
+              _run!,
+              forward: true,
+              stillRequested: () => identical(ticket, _folderScan) && current(),
+            );
+        if (!await read) return;
+      }
+    } finally {
+      if (identical(_folderScan, ticket)) {
+        _folderScan = null;
+        if (!_disposed) notifyListeners();
+      }
+    }
+  }
+
   // Direct Music folders use opaque directory handles scoped to this source.
   // Never pass a stale page, assisted action or file handle to a refresh.
   Object? get musicFolderLocation {
@@ -3007,6 +3132,7 @@ class Remote extends ChangeNotifier {
         caps['browseMode'] != 'direct' ||
         state['source'] != mango ||
         library['scopeSource'] != mango ||
+        textValue(state['sourceEpoch']).isEmpty ||
         library['scopeEpoch'] != state['sourceEpoch'] ||
         library['revision'] != state['sourceEpoch']) {
       return null;
