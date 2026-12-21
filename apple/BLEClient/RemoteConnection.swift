@@ -181,7 +181,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if let device = manager.retrievePeripherals(withIdentifiers: [id]).first(where: { $0.identifier == id }) {
             startLink(device, resume: true)
         } else {
-            recovery.begin(saved: true, resume: true)
+            recovery.beginSavedSearch()
             wantsConnection = true
             findSaved(id)
         }

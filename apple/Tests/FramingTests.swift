@@ -181,6 +181,37 @@ final class FramingTests: XCTestCase {
         XCTAssertEqual(recovery.afterLoss(samePlayer: true), .stop)
     }
 
+    func testSavedSearchWithoutCachedPeripheralSpendsTheSingleDiscovery() {
+        for visible in [false, true] {
+            var cached = PlayerLinkRecovery()
+            cached.begin(saved: true, resume: true)
+            XCTAssertEqual(cached.afterLoss(samePlayer: true), .findSaved)
+            var missing = PlayerLinkRecovery()
+            missing.beginSavedSearch()
+            XCTAssertTrue(missing.saved)
+            XCTAssertEqual(missing.timeoutSeconds, cached.timeoutSeconds)
+            for _ in 0..<6 {
+                let expected = cached.afterLoss(samePlayer: true, visible: visible, unavailable: true)
+                let actual = missing.afterLoss(samePlayer: true, visible: visible, unavailable: true)
+                XCTAssertEqual(actual, expected)
+                XCTAssertNotEqual(actual, .findSaved)
+            }
+        }
+    }
+
+    func testSavedSearchCannotSurviveLostIdentityOrCancel() {
+        var recovery = PlayerLinkRecovery()
+        recovery.beginSavedSearch()
+        XCTAssertEqual(recovery.afterLoss(samePlayer: false), .stop)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .stop)
+        recovery.beginSavedSearch()
+        recovery.begin(saved: false)
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .stop)
+        recovery.beginSavedSearch()
+        recovery.authorized()
+        XCTAssertEqual(recovery.afterLoss(samePlayer: true), .direct)
+    }
+
     func testResumedPlayerWaitsOnlyOnceAndCancellationWins() {
         let steps: [PlayerLinkRecovery.Step] = [.findSaved, .finalAttempt, .wait, .lastDirect, .stop]
         var recovery = PlayerLinkRecovery()

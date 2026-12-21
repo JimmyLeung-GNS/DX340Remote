@@ -46,6 +46,12 @@ public struct PlayerLinkRecovery {
         canWait = saved && resume
         next = saved ? .findSaved : .stop
     }
+    /// A launch without a cached peripheral starts at the exact-ID scan.
+    /// Use the same recovery budget as a failed direct connection.
+    mutating func beginSavedSearch() {
+        begin(saved: true, resume: true)
+        next = .finalAttempt
+    }
     public mutating func authorized() {
         saved = true
         canWait = true
