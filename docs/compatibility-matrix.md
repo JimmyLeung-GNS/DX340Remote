@@ -2,17 +2,20 @@
 
 ## 21 December 2026 · Audio output and Mango queue position
 
-[Companion 124 / Remote 74](test-results/2026-12-21-output-recovery.md) · [Recorded outcomes by build](test-results/2026-12-21-output-recovery.json)
+[Companion 125 / Remote 76](test-results/2026-12-21-output-recovery.md) · [Recorded outcomes by build](test-results/2026-12-21-output-recovery.json)
 
 | Path | Verified scope | Open or unsupported |
 | --- | --- | --- |
+| Android saved link | 125/76 retained its one-minute Bluetooth wait across six returns from Home and reauthorized after all three radio interruptions. Separate background authorization took 9,406 ms. USB-powered album hold passed 62/62. | Unplugged hold, actual range loss, bag, street accessory and calls |
+| Local and downloaded library selections | 125/76 verified 20/20 files from Music and 20/20 Apple Music selections, including seven outside the prior queue. | Strict T01 remains open. A fresh assisted selection can wake the display. |
+| Apple Music Queue | On 125/76, one read after each tap updated the remaining order and active title without a wake. | A paused phone on 124/74 retained stale rows. Other source versions need checking. |
 | Installed music apps | 123/72 displayed both apps on DX340. Local Kotlin and Flutter tests cover app availability, a single usable source and no usable source. | One-source players and disabled or replaced packages need physical verification. |
 | Output change reporting | 123/72 recorded two output changes and a stopped Mango session with a Restart offer. One fresh Queue selection played the requested song offline without a player wake. | The report only records changes reported by Companion. It cannot identify a headset or prove audibility. |
 | Saved Android phone + idle Windows A2DP receiver | Pixel 9a and DX340 retained BLE through two attach/detach cycles. The paused Mango session stopped at zero each time. One fresh Play next or Play previous on wired return reached the intended song without waking the player. | Original street accessory, calls and active audio handover |
 | Play previous / Play next from idle | Opt-in Companion and Remote, measured Mango 4.1.37 (240), consistent neighboring entries in the public queue. Changed output or stale offer is rejected. | Other Mango versions and queue conventions need separate evidence. Ordinary Next while playing keeps source semantics. |
 | Numbered Queue rows | Companion 122 and Remote 71 played nonadjacent Mango rows offline from paused, playing and stopped after receiver loss. No screen wake. | Requires the opt-in verified Mango media-ID adapter. Queue metadata alone cannot verify a file path. Missing or inconsistent IDs remain read-only. |
 | Mango current song | 124/73 showed the correct numbered row during Play and Pause. The stopped source lost its previous marker. | Requires one matching ordinal, queue, metadata and current source. |
-| Downloaded Apple playlist | Shuffle and Play from start each worked on 124/73 and 124/74. A read-only recheck after a transient empty list passed local replay with captured layouts. | The original empty post-Shuffle screen on 123/72 did not recur in these physical trials. |
+| Downloaded Apple playlist | Shuffle and Play from start each worked on 124/73, 124/74, 125/75 and 125/76. A read-only recheck after a transient empty list passed local replay with captured layouts. | The original empty post-Shuffle screen on 123/72 did not recur in these physical trials. |
 | Other Android players | Read-only [player inventory](../scripts/android-player-inventory.py) exercised on the DX340 and on a Pixel without these sources. | A capability listing or the Pixel negative control cannot certify a second DAP. Verify source, control, peripheral advertising, sleep, storage and audio behavior on each device. |
 
 ## 19–20 December 2026 · Opening and reusing the phone library

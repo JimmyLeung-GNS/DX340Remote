@@ -9302,6 +9302,510 @@
           }
         }
       }
+    },
+    {
+      "companion": 125,
+      "phone": 76,
+      "local": [
+        "d21mx76"
+      ],
+      "selections": 20,
+      "albums": 5,
+      "playlists": 2,
+      "outsidePrecedingQueue": 7,
+      "unchangedSelectedBounds": 20,
+      "newConnectionEvents": 0,
+      "terminalResults": 96,
+      "operations": {
+        "BROWSE": 36,
+        "PLAY_ITEM": 20,
+        "GET_STATE": 20,
+        "SET_PLAYING": 20
+      },
+      "cases": [
+        {
+          "n": 1,
+          "section": "Albums",
+          "parent": "AAA 2nd Anniversary Live - 5th Attack 070922 - Nippon Budokan",
+          "title": "Kuchibirukara Romantica",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6545,
+          "priorQueue": 2,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "122"
+        },
+        {
+          "n": 2,
+          "section": "Albums",
+          "parent": "AAA 2nd Anniversary Live - 5th Attack 070922 - Nippon Budokan",
+          "title": "Paradise Paradise",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6333,
+          "priorQueue": 21,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 3,
+          "section": "Albums",
+          "parent": "AAA 2nd Anniversary Live - 5th Attack 070922 - Nippon Budokan",
+          "title": "Virgin F",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6372,
+          "priorQueue": 20,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 4,
+          "section": "Albums",
+          "parent": "AAA 3rd Anniversary Live 080922-080923 Nihonbudoukan",
+          "title": "Zero",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6552,
+          "priorQueue": 19,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 5,
+          "section": "Albums",
+          "parent": "AAA 3rd Anniversary Live 080922-080923 Nihonbudoukan",
+          "title": "One Night Animal",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6371,
+          "priorQueue": 21,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 6,
+          "section": "Albums",
+          "parent": "AAA 3rd Anniversary Live 080922-080923 Nihonbudoukan",
+          "title": "SHE no Jijitsu",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6783,
+          "priorQueue": 19,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 7,
+          "section": "Albums",
+          "parent": "AAA 10th Anniversary Best",
+          "title": "Blood on Fire",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6645,
+          "priorQueue": 18,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 8,
+          "section": "Albums",
+          "parent": "AAA 10th Anniversary Best",
+          "title": "Harikeenriri, Bosutonmari",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6470,
+          "priorQueue": 27,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "113"
+        },
+        {
+          "n": 9,
+          "section": "Albums",
+          "parent": "AAA 10th Anniversary Best",
+          "title": "Winter Lander!!",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6464,
+          "priorQueue": 26,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "133"
+        },
+        {
+          "n": 10,
+          "section": "Albums",
+          "parent": "AAA 15th Anniversary All Time Best -thanx AAA lot-",
+          "title": "BLOOD on FIRE (15thbest)",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6514,
+          "priorQueue": 25,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 11,
+          "section": "Albums",
+          "parent": "AAA 15th Anniversary All Time Best -thanx AAA lot-",
+          "title": "Friday Party (15thbest)",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6241,
+          "priorQueue": 73,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "122"
+        },
+        {
+          "n": 12,
+          "section": "Albums",
+          "parent": "AAA 15th Anniversary All Time Best -thanx AAA lot-",
+          "title": "Kireinasora (15thbest)",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6545,
+          "priorQueue": 72,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 13,
+          "section": "Albums",
+          "parent": "AAA a-nation2018 SET LIST",
+          "title": "DEJAVU",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6316,
+          "priorQueue": 71,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 14,
+          "section": "Albums",
+          "parent": "AAA a-nation2018 SET LIST",
+          "title": "No Way Back",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6414,
+          "priorQueue": 9,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 15,
+          "section": "Albums",
+          "parent": "AAA a-nation2018 SET LIST",
+          "title": "NEW",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6545,
+          "priorQueue": 8,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "112"
+        },
+        {
+          "n": 16,
+          "section": "Playlists",
+          "parent": "Favourite Songs",
+          "title": "Koe",
+          "artist": "Hitsujibungaku",
+          "ms1": 0,
+          "ms2": 6529,
+          "priorQueue": 7,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "---"
+        },
+        {
+          "n": 17,
+          "section": "Playlists",
+          "parent": "Favourite Songs",
+          "title": "Fleeting Girl",
+          "artist": "Misekai",
+          "ms1": 0,
+          "ms2": 6480,
+          "priorQueue": 5,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "---"
+        },
+        {
+          "n": 18,
+          "section": "Playlists",
+          "parent": "Favourite Songs",
+          "title": "Birthday Song",
+          "artist": "Sayuri",
+          "ms1": 0,
+          "ms2": 6726,
+          "priorQueue": 4,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "---"
+        },
+        {
+          "n": 19,
+          "section": "Playlists",
+          "parent": "AAA",
+          "title": "One Night Animal - AAA DOME TOUR 15th ANNIVERSARY - thanx AAA lot (Live)",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 6827,
+          "priorQueue": 7,
+          "outside": true,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "---"
+        },
+        {
+          "n": 20,
+          "section": "Playlists",
+          "parent": "AAA",
+          "title": "MAGIC - AAA DOME TOUR 15th ANNIVERSARY - thanx AAA lot (Live)",
+          "artist": "AAA",
+          "ms1": 0,
+          "ms2": 7111,
+          "priorQueue": 101,
+          "outside": false,
+          "enabledWhilePlayingAndPaused": true,
+          "renewal": "published",
+          "layout": "---"
+        }
+      ],
+      "playItemMs": [
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 232,
+          "acceptedAfterMs": 283,
+          "finishedAfterMs": 5596,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 223,
+          "acceptedAfterMs": 223,
+          "finishedAfterMs": 5197,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 219,
+          "acceptedAfterMs": 272,
+          "finishedAfterMs": 5149,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 234,
+          "acceptedAfterMs": 283,
+          "finishedAfterMs": 5013,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 249,
+          "acceptedAfterMs": 302,
+          "finishedAfterMs": 5175,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 230,
+          "acceptedAfterMs": 280,
+          "finishedAfterMs": 6083,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 180,
+          "acceptedAfterMs": 182,
+          "finishedAfterMs": 2768,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 257,
+          "acceptedAfterMs": 259,
+          "finishedAfterMs": 4404,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 218,
+          "acceptedAfterMs": 219,
+          "finishedAfterMs": 4122,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 247,
+          "acceptedAfterMs": 297,
+          "finishedAfterMs": 5220,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 227,
+          "acceptedAfterMs": 231,
+          "finishedAfterMs": 5786,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 241,
+          "acceptedAfterMs": 291,
+          "finishedAfterMs": 5609,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 244,
+          "acceptedAfterMs": 294,
+          "finishedAfterMs": 4439,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 251,
+          "acceptedAfterMs": 302,
+          "finishedAfterMs": 4444,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 221,
+          "acceptedAfterMs": 271,
+          "finishedAfterMs": 4660,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 238,
+          "acceptedAfterMs": 287,
+          "finishedAfterMs": 5021,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 183,
+          "acceptedAfterMs": 235,
+          "finishedAfterMs": 3015,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 170,
+          "acceptedAfterMs": 171,
+          "finishedAfterMs": 3148,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 263,
+          "acceptedAfterMs": 306,
+          "finishedAfterMs": 5036,
+          "hostOutcome": "dispatched"
+        },
+        {
+          "operation": "PLAY_ITEM",
+          "writeAcknowledgedAfterMs": 229,
+          "acceptedAfterMs": 278,
+          "finishedAfterMs": 3255,
+          "hostOutcome": "dispatched"
+        }
+      ],
+      "readRecoveryCounts": {
+        "discardedRedraws": 0,
+        "interruptedSelections": 0,
+        "recoveredSelections": 0,
+        "pageReadRetries": 0,
+        "playlistChecks": 4,
+        "emptyPlaylists": 0,
+        "collectionReturns": 0
+      },
+      "usableBeforeDuringAndAfter": 20,
+      "latency": {
+        "BROWSE": {
+          "writeAcknowledgedAfterMs": {
+            "medianMs": 165.0,
+            "p95Ms": 250,
+            "maxMs": 476
+          },
+          "finishedAfterMs": {
+            "medianMs": 2357.5,
+            "p95Ms": 4887,
+            "maxMs": 5163
+          }
+        },
+        "GET_STATE": {
+          "writeAcknowledgedAfterMs": {
+            "medianMs": 98.5,
+            "p95Ms": 102,
+            "maxMs": 102
+          },
+          "finishedAfterMs": {
+            "medianMs": 585.5,
+            "p95Ms": 682,
+            "maxMs": 776
+          }
+        },
+        "PLAY_ITEM": {
+          "writeAcknowledgedAfterMs": {
+            "medianMs": 231.0,
+            "p95Ms": 257,
+            "maxMs": 263
+          },
+          "finishedAfterMs": {
+            "medianMs": 5017.0,
+            "p95Ms": 5786,
+            "maxMs": 6083
+          }
+        },
+        "SET_PLAYING": {
+          "writeAcknowledgedAfterMs": {
+            "medianMs": 108.0,
+            "p95Ms": 156,
+            "maxMs": 169
+          },
+          "finishedAfterMs": {
+            "medianMs": 592.5,
+            "p95Ms": 686,
+            "maxMs": 735
+          }
+        }
+      }
     }
   ],
   "mangoFiles72": {
@@ -16435,6 +16939,2505 @@
         "connecting",
         "connected"
       ]
+    },
+    "launch76a": {
+      "status": "verified",
+      "offline": true,
+      "unit": "First observed host authorization (cold) or submitted GET_STATE (warm) after launch, in ms. Separate from UI availability.",
+      "noWake": true,
+      "unchanged": true,
+      "summary": {
+        "cold": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 1523.5,
+          "maximumMs": 1735,
+          "recovered": 0,
+          "withinTenSeconds": 10
+        },
+        "warm": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 406.5,
+          "maximumMs": 468
+        }
+      },
+      "trials": [
+        {
+          "mode": "cold",
+          "round": 1,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1328,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 1,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 375,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 2,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1735,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 2,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 360,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 3,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 907,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 3,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 453,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 4,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1312,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 4,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 421,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 5,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 953,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 5,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 407,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 6,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1313,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 6,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 375,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 7,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1735,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 7,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 468,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 8,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1719,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 8,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 375,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 9,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1719,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 9,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 453,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 10,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1734,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 10,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        }
+      ],
+      "offlineMode": "no-route",
+      "networkBefore": {
+        "verified": true,
+        "phone": {
+          "wifiOff": true,
+          "bluetoothOn": true,
+          "noDefault": true,
+          "noReverse": true,
+          "cellularOff": false
+        },
+        "player": {
+          "wifiOff": true,
+          "bluetoothOn": true,
+          "noDefault": true,
+          "noReverse": true
+        }
+      },
+      "oneSourceRefused": [
+        "apple",
+        "mango"
+      ],
+      "strictCellularOff": "blocked",
+      "reason": "Strict check requires explicit cellular data off on the phone"
+    },
+    "bg76a": {
+      "status": "verified",
+      "offline": true,
+      "beforeReturn": {
+        "observedAuths": 1,
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "connectionInBackground": true
+      },
+      "afterReturn": {
+        "observedAuths": 1,
+        "allWrites": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "sameProcesses": true
+      },
+      "backgroundReauthorizedAfterMs": 9406,
+      "operations": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "observedRepliesMs": [
+        487,
+        1020,
+        386
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "connected"
+      ]
+    },
+    "playlist76a": {
+      "status": "verified",
+      "offline": true,
+      "observedVisibleRows": 6,
+      "operations": [
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        6193,
+        2828,
+        3217,
+        3940,
+        4638,
+        580,
+        597,
+        2417,
+        3156,
+        390,
+        528
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": [],
+      "shuffle": {
+        "track": "Fleeting Girl",
+        "observedAfterMs": 3953,
+        "playingMs": 0,
+        "pausedMs": 9476,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 101,
+        "afterCount": 7,
+        "outsideBefore": true,
+        "sameMembers": true,
+        "ordered": false,
+        "ordinalsInOriginalList": [
+          4,
+          3,
+          2,
+          6,
+          5,
+          1,
+          7
+        ],
+        "bothControlsAvailable": true,
+        "after": {
+          "hasFrame": true,
+          "playlistPage": 0,
+          "playlistControls": true,
+          "renewal": "published",
+          "lastReadMs": 147,
+          "collectionReturns": 0,
+          "playlistChecks": 4,
+          "emptyPlaylists": 0,
+          "postPlayChecks": 0,
+          "lastPlaylistView": "none",
+          "lastPlaylistRead": "first-INTACT",
+          "renewalLayout": "---"
+        }
+      },
+      "fromStart": {
+        "track": "Birthday Song",
+        "observedAfterMs": 5063,
+        "playingMs": 0,
+        "pausedMs": 9649,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 7,
+        "afterCount": 7,
+        "outsideBefore": false,
+        "sameMembers": true,
+        "ordered": true,
+        "ordinalsInOriginalList": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "bothControlsAvailable": true,
+        "after": {
+          "hasFrame": true,
+          "playlistPage": 0,
+          "playlistControls": true,
+          "renewal": "published",
+          "lastReadMs": 93,
+          "collectionReturns": 0,
+          "playlistChecks": 5,
+          "emptyPlaylists": 0,
+          "postPlayChecks": 0,
+          "lastPlaylistView": "none",
+          "lastPlaylistRead": "first-INTACT",
+          "renewalLayout": "---"
+        }
+      }
+    },
+    "aq76a": {
+      "status": "verified",
+      "offline": true,
+      "sameTapBounds": true,
+      "firstQueueOpenedHere": true,
+      "firstCount": 7,
+      "steps": [
+        {
+          "tapRow": 3,
+          "selected": "Koe",
+          "beforeCount": 7,
+          "afterCount": 5,
+          "playingMs": 1922,
+          "pausedAtMs": 8455,
+          "writes": [
+            "PLAY_QUEUE_ITEM",
+            "GET_STATE",
+            "GET_QUEUE",
+            "SET_PLAYING"
+          ],
+          "playingAndPausedMarkerAt": 1,
+          "remainingRowsMatched": true,
+          "unchanged": {
+            "other": true,
+            "noWake": true,
+            "link": true,
+            "epoch": true,
+            "pids": true,
+            "audio": true
+          }
+        },
+        {
+          "tapRow": 3,
+          "selected": "Mabataki",
+          "beforeCount": 5,
+          "afterCount": 3,
+          "playingMs": 1921,
+          "pausedAtMs": 8477,
+          "writes": [
+            "PLAY_QUEUE_ITEM",
+            "GET_STATE",
+            "GET_QUEUE",
+            "SET_PLAYING"
+          ],
+          "playingAndPausedMarkerAt": 1,
+          "remainingRowsMatched": true,
+          "unchanged": {
+            "other": true,
+            "noWake": true,
+            "link": true,
+            "epoch": true,
+            "pids": true,
+            "audio": true
+          }
+        }
+      ],
+      "operations": [
+        "GET_QUEUE",
+        "PLAY_QUEUE_ITEM",
+        "GET_STATE",
+        "GET_QUEUE",
+        "SET_PLAYING",
+        "PLAY_QUEUE_ITEM",
+        "GET_STATE",
+        "GET_QUEUE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        226,
+        260,
+        1071,
+        170,
+        630,
+        237,
+        876,
+        122,
+        592
+      ],
+      "outcomes": [
+        "none",
+        "dispatched",
+        "none",
+        "none",
+        "observed",
+        "dispatched",
+        "none",
+        "none",
+        "observed"
+      ],
+      "connections": []
+    },
+    "playlist76b": {
+      "status": "verified",
+      "offline": true,
+      "observedVisibleRows": 6,
+      "operations": [
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        6368,
+        2326,
+        3304,
+        2955,
+        4531,
+        774,
+        734,
+        2534,
+        2856,
+        677,
+        594
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": [],
+      "shuffle": {
+        "track": "Koe",
+        "observedAfterMs": 3906,
+        "playingMs": 0,
+        "pausedMs": 9811,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 3,
+        "afterCount": 7,
+        "outsideBefore": true,
+        "sameMembers": true,
+        "ordered": false,
+        "ordinalsInOriginalList": [
+          3,
+          2,
+          7,
+          5,
+          6,
+          4,
+          1
+        ],
+        "bothControlsAvailable": true,
+        "after": {
+          "hasFrame": true,
+          "playlistPage": 0,
+          "playlistControls": true,
+          "renewal": "published",
+          "lastReadMs": 134,
+          "collectionReturns": 0,
+          "playlistChecks": 5,
+          "emptyPlaylists": 0,
+          "postPlayChecks": 0,
+          "lastPlaylistView": "none",
+          "lastPlaylistRead": "first-INTACT",
+          "renewalLayout": "---"
+        }
+      },
+      "fromStart": {
+        "track": "Birthday Song",
+        "observedAfterMs": 5140,
+        "playingMs": 0,
+        "pausedMs": 9767,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 7,
+        "afterCount": 7,
+        "outsideBefore": false,
+        "sameMembers": true,
+        "ordered": true,
+        "ordinalsInOriginalList": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "bothControlsAvailable": true,
+        "after": {
+          "hasFrame": true,
+          "playlistPage": 0,
+          "playlistControls": true,
+          "renewal": "published",
+          "lastReadMs": 120,
+          "collectionReturns": 0,
+          "playlistChecks": 6,
+          "emptyPlaylists": 0,
+          "postPlayChecks": 0,
+          "lastPlaylistView": "none",
+          "lastPlaylistRead": "first-INTACT",
+          "renewalLayout": "---"
+        }
+      }
+    },
+    "hold76a": {
+      "status": "verified",
+      "offline": true,
+      "USB": true,
+      "track": "Zero",
+      "observedAfterMs": 3907,
+      "playingMs": 0,
+      "pausedMs": 9245,
+      "otherUnchanged": true,
+      "displayBefore": "OFF",
+      "displayDuring": "ON",
+      "stablePhoneBounds": true,
+      "renewal": "published",
+      "operations": [
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "GET_STATE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        6578,
+        2639,
+        3349,
+        2297,
+        1552,
+        2330,
+        2632,
+        429,
+        5592,
+        831,
+        650
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": [],
+      "interval": {
+        "samples": 62,
+        "retries": 0,
+        "seconds": 1830.078,
+        "complete": true
+      },
+      "checks": {
+        "writes": [],
+        "reconnections": 0,
+        "lost": 0,
+        "unchanged": {
+          "hostPid": true,
+          "phonePid": true,
+          "wake": true,
+          "sleep": true,
+          "pixel": true,
+          "epoch": true,
+          "states": true,
+          "audio": true,
+          "links": true,
+          "windows": true
+        }
+      },
+      "return": {
+        "match": true,
+        "unchanged": true,
+        "noWake": true,
+        "writes": [
+          "GET_STATE"
+        ]
+      },
+      "beforeCount": 7,
+      "afterCount": 21,
+      "outsideBefore": true
+    },
+    "lyrics76a": {
+      "status": "verified",
+      "offline": true,
+      "sheet": {
+        "opened": true,
+        "ready": true,
+        "noPlayback": true,
+        "fallback": false,
+        "excerpt": false,
+        "awake": true,
+        "reads": [
+          "GET_LYRICS"
+        ]
+      },
+      "controls": {
+        "start": 9491,
+        "end": 15514,
+        "active": 3,
+        "paused": 2,
+        "sameTrack": true,
+        "otherUnchanged": true,
+        "noWake": true,
+        "writes": [
+          "GET_LYRICS",
+          "SET_PLAYING",
+          "SET_PLAYING"
+        ]
+      },
+      "operations": [
+        "GET_LYRICS",
+        "SET_PLAYING",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        3997,
+        726,
+        607
+      ],
+      "outcomes": [
+        "none",
+        "observed",
+        "observed"
+      ],
+      "connections": []
     }
+  },
+  "mangoFiles76": {
+    "local": "d21music76",
+    "companion": 125,
+    "phone": 76,
+    "offline": true,
+    "newConnectionEvents": 0,
+    "displayOffBeforeEach": true,
+    "unchangedAppleSessionDuringEach": true,
+    "folderAndLevelPreserved": true,
+    "cases": [
+      {
+        "number": 2,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "CALL",
+        "file": "02. CALL.flac",
+        "observed": "CALL, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6895,
+        "sameBounds": true,
+        "wakeState": "OTHER",
+        "wakeReads": 1,
+        "musicMoves": 3,
+        "musicReads": 18,
+        "settling": 0
+      },
+      {
+        "number": 3,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "SHOUT & SHAKE",
+        "file": "03. SHOUT & SHAKE.flac",
+        "observed": "SHOUT & SHAKE, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6633,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 4,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "MASK",
+        "file": "04. MASK.flac",
+        "observed": "MASK, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6633,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 5,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "MUSIC!!!",
+        "file": "05. MUSIC!!!.flac",
+        "observed": "MUSIC!!!, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6633,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 6,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "CRAZY GONNA CRAZY",
+        "file": "06. CRAZY GONNA CRAZY.flac",
+        "observed": "CRAZY GONNA CRAZY, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6633,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 7,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "Instrucmental 1",
+        "file": "07. Instrucmental 1.flac",
+        "observed": "Instrucmental 1, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6473,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 8,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "さよならの前に",
+        "file": "08. さよならの前に.flac",
+        "observed": "さよならの前に, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6473,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 5,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 9,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "autumn orange",
+        "file": "09. autumn orange.flac",
+        "observed": "autumn orange, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6153,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 1,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "Gold Symphony",
+        "album": "Gold Symphony",
+        "title": "Intro -GOLD SYMPHONY-",
+        "file": "01. Intro -GOLD SYMPHONY-.flac",
+        "observed": "Intro -GOLD SYMPHONY-, AAA, Gold Symphony",
+        "playingMs": 0,
+        "pausedMs": 6633,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 17,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "WAY OF GLORY",
+        "album": "WAY OF GLORY",
+        "title": "OPENING VTR",
+        "file": "01. OPENING VTR.flac",
+        "observed": "OPENING VTR, AAA, WAY OF GLORY",
+        "playingMs": 0,
+        "pausedMs": 6153,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 2,
+        "musicReads": 10,
+        "settling": 0
+      },
+      {
+        "number": 18,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "WAY OF GLORY",
+        "album": "WAY OF GLORY",
+        "title": "MAGIC",
+        "file": "02. MAGIC.flac",
+        "observed": "MAGIC, AAA, WAY OF GLORY",
+        "playingMs": 0,
+        "pausedMs": 6313,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 19,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "WAY OF GLORY",
+        "album": "WAY OF GLORY",
+        "title": "Mosaic",
+        "file": "03. Mosaic.flac",
+        "observed": "Mosaic, AAA, WAY OF GLORY",
+        "playingMs": 0,
+        "pausedMs": 6153,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 20,
+        "artist": "AAA",
+        "folder": "AAA",
+        "token": "WAY OF GLORY",
+        "album": "WAY OF GLORY",
+        "title": "Next Stage",
+        "file": "04. Next Stage.flac",
+        "observed": "Next Stage, AAA, WAY OF GLORY",
+        "playingMs": 0,
+        "pausedMs": 6473,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 10,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "1st Live",
+        "album": "1st Live “春を待つ” 追加公演  [BD]",
+        "title": "Intro",
+        "file": "01. Intro.wav",
+        "observed": "Intro, tayori, 1st Live “春を待つ” 追加公演  [BD]",
+        "playingMs": 0,
+        "pausedMs": 6647,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 5,
+        "musicReads": 25,
+        "settling": 0
+      },
+      {
+        "number": 11,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "1st Live",
+        "album": "1st Live “春を待つ” 追加公演  [BD]",
+        "title": "白日夢",
+        "file": "02. 白日夢.wav",
+        "observed": "白日夢, tayori, 1st Live “春を待つ” 追加公演  [BD]",
+        "playingMs": 0,
+        "pausedMs": 6647,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 12,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "1st Live",
+        "album": "1st Live “春を待つ” 追加公演  [BD]",
+        "title": "風のたより",
+        "file": "03. 風のたより.wav",
+        "observed": "風のたより, tayori, 1st Live “春を待つ” 追加公演  [BD]",
+        "playingMs": 0,
+        "pausedMs": 6167,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 13,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "LIVE TOUR “magic”",
+        "album": "tayori LIVE TOUR \"magic\"",
+        "title": "envision",
+        "file": "01. envision.flac",
+        "observed": "envision, tayori, tayori LIVE TOUR \"magic\"",
+        "playingMs": 0,
+        "pausedMs": 6473,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 2,
+        "musicReads": 10,
+        "settling": 0
+      },
+      {
+        "number": 14,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "LIVE TOUR “magic”",
+        "album": "tayori LIVE TOUR \"magic\"",
+        "title": "魔法",
+        "file": "02. 魔法.flac",
+        "observed": "魔法, tayori, tayori LIVE TOUR \"magic\"",
+        "playingMs": 0,
+        "pausedMs": 6313,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 5,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 15,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "LIVE TOUR “magic”",
+        "album": "tayori LIVE TOUR \"magic\"",
+        "title": "ゴースト",
+        "file": "03. ゴースト.flac",
+        "observed": "ゴースト, tayori, tayori LIVE TOUR \"magic\"",
+        "playingMs": 0,
+        "pausedMs": 6313,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 5,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      },
+      {
+        "number": 16,
+        "artist": "tayori",
+        "folder": "Tayori",
+        "token": "LIVE TOUR “magic”",
+        "album": "tayori LIVE TOUR \"magic\"",
+        "title": "白日夢",
+        "file": "04. 白日夢.flac",
+        "observed": "白日夢, tayori, tayori LIVE TOUR \"magic\"",
+        "playingMs": 0,
+        "pausedMs": 6153,
+        "sameBounds": true,
+        "wakeState": "MANGO",
+        "wakeReads": 2,
+        "musicMoves": 0,
+        "musicReads": 1,
+        "settling": 0
+      }
+    ],
+    "requests": [
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 226,
+        "acceptedAfterMs": 279,
+        "finishedAfterMs": 6518,
+        "hostOutcome": "none",
+        "source": "apple"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 172,
+        "acceptedAfterMs": 172,
+        "finishedAfterMs": 2369,
+        "hostOutcome": "none",
+        "source": "apple"
+      },
+      {
+        "operation": "SELECT_SOURCE",
+        "writeAcknowledgedAfterMs": 168,
+        "finishedAfterMs": 557,
+        "hostOutcome": "none",
+        "source": "apple"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 129,
+        "acceptedAfterMs": 519,
+        "finishedAfterMs": 1206,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 168,
+        "acceptedAfterMs": 168,
+        "finishedAfterMs": 463,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 130,
+        "acceptedAfterMs": 131,
+        "finishedAfterMs": 1154,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 119,
+        "acceptedAfterMs": 121,
+        "finishedAfterMs": 9588,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 142,
+        "finishedAfterMs": 527,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 123,
+        "acceptedAfterMs": 124,
+        "finishedAfterMs": 614,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 151,
+        "acceptedAfterMs": 200,
+        "finishedAfterMs": 3371,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 145,
+        "finishedAfterMs": 485,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 137,
+        "acceptedAfterMs": 137,
+        "finishedAfterMs": 674,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 136,
+        "acceptedAfterMs": 136,
+        "finishedAfterMs": 3355,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 98,
+        "finishedAfterMs": 438,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 167,
+        "acceptedAfterMs": 168,
+        "finishedAfterMs": 655,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 132,
+        "acceptedAfterMs": 135,
+        "finishedAfterMs": 3255,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 94,
+        "finishedAfterMs": 438,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 93,
+        "acceptedAfterMs": 138,
+        "finishedAfterMs": 577,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 136,
+        "acceptedAfterMs": 145,
+        "finishedAfterMs": 3210,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 94,
+        "finishedAfterMs": 487,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 130,
+        "acceptedAfterMs": 131,
+        "finishedAfterMs": 668,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 152,
+        "acceptedAfterMs": 153,
+        "finishedAfterMs": 3372,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 94,
+        "finishedAfterMs": 437,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 124,
+        "acceptedAfterMs": 126,
+        "finishedAfterMs": 613,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 130,
+        "acceptedAfterMs": 130,
+        "finishedAfterMs": 3298,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 90,
+        "finishedAfterMs": 483,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 167,
+        "acceptedAfterMs": 169,
+        "finishedAfterMs": 607,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 153,
+        "acceptedAfterMs": 153,
+        "finishedAfterMs": 3227,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 95,
+        "finishedAfterMs": 435,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 155,
+        "acceptedAfterMs": 156,
+        "finishedAfterMs": 693,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 135,
+        "acceptedAfterMs": 136,
+        "finishedAfterMs": 3257,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 100,
+        "finishedAfterMs": 829,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 149,
+        "acceptedAfterMs": 149,
+        "finishedAfterMs": 638,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 107,
+        "acceptedAfterMs": 159,
+        "finishedAfterMs": 450,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 136,
+        "acceptedAfterMs": 137,
+        "finishedAfterMs": 1115,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 128,
+        "acceptedAfterMs": 178,
+        "finishedAfterMs": 5790,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 88,
+        "finishedAfterMs": 482,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 161,
+        "acceptedAfterMs": 162,
+        "finishedAfterMs": 649,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 131,
+        "acceptedAfterMs": 132,
+        "finishedAfterMs": 3055,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 96,
+        "finishedAfterMs": 439,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 145,
+        "acceptedAfterMs": 147,
+        "finishedAfterMs": 587,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 138,
+        "acceptedAfterMs": 139,
+        "finishedAfterMs": 3211,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 93,
+        "finishedAfterMs": 486,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 129,
+        "acceptedAfterMs": 130,
+        "finishedAfterMs": 566,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 185,
+        "acceptedAfterMs": 235,
+        "finishedAfterMs": 3358,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 93,
+        "finishedAfterMs": 437,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 120,
+        "acceptedAfterMs": 121,
+        "finishedAfterMs": 608,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 99,
+        "acceptedAfterMs": 101,
+        "finishedAfterMs": 395,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 150,
+        "acceptedAfterMs": 151,
+        "finishedAfterMs": 933,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 168,
+        "acceptedAfterMs": 175,
+        "finishedAfterMs": 366,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 159,
+        "acceptedAfterMs": 160,
+        "finishedAfterMs": 1041,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 151,
+        "acceptedAfterMs": 153,
+        "finishedAfterMs": 10352,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 88,
+        "finishedAfterMs": 530,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 124,
+        "acceptedAfterMs": 125,
+        "finishedAfterMs": 612,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 77,
+        "acceptedAfterMs": 128,
+        "finishedAfterMs": 3294,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 107,
+        "finishedAfterMs": 828,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 151,
+        "acceptedAfterMs": 152,
+        "finishedAfterMs": 688,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 149,
+        "acceptedAfterMs": 149,
+        "finishedAfterMs": 3320,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 95,
+        "finishedAfterMs": 439,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 148,
+        "acceptedAfterMs": 150,
+        "finishedAfterMs": 686,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 75,
+        "acceptedAfterMs": 125,
+        "finishedAfterMs": 323,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 152,
+        "acceptedAfterMs": 154,
+        "finishedAfterMs": 1181,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 122,
+        "acceptedAfterMs": 123,
+        "finishedAfterMs": 5979,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 193,
+        "finishedAfterMs": 580,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 125,
+        "acceptedAfterMs": 126,
+        "finishedAfterMs": 568,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 130,
+        "acceptedAfterMs": 130,
+        "finishedAfterMs": 3646,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 146,
+        "finishedAfterMs": 534,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 150,
+        "acceptedAfterMs": 150,
+        "finishedAfterMs": 637,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 145,
+        "acceptedAfterMs": 145,
+        "finishedAfterMs": 3463,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 140,
+        "finishedAfterMs": 483,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 154,
+        "acceptedAfterMs": 155,
+        "finishedAfterMs": 643,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "PLAY_ITEM",
+        "writeAcknowledgedAfterMs": 149,
+        "acceptedAfterMs": 149,
+        "finishedAfterMs": 3267,
+        "hostOutcome": "dispatched",
+        "source": "mango"
+      },
+      {
+        "operation": "GET_STATE",
+        "writeAcknowledgedAfterMs": 92,
+        "finishedAfterMs": 436,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "SET_PLAYING",
+        "writeAcknowledgedAfterMs": 162,
+        "acceptedAfterMs": 162,
+        "finishedAfterMs": 646,
+        "hostOutcome": "observed",
+        "source": "mango"
+      },
+      {
+        "operation": "SELECT_SOURCE",
+        "writeAcknowledgedAfterMs": 93,
+        "finishedAfterMs": 391,
+        "hostOutcome": "none",
+        "source": "mango"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 169,
+        "acceptedAfterMs": 359,
+        "finishedAfterMs": 5477,
+        "hostOutcome": "none",
+        "source": "apple"
+      },
+      {
+        "operation": "BROWSE",
+        "writeAcknowledgedAfterMs": 158,
+        "acceptedAfterMs": 160,
+        "finishedAfterMs": 2356,
+        "hostOutcome": "none",
+        "source": "apple"
+      }
+    ]
   }
 }
