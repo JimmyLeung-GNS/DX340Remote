@@ -467,10 +467,23 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             peripheral.setNotifyValue(true, for: tx)
         }
     }
+    private static func isLinkLoss(_ error: Error?) -> Bool {
+        guard let code = (error as? CBError)?.code else { return false }
+        switch code {
+        case .peripheralDisconnected, .notConnected, .connectionTimeout, .connectionFailed:
+            return true
+        default:
+            return false
+        }
+    }
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         guard peripheral === self.peripheral, characteristic === tx else { return }
         guard error == nil, characteristic.isNotifying else {
-            if authorized {
+            // The subscription error can arrive before didDisconnect. Keep
+            // pairing, permission and unclassified failures on the manual path.
+            let savedTarget = wantsConnection && resumeOnOpen && approvedID == peripheral.identifier
+            if authorized || recovery.canRecoverSubscription(phase: connectionPhase, currentTarget: savedTarget,
+                                                             transportLost: Self.isLinkLoss(error)) {
                 recover(peripheral, reason: "Bluetooth updates stopped. Reconnect to refresh.")
                 return
             }

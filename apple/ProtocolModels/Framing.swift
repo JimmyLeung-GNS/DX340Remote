@@ -51,6 +51,11 @@ public struct PlayerLinkRecovery {
         canWait = true
         next = .direct
     }
+    /// A lost link during protected subscription can use the remaining saved
+    /// attempts. This does not renew the budget or authorize the new link.
+    func canRecoverSubscription(phase: String, currentTarget: Bool, transportLost: Bool) -> Bool {
+        saved && canWait && phase == "connecting" && currentTarget && transportLost
+    }
     /// Extend only a failed connection to a missing player with Remote active.
     /// Never extend service discovery, subscription, approval or handoff.
     public mutating func afterLoss(samePlayer: Bool, visible: Bool = false, unavailable: Bool = false) -> Step {

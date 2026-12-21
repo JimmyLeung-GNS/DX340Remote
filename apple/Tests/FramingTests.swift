@@ -83,6 +83,34 @@ final class FramingTests: XCTestCase {
         }
     }
 
+    func testSubscriptionLossRespectsSavedAutomaticIntentAndKnownTransportLoss() {
+        for saved in [true, false] {
+            for automatic in [true, false] {
+                var recovery = PlayerLinkRecovery()
+                recovery.begin(saved: saved, resume: automatic)
+                for phase in ["connecting", "approval", "busy", "switching", "idle", "moved", "failed"] {
+                    for current in [true, false] {
+                        for dropped in [true, false] {
+                            let retry = recovery.canRecoverSubscription(phase: phase, currentTarget: current,
+                                                                        transportLost: dropped)
+                            XCTAssertEqual(retry, saved && automatic && phase == "connecting" && current && dropped)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testInterruptedSubscriptionNeverRenewsTheRecoveryBudget() {
+        var recovery = PlayerLinkRecovery()
+        recovery.authorized()
+        for step in [PlayerLinkRecovery.Step.direct, .findSaved, .finalAttempt, .wait, .lastDirect, .stop, .stop] {
+            XCTAssertTrue(recovery.canRecoverSubscription(phase: "connecting", currentTarget: true, transportLost: true))
+            // Losing a subscription is not an absent peripheral. No additional foreground wait.
+            XCTAssertEqual(recovery.afterLoss(samePlayer: true, visible: true), step)
+        }
+    }
+
     func testRestoredLinkDiscoversAndSubscribesOnlyOnce() {
         var setup = PlayerLinkSetup()
         let events: [PlayerLinkSetup.Event] = [.connected, .services, .characteristics, .subscribed]
