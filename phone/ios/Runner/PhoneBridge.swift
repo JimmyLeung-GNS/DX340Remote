@@ -2,10 +2,21 @@ import Flutter
 import UIKit
 import Observation
 import CoreBluetooth
+import UniformTypeIdentifiers
 
 /// Retained by AppDelegate. CoreBluetooth remains native when Flutter UI is suspended.
-@MainActor final class PhoneBridge: NSObject, FlutterStreamHandler {
-    private let remote = RemoteConnection()
+@MainActor final class PhoneBridge: NSObject, FlutterStreamHandler, UIDocumentPickerDelegate {
+    private let remote: RemoteConnection
+    private let live: LiveLyrics
+    private var translation: Task<Void, Never>?
+    private var fileReply: FlutterResult?
+    private weak var lyricsPicker: UIDocumentPickerViewController?
+    override init() {
+        let connection = RemoteConnection()
+        remote = connection
+        live = LiveLyrics(remote: connection)
+        super.init()
+    }
     private var events: FlutterEventSink?
     private var commands: FlutterMethodChannel?
     private var channel: FlutterEventChannel?
@@ -24,6 +35,7 @@ import CoreBluetooth
     private func snapshot() -> String {
         let value: [String: Any] = [
             "bridgeVersion": 1, "status": remote.status, "authorized": remote.authorized,
+            "liveLyricKey": live.activeKey,
             "mutationPending": remote.mutationPending, "state": remote.state,
             "controlRequestAvailable": remote.canRequestControl,
             "connectionSetup": remote.connectionSetup, "mangoStopped": remote.mangoStopped,
@@ -51,6 +63,57 @@ import CoreBluetooth
     }
     func onCancel(withArguments arguments: Any?) -> FlutterError? {
         observationGeneration += 1; events = nil; return nil
+    }
+    private func openLyricsFile(_ result: @escaping FlutterResult) {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .filter { $0.activationState == .foregroundActive }.flatMap { $0.windows }
+        guard fileReply == nil, let presenter = windows.first(where: { $0.isKeyWindow })?.rootViewController,
+              presenter.presentedViewController == nil else {
+            result(FlutterError(code: "BUSY", message: "Return to Remote and close the current sheet.", details: nil))
+            return
+        }
+        // Some providers advertise LRC as data. Validate the extension and
+        // bounded stream ourselves. No persistent bookmark or file copy.
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data], asCopy: false)
+        picker.allowsMultipleSelection = false
+        picker.delegate = self
+        fileReply = result
+        lyricsPicker = picker
+        presenter.present(picker, animated: true)
+    }
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        guard controller === lyricsPicker else { return }
+        let reply = fileReply
+        fileReply = nil
+        reply?(nil)
+    }
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard controller === lyricsPicker, let result = fileReply else { return }
+        guard urls.count == 1, let url = urls.first, url.isFileURL,
+              ["lrc", "txt"].contains(url.pathExtension.lowercased()) else {
+            fileReply = nil
+            result(FlutterError(code: "INVALID_LYRICS", message: "Choose an LRC or TXT file.", details: nil))
+            return
+        }
+        Task {
+            let bytes = await Task.detached(priority: .userInitiated) { () -> Data? in
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                var value: Data?
+                var error: NSError?
+                NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &error) { target in
+                    guard let info = try? target.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+                          info.isRegularFile == true, let size = info.fileSize, (1...65536).contains(size),
+                          let input = try? FileHandle(forReadingFrom: target) else { return }
+                    defer { try? input.close() }
+                    if let data = try? input.read(upToCount: 65537), data.count == size { value = data }
+                }
+                return error == nil ? value : nil
+            }.value
+            fileReply = nil
+            if let bytes { result(FlutterStandardTypedData(bytes: bytes)) }
+            else { result(FlutterError(code: "INVALID_LYRICS", message: "Choose an LRC or TXT file up to 64 KB.", details: nil)) }
+        }
     }
     private func exportDiagnostics(_ result: @escaping FlutterResult) {
         guard !exportingDiagnostics else { result(FlutterError(code: "BUSY", message: "A connection report is already open.", details: nil)); return }
@@ -98,6 +161,49 @@ import CoreBluetooth
         let args = call.arguments as? [String: Any] ?? [:]
         switch call.method {
         case "snapshot": result(snapshot()); return
+        case "pickLyricsFile": openLyricsFile(result); return
+        #if DEBUG && targetEnvironment(simulator)
+        case "liveLyricsProbe":
+            guard ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--capture-tab=report-") }) else {
+                result(FlutterMethodNotImplemented); return
+            }
+            Task { result(await LiveLyrics.probe()) }
+            return
+        #endif
+        case "lyricDirectory":
+            do {
+                var path = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                        appropriateFor: nil, create: true)
+                    .appendingPathComponent("DX340Lyrics", isDirectory: true)
+                try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true,
+                                                        attributes: [.protectionKey: FileProtectionType.complete])
+                var properties = URLResourceValues()
+                properties.isExcludedFromBackup = true
+                try path.setResourceValues(properties)
+                result(path.path)
+            } catch { result(nil) }
+            return
+        case "startLiveLyrics":
+            live.start(args) { success in result(success) }
+            return
+        case "stopLiveLyrics":
+            if args["key"] as? String == live.activeKey { live.stop() }
+            result(nil)
+            return
+        case "translateLyrics":
+            guard remote.authorized, let lines = args["lines"] as? [String],
+                  let target = args["target"] as? String else { result(nil); return }
+            translation?.cancel()
+            translation = Task {
+                let value = await LyricTranslation.translated(lines, target: target)
+                result(Task.isCancelled ? nil : value)
+            }
+            return
+        case "cancelTranslation":
+            translation?.cancel()
+            translation = nil
+            result(nil)
+            return
         case "coverCacheDirectory":
             result(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("DX340Covers").path)
             return

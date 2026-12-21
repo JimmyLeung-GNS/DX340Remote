@@ -47,6 +47,32 @@ def ordinary_target(config, phone):
         raise ValueError('Refusing a missing/synthetic Flutter target; rebuild lib/main.dart.')
 
 
+LYRICS_PLUGIN = 'PlugIns/LyricsLive.appex/'
+
+
+def validate_lyrics_extension(info, widget):
+    expected_id = info['CFBundleIdentifier'] + '.LyricsLive'
+    if (info.get('NSSupportsLiveActivities') is not True
+            or widget.get('CFBundleIdentifier') != expected_id
+            or widget.get('CFBundleExecutable') != 'LyricsLive'
+            or widget.get('CFBundlePackageType') != 'XPC!'
+            or widget.get('NSExtension', {}).get('NSExtensionPointIdentifier') != 'com.apple.widgetkit-extension'
+            or any(not info.get(key) or info.get(key) != widget.get(key)
+                   for key in ('CFBundleVersion', 'CFBundleShortVersionString', 'DTPlatformName'))):
+        raise ValueError('Live Lyrics extension does not match the Remote build.')
+    return {key: widget[key] for key in ('CFBundleIdentifier', 'CFBundleVersion',
+                                       'CFBundleShortVersionString', 'DTPlatformName')}
+
+
+def verify_lyrics_plugin(app):
+    folder = app / LYRICS_PLUGIN
+    executable = folder / 'LyricsLive'
+    if not executable.is_file() or not executable.stat().st_size or not os.access(executable, os.X_OK):
+        raise ValueError('Live Lyrics extension is missing or not executable.')
+    return validate_lyrics_extension(plistlib.loads((app / 'Info.plist').read_bytes()),
+                                     plistlib.loads((folder / 'Info.plist').read_bytes()))
+
+
 def validate_device_app(app, expected_bundle):
     with (app / 'Info.plist').open('rb') as file:
         info = plistlib.load(file)
@@ -283,10 +309,11 @@ def run(args):
             session.call('ordinary-unsigned-device-build', [flutter, 'build', 'ios', '--release', '--no-codesign', '--target', 'lib/main.dart'], timeout=1800, cwd=phone)
             ordinary_target(phone / 'ios/Flutter/Generated.xcconfig', phone)
             derived = session.out / 'signed'
-            session.call('signed-device-build', ['xcodebuild', '-workspace', phone / 'ios/Runner.xcworkspace', '-scheme', 'Runner', '-configuration', 'Release', '-sdk', 'iphoneos', '-destination', 'id=' + destination_device, '-derivedDataPath', derived, 'CODE_SIGN_STYLE=Automatic', 'DEVELOPMENT_TEAM=' + args.team, 'PRODUCT_BUNDLE_IDENTIFIER=' + args.bundle_id, 'FLUTTER_TARGET=lib/main.dart', 'build'], timeout=1800)
+            session.call('signed-device-build', ['xcodebuild', '-workspace', phone / 'ios/Runner.xcworkspace', '-scheme', 'Runner', '-configuration', 'Release', '-sdk', 'iphoneos', '-destination', 'id=' + destination_device, '-derivedDataPath', derived, 'CODE_SIGN_STYLE=Automatic', 'DEVELOPMENT_TEAM=' + args.team, 'DX340_APP_ID=' + args.bundle_id, 'FLUTTER_TARGET=lib/main.dart', 'build'], timeout=1800)
             app = derived / 'Build/Products/Release-iphoneos/Runner.app'
             ordinary_target(phone / 'ios/Flutter/Generated.xcconfig', phone)
             session.report['app'] = validate_device_app(app, args.bundle_id)
+            session.report['liveLyricsExtension'] = verify_lyrics_plugin(app)
             session.call('signature-verification', ['codesign', '--verify', '--deep', '--strict', app])
             _, signature = session.call('signature-details', ['codesign', '-dv', '--verbose=4', app], include_stderr=True)
             if ('TeamIdentifier=' + args.team) not in signature.splitlines():

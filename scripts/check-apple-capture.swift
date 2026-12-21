@@ -17,6 +17,14 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
     }.count
     let requiredCount = songs || playlist || ["dx340", "volume up", "playlists"].contains(heading) ? 1 : 2
     let tabs = ["player", "library", "queue", "setup"].allSatisfy { lines.contains($0) }
+    if heading == "lyrics-reader" {
+        // This full-screen route replaces the tabs. Match two actual cues.
+        let cues = ["paper boats", "city lights", "before dawn", "river stones"].filter { lines.contains($0) }
+        return (lines.contains("glass harbor") && cues.count >= 2, cues.count, tabs)
+    }
+    if heading == "player-detail" {
+        return (tabs && lines.contains("glass harbor") && lines.contains("studio sample") && lines.contains("volume"), count, tabs)
+    }
     // The new collection screen shows Playlists in the title bar and
     // Library only in the tab bar. Require its unique fixture row as well.
     let content: Bool
@@ -49,6 +57,11 @@ func statusBarOnly(_ bounds: [CGRect]) -> Bool {
 if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test" {
     let tabs = ["Player", "Library", "Queue", "Setup"]
     let cases: [(String, [String], String, Bool)] = [
+        ("reader", ["Glass Harbor", "Paper boats", "City lights"], "lyrics-reader", true),
+        ("wrong reader", ["Wrong", "Paper boats", "City lights"], "lyrics-reader", false),
+        ("one cue only", ["Glass Harbor", "City lights"], "lyrics-reader", false),
+        ("player detail", ["Glass Harbor", "Studio Sample", "Volume"] + tabs, "player-detail", true),
+        ("player without volume", ["Glass Harbor", "Studio Sample"] + tabs, "player-detail", false),
         ("observed icon prefix", ["DX340", "Synthetic volume UI", "• volume up"] + tabs, "volume up", true),
         ("plain control", ["Volume up"] + tabs, "volume up", true),
         ("middle dot control", ["· Volume up"] + tabs, "volume up", true),

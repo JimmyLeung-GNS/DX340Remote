@@ -4,9 +4,21 @@ import android.content.Context
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Handler
 import org.json.JSONObject
+
+/** An idle Bluetooth error session can remain on the DX340 after a receiver disconnects. */
+internal fun volumeSessionReady(sessions: List<Pair<Boolean, Int?>>): Boolean =
+    sessions.count { it.first } == 1 && sessions.all { (target, state) ->
+        if (target) state == PlaybackState.STATE_PLAYING
+        else when (state) {
+            PlaybackState.STATE_PAUSED, PlaybackState.STATE_STOPPED,
+            PlaybackState.STATE_NONE, PlaybackState.STATE_ERROR -> true
+            else -> false
+        }
+    }
 
 /** Public STREAM_MUSIC API only; output labels are explicitly confirmed by a listener. */
 class AndroidOutputVolume(context: Context, handler: Handler, sourceKey: () -> String,
@@ -28,16 +40,17 @@ class AndroidOutputVolume(context: Context, handler: Handler, sourceKey: () -> S
         }
     }
     init { audio.registerAudioDeviceCallback(devices, handler) }
-    fun state(): JSONObject {
+    fun state(observed: VolumeSample? = null): JSONObject {
         return runCatching {
-            val sample = control.sample(); val proof = control.proof(sample)
+            val sample = observed ?: control.sample(); val proof = control.proof(sample)
             JSONObject().put("current", sample.current).put("minimum", sample.minimum).put("maximum", sample.maximum)
                 .put("verified", proof != null).put("profileId", proof?.id ?: JSONObject.NULL)
                 .put("verifiedMinimum", proof?.low ?: JSONObject.NULL).put("verifiedMaximum", proof?.high ?: JSONObject.NULL)
                 .put("outputLabel", proof?.label ?: JSONObject.NULL)
-                .put("reason", if (proof != null) "Only this locally confirmed range is enabled for this source and output session."
-                    else if (!sample.ready) "Play this source on DX340 and verify its output in the companion."
-                    else "Verify this source and output in the DX340 companion. Verification resets when the companion stops or an output device changes.")
+                .put("reason", if (proof != null) "Use the confirmed range for this output."
+                    else if (control.check != null) "Finish setting the range in Companion."
+                    else if (!sample.ready) "Play only the selected app through the player’s own output to adjust volume."
+                    else "In Companion, open Phone volume to set a range for this output.")
         }.getOrElse { JSONObject().put("verified", false).put("reason", "Output volume is unavailable. Open the DX340 companion.") }
     }
     fun close() { audio.unregisterAudioDeviceCallback(devices); control.close() }

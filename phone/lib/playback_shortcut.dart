@@ -35,7 +35,7 @@ class PlaybackShortcut extends StatelessWidget {
       }
       if (lyricsKey == null) return true;
       // Reading the source can take a few seconds. Keep Pause available.
-      return lyricsKey == remote.lyricsKey &&
+      return lyricsKey == remote.lyricViewKey &&
           (remote.lyrics != null || playing && remote.fetchingLyrics);
     }
 

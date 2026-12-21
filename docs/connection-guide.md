@@ -100,7 +100,17 @@ Scroll to see more. Supported lists load the next rows automatically. After savi
 
 When filtering loaded rows, clear the field to continue scrolling. In an album or playlist tap a track. On a playlist with both controls, use **Play from start** or **Shuffle**. **Play first song** selects a single row where available. Keep Apple Music downloads managed by Apple Music on **SD Card**.
 
-**Artwork and lyrics.** In Remote 67, tap the cover in **Player** to enlarge it. Pinch to zoom. It uses the picture already on your phone, so small previews may look soft. The music note is a placeholder. Tap **Lyrics** for the current Apple Music song. Some songs have only an excerpt or no words available. You can pause while the phone reads the lyrics, then play or pause without closing the sheet. Closing the sheet, changing songs or leaving Remote discards the text.
+**Artwork.** Tap the cover in **Player** to enlarge it. Pinch to zoom. It uses the picture already on your phone, so small previews may look soft. A music note appears when there is no image.
+
+### Read lyrics on the phone
+
+Open **Player → Lyrics** with a named Mango or Apple Music song playing or paused. Remote checks this phone for a saved copy first. With Apple Music browsing enabled it can also read the current song’s on-screen lyrics once. That read may wake the player and can return an excerpt or no lyrics. Apple Music panel text stays in the open view. Remote discards it on close, background, disconnect or song change.
+
+* **Have the words already?** Choose **Add lyrics**. Paste text or open a UTF-8 `.lrc` or `.txt` file up to 64 KB and 600 lines. Plain text scrolls by hand. LRC timestamps follow the player position. Give two lines the same timestamp to show them together, for example `[00:12.50]Morning` and `[00:12.50]早晨` on separate lines.
+* **Need a recording?** Choose **Find online**. Check or edit the title and artist before pressing **Search LRCLIB**. Only this search needs internet on the phone. The request sends those fields to [LRCLIB](https://lrclib.net/docs), an independent service. It receives the usual network information such as your IP address. Choose the version with the right artist, album and length. Catalog coverage, timings and translations vary. You can leave the artist blank or shorten a title. Playback still uses Bluetooth.
+* **Reading along.** Scroll freely and tap **Follow** to return to the current line. Open **Lyrics options** to adjust text size, show or hide the second line or shift the timing by 0.25 seconds per tap. On iOS 26 or later, supported language pairs installed in Apple Translate can translate phone lyrics into English or Traditional Chinese. Generated translations stay in this view.
+* **For later.** Choose **Save offline** after adding your own text or choosing a result. This saves the recording and timing preference privately on the phone. Matching requires a known player, source, title, artist, album field and duration. An incomplete or changed recording identity can make a saved copy unavailable. Remove a song with **Lyrics options → Remove offline copy**. **Setup → Manage saved lyrics** shows the count and can clear all copies. The limit is 200 songs. Music files and Apple Music downloads stay on the player.
+* **On iPhone.** With timed phone lyrics open, choose **Lock Screen & Dynamic Island → Show on Lock Screen**. Anyone who can see that display may see the words. Allow Live Activities on the phone. The player sends timing only while playing. iOS may delay updates when the phone sleeps. If the activity goes stale, reopen Remote. To end it, use **Stop Live Lyrics** or dismiss the activity. It applies to this song only, for up to one hour. Dynamic Island requires a compatible iPhone. See [personal installation](iphone-without-app-store.md).
 
 ### When playback changes
 
@@ -116,7 +126,16 @@ Tap the song once. A progress indicator marks your choice while the player respo
 
 If the output changes mid-tap, Remote can cancel the selection. A source may already have received it. Check the current song, playback state and volume before tapping again. Pause stays available when the player supports it. Reconnecting never repeats a play command.
 
-If **Read only** appears beside the volume number, you can still play music. Tap the label for an explanation. Use the player’s own volume control to make changes. A press that began before you left Remote, changed tracks or changed outputs may be discarded. Check the screen before making a fresh selection.
+### Control the player volume
+
+**Read only** shows the actual device level. Playback works without setting a range. Tap the label for help. Keep using the player’s wheel if the output has fixed volume or the app cannot identify one active source.
+
+1. Play a single song in the selected app. On the player, open Companion → **Phone volume**. Check the app and output, and enter a name you recognize.
+2. Use the wheel to choose a comfortable upper limit. Tap **Use … as maximum**. This records the level without changing it.
+3. Turn the wheel down to the lowest level you want to use. Check both numbers and confirm the range on the player. The current level stays where you set it.
+4. On **Player** in Remote, tap **Volume down** or **Volume up** for one player step. Wait for the returned number. A paused source, a changed output, an out-of-range level or a stale tap can disable the buttons.
+
+Use **Clear all volume ranges** in Companion to withdraw access. An output change detected by Android or a Companion service restart clears the ranges. Recheck the range after changing headphones, amplifier or gain, including changes Android may miss. Levels are specific to each output. The alternative **test one step quieter** changes the volume and asks you to confirm what you heard.
 
 If a song request was interrupted, check Player before trying again. You can save a report under **Setup → Connection help** without reconnecting or starting a song.
 

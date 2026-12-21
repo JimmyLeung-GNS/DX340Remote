@@ -30,6 +30,8 @@
     <string>Connect directly to your DX340 to browse music and control playback over Bluetooth.</string>
     <key>UIBackgroundModes</key>
     <array><string>bluetooth-central</string></array>
+    <key>NSSupportsLiveActivities</key>
+    <true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

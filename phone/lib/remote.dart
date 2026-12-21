@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'playback_progress.dart';
 import 'cover_store.dart';
+import 'lyrics.dart';
+import 'lyric_store.dart';
+import 'lyric_lookup.dart';
 
 part 'continuous_library.dart';
 
@@ -32,9 +35,34 @@ class NativeBridge implements RemoteBridge {
 
 /// Presentation state only. Native code owns BLE, request IDs, epochs and recovery.
 class Remote extends ChangeNotifier {
-  Remote(this.bridge, {PlaybackProgress? progress})
-    : progress = progress ?? PlaybackProgress();
+  Remote(this.bridge, {PlaybackProgress? progress, LyricStore? savedLyrics})
+    : progress = progress ?? PlaybackProgress(),
+      savedLyrics =
+          savedLyrics ??
+          (bridge is NativeBridge
+              ? LyricStore(
+                  () async => await bridge.call('lyricDirectory') as String?,
+                )
+              : null);
   final RemoteBridge bridge;
+  final LyricStore? savedLyrics;
+  final lyricLookup = LyricLookup();
+  String liveLyricKey = '';
+  bool get canShareLyrics =>
+      _foreground &&
+      authorized &&
+      !_cancelling &&
+      RegExp(r'^[a-f0-9]{64}$').hasMatch(textValue(state['lyricsClockKey'])) &&
+      progress.hasCurrentPosition;
+  Future<void> stopLiveLyrics() async {
+    final token = liveLyricKey;
+    if (token.isEmpty) return;
+    if (await invoke('stopLiveLyrics', {'key': token}) &&
+        liveLyricKey == token) {
+      liveLyricKey = '';
+      if (!_disposed) notifyListeners();
+    }
+  }
 
   String get lyricsKey {
     final key = textValue(state['lyricsKey']);
@@ -46,20 +74,129 @@ class Remote extends ChangeNotifier {
         : '';
   }
 
+  SongQuery get lyricSong => SongQuery(
+    textValue(state['title']),
+    textValue(state['artist']),
+    textValue(state['album']),
+    state['duration'] is int ? state['duration'] : 0,
+  );
+  String? get lyricStorageKey =>
+      lyricSong.storageKey(_coverScope, textValue(state['source']));
+
+  // Keep the Apple panel key separate from the phone reader identity. The
+  // latter never authorizes an accessibility action or an arbitrary BLE read.
+  String get lyricViewKey {
+    if (_disposed ||
+        !_foreground ||
+        !authorized ||
+        _cancelling ||
+        currentAppUnavailable) {
+      return '';
+    }
+    if (lyricsKey.isNotEmpty) return lyricsKey;
+    final name = textValue(state['title']).trim();
+    if (name.isEmpty ||
+        name == 'No active track' ||
+        !SongQuery.valid(name) ||
+        textValue(state['source']).isEmpty ||
+        textValue(state['sourceEpoch']).isEmpty ||
+        !{2, 3}.contains(state['playbackState'])) {
+      return '';
+    }
+    final digest = sha256.convert(
+      utf8.encode(
+        jsonEncode([
+          _coverScope,
+          scope,
+          name,
+          state['artist'],
+          state['album'],
+          state['duration'],
+          state['lyricsClockKey'],
+          state['mangoTrackKey'],
+          state['appleQueueItem'],
+        ]),
+      ),
+    );
+    return 'phone-$digest';
+  }
+
+  Object get _lyricIdentity => (
+    _coverScope,
+    scope,
+    state['title'],
+    state['artist'],
+    state['album'],
+    state['duration'],
+    state['lyricsClockKey'],
+    state['lyricsKey'],
+    state['mangoTrackKey'],
+    state['appleQueueItem'],
+  );
   Object? _lyricRequest;
+  Object? get lyricSession => _lyricRequest;
+  bool _readingPanel = false;
+  Completer<void>? _filePicker;
+  // Android pauses while Files is in front. Retain only a cancellable
+  // request and the song identity, never the source excerpt or search results.
+  Future<SavedLyrics?> pickLyricsFile(Object session) async {
+    if (_filePicker != null ||
+        _lyricRequest != session ||
+        !_foreground ||
+        !authorized ||
+        _cancelling ||
+        _readingPanel ||
+        fetchingLyrics) {
+      return null;
+    }
+    final ready = _filePicker = Completer<void>();
+    try {
+      final bytes = await bridge.call('pickLyricsFile');
+      if (!_foreground) await ready.future.timeout(const Duration(seconds: 15));
+      if (_filePicker != ready ||
+          _lyricRequest != session ||
+          !_foreground ||
+          _lyricTrack != lyricViewKey ||
+          bytes == null) {
+        return null;
+      }
+      if (bytes is! Uint8List || bytes.length > LyricDocument.maxBytes) {
+        throw const FormatException();
+      }
+      final document = LyricDocument.parse(utf8.decode(bytes));
+      if (document == null) throw const FormatException();
+      return SavedLyrics(document, 'import');
+    } finally {
+      if (_filePicker == ready) _filePicker = null;
+    }
+  }
+
+  void _resumePicker() {
+    final ready = _filePicker;
+    if (ready != null && !ready.isCompleted) ready.complete();
+  }
+
   String? _lyricTrack;
   Json? _lyrics;
-  Json? get lyrics => _lyricTrack == lyricsKey ? _lyrics : null;
+  Json? get lyrics => _lyricTrack == lyricViewKey ? _lyrics : null;
   bool get fetchingLyrics => _lyricRequest != null && _lyrics == null;
+  bool get readingPlayerLyrics => _readingPanel;
   bool get canOpenLyrics =>
-      lyricsKey.isNotEmpty && !busy && !libraryLoading && _lyricRequest == null;
+      lyricViewKey.isNotEmpty &&
+      !busy &&
+      !libraryLoading &&
+      _lyricRequest == null;
   void dismissLyrics({bool notify = true}) {
     if (_lyricRequest == null) return;
-    if (fetchingLyrics) {
+    _resumePicker();
+    _filePicker = null;
+    lyricLookup.cancel();
+    if (_readingPanel) {
       unawaited(
         bridge.call('cancelLyrics').then<void>((_) {}, onError: (_) {}),
       );
     }
+    _readingPanel = false;
     _lyricRequest = null;
     _lyricTrack = null;
     _lyrics = null;
@@ -67,10 +204,30 @@ class Remote extends ChangeNotifier {
   }
 
   Future<void> requestLyrics(String key) async {
-    if (_disposed || !canOpenLyrics || key != lyricsKey || _tab != 0) return;
+    if (_disposed || !canOpenLyrics || key != lyricViewKey || _tab != 0) return;
     final ticket = Object();
     _lyricRequest = ticket;
     _lyricTrack = key;
+    notifyListeners();
+    bool current() =>
+        !_disposed && ticket == _lyricRequest && lyricViewKey == key;
+    final file = lyricStorageKey;
+    if (savedLyrics != null && file != null) {
+      final saved = await savedLyrics!.read(file);
+      if (!current()) return;
+      if (saved != null) {
+        _lyrics = {'saved': saved};
+        notifyListeners();
+        return;
+      }
+    }
+    if (!current()) return;
+    if (key != lyricsKey || busy || libraryLoading) {
+      _lyrics = {'code': 'PHONE_ONLY'};
+      notifyListeners();
+      return;
+    }
+    _readingPanel = true;
     notifyListeners();
     try {
       final raw = await bridge
@@ -98,8 +255,12 @@ class Remote extends ChangeNotifier {
       }
     } catch (_) {
       if (_disposed || ticket != _lyricRequest || lyricsKey != key) return;
+      unawaited(
+        bridge.call('cancelLyrics').then<void>((_) {}, onError: (_) {}),
+      );
       _lyrics = {'code': 'SOURCE_TIMEOUT'};
     }
+    _readingPanel = false;
     notifyListeners();
   }
 
@@ -2518,6 +2679,7 @@ class Remote extends ChangeNotifier {
       final previousOutput = state['outputRevision'];
       final previousApps = _appChoices;
       final previousTarget = _transportTarget;
+      final previousSong = _lyricIdentity;
       final previousVolume = _volumeTarget;
       final previousQueue = _queueTarget;
       final previousRows = queue;
@@ -2528,6 +2690,7 @@ class Remote extends ChangeNotifier {
       final received = object(data['library']);
       state = object(data['state']);
       authorized = data['authorized'] == true;
+      liveLyricKey = authorized ? textValue(data['liveLyricKey']) : '';
       controlRequestAvailable =
           !authorized &&
           !_cancelling &&
@@ -2566,7 +2729,12 @@ class Remote extends ChangeNotifier {
         if (!authorized || _cancelling) _libraryIntent = false;
         _queueIntent = false;
       }
-      if (reset || _lyricTrack != lyricsKey) dismissLyrics(notify: false);
+      if (reset ||
+          previousSong != _lyricIdentity ||
+          ((_filePicker == null || _foreground) &&
+              _lyricTrack != lyricViewKey)) {
+        dismissLyrics(notify: false);
+      }
       _mangoStopped = data['mangoStopped'] == true;
       if (reset || !can('canReadCovers')) {
         _cancelCoverBatch();
@@ -2693,6 +2861,7 @@ class Remote extends ChangeNotifier {
     _libraryIntent = _queueIntent = false;
     dismissLyrics(notify: false);
     authorized = false;
+    liveLyricKey = '';
     controlRequestAvailable = false;
     _connectionGeneration++;
     _dispatchingConnection = false;
@@ -2789,13 +2958,22 @@ class Remote extends ChangeNotifier {
       _retirePlaybackGestures();
     }
     _foreground = value;
+    if (value && _filePicker != null) {
+      if (_lyricTrack != lyricViewKey) dismissLyrics(notify: false);
+      _resumePicker();
+    }
     if (!value && _playingRow != null) _clearSelectionArt();
     if (value && _tab == 3) _checkCovers();
     if (!value) {
       _cancelQueueUpdate();
       _forgetAppleStart();
       _cancelCoverBatch();
-      dismissLyrics(notify: false);
+      if (_filePicker == null) {
+        dismissLyrics(notify: false);
+      } else {
+        lyricLookup.cancel();
+        _lyrics = {'code': 'PHONE_ONLY'};
+      }
       _cancelFind();
       cancelLibrarySwitch();
       _libraryIntent = _queueIntent = false;

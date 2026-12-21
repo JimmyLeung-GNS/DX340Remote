@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'remote.dart';
 import 'apple_library.dart';
 import 'artwork_view.dart';
+import 'ios_style.dart';
 import 'lyrics_sheet.dart';
 import 'playback_shortcut.dart';
 
@@ -41,16 +42,35 @@ class _PhoneShellState extends State<PhoneShell>
   final _appleList = AppleListController();
   bool _connectionHelp = false;
   bool _coverHelp = false;
+  String _lyricsNotice = '';
+  bool _managingLyrics = false;
   Remote get remote => widget.remote;
   bool get apple => Theme.of(context).platform == TargetPlatform.iOS;
   static const _tabs = ['Player', 'Library', 'Queue', 'Setup'];
-  static final _readableActionBlue =
-      CupertinoDynamicColor.withBrightnessAndContrast(
-        color: CupertinoColors.systemBlue.highContrastColor,
-        darkColor: CupertinoColors.systemBlue.darkColor,
-        highContrastColor: CupertinoColors.systemBlue.highContrastColor,
-        darkHighContrastColor: CupertinoColors.systemBlue.darkHighContrastColor,
-      );
+  static const _readableActionBlue = PhoneInk.blue;
+  PhoneInk get ink => PhoneInk(context);
+  Widget group(
+    List<Widget> children, {
+    bool raised = false,
+    double inset = 14,
+  }) {
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+    if (!apple) return body;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: DecoratedBox(
+        decoration: ink.surface(raised: raised),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: inset, vertical: 9),
+          child: body,
+        ),
+      ),
+    );
+  }
+
   @override
   String get restorationId => 'phone_shell';
   @override
@@ -111,10 +131,22 @@ class _PhoneShellState extends State<PhoneShell>
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: apple
+              ? TextStyle(
+                  color: ink.text,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                )
+              : null,
+        ),
         if (MediaQuery.textScalerOf(context).scale(16) <= 22.4)
           Text(
             artist.isEmpty ? ' ' : artist,
+            style: apple ? TextStyle(color: ink.secondary, fontSize: 14) : null,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -131,6 +163,7 @@ class _PhoneShellState extends State<PhoneShell>
       child: apple
           ? CupertinoButton(
               alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               onPressed: open,
               child: details,
             )
@@ -139,44 +172,66 @@ class _PhoneShellState extends State<PhoneShell>
               child: Align(alignment: Alignment.centerLeft, child: details),
             ),
     );
-    return DecoratedBox(
+    final bar = DecoratedBox(
       key: const ValueKey('browsing-playback-bar'),
-      decoration: BoxDecoration(
-        color: apple
-            ? CupertinoColors.systemBackground.resolveFrom(context)
-            : Theme.of(context).colorScheme.surface,
-        border: Border(
-          top: BorderSide(
-            color: apple
-                ? CupertinoColors.separator.resolveFrom(context)
-                : Theme.of(context).dividerColor,
-          ),
-        ),
-      ),
+      decoration: apple
+          ? ink.surface(raised: true, radius: 18)
+          : BoxDecoration(
+              color: apple
+                  ? CupertinoColors.systemBackground.resolveFrom(context)
+                  : Theme.of(context).colorScheme.surface,
+              border: Border(
+                top: BorderSide(
+                  color: apple
+                      ? CupertinoColors.separator.resolveFrom(context)
+                      : Theme.of(context).dividerColor,
+                ),
+              ),
+            ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        padding: EdgeInsets.symmetric(horizontal: apple ? 9 : 16, vertical: 4),
         child: Row(
           children: [
-            if (remote.appleLibrary) Cover(remote.artwork, size: 40),
+            if (remote.appleLibrary || apple)
+              Cover(remote.artwork, size: 40, seed: title.hashCode),
             Expanded(child: metadata),
             const SizedBox(width: 8),
             if (hasTrack)
-              playbackShortcut()
+              apple
+                  ? DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: ink.tint,
+                        shape: BoxShape.circle,
+                      ),
+                      child: playbackShortcut(),
+                    )
+                  : playbackShortcut()
             else
               const SizedBox.square(dimension: 48),
           ],
         ),
       ),
     );
+    return apple
+        ? Padding(padding: const EdgeInsets.fromLTRB(12, 5, 12, 4), child: bar)
+        : bar;
   }
 
   Widget label(String text, {bool heading = false}) => Padding(
-    padding: EdgeInsets.only(top: heading ? 24 : 8, bottom: 8),
+    padding: EdgeInsets.only(top: heading ? (apple ? 12 : 24) : 8, bottom: 8),
     child: Semantics(
       header: heading,
       child: Text(
         text,
-        style: heading
+        style: apple
+            ? TextStyle(
+                color: heading ? ink.text : ink.secondary,
+                fontSize: heading ? 20 : 16,
+                height: 1.32,
+                letterSpacing: heading ? -.4 : -.1,
+                fontWeight: heading ? FontWeight.w700 : FontWeight.w400,
+              )
+            : heading
             ? Theme.of(context).textTheme.titleLarge
             : Theme.of(context).textTheme.bodyLarge,
       ),
@@ -196,7 +251,28 @@ class _PhoneShellState extends State<PhoneShell>
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: apple
-            ? CupertinoButton(onPressed: onPressed, child: child)
+            ? CupertinoButton(
+                onPressed: onPressed,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 10,
+                ),
+                borderRadius: BorderRadius.circular(14),
+                color: title == 'Disconnect' ? null : ink.tint,
+                disabledColor: ink.line,
+                foregroundColor: title == 'Disconnect'
+                    ? CupertinoColors.systemRed.resolveFrom(context)
+                    : onPressed != null
+                    ? ink.accent
+                    : ink.secondary,
+                child: DefaultTextStyle.merge(
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  child: child,
+                ),
+              )
             : OutlinedButton(
                 onPressed: onPressed,
                 child: Padding(
@@ -373,10 +449,9 @@ class _PhoneShellState extends State<PhoneShell>
         : 144.0;
     // The list has 20 points of padding and each side has a 12-point gap.
     final stepWidth =
-        ((MediaQuery.sizeOf(context).width - centerWidth - 64) / 2).clamp(
-          56.0,
-          112.0,
-        );
+        ((MediaQuery.sizeOf(context).width - centerWidth - (apple ? 78 : 64)) /
+                2)
+            .clamp(56.0, 112.0);
     Widget step(bool forward) {
       final direction = forward ? 'next' : 'previous';
       final title = adjacent
@@ -484,6 +559,7 @@ class _PhoneShellState extends State<PhoneShell>
                           child: apple
                               ? CupertinoButton.filled(
                                   padding: EdgeInsets.zero,
+                                  borderRadius: BorderRadius.circular(40),
                                   onPressed: change,
                                   child: Icon(icon, size: 32),
                                 )
@@ -499,6 +575,7 @@ class _PhoneShellState extends State<PhoneShell>
                     : apple
                     ? CupertinoButton.filled(
                         onPressed: change,
+                        borderRadius: BorderRadius.circular(40),
                         padding: const EdgeInsets.all(12),
                         child: Icon(icon, size: 32, semanticLabel: name),
                       )
@@ -530,7 +607,17 @@ class _PhoneShellState extends State<PhoneShell>
           header: true,
           child: Text(
             title.isEmpty ? 'No track connected' : title,
-            style: abbreviated ? theme.titleLarge : theme.headlineSmall,
+            style: apple
+                ? TextStyle(
+                    fontSize: abbreviated ? 22 : 24,
+                    height: 1.16,
+                    color: ink.text,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -.55,
+                  )
+                : abbreviated
+                ? theme.titleLarge
+                : theme.headlineSmall,
             maxLines: abbreviated ? 2 : null,
             overflow: abbreviated ? TextOverflow.ellipsis : null,
           ),
@@ -539,7 +626,13 @@ class _PhoneShellState extends State<PhoneShell>
           const SizedBox(height: 4),
           Text(
             artist,
-            style: theme.titleMedium,
+            style: apple
+                ? TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 16,
+                    color: ink.text,
+                  )
+                : theme.titleMedium,
             maxLines: abbreviated ? 1 : null,
             overflow: abbreviated ? TextOverflow.ellipsis : null,
           ),
@@ -551,7 +644,9 @@ class _PhoneShellState extends State<PhoneShell>
             maxLines: abbreviated ? 1 : null,
             overflow: abbreviated ? TextOverflow.ellipsis : null,
             style: theme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              color: apple
+                  ? ink.secondary
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -637,10 +732,11 @@ class _PhoneShellState extends State<PhoneShell>
             scrollable: true,
             title: const Text('Read-only volume'),
             content: const Text(
-              'Playback works without volume setup. The number comes from your player. '
-              'Use its volume wheel to make changes.\n\n'
-              'To enable remote adjustments, verify the current output in Companion. '
-              'Changing headphones can reset that verification.',
+              'Playback works without volume setup. This number is the level on your player.\n\n'
+              '1. Play music in one app. On your player, open Companion → Phone volume.\n\n'
+              '2. Use the wheel to choose a comfortable maximum. Name your output and confirm.\n\n'
+              '3. Turn the wheel down to your minimum and confirm both levels. Return here to adjust one step at a time.\n\n'
+              'Check again after changing headphones, amp or gain, or restarting Companion.',
             ),
             actions: [
               apple
@@ -686,7 +782,7 @@ class _PhoneShellState extends State<PhoneShell>
     final title = textValue(remote.state['title']);
     final artist = textValue(remote.state['artist']);
     final album = textValue(remote.state['album']);
-    final key = remote.lyricsKey;
+    final key = remote.lyricViewKey;
     final lyrics = KeyedSubtree(
       key: ValueKey(key),
       child: action(
@@ -694,8 +790,9 @@ class _PhoneShellState extends State<PhoneShell>
         perform(
           remote.canOpenLyrics,
           () => showTrackLyrics(context, remote, key, apple),
+          transport: true,
         ),
-        icon: Icons.lyrics_outlined,
+        icon: apple ? CupertinoIcons.text_quote : Icons.lyrics_outlined,
       ),
     );
     final level = remote.volume['current'];
@@ -729,16 +826,53 @@ class _PhoneShellState extends State<PhoneShell>
       ];
     }
     return [
-      statusPanel(statusHeight),
+      if (apple)
+        Row(
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: ink.tint,
+                shape: BoxShape.circle,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(9),
+                child: Icon(
+                  remote.state['playing'] == true
+                      ? CupertinoIcons.waveform
+                      : CupertinoIcons.headphones,
+                  color: ink.accent,
+                  size: 19,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: statusPanel(statusHeight - 4)),
+          ],
+        )
+      else
+        statusPanel(statusHeight),
       if (remote.state['accessError'] == 'NOTIFICATION_ACCESS_REQUIRED')
         label(
           'On your player, allow Companion in Notification access, then refresh.',
         ),
-      const SizedBox(height: 14),
-      trackSummary(title, artist, album),
-      const SizedBox(height: 8),
-      if (remote.progress.durationMs != null) ElapsedTime(remote: remote),
-      transport(),
+      SizedBox(height: apple ? 5 : 14),
+      if (apple)
+        group(
+          [
+            const SizedBox(height: 4),
+            trackSummary(title, artist, album),
+            if (remote.progress.durationMs != null) ElapsedTime(remote: remote),
+            transport(),
+          ],
+          raised: true,
+          inset: 12,
+        )
+      else ...[
+        trackSummary(title, artist, album),
+        const SizedBox(height: 8),
+        if (remote.progress.durationMs != null) ElapsedTime(remote: remote),
+        transport(),
+      ],
       if (remote.caps['restartCurrent'] == true)
         label('Restart plays this song from the beginning.')
       else if (!remote.can('canPlay') &&
@@ -750,13 +884,43 @@ class _PhoneShellState extends State<PhoneShell>
         remote.can('canSeek') ? pairedActions(seekButton(), lyrics) : lyrics
       else if (remote.can('canSeek'))
         seekButton(),
-      const SizedBox(height: 8),
-      const Divider(),
+      if (apple && remote.liveLyricKey.isNotEmpty)
+        action(
+          'Stop Live Lyrics',
+          remote.stopLiveLyrics,
+          icon: CupertinoIcons.lock_open,
+        ),
+      if (apple)
+        const SizedBox(height: 10)
+      else ...[
+        const SizedBox(height: 8),
+        const Divider(),
+      ],
+      ...volumeSection(
+        verified: verified,
+        level: level,
+        inlineHelp: inlineHelp,
+        volumeGesture: volumeGesture,
+      ),
+      if (remote.sources.isNotEmpty) sourceControls(),
+    ];
+  }
+
+  List<Widget> volumeSection({
+    required bool verified,
+    required dynamic level,
+    required bool inlineHelp,
+    required Object volumeGesture,
+  }) {
+    final values = <Widget>[
       ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 52),
+        constraints: BoxConstraints(minHeight: apple ? 44 : 52),
         child: Row(
           children: [
-            const Icon(Icons.volume_up_outlined),
+            Icon(
+              apple ? CupertinoIcons.speaker_2_fill : Icons.volume_up_outlined,
+              color: apple ? ink.accent : null,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -771,7 +935,12 @@ class _PhoneShellState extends State<PhoneShell>
             if (level is int)
               Text(
                 '$level',
-                style: Theme.of(context).textTheme.titleLarge,
+                style: TextStyle(
+                  fontSize: 25,
+                  fontWeight: FontWeight.w700,
+                  color: apple ? ink.text : null,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
                 semanticsLabel: 'Volume $level',
               ),
           ],
@@ -813,8 +982,9 @@ class _PhoneShellState extends State<PhoneShell>
               ? textValue(remote.volume['reason'])
               : 'Volume is unavailable for this output.',
         ),
-      if (remote.sources.isNotEmpty) sourceControls(),
     ];
+    if (!apple) return values;
+    return [group(values)];
   }
 
   Widget sourceControls() => LayoutBuilder(
@@ -997,6 +1167,9 @@ class _PhoneShellState extends State<PhoneShell>
         playback: true,
         transport: true,
       ),
+      icon: apple && MediaQuery.sizeOf(context).width >= 430
+          ? CupertinoIcons.gobackward_10
+          : null,
     ),
   );
 
@@ -1504,11 +1677,24 @@ class _PhoneShellState extends State<PhoneShell>
     Widget leading({required bool ios}) {
       if (!numbered) {
         return ios
-            ? Icon(
-                icon.icon,
-                size: 22,
-                color: icon.color,
-                semanticLabel: icon.semanticLabel,
+            ? Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: ink.tint,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  waiting || assistedRoot && !remote.assistedReady
+                      ? icon.icon
+                      : browsable
+                      ? CupertinoIcons.folder_fill
+                      : CupertinoIcons.music_note,
+                  size: 19,
+                  color: enabled || readOnly ? ink.accent : ink.secondary,
+                  semanticLabel: icon.semanticLabel,
+                ),
               )
             : icon;
       }
@@ -1579,16 +1765,21 @@ class _PhoneShellState extends State<PhoneShell>
             children: [
               DefaultTextStyle(
                 style: CupertinoTheme.of(context).textTheme.textStyle.copyWith(
-                  color: readOnly || assistedRoot && !enabled
-                      ? CupertinoColors.label.resolveFrom(context)
-                      : enabled
-                      ? _readableActionBlue.resolveFrom(context)
-                      : CupertinoColors.secondaryLabel.resolveFrom(context),
+                  color: current || waiting
+                      ? ink.accent
+                      : enabled || readOnly || assistedRoot
+                      ? ink.text
+                      : ink.secondary,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 16,
                 ),
                 child: title,
               ),
               if (subtitle.isNotEmpty)
-                Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
+                Text(
+                  subtitle,
+                  style: TextStyle(fontSize: 14, color: ink.secondary),
+                ),
             ],
           ),
         ),
@@ -1599,6 +1790,24 @@ class _PhoneShellState extends State<PhoneShell>
             maintainAnimation: true,
             maintainSize: true,
             child: const CupertinoListTileChevron(),
+          )
+        else
+          // Always reserve the trailing space, including during a pending tap.
+          // At large text a few extra points can remove a whole wrapped line.
+          SizedBox(
+            width: 20,
+            child: canSelect && !waiting && !current
+                ? ExcludeSemantics(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Icon(
+                        CupertinoIcons.play_fill,
+                        color: enabled ? ink.accent : ink.secondary,
+                        size: 14,
+                      ),
+                    ),
+                  )
+                : null,
           ),
       ],
     );
@@ -1731,7 +1940,13 @@ class _PhoneShellState extends State<PhoneShell>
     child: apple
         ? CupertinoButton.filled(
             onPressed: callback,
-            child: Text(title, textAlign: TextAlign.center),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
+            borderRadius: BorderRadius.circular(16),
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
           )
         : FilledButton(
             onPressed: callback,
@@ -1764,6 +1979,58 @@ class _PhoneShellState extends State<PhoneShell>
       : 'Your phone needs Bluetooth to find nearby players.';
   static const movedHelp =
       'Music stays on your player. Connect again to switch control back.';
+
+  Future<void> _manageLyrics() async {
+    final store = remote.savedLyrics;
+    if (store == null || _managingLyrics) return;
+    _managingLyrics = true;
+    try {
+      final count = await store.count();
+      if (!mounted || _tab.value != 3) return;
+      final clear = await showAdaptiveDialog<bool>(
+        context: context,
+        builder: (context) {
+          Widget choice(String text, bool remove) {
+            void choose() => Navigator.pop(context, remove);
+            return apple
+                ? CupertinoDialogAction(
+                    onPressed: choose,
+                    isDestructiveAction: remove,
+                    child: Text(text),
+                  )
+                : TextButton(onPressed: choose, child: Text(text));
+          }
+
+          return AlertDialog.adaptive(
+            scrollable: true,
+            title: const Text('Offline lyrics'),
+            content: Text(
+              count < 0
+                  ? 'Couldn’t access saved lyrics on this phone.'
+                  : count == 0
+                  ? 'No songs saved on this phone.'
+                  : '$count of 200 songs saved on this phone. You can remove one copy from Lyrics options while viewing that song. Clearing all removes every offline lyric copy on this phone. Music and downloads on the player stay untouched.',
+            ),
+            actions: [
+              choice('Done', false),
+              if (count > 0) choice('Clear all lyrics', true),
+            ],
+          );
+        },
+      );
+      if (clear != true || !mounted) return;
+      final ok = await store.clear();
+      if (mounted) {
+        setState(
+          () => _lyricsNotice = ok
+              ? 'Saved lyrics cleared.'
+              : 'Couldn’t clear all lyrics. Try again.',
+        );
+      }
+    } finally {
+      _managingLyrics = false;
+    }
+  }
 
   Future<void> _confirmClearCovers() async {
     final clear = await showAdaptiveDialog<bool>(
@@ -1813,8 +2080,23 @@ class _PhoneShellState extends State<PhoneShell>
       'failed' => 'Connection needs another try',
       _ => 'Connect your player',
     };
-    return [
-      Semantics(liveRegion: true, child: label(heading, heading: true)),
+    final introduction = <Widget>[
+      Semantics(
+        liveRegion: true,
+        header: true,
+        child: apple
+            ? Text(
+                heading,
+                style: TextStyle(
+                  color: ink.text,
+                  fontSize: 28,
+                  letterSpacing: -.75,
+                  fontWeight: FontWeight.w700,
+                  height: 1.17,
+                ),
+              )
+            : label(heading, heading: true),
+      ),
       label(switch (phase) {
         'connected' =>
           remote.resumeOnOpen
@@ -1852,6 +2134,17 @@ class _PhoneShellState extends State<PhoneShell>
               ? 'Keep Bluetooth on. Companion can run in the background.'
               : 'In Companion on your player, tap Set up first phone or Set up a new phone. Then connect here.',
       }),
+    ];
+    return [
+      if (apple) ...[
+        LinkIllustration(connected: phase == 'connected', waiting: waiting),
+        const SizedBox(height: 18),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: introduction,
+        ),
+      ] else
+        ...introduction,
       if (remote.error != null) label(remote.error!),
       if (phase == 'choosing' || phase == 'searching')
         for (final device in remote.devices)
@@ -1911,6 +2204,7 @@ class _PhoneShellState extends State<PhoneShell>
         ),
       if (phase == 'connected') ...[
         primaryAction('Open Player', () => selectTab(0)),
+        if (apple) const SizedBox(height: 8),
         action('Disconnect', perform(true, remote.cancelConnection)),
         label('Disconnect stops automatic reconnection. Music keeps playing.'),
       ],
@@ -1928,6 +2222,7 @@ class _PhoneShellState extends State<PhoneShell>
         action(
           _connectionHelp ? 'Hide connection help' : 'Connection help',
           () => setState(() => _connectionHelp = !_connectionHelp),
+          icon: apple ? CupertinoIcons.question_circle : null,
         ),
         if (_connectionHelp) ...[
           label(
@@ -1994,6 +2289,19 @@ class _PhoneShellState extends State<PhoneShell>
               icon: Icons.delete_outline,
             ),
           ],
+        ],
+        if (_tab.value == 3 && remote.savedLyrics != null) ...[
+          label('Offline lyrics', heading: true),
+          label(
+            'Save a song from Lyrics in Player. Search only sends the title and artist you choose to LRCLIB.',
+          ),
+          action(
+            'Manage saved lyrics',
+            _manageLyrics,
+            icon: apple ? CupertinoIcons.text_quote : Icons.lyrics_outlined,
+          ),
+          if (_lyricsNotice.isNotEmpty)
+            Semantics(liveRegion: true, child: label(_lyricsNotice)),
         ],
       ],
     ];
@@ -2905,7 +3213,9 @@ class _PhoneShellState extends State<PhoneShell>
           ? musicList(position)
           : ListView(
               key: PageStorageKey(position),
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+              padding: apple
+                  ? const EdgeInsets.fromLTRB(16, 10, 16, 24)
+                  : const EdgeInsets.fromLTRB(20, 16, 20, 32),
               children: _tab.value == 3 ? setupView() : player(),
             );
       const icons = [
@@ -2920,6 +3230,8 @@ class _PhoneShellState extends State<PhoneShell>
             brightness: Theme.of(context).brightness,
             // Keep the same readable native action colors on every tab.
             primaryColor: _readableActionBlue,
+            scaffoldBackgroundColor: ink.canvas,
+            barBackgroundColor: ink.canvas,
             primaryContrastingColor: const CupertinoDynamicColor.withBrightness(
               color: CupertinoColors.white,
               darkColor: CupertinoColors.black,
@@ -2927,6 +3239,8 @@ class _PhoneShellState extends State<PhoneShell>
           ),
           child: CupertinoPageScaffold(
             navigationBar: CupertinoNavigationBar(
+              backgroundColor: ink.canvas,
+              border: null,
               trailing: barAction,
               leading: leading
                   ? CupertinoButton(
@@ -2949,9 +3263,16 @@ class _PhoneShellState extends State<PhoneShell>
                   Expanded(
                     child: Material(
                       type: MaterialType.transparency,
-                      child: browsing
-                          ? stableBrowsingContent(content)
-                          : content,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: browsing ? 860 : 620,
+                          ),
+                          child: browsing
+                              ? stableBrowsingContent(content)
+                              : content,
+                        ),
+                      ),
                     ),
                   ),
                   // CupertinoTabScaffold normally supplies this chrome behavior;
@@ -2959,11 +3280,47 @@ class _PhoneShellState extends State<PhoneShell>
                   MediaQuery.withNoTextScaling(
                     child: CupertinoTabBar(
                       currentIndex: _tab.value,
+                      activeColor: ink.accent,
+                      inactiveColor: ink.secondary,
+                      backgroundColor: ink.panel,
+                      iconSize: 25,
+                      border: Border(
+                        top: BorderSide(color: ink.line, width: .6),
+                      ),
                       onTap: selectTab,
                       items: [
                         for (var i = 0; i < 4; i++)
                           BottomNavigationBarItem(
-                            icon: Icon(icons[i]),
+                            icon: Icon(
+                              const [
+                                CupertinoIcons.play_circle,
+                                CupertinoIcons.music_albums,
+                                CupertinoIcons.music_note_list,
+                                CupertinoIcons.gear_alt,
+                              ][i],
+                              key: ValueKey('tab-$i'),
+                            ),
+                            activeIcon: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: ink.tint,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 15,
+                                  vertical: 1,
+                                ),
+                                child: Icon(
+                                  const [
+                                    CupertinoIcons.play_circle_fill,
+                                    CupertinoIcons.music_albums_fill,
+                                    CupertinoIcons.music_note_list,
+                                    CupertinoIcons.gear_alt_fill,
+                                  ][i],
+                                  key: ValueKey('tab-$i'),
+                                ),
+                              ),
+                            ),
                             label: _tabs[i],
                           ),
                       ],
@@ -3024,7 +3381,10 @@ class _PhoneShellState extends State<PhoneShell>
             onDestinationSelected: selectTab,
             destinations: [
               for (var i = 0; i < 4; i++)
-                NavigationDestination(icon: Icon(icons[i]), label: _tabs[i]),
+                NavigationDestination(
+                  icon: Icon(icons[i], key: ValueKey('tab-$i')),
+                  label: _tabs[i],
+                ),
             ],
           ),
         ),
@@ -3096,13 +3456,49 @@ class _ElapsedTimeState extends State<ElapsedTime> {
         : progress.estimated
         ? 'estimated'
         : 'last reported';
+    final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    final ink = PhoneInk(context);
+    final elapsed = Text(
+      '${time(progress.positionMs)} / ${time(progress.durationMs)} · $kind',
+      // A running clock should not interrupt screen-reader speech each second.
+      semanticsLabel:
+          'Elapsed ${time(progress.positionMs)} of ${time(progress.durationMs)}, $kind',
+      style: ios
+          ? TextStyle(
+              fontSize: 13,
+              color: ink.secondary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            )
+          : null,
+    );
+    if (!ios) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: elapsed,
+      );
+    }
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Text(
-        '${time(progress.positionMs)} / ${time(progress.durationMs)} · $kind',
-        // A running clock should not interrupt screen-reader speech each second.
-        semanticsLabel:
-            'Elapsed ${time(progress.positionMs)} of ${time(progress.durationMs)}, $kind',
+      padding: const EdgeInsets.fromLTRB(2, 14, 2, 3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExcludeSemantics(
+            child: LinearProgressIndicator(
+              minHeight: 4,
+              borderRadius: BorderRadius.circular(5),
+              backgroundColor: ink.line,
+              color: ink.accent,
+              value: progress.hasCurrentPosition
+                  ? (progress.positionMs! / progress.durationMs!).clamp(
+                      0.0,
+                      1.0,
+                    )
+                  : 0,
+            ),
+          ),
+          const SizedBox(height: 5),
+          elapsed,
+        ],
       ),
     );
   }

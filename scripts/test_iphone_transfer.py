@@ -27,8 +27,15 @@ class PrivateTransferTests(unittest.TestCase):
         cls.app.mkdir()
         cls.info = dict(CFBundleExecutable='Runner', CFBundleIdentifier='org.dx340.remote.ios',
                         DTPlatformName='iphoneos', CFBundleSupportedPlatforms=['iPhoneOS'],
-                        NSBluetoothAlwaysUsageDescription='Control player', UIBackgroundModes=['bluetooth-central'])
+                        NSBluetoothAlwaysUsageDescription='Control player', UIBackgroundModes=['bluetooth-central'],
+                        CFBundleVersion='2', CFBundleShortVersionString='0.2.0', NSSupportsLiveActivities=True)
         (cls.app / 'Info.plist').write_bytes(plistlib.dumps(cls.info))
+        extension = cls.app / 'PlugIns/LyricsLive.appex'
+        extension.mkdir(parents=True)
+        (extension / 'Info.plist').write_bytes(plistlib.dumps({
+            **cls.info, 'CFBundleIdentifier': 'org.dx340.remote.ios.LyricsLive', 'CFBundleExecutable': 'LyricsLive',
+            'CFBundlePackageType': 'XPC!', 'NSExtension': {'NSExtensionPointIdentifier': 'com.apple.widgetkit-extension'}
+        }))
         for name in transfer['BINARIES']:
             path = cls.app / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -36,7 +43,7 @@ class PrivateTransferTests(unittest.TestCase):
             path.chmod(0o755)
         cls.source = cls.root / 'encrypted'
         # Windows chmod cannot represent POSIX executable bits. Model the Mac
-        # builder's metadata only on the three synthetic binaries.
+        # builder's metadata only on the synthetic binaries.
         original = zipfile.ZipInfo.from_file
         def from_file(filename, arcname, **kwargs):
             entry = original(filename, arcname, **kwargs)

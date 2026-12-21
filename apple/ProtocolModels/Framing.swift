@@ -3,7 +3,7 @@ import Foundation
 import CoreFoundation
 #endif
 
-private func isBoolean(_ number: NSNumber) -> Bool {
+func isBoolean(_ number: NSNumber) -> Bool {
     #if canImport(CoreFoundation)
     return CFGetTypeID(number) == CFBooleanGetTypeID()
     #else

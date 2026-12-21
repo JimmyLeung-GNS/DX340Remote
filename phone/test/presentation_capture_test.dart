@@ -3,18 +3,50 @@ import 'dart:io';
 import 'package:dx340_phone/main.dart';
 import 'package:dx340_phone/remote.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../test_support/apple_cover_capture.dart';
+import '../test_support/lyric_capture.dart';
 
 import '../test_support/presentation_capture.dart' show presentationFor;
 
 void main() {
+  testWidgets(
+    'simulator lyric capture renders the correct active bilingual line',
+    (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      t.view.physicalSize = const Size(402, 874);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final r = Remote(
+        presentationFor('lyrics-reader'),
+        savedLyrics: LyricCaptureStore(),
+      );
+      await t.pumpWidget(DX340App(remote: r));
+      final opened = openLyricFixture(r);
+      await t.pump();
+      await opened;
+      await t.pumpAndSettle();
+      expect(find.text('紙船').hitTestable(), findsOneWidget);
+      expect(
+        t.widget<Text>(find.byKey(const ValueKey('lyric-current'))).data,
+        'Paper boats',
+      );
+      expect(find.text('City lights').hitTestable(), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
+
   test(
     'simulator presentations resolve to isolated read-only bridges',
     () async {
       const modes = {
+        'player-detail': 'player',
+        'lyrics-reader': 'player',
         'volume-low': 'player',
         'volume-high': 'player',
         'covers-seed': 'library',

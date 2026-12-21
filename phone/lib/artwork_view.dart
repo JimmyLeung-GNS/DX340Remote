@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'remote.dart';
+import 'ios_style.dart';
 
 // Close only this preview when its track changes, even if another route
 // has since taken focus. A position update should leave the preview open.
@@ -175,11 +176,19 @@ class ArtworkView extends StatelessWidget {
   Widget build(BuildContext context) {
     final identity = remote.artworkIdentity;
     final bytes = remote.artwork;
-    const placeholder = Icon(Icons.music_note, size: 36);
+    final placeholder = ios
+        ? RecordSleeve(
+            size: size,
+            icon: CupertinoIcons.music_note_2,
+            seed: textValue(
+              remote.state['album'] ?? remote.state['title'],
+            ).hashCode,
+          )
+        : const Icon(Icons.music_note, size: 36);
     final picture = SizedBox.square(
       dimension: size,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(ios ? 8 : 12),
+        borderRadius: BorderRadius.circular(ios ? 16 : 12),
         child: ColoredBox(
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
           child: bytes == null
@@ -204,7 +213,7 @@ class ArtworkView extends StatelessWidget {
       onTap: open,
       child: InkWell(
         onTap: open,
-        borderRadius: BorderRadius.circular(ios ? 8 : 12),
+        borderRadius: BorderRadius.circular(ios ? 16 : 12),
         child: picture,
       ),
     );

@@ -6,6 +6,17 @@ fi
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 simulator=${1:?Pass an available iPhone simulator UDID}
 cd "$repo"
+check_lyrics_extension() {
+    python3 - <<'PY'
+import json, runpy
+from pathlib import Path
+mac = runpy.run_path('scripts/mac-iphone-tests.py')
+extension = mac['verify_lyrics_plugin'](Path('phone/build/ios/iphonesimulator/Runner.app'))
+assert extension['DTPlatformName'] == 'iphonesimulator'
+assert extension['CFBundleIdentifier'] == mac['BUNDLE'] + '.LyricsLive'
+print(json.dumps(extension))
+PY
+}
 mkdir -p artifacts work
 flutter --version > artifacts/flutter-bootstrap.txt 2>&1
 flutter --version --machine > artifacts/flutter-ios-toolchain.json
@@ -21,6 +32,7 @@ flutter analyze > ../artifacts/flutter-ios-analyze.txt 2>&1
 flutter test --reporter expanded > ../artifacts/flutter-ios-tests.txt 2>&1
 flutter build ios --simulator --debug --no-codesign --target lib/main.dart > ../artifacts/flutter-ios-build.txt 2>&1
 cd "$repo"
+check_lyrics_extension > artifacts/flutter-live-lyrics-extension.json
 swiftc scripts/check-apple-capture.swift -o work/check-flutter-capture
 work/check-flutter-capture --self-test > artifacts/flutter-capture-matcher-tests.txt
 xcrun simctl boot "$simulator" 2>/dev/null || true
@@ -78,6 +90,7 @@ restore_ordinary_phone() {
     cd "$repo/phone"
     if ! flutter build ios --simulator --debug --no-codesign --target lib/main.dart > ../artifacts/flutter-ios-restore-build.txt 2>&1; then exit 1; fi
     cd "$repo"
+    if ! check_lyrics_extension > artifacts/flutter-restored-live-lyrics-extension.json; then exit 1; fi
     xcrun simctl terminate "$simulator" org.dx340.remote.ios 2>/dev/null || true
     if ! xcrun simctl install "$simulator" phone/build/ios/iphonesimulator/Runner.app; then exit 1; fi
     xcrun simctl ui "$simulator" content_size large
@@ -118,7 +131,7 @@ for mode in covers-seed covers-reopen; do
     capture Playlists "artifacts/flutter-synthetic-$mode-light.png"
 done
 # Isolated track fixtures have no real query, remote or Bluetooth actions.
-for mode in songs-result songs-empty playlist-actions; do
+for mode in songs-result songs-empty playlist-actions player-detail lyrics-reader; do
     xcrun simctl terminate "$simulator" org.dx340.remote.ios 2>/dev/null || true
     xcrun simctl launch "$simulator" org.dx340.remote.ios "--capture-tab=$mode" >> artifacts/flutter-browsing-fixture-launch.txt 2>&1
     capture "$mode" "artifacts/flutter-synthetic-$mode-light.png"
@@ -207,6 +220,10 @@ for _ in range(60):
 else:
     raise SystemExit('Native export probe did not complete; ordinary-app restoration still runs')
 assert value['token'] == token and value['status'] == 'presented', value
+live = value['liveLyrics']
+pathlib.Path('artifacts/flutter-live-lyrics-probe.json').write_text(json.dumps(live))
+assert live['status'] in ('passed', 'disabled'), live
+print('Simulator ActivityKit result:', live)
 reports = []
 for path in (container / 'tmp' / 'dx340-connection-reports').glob('connection-*.json'):
     report = json.loads(path.read_text())

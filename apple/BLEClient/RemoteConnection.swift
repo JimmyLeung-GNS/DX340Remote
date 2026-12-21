@@ -273,6 +273,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         connectionTimeout?.cancel(); connectionTimeout = nil
         writeTimeout?.cancel(); writeTimeout = nil
         authorized = false; mangoStopped = false; controlProposal.clear(); assistedPageUse.clear()
+        onLyricStateChanged?()
+        let unfinished = clockRequests
+        clockRequests.removeAll()
+        for request in unfinished.values { request.ready(nil) }
         if library["loading"] as? Bool == true { library = [:] }
         stateCheck.clear()
         rx = nil; tx = nil; writes.clear(); pending = [:]; browseLocations = [:]; queueLocations = [:]
@@ -500,6 +504,28 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         beginSetupDeadline()
         send("HELLO", bootstrap: true)
     }
+    // Clock indications have their own lane. They never become full player
+    // observations and cannot acknowledge a playback action or refresh.
+    @ObservationIgnored var onLyricStateChanged: (() -> Void)?
+    @ObservationIgnored var onLyricClock: (([String: Any]) -> Void)?
+    private struct ClockRequest {
+        let token: String
+        let enabled: Bool
+        let ready: ([String: Any]?) -> Void
+    }
+    @ObservationIgnored private var clockRequests: [String: ClockRequest] = [:]
+    func setLyricClock(key: String, token: String, enabled: Bool, ready: @escaping ([String: Any]?) -> Void = { _ in }) {
+        guard authorized, pending.count < 8,
+              !enabled || (state["lyricsClockKey"] as? String == key && !mutationPending) else {
+            ready(nil); return
+        }
+        let previous = Set(pending.keys)
+        send("SUBSCRIBE_STATE", args: ["lyricsClock": token, "key": key, "enabled": enabled])
+        guard let id = pending.first(where: { !previous.contains($0.key) && $0.value == "SUBSCRIBE_STATE" })?.key else {
+            ready(nil); return
+        }
+        clockRequests[id] = ClockRequest(token: token, enabled: enabled, ready: ready)
+    }
     // Deliver directly to the requesting view, never through state restoration.
     private struct LyricsRequest {
         let id: String
@@ -592,6 +618,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 guard !Task.isCancelled, pending.removeValue(forKey: id) != nil else { return }
                 journal.finish(id: id, reason: "timeout")
                 if type == "GET_ARTWORK" { return }
+                if type == "SUBSCRIBE_STATE" {
+                    clockRequests.removeValue(forKey: id)?.ready(nil)
+                    return
+                }
                 if type == "GET_LYRICS" {
                     lyricsResult(id, ["code": "SOURCE_TIMEOUT"]); return
                 }
@@ -712,6 +742,11 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         guard let reply = try JSONSerialization.jsonObject(with: value) as? [String: Any], reply["v"] as? Int == 1,
               let type = reply["type"] as? String, let data = reply["data"] as? [String: Any] else { throw WireError.malformed }
         let id = reply["id"] as? String ?? "", operation = pending[id], location = browseLocations[id]
+        if type == "LYRICS_CLOCK" {
+            if authorized, reply["id"] as? String == "", !hostEpoch.isEmpty,
+               reply["hostEpoch"] as? String == hostEpoch { onLyricClock?(data) }
+            return
+        }
         if type == "CONTROL_CHANGED" {
             if authorized, reply["hostEpoch"] as? String == hostEpoch, data["code"] as? String == "CONTROL_MOVED" {
                 disconnect(); connectionPhase = "moved"
@@ -735,6 +770,16 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if type != "ACCEPTED", reply["hostEpoch"] as? String == hostEpoch {
             let renew = type == "RESULT" && operation == "PLAY_ITEM" && data["outcome"] as? String == "dispatched"
             retireAssistedPage(id, renewal: renew ? data["renewal"] as? [String: Any] : nil)
+        }
+        if operation == "SUBSCRIBE_STATE" {
+            if type != "ACCEPTED", let clock = clockRequests.removeValue(forKey: id) {
+                journal.markTerminalApplied(id: id)
+                let enabled = data["enabled"] as? NSNumber
+                let accepted = authorized && type == "RESULT" && data["lyricsClock"] as? String == clock.token &&
+                    enabled.map { isBoolean($0) && $0.boolValue == clock.enabled } == true
+                clock.ready(accepted ? data : nil)
+            }
+            return
         }
         if operation == "GET_LYRICS" {
             if type != "ACCEPTED" {
@@ -886,6 +931,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         playbackArt.select(new["artworkKey"] as? String)
         stateReceivedAt = ContinuousClock.now
         stateSampleId = UUID().uuidString
+        onLyricStateChanged?()
     }
     private var canReopenAppleLibrary: Bool {
         assistedReady && state["source"] as? String == "com.apple.android.music" &&

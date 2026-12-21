@@ -1,6 +1,6 @@
 #requires -Version 7.0
 <#
-Run the platform-independent FramingTests on a Windows x64 Swift toolchain.
+Run the platform-independent protocol tests on a Windows x64 Swift toolchain.
 No package downloads, SwiftPM manifest edits, Apple accounts or iOS builds.
 #>
 [CmdletBinding()]
@@ -61,7 +61,7 @@ try {
 
     # Parse the bridge and native clients for syntax only. This cannot check
     # the Apple SDK imports, SwiftUI types or Bluetooth behavior.
-    $dirs = 'apple/BLEClient','apple/DXRemote','apple/ProtocolModels','apple/Tests','phone/ios/Runner','phone/ios/RunnerTests'
+    $dirs = 'apple/BLEClient','apple/DXRemote','apple/ProtocolModels','apple/Tests','phone/ios/Runner','phone/ios/RunnerTests','phone/ios/LyricsLive'
     $files = @(foreach ($dir in $dirs) {
         Get-ChildItem -LiteralPath (Join-Path $root $dir) -Filter '*.swift' -File -Recurse
     })
@@ -70,32 +70,39 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "Syntax error in $($file.Name)" }
     }
     Write-Output "Parsed $($files.Count) Swift files (syntax only)."
-    $source = Join-Path $root 'apple/ProtocolModels/Framing.swift'
-    $tests = Join-Path $root 'apple/Tests/FramingTests.swift'
-    $suite = [IO.File]::ReadAllText($tests)
-    $methods = [regex]::Matches($suite, '(?m)^[ \t]*func (test\w+)\(\)\s*(?:throws\s*)?\{')
-    if (-not $methods.Count -or $methods.Count -ne [regex]::Matches($suite, '\bfunc\s+test\w+').Count) {
-        throw 'Update XCTest discovery for the current FramingTests method signatures.'
-    }
-    $entries = foreach ($method in $methods) {
-        $name = $method.Groups[1].Value
-        '("' + $name + '", FramingTests.' + $name + '),'
+    $sources = @('Framing','LyricTimeline') | ForEach-Object { Join-Path $root "apple/ProtocolModels/$_.swift" }
+    $tests = @('FramingTests','LyricTimelineTests') | ForEach-Object { Join-Path $root "apple/Tests/$_.swift" }
+    $total = 0
+    $entries = foreach ($file in $tests) {
+        $class = [IO.Path]::GetFileNameWithoutExtension($file)
+        $suite = [IO.File]::ReadAllText($file)
+        $methods = [regex]::Matches($suite, '(?m)^[ \t]*func (test\w+)\(\)\s*(?:throws\s*)?\{')
+        if (-not $methods.Count -or $methods.Count -ne [regex]::Matches($suite, '\bfunc\s+test\w+').Count) {
+            throw "Update XCTest discovery for the current $class method signatures."
+        }
+        $total += $methods.Count
+        'testCase(['
+        foreach ($method in $methods) {
+            $name = $method.Groups[1].Value
+            '("' + $name + '", ' + $class + '.' + $name + '),'
+        }
+        ']),'
     }
     $main = Join-Path $run 'main.swift'
-    [IO.File]::WriteAllLines($main, [string[]](@('import XCTest','XCTMain([testCase([') + $entries + '])])'))
+    [IO.File]::WriteAllLines($main, [string[]](@('import XCTest','XCTMain([') + $entries + '])'))
     $flags += @('-swift-version','5')
-    & $swift @flags -parse-as-library -enable-testing -module-name DXProtocol -emit-library -emit-module -emit-module-path (Join-Path $run 'DXProtocol.swiftmodule') -o (Join-Path $run 'DXProtocol.dll') $source
+    & $swift @flags -parse-as-library -enable-testing -module-name DXProtocol -emit-library -emit-module -emit-module-path (Join-Path $run 'DXProtocol.swiftmodule') -o (Join-Path $run 'DXProtocol.dll') @sources
     if ($LASTEXITCODE -ne 0) { throw 'Swift protocol compilation failed.' }
     $runner = Join-Path $run 'FramingTests.exe'
-    & $swift @flags -I $run -I $module -L $library -lXCTest -L $run -lDXProtocol -o $runner $tests $main
+    & $swift @flags -I $run -I $module -L $library -lXCTest -L $run -lDXProtocol -o $runner @tests $main
     if ($LASTEXITCODE -ne 0) { throw 'XCTest build failed.' }
     $log = Join-Path $run 'FramingTests.log'
     & $runner 2>&1 | Tee-Object -FilePath $log
     if ($LASTEXITCODE -ne 0) { throw "XCTest failed with exit code $LASTEXITCODE. Check the matching runtime and the test log." }
-    if (-not (Select-String -LiteralPath $log -SimpleMatch "Executed $($methods.Count) tests, with 0 failures" -Quiet)) {
+    if (-not (Select-String -LiteralPath $log -SimpleMatch "Executed $total tests, with 0 failures" -Quiet)) {
         throw 'The XCTest summary did not confirm the complete set of discovered protocol tests.'
     }
-    Write-Output "Passed $($methods.Count) protocol tests. Apple artwork, SDKs and physical BLE require separate verification."
+    Write-Output "Passed $total protocol tests. Apple artwork, SDKs and physical BLE require separate verification."
 } finally {
     foreach ($key in $before.Keys) {
         # PowerShell coerces $null to the empty string for a string parameter.

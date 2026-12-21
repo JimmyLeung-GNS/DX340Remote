@@ -57,10 +57,17 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     private val sessionAccess = SourceSessionAccess(
         { manager.addOnActiveSessionsChangedListener(sessionsChanged, listener, main) },
         { manager.removeOnActiveSessionsChangedListener(sessionsChanged) }, ::loseSessionAccess)
-    val outputVolume = AndroidOutputVolume(context, main, { selected + "|" + epoch(selected) + "|" + version(selected) }, {
-        !closed && accessError == null && controllers[selected]?.playbackState?.state == PlaybackState.STATE_PLAYING &&
-            runCatching { manager.getActiveSessions(listener).none { it.packageName != selected && it.playbackState?.state !in listOf(PlaybackState.STATE_PAUSED, PlaybackState.STATE_STOPPED, PlaybackState.STATE_NONE) } }.getOrDefault(false)
-    }, changed, ::routeChanged)
+    val outputVolume = AndroidOutputVolume(context, main, { selected + "|" + epoch(selected) + "|" + version(selected) },
+        ::volumeReady, changed, ::routeChanged)
+    private fun volumeReady(): Boolean {
+        val target = controllers[selected] ?: return false
+        if (closed || accessError != null || target.playbackState?.state != PlaybackState.STATE_PLAYING ||
+            target.playbackInfo?.playbackType != MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL) return false
+        return runCatching {
+            val sessions = manager.getActiveSessions(listener)
+            volumeSessionReady(sessions.map { (it.sessionToken == target.sessionToken) to it.playbackState?.state })
+        }.getOrDefault(false)
+    }
     private var selectionGeneration = 0L
     private val output = PlaybackOutput()
     private val adjacent = MangoAdjacent()
@@ -397,6 +404,31 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             .apply { if (includeProbe) put("rootProbe", rootSamples[pkg] ?: JSONObject.NULL) }
             .put("capabilities", capabilities(pkg)))
     } }
+    /** No artwork, accessibility work or host writes on an opt-in lock-screen clock tick. */
+    fun lyricClock(): LyricClockSample? {
+        if (closed || accessError != null || !available(selected)) return null
+        val c = controllers[selected] ?: return null
+        val p = c.playbackState ?: return null
+        val m = c.metadata ?: return null
+        return clockSample(m, p)
+    }
+
+    private fun clockSample(m: android.media.MediaMetadata, p: PlaybackState): LyricClockSample? {
+        if (p.state !in setOf(PlaybackState.STATE_PLAYING, PlaybackState.STATE_PAUSED)) return null
+        val duration = m.getLong("android.media.metadata.DURATION")
+        val title = m.getString("android.media.metadata.TITLE").orEmpty()
+        if (duration !in 1..86_400_000L || title.isBlank() || title.length > 511) return null
+        val playing = p.state == PlaybackState.STATE_PLAYING
+        val position = PlaybackPosition.snapshot(p.position, duration, p.playbackSpeed.toDouble(),
+            playing, p.lastPositionUpdateTime, android.os.SystemClock.elapsedRealtime())
+        if (position.position < 0 || playing && position.speed <= 0) return null
+        val key = LyricClockSample.key(selected, epoch(selected), title,
+            m.getString("android.media.metadata.ARTIST").orEmpty(),
+            m.getString("android.media.metadata.ALBUM").orEmpty(), duration,
+            p.activeQueueItemId, m.getLong("android.media.metadata.TRACK_NUMBER"))
+        return LyricClockSample(key, position, duration, playing)
+    }
+
     fun state(): JSONObject {
         val c = controllers[selected]; val m = c?.metadata; val p = c?.playbackState
         val duration = (m?.getLong("android.media.metadata.DURATION") ?: 0).coerceAtLeast(0)
@@ -415,6 +447,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         return JSONObject().put("source", selected).put("sourceEpoch", epoch(selected)).put("artworkKey", artKey ?: JSONObject.NULL)
             .put("lyricsKey", track?.key ?: JSONObject.NULL)
             .apply {
+                if (m != null && p != null) clockSample(m, p)?.let { put("lyricsClockKey", it.key) }
                 if (steps != null) put("mangoAdjacent", steps)
                 if (selected == PACKAGES.last() && watchedAppleEpoch == epoch(selected)) {
                     val revision = appleQueue.current(epoch(selected))?.takeIf { caps.optBoolean("canReadQueue") }

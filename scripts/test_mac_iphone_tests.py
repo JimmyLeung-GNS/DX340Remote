@@ -11,6 +11,22 @@ spec.loader.exec_module(mac)
 
 
 class PhysicalBuildGuards(unittest.TestCase):
+    def test_live_lyrics_requires_matching_build_and_nested_bundle(self):
+        parent = dict(CFBundleIdentifier='org.example.remote', DTPlatformName='iphoneos', CFBundleVersion='2',
+                      CFBundleShortVersionString='0.2.0', NSSupportsLiveActivities=True)
+        plugin = {**parent, 'CFBundleExecutable': 'LyricsLive', 'CFBundlePackageType': 'XPC!',
+                  'CFBundleIdentifier': 'org.example.remote.LyricsLive',
+                  'NSExtension': {'NSExtensionPointIdentifier': 'com.apple.widgetkit-extension'}}
+        self.assertEqual(mac.validate_lyrics_extension(parent, plugin)['CFBundleIdentifier'],
+                         'org.example.remote.LyricsLive')
+        for key in plugin:
+            if key == 'NSSupportsLiveActivities':
+                continue
+            with self.assertRaises(ValueError):
+                mac.validate_lyrics_extension(parent, {**plugin, key: {}})
+        with self.assertRaises(ValueError):
+            mac.validate_lyrics_extension({**parent, 'NSSupportsLiveActivities': False}, plugin)
+
     def app(self, root, platform='iphoneos', bundle=mac.BUNDLE):
         app = root / 'Runner.app'
         app.mkdir()

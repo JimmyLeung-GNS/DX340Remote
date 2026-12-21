@@ -1,0 +1,481 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:dx340_phone/lyric_lookup.dart';
+import 'package:dx340_phone/lyric_store.dart';
+import 'package:dx340_phone/lyrics.dart';
+import 'package:dx340_phone/lyrics_sheet.dart';
+import 'package:dx340_phone/main.dart';
+import 'package:dx340_phone/playback_progress.dart';
+import 'package:dx340_phone/remote.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'remote_test.dart' show FakeBridge, snapshot;
+
+const _bilingual =
+    '[00:01]First cue\n[00:01]第一句\n[00:05]Second cue\n[00:05]第二句\n[00:09]';
+final _key = 'b' * 64;
+
+Json _state({
+  int position = 3200,
+  bool play = false,
+  bool connected = true,
+  bool apple = false,
+  String title = 'Test recording',
+  bool live = false,
+}) {
+  final data = snapshot(
+    authorized: connected,
+    source: apple ? Remote.appleMusic : Remote.mango,
+    caps: {
+      'canPlay': true,
+      'canPause': true,
+      'appleSections': apple,
+      'canBrowse': apple,
+    },
+  );
+  data.addAll({
+    'stateSampleId': '$title-$position-$play',
+    'stateAgeMs': 0,
+    'connectionSetup': {'coverScope': '5' * 32, 'phase': 'connected'},
+    if (live) 'liveLyricKey': _key,
+  });
+  data['state'].addAll({
+    'title': title,
+    'artist': 'Audio test',
+    'album': 'First album',
+    'duration': 120000,
+    'position': position,
+    'playing': play,
+    'playbackState': play ? 3 : 2,
+    'playbackSpeed': play ? 1 : 0,
+    if (apple) 'lyricsKey': '3' * 64,
+    'lyricsClockKey': _key,
+  });
+  return data;
+}
+
+class _MemoryStore extends LyricStore {
+  _MemoryStore(this.saved) : super(() async => null);
+  SavedLyrics? saved;
+  int writes = 0;
+  @override
+  Future<SavedLyrics?> read(String key) async => saved;
+  @override
+  Future<bool> save(String key, SavedLyrics data) async {
+    writes++;
+    saved = data;
+    return true;
+  }
+
+  @override
+  Future<bool> remove(String key) async {
+    saved = null;
+    return true;
+  }
+
+  @override
+  Future<int> count() async => saved == null ? 0 : 1;
+  @override
+  Future<bool> clear() async {
+    saved = null;
+    return true;
+  }
+}
+
+class _Bridge extends FakeBridge {
+  Completer<dynamic>? translate;
+  final file = Completer<dynamic>();
+  @override
+  Future<dynamic> call(String method, [Json args = const {}]) async {
+    if (method == 'pickLyricsFile') {
+      calls.add((method, args));
+      return file.future;
+    }
+    if (method == 'lyrics' ||
+        method == 'startLiveLyrics' ||
+        method == 'translateLyrics') {
+      calls.add((method, args));
+      if (method == 'startLiveLyrics') return true;
+      if (method == 'translateLyrics') {
+        return translate?.future ?? Future.value(['一', '二']);
+      }
+      return {
+        'key': '3' * 64,
+        'excerpt': true,
+        'credits': 'Player only',
+        'text': 'Temporary verse',
+      };
+    }
+    return super.call(method, args);
+  }
+}
+
+Future<void> _tap(WidgetTester t, Finder target) async {
+  await t.ensureVisible(target);
+  await t.pumpAndSettle();
+  await t.tap(target);
+  await t.pumpAndSettle();
+}
+
+Future<(Remote, _Bridge, _MemoryStore)> _mount(
+  WidgetTester t,
+  TargetPlatform platform, {
+  String? text,
+  bool apple = false,
+  LyricLookup? lookup,
+  double scale = 1,
+  Size size = const Size(390, 844),
+  int Function()? now,
+  bool playing = false,
+}) async {
+  t.view.devicePixelRatio = 1;
+  t.view.physicalSize = size;
+  t.platformDispatcher.textScaleFactorTestValue = scale;
+  addTearDown(t.view.reset);
+  addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+  final store = _MemoryStore(
+    text == null ? null : SavedLyrics(LyricDocument.parse(text)!, 'import'),
+  );
+  final b = _Bridge();
+  final r = Remote(
+    b,
+    savedLyrics: store,
+    progress: PlaybackProgress(nowMs: now),
+  )..accept(_state(play: playing, apple: apple));
+  addTearDown(r.dispose);
+  await t.pumpWidget(
+    MaterialApp(
+      theme: ThemeData(platform: platform),
+      home: Scaffold(
+        body: Builder(
+          builder: (c) => TextButton(
+            onPressed: () => showTrackLyrics(
+              c,
+              r,
+              r.lyricViewKey,
+              platform == TargetPlatform.iOS,
+              lookup: lookup,
+            ),
+            child: const Text('Open reader'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await _tap(t, find.text('Open reader'));
+  return (r, b, store);
+}
+
+void main() {
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    for (final change in [
+      'same',
+      'another',
+      'disconnect',
+      'invalid',
+      'cancel',
+    ]) {
+      testWidgets(
+        '$platform file chooser with background lifecycle and $change',
+        (t) async {
+          final (r, b, store) = await _mount(t, platform);
+          await _tap(t, find.text('Add lyrics'));
+          await _tap(t, find.text('Open LRC or TXT file'));
+          expect(b.calls.single.$1, 'pickLyricsFile');
+          r.setForeground(false);
+          r.accept(
+            _state(
+              connected: change != 'disconnect',
+              title: change == 'another' ? 'Another' : 'Test recording',
+            ),
+          );
+          await t.pumpAndSettle();
+          b.file.complete(
+            change == 'cancel'
+                ? null
+                : Uint8List.fromList(
+                    change == 'invalid' ? [0xff] : utf8.encode(_bilingual),
+                  ),
+          );
+          await t.pump();
+          expect(find.text('第一句'), findsNothing);
+          r.setForeground(true);
+          await t.pumpAndSettle();
+          if (change == 'same') {
+            expect(find.text('第一句'), findsOneWidget);
+            expect(find.byTooltip('Save offline'), findsOneWidget);
+          } else {
+            expect(find.text('第一句'), findsNothing);
+            if (change == 'another' || change == 'disconnect') {
+              expect(r.lyricSession, isNull);
+            } else if (change == 'invalid') {
+              expect(find.textContaining('Choose a UTF-8'), findsOneWidget);
+            } else {
+              expect(find.text('Add your lyrics'), findsOneWidget);
+            }
+          }
+          expect(store.saved, isNull);
+          expect(b.calls, hasLength(1));
+          await t.pumpWidget(const SizedBox());
+        },
+      );
+    }
+    testWidgets('$platform local LRC import, explicit save, reopen, remove', (
+      t,
+    ) async {
+      final (_, b, store) = await _mount(t, platform);
+      expect(find.text('Lyrics for this song'), findsOneWidget);
+      await _tap(t, find.text('Add lyrics'));
+      await t.enterText(find.byKey(const ValueKey('Text or LRC')), _bilingual);
+      await _tap(t, find.text('Use these lyrics'));
+      expect(find.text('第一句'), findsOneWidget);
+      expect(find.text('第二句'), findsOneWidget);
+      expect(store.writes, 0);
+      await _tap(t, find.byTooltip('Lyrics options'));
+      await _tap(t, find.text('Hide second line'));
+      await _tap(t, find.byTooltip('Show earlier'));
+      expect(find.text('0.25 s earlier'), findsOneWidget);
+      await _tap(t, find.byTooltip('Back to lyrics'));
+      expect(find.text('第一句'), findsNothing);
+      await _tap(t, find.byTooltip('Save offline'));
+      expect(store.writes, 1);
+      expect(store.saved!.offsetMs, 250);
+      await _tap(t, find.byTooltip('Close lyrics'));
+      await _tap(t, find.text('Open reader'));
+      expect(find.textContaining('Offline'), findsOneWidget);
+      expect(find.text('第一句'), findsOneWidget);
+      await _tap(t, find.byTooltip('Lyrics options'));
+      await _tap(t, find.text('Remove offline copy'));
+      expect(store.saved, isNull);
+      expect(b.calls, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    });
+    testWidgets(
+      '$platform online lookup only after explicit search and result choice',
+      (t) async {
+        final calls = <Uri>[];
+        final lookup = LyricLookup(
+          request: (uri) async {
+            calls.add(uri);
+            return (
+              status: 200,
+              retryAfter: null,
+              data: jsonEncode([
+                {
+                  'id': 12,
+                  'trackName': 'Test recording',
+                  'artistName': 'Corrected',
+                  'albumName': 'Version',
+                  'instrumental': false,
+                  'syncedLyrics': _bilingual,
+                  'duration': 122.5,
+                },
+              ]),
+            );
+          },
+        );
+        final (_, b, store) = await _mount(t, platform, lookup: lookup);
+        await _tap(t, find.text('Find online'));
+        expect(calls, isEmpty);
+        expect(find.textContaining('Search sends'), findsOneWidget);
+        await t.enterText(find.byKey(const ValueKey('Artist')), 'Corrected');
+        await _tap(t, find.text('Search LRCLIB'));
+        expect(calls.single.queryParameters, {
+          'track_name': 'Test recording',
+          'artist_name': 'Corrected',
+        });
+        expect(find.textContaining('Different length'), findsOneWidget);
+        expect(find.text('第一句'), findsNothing);
+        await _tap(t, find.byKey(const ValueKey(12)));
+        expect(find.text('First cue'), findsOneWidget);
+        expect(store.saved, isNull);
+        expect(b.calls, isEmpty);
+        await _tap(t, find.byTooltip('Save offline'));
+        expect(store.saved!.source, 'lrclib:12');
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets('$platform late provider result cannot cross a track change', (
+      t,
+    ) async {
+      final ready = Completer<void>();
+      final (r, b, store) = await _mount(
+        t,
+        platform,
+        lookup: LyricLookup(
+          request: (_) async {
+            await ready.future;
+            return (status: 200, retryAfter: null, data: '[]');
+          },
+        ),
+      );
+      await _tap(t, find.text('Find online'));
+      await _tap(t, find.text('Search LRCLIB'));
+      r.accept(_state(title: 'Next song'));
+      await t.pumpAndSettle();
+      ready.complete();
+      await t.pumpAndSettle();
+      expect(
+        find.textContaining('Track or connection changed'),
+        findsOneWidget,
+      );
+      expect(find.text('Test recording'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      expect(store.writes, 0);
+      expect(b.calls, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    });
+    testWidgets(
+      '$platform follows time, pause, seek, manual scroll and background',
+      (t) async {
+        int now = 0;
+        final more = List.generate(
+          28,
+          (i) => '\n[01:${i.toString().padLeft(2, '0')}]Demo line $i',
+        ).join();
+        final (r, b, _) = await _mount(
+          t,
+          platform,
+          text: _bilingual + more,
+          now: () => now,
+          playing: true,
+        );
+        final current = find.byKey(const ValueKey('lyric-current'));
+        String? cue() => t.widget<Text>(current).data;
+        expect(cue(), 'First cue');
+        now = 2500;
+        await t.pump(const Duration(milliseconds: 2500));
+        await t.pumpAndSettle();
+        expect(cue(), 'Second cue');
+        await t.drag(
+          find.byKey(const ValueKey('lyric-words')),
+          const Offset(0, -300),
+        );
+        await t.pumpAndSettle();
+        expect(find.text('Follow'), findsOneWidget);
+        r.accept(_state(position: 1850));
+        await t.pumpAndSettle();
+        expect(cue(), 'First cue');
+        await _tap(t, find.text('Follow'));
+        expect(find.text('Follow'), findsNothing);
+        r.accept(_state(position: 9900));
+        await t.pumpAndSettle();
+        expect(current, findsNothing);
+        r.setForeground(false);
+        await t.pumpAndSettle();
+        expect(find.text('First cue'), findsNothing);
+        expect(b.calls, isEmpty);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets(
+      '$platform Apple panel excerpt has no offline or live copy actions',
+      (t) async {
+        final (r, b, store) = await _mount(t, platform, apple: true);
+        expect(find.text('Temporary verse'), findsOneWidget);
+        expect(find.text('Player only'), findsOneWidget);
+        expect(find.byTooltip('Save offline'), findsNothing);
+        await _tap(t, find.byTooltip('Lyrics options'));
+        expect(find.text('Lock Screen & Dynamic Island'), findsNothing);
+        expect(find.text('Translate to English'), findsNothing);
+        expect(find.text('Save offline'), findsNothing);
+        expect(b.calls.single.$1, 'lyrics');
+        expect(store.writes, 0);
+        r.setForeground(false);
+        await t.pumpAndSettle();
+        expect(r.lyrics, isNull);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+    for (final size in [const Size(320, 568), const Size(568, 320)]) {
+      testWidgets('$platform large text in reader, options and search $size', (
+        t,
+      ) async {
+        await _mount(t, platform, text: _bilingual, scale: 2.5, size: size);
+        expect(t.takeException(), isNull);
+        await _tap(t, find.byTooltip('Lyrics options'));
+        await t.scrollUntilVisible(
+          find.text('Find online'),
+          220,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await _tap(t, find.text('Find online'));
+        expect(t.takeException(), isNull);
+        await _tap(t, find.byTooltip('Back to lyrics'));
+        await _tap(t, find.byTooltip('Close lyrics'));
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox());
+      });
+    }
+  }
+  testWidgets(
+    'iPhone bilingual publishing requires second tap, stops without a playback mutation',
+    (t) async {
+      final (r, b, _) = await _mount(t, TargetPlatform.iOS, text: _bilingual);
+      await _tap(t, find.byTooltip('Lock Screen & Dynamic Island'));
+      expect(find.textContaining('Anyone who can see'), findsOneWidget);
+      expect(b.calls, isEmpty);
+      await _tap(t, find.text('Show on Lock Screen'));
+      expect(b.calls.single.$1, 'startLiveLyrics');
+      expect(b.calls.single.$2['key'], _key);
+      expect(b.calls.single.$2['lines'][0]['translation'], '第一句');
+      r.accept(_state(live: true));
+      await t.pumpAndSettle();
+      await _tap(t, find.byTooltip('Stop Live Lyrics'));
+      expect(b.calls.last.$1, 'stopLiveLyrics');
+      expect(b.calls.last.$2['key'], _key);
+      expect(r.liveLyricKey, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets('iPhone local translation is transient and can be cancelled', (
+    t,
+  ) async {
+    final (r, b, store) = await _mount(
+      t,
+      TargetPlatform.iOS,
+      text: '[00:01]A\n[00:02]B',
+    );
+    await _tap(t, find.byTooltip('Lyrics options'));
+    await _tap(t, find.text('Translate to 繁體中文'));
+    expect(b.calls.single.$1, 'translateLyrics');
+    expect(find.text('一'), findsOneWidget);
+    expect(store.saved!.document.bilingual, isFalse);
+    b.translate = Completer();
+    await _tap(t, find.byTooltip('Lyrics options'));
+    await _tap(t, find.text('Translate to English'));
+    r.setForeground(false);
+    await t.pumpAndSettle();
+    expect(b.calls.last.$1, 'cancelTranslation');
+    b.translate!.complete(['C', 'D']);
+    await t.pumpAndSettle();
+    expect(find.text('一'), findsNothing);
+    expect(find.text('C'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+  testWidgets(
+    'iPhone setup manages optional offline copies when disconnected',
+    (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final b = _Bridge();
+      final store = _MemoryStore(
+        SavedLyrics(LyricDocument.parse(_bilingual)!, 'import'),
+      );
+      final r = Remote(b, savedLyrics: store);
+      await t.pumpWidget(DX340App(remote: r));
+      await t.pumpAndSettle();
+      await _tap(t, find.text('Setup').last);
+      await _tap(t, find.text('Manage saved lyrics'));
+      await _tap(t, find.text('Done'));
+      expect(store.saved, isNotNull);
+      await _tap(t, find.text('Manage saved lyrics'));
+      await _tap(t, find.text('Clear all lyrics'));
+      expect(store.saved, isNull);
+      expect(b.calls.where((e) => e.$1 == 'send'), isEmpty);
+      await t.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
+}

@@ -31,6 +31,7 @@ class PlaybackProgress {
   }
 
   bool get estimated => _rate > 0;
+  double get rate => _rate;
   bool get ticking => estimated && positionMs != durationMs;
   bool get needsRefresh =>
       _sampleId.isNotEmpty && _sampleId == _blockedSampleId;

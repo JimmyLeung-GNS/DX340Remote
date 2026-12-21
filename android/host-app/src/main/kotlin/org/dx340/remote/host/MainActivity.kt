@@ -92,6 +92,7 @@ class MainActivity : Activity() {
         addPhone = button("") {
             if (canLeaveRunning && addPhone.isShown) start("PAIR")
         }
+        button("Phone volume") { startActivity(Intent(this, VolumeCheckActivity::class.java)) }
         controllers = ControllerManagementPanel(this, ::refresh)
         content.addView(controllers, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
 
@@ -163,8 +164,7 @@ class MainActivity : Activity() {
         label("While you browse, Companion temporarily captures the visible Apple Music screen to crop small covers. It sends only thumbnails to your approved phone and never saves the screen image.", parent = browsingActions)
         button("Open Apple Music", browsingActions) { packageManager.getLaunchIntentForPackage("com.apple.android.music")?.let { startActivity(it) } }
         button("Test Mango library on this DX340", browsingActions) { startActivity(Intent(this, BrowseTestActivity::class.java)) }
-        button("Verify output volume on this DX340", browsingActions) { startActivity(Intent(this, VolumeCheckActivity::class.java)) }
-        label("These local checks use this DX340. Test Bluetooth control separately from the phone, without changing its listening volume.", parent = browsingActions)
+        label("This checks browsing on this player. Test Bluetooth control separately from the phone.", parent = browsingActions)
 
         section("Advanced")
         lateinit var advanced: LinearLayout

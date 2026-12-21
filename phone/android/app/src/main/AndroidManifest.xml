@@ -1,8 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only the explicit LRCLIB search in Lyrics uses a network connection. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="DX340 Remote"
         android:name="${applicationName}"
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/no_backups"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher">
         <activity

@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'remote.dart';
+import 'ios_style.dart';
 
 /// Only reads the open Apple Music section. Progress stays in the navigation
 /// bar so the song under a finger never moves when a page finishes.
@@ -180,14 +181,26 @@ class AppleSections extends StatelessWidget {
               excludeSemantics: true,
               onTap: tap,
               child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: active || selected ? accent : Colors.transparent,
-                      width: 2.5,
-                    ),
-                  ),
-                ),
+                decoration: ios
+                    ? BoxDecoration(
+                        borderRadius: BorderRadius.circular(13),
+                        color: selected || active
+                            ? PhoneInk(context).tint
+                            : null,
+                        border: selected
+                            ? Border.all(color: accent.withValues(alpha: .22))
+                            : null,
+                      )
+                    : BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: active || selected
+                                ? accent
+                                : Colors.transparent,
+                            width: 2.5,
+                          ),
+                        ),
+                      ),
                 child: ios
                     ? CupertinoButton(
                         padding: EdgeInsets.zero,
@@ -225,24 +238,28 @@ class Cover extends StatelessWidget {
     required this.size,
     this.round = false,
     this.icon = Icons.music_note_rounded,
+    this.seed = 0,
   });
   final Uint8List? bytes;
   final double size;
   final bool round;
   final IconData icon;
+  final int seed;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final fallback = ColoredBox(
-      color: colors.surfaceContainerHighest,
-      child: Center(
-        child: Icon(
-          icon,
-          size: (size * .5).clamp(16, 48),
-          color: colors.onSurfaceVariant,
-        ),
-      ),
-    );
+    final fallback = Theme.of(context).platform == TargetPlatform.iOS
+        ? RecordSleeve(size: size, icon: icon, seed: seed)
+        : ColoredBox(
+            color: colors.surfaceContainerHighest,
+            child: Center(
+              child: Icon(
+                icon,
+                size: (size * .5).clamp(16, 48),
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          );
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
@@ -251,8 +268,8 @@ class Cover extends StatelessWidget {
             round
                 ? size / 2
                 : size < 70
-                ? 6
-                : 10,
+                ? 9
+                : 14,
           ),
           child: bytes == null
               ? fallback
@@ -570,10 +587,10 @@ class _AppleLibraryState extends State<AppleLibrary> {
                   onPressed: tap,
                   padding: padding,
                   borderRadius: BorderRadius.circular(12),
-                  color: CupertinoColors.tertiarySystemFill.resolveFrom(
-                    context,
-                  ),
-                  foregroundColor: accent,
+                  color: play ? accent : PhoneInk(context).tint,
+                  foregroundColor: play
+                      ? CupertinoTheme.of(context).primaryContrastingColor
+                      : accent,
                   child: content,
                 )
               : FilledButton(
@@ -711,6 +728,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
           )
         : Cover(
             remote.thumbnail(entry),
+            seed: title.hashCode,
             size:
                 gridWidth ??
                 (_playlists
@@ -736,7 +754,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
           style: TextStyle(
             fontSize: grid ? 15 : 16,
             color: pending ? accent : colors.onSurface,
-            fontWeight: FontWeight.w500,
+            fontWeight: widget.ios ? FontWeight.w600 : FontWeight.w500,
           ),
         ),
         if (subtitle.isNotEmpty)

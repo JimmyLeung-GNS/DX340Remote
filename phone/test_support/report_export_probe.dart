@@ -26,6 +26,7 @@ void main() {
     }
     final marker = File('${Directory.systemTemp.path}/dx340-$token.json');
     try {
+      final live = await bridge.call('liveLyricsProbe');
       final value = await bridge.call('diagnostics');
       final data = jsonDecode(value as String) as Map<String, dynamic>;
       await remote.exportDiagnostics();
@@ -33,6 +34,7 @@ void main() {
       await marker.writeAsString(
         jsonEncode({
           'token': token,
+          'liveLyrics': live,
           'modelInstanceId': data['modelInstanceId'],
           'status':
               notice == 'Choose where to save or share the connection report.'

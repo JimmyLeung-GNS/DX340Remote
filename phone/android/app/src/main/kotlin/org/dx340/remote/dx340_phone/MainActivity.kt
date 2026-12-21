@@ -29,6 +29,7 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
     }
     private var exportingDiagnostics = false
     private var permissionReply: MethodChannel.Result? = null
+    private var lyricsFileReply: MethodChannel.Result? = null
     private val operations = setOf("GET_STATE", "GET_QUEUE", "SET_PLAYING", "NEXT", "PREVIOUS", "PLAY_ADJACENT", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME")
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
@@ -64,6 +65,30 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
                 if (call.method == "captureTab") { result.success(if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) intent.getStringExtra("captureTab") else null); return@setMethodCallHandler }
                 if (call.method == "coverCacheDirectory") {
                     result.success(java.io.File(cacheDir, "DX340Covers").absolutePath)
+                    return@setMethodCallHandler
+                }
+                if (call.method == "lyricDirectory") {
+                    result.success(java.io.File(noBackupFilesDir, "DX340Lyrics").absolutePath)
+                    return@setMethodCallHandler
+                }
+                if (call.method == "pickLyricsFile") {
+                    if (lyricsFileReply != null || !visible) {
+                        result.error("BUSY", "Return to Remote and close the file chooser.", null)
+                    } else {
+                        // LRC is often reported as application/octet-stream. Validate
+                        // the display name and contents after a single user choice.
+                        val open = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            type = "*/*"
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        try {
+                            startActivityForResult(open, 341)
+                            lyricsFileReply = result
+                        } catch (_: Exception) {
+                            result.error("PICK_FAILED", "Could not open Files.", null)
+                        }
+                    }
                     return@setMethodCallHandler
                 }
                 val remote = model ?: error("Bluetooth service is starting. Try again in a moment.")
@@ -151,6 +176,48 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
             permissionReply = null
         }
     }
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != 341) {
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        val reply = lyricsFileReply ?: return
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null) {
+            lyricsFileReply = null
+            reply.success(null)
+            return
+        }
+        // No persisted grant, path or temporary copy. Bound the actual stream
+        // even if a provider omits the size or reports an incorrect length.
+        Thread {
+            val bytes = runCatching {
+                require(uri.scheme == ContentResolver.SCHEME_CONTENT)
+                val column = android.provider.OpenableColumns.DISPLAY_NAME
+                val name = contentResolver.query(uri, arrayOf(column), null, null, null)?.use {
+                    if (it.moveToFirst()) it.getString(0) else null
+                } ?: error("No file name")
+                require(name.substringAfterLast('.', "").lowercase() in setOf("lrc", "txt"))
+                contentResolver.openInputStream(uri)?.use { input ->
+                    val block = ByteArray(8192)
+                    val out = java.io.ByteArrayOutputStream()
+                    while (true) {
+                        val count = input.read(block)
+                        if (count == -1) break
+                        require(count > 0 && out.size() + count <= 65536)
+                        out.write(block, 0, count)
+                    }
+                    out.toByteArray()
+                }
+            }.getOrNull()
+            runOnUiThread {
+                if (lyricsFileReply !== reply) return@runOnUiThread
+                lyricsFileReply = null
+                if (bytes != null) reply.success(bytes)
+                else reply.error("INVALID_LYRICS", "Choose an LRC or TXT file up to 64 KB.", null)
+            }
+        }.start()
+    }
     private fun snapshot(): String {
         val remote = model
         val devices = JSONArray()
@@ -190,6 +257,7 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
         super.onPause()
     }
     override fun onDestroy() {
+        lyricsFileReply?.success(null); lyricsFileReply = null
         permissionReply?.error("ACTIVITY_CLOSED", "Permission request interrupted.", null); permissionReply = null
         if (connectionService?.onRadioReady === resumeSaved) {
             connectionService?.onRadioReady = null

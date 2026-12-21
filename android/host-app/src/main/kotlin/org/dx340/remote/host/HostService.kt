@@ -64,6 +64,12 @@ class HostService : Service() {
         val cancel: () -> Unit = { main.removeCallbacks(task) }; cancel
     })
     private var peripheralGeneration = 0L
+    private val lyricClock = LyricClock(SystemClock::elapsedRealtime, { sources.lyricClock() }) { delay, tick ->
+        val task = Runnable { tick() }
+        main.postDelayed(task, delay)
+        val cancel: () -> Unit = { main.removeCallbacks(task) }
+        cancel
+    }
     private var transportRecoveryTask: Runnable? = null
     val recovering get() = transportRecoveryTask != null
     val transportNeedsRestart get() = started && !ble.isRunning && !recovering
@@ -108,7 +114,7 @@ class HostService : Service() {
         }, { approved.contains(it.address) }, { device ->
             transportFaults.clear()
             authorization.revoke(device.address)
-            if (authenticated == device) authenticated = null
+            if (authenticated == device) { lyricClock.clear(); authenticated = null }
             if (pending == device) pending = null
             requestWindows.remove(device.address)
             refreshNotice()
@@ -179,6 +185,7 @@ class HostService : Service() {
     }
 
     private fun clearTransportAuthorization() {
+        lyricClock.clear()
         transportFaults.clear()
         authorization.clear(); authenticated = null; pending = null
         requestWindows.clear(); main.removeCallbacks(pushState)
@@ -298,7 +305,7 @@ class HostService : Service() {
     }
     fun revokeController(address: String, reason: String = "Controller approval revoked; OS bond retained") {
         authorization.revoke(address)
-        if (authenticated?.address == address) { authenticated = null; main.removeCallbacks(pushState) }
+        if (authenticated?.address == address) { lyricClock.clear(); authenticated = null; main.removeCallbacks(pushState) }
         if (pending?.address == address) pending = null
         approved.revoke(address)
         // Keep the request ledger across reapproval so an old control ID cannot execute twice.
@@ -306,6 +313,7 @@ class HostService : Service() {
         record(reason)
     }
     fun revokeAll() {
+        lyricClock.clear()
         authorization.clear(); authenticated = null; pending = null; main.removeCallbacks(pushState)
         approved.revokeAll(); ble.pairingUntil = 0; ble.disconnectCurrent()
         record("All controller approvals revoked; pairing closed; OS bonds retained")
@@ -337,6 +345,7 @@ class HostService : Service() {
     }
     private fun onSourceChanged() {
         if (!::sources.isInitialized) return
+        lyricClock.changed()
         export(); observer?.invoke()
         authenticated?.let { device ->
             if (device.bondState != BluetoothDevice.BOND_BONDED || !approved.contains(device.address) || authorization.current(device.address) == null) { authorization.revoke(device.address); authenticated = null; ble.disconnect(device); return }
@@ -400,6 +409,7 @@ class HostService : Service() {
                 reserved = true
                 val previous = authenticated
                 val grant = authorization.takeControl(device.address, request.getJSONObject("args").getString("ownershipRevision"))
+                lyricClock.clear()
                 requestLease = grant; authenticated = device
                 sources.controllerChanged()
                 controlGrants.getOrPut(device.address) { mutableMapOf() }[id] = grant
@@ -448,6 +458,36 @@ class HostService : Service() {
                     })
                 }
                 "GET_STATE", "SUBSCRIBE_STATE" -> {
+                    if (op == "SUBSCRIBE_STATE" && args.has("lyricsClock")) {
+                        val token = args.opt("lyricsClock") as? String ?: error("INVALID_ARGUMENT")
+                        require(token.matches(Regex("[a-f0-9]{32}"))) { "INVALID_ARGUMENT" }
+                        val answer = JSONObject().put("lyricsClock", token)
+                        if (args.opt("enabled") == false) {
+                            lyricClock.stop(token)
+                        } else {
+                            require(args.opt("enabled") == true) { "INVALID_ARGUMENT" }
+                            RoutingPolicy.validate(epoch, request.getString("hostEpoch"), sources.selected,
+                                request.getString("source"), sources.epoch(sources.selected), request.getString("sourceEpoch"), true)
+                            val lease = requestLease
+                            val key = args.opt("key") as? String ?: error("INVALID_ARGUMENT")
+                            val initial = lyricClock.start(token, key, {
+                                authenticated == device && authorization.isCurrent(lease) && approved.contains(device.address) &&
+                                    device.bondState == BluetoothDevice.BOND_BONDED
+                            }) { sample ->
+                                if (ble.idleControllerToken(device) != null) {
+                                    reply(device, JSONObject(), "LYRICS_CLOCK", JSONObject().put("token", token)
+                                        .put("key", sample.key).put("position", sample.progress.position)
+                                        .put("speed", sample.progress.speed), lease)
+                                }
+                            }
+                            // The controller may have spent minutes finding lyrics since the
+                            // last full state. Start from a fresh observation, even if paused.
+                            answer.put("key", initial.key).put("position", initial.progress.position)
+                                .put("speed", initial.progress.speed)
+                        }
+                        result(answer.put("enabled", args.getBoolean("enabled")))
+                        return
+                    }
                     // Debug-only silence following a genuine acknowledged write.
                     // Consume just this idle read, including its normal refresh
                     // push. A duplicate still finds its result in the ledger.

@@ -1287,7 +1287,7 @@ void main() {
         expect(sent, hasLength(1));
         await t.tap(
           button == 'Library'
-              ? find.byIcon(Icons.library_music_outlined).hitTestable().last
+              ? find.byKey(const ValueKey('tab-1')).hitTestable().last
               : find.text(button),
         );
         await t.pumpAndSettle();
@@ -1331,7 +1331,7 @@ void main() {
         // On iOS the navigation title is painted after the bottom tabs.
         await t.tap(
           button == 'Library'
-              ? find.byIcon(Icons.library_music_outlined).hitTestable().last
+              ? find.byKey(const ValueKey('tab-1')).hitTestable().last
               : find.text(button),
         );
         await t.pumpAndSettle();
@@ -1345,9 +1345,7 @@ void main() {
         );
         await t.pumpAndSettle();
         expect(find.text('Track 0'), findsOneWidget);
-        await t.tap(
-          find.byIcon(Icons.library_music_outlined).hitTestable().last,
-        );
+        await t.tap(find.byKey(const ValueKey('tab-1')).hitTestable().last);
         await t.pumpAndSettle();
         expect(sent, hasLength(1));
         expect(t.takeException(), isNull);

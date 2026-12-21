@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'apple_cover_capture.dart' show AppleCoverCaptureBridge;
 import 'browsing_capture.dart' show BrowsingCaptureBridge;
 import 'handoff_capture.dart' show HandoffCaptureBridge;
+import 'lyric_capture.dart';
 import 'setup_capture.dart' show SetupCaptureBridge;
 import 'volume_capture.dart' show VolumeCaptureBridge, showVolumeControls;
 
@@ -16,6 +17,7 @@ RemoteBridge presentationFor(String mode) {
     throw StateError('Synthetic captures require a debug build.');
   }
   return switch (mode) {
+    'player-detail' || 'lyrics-reader' => LyricCaptureBridge(),
     'volume-low' ||
     'volume-high' => VolumeCaptureBridge(low: mode == 'volume-low'),
     'covers-seed' ||
@@ -125,8 +127,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final mode = textValue(await NativeBridge().call('captureTab'));
   final bridge = presentationFor(mode);
-  final remote = Remote(bridge);
+  final remote = Remote(
+    bridge,
+    savedLyrics: bridge is LyricCaptureBridge ? LyricCaptureStore() : null,
+  );
   if (bridge is AppleCoverCaptureBridge) await bridge.prepare(remote);
   runApp(DX340App(remote: remote));
+  if (mode == 'lyrics-reader') await openLyricFixture(remote);
   if (bridge is VolumeCaptureBridge) await showVolumeControls();
 }

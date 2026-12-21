@@ -19,7 +19,8 @@ MAC = runpy.run_path(str(ROOT / 'scripts/mac-iphone-tests.py'))
 LOCAL = ROOT / 'work/iphone-transfer'
 ARCHIVE = 'DX340Remote.ipa.cms'
 PREFIX = 'Payload/Runner.app/'
-BINARIES = ('Runner', 'Frameworks/App.framework/App', 'Frameworks/Flutter.framework/Flutter')
+BINARIES = ('Runner', 'Frameworks/App.framework/App', 'Frameworks/Flutter.framework/Flutter',
+            MAC['LYRICS_PLUGIN'] + 'LyricsLive')
 
 
 def sha(data):
@@ -87,6 +88,7 @@ def validate_ipa(ipa):
                 or not info.get('NSBluetoothAlwaysUsageDescription')
                 or 'bluetooth-central' not in info.get('UIBackgroundModes', [])):
             raise ValueError('Expected the Bluetooth remote built for iPhoneOS.')
+        MAC['validate_lyrics_extension'](info, plistlib.loads(package.read(PREFIX + MAC['LYRICS_PLUGIN'] + 'Info.plist')))
         for name in BINARIES:
             binary = package.getinfo(PREFIX + name)
             if not (binary.external_attr >> 16) & 0o111 or not binary.file_size:

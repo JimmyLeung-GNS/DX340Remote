@@ -357,7 +357,7 @@ void main() {
         await t.tap(second);
         await t.pumpAndSettle();
         oneRead(b);
-        await t.tap(find.byIcon(Icons.queue_music).last);
+        await t.tap(find.byKey(const ValueKey('tab-2')).last);
         await t.pumpAndSettle();
         expect(b.calls, hasLength(2));
         expect(b.calls.last.$2, read.$2);
