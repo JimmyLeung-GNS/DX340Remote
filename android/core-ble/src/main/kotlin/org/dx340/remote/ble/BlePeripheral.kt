@@ -13,6 +13,7 @@ import org.dx340.remote.protocol.Reassembler
 import org.dx340.remote.protocol.Wire
 import org.dx340.remote.protocol.PeerAdmission
 import org.dx340.remote.protocol.PeerIndicationQueue
+import org.dx340.remote.protocol.ReplyPriority
 import org.dx340.remote.protocol.PeerWriteCapacity
 import org.dx340.remote.protocol.InputWriteReply
 import org.dx340.remote.protocol.PeripheralStartup
@@ -234,9 +235,9 @@ class BlePeripheral(
     fun idleControllerToken(device: BluetoothDevice): Any? = peers[device]?.takeIf {
         server != null && it.controlling && it.subscribed && !it.inputHeld && outgoing.pendingCount == 0
     }
-    fun send(device: BluetoothDevice, bytes: ByteArray, lowPriority: Boolean = false) {
+    fun send(device: BluetoothDevice, bytes: ByteArray, priority: ReplyPriority = ReplyPriority.CONTROL) {
         val link = peers[device]?.takeIf { it.subscribed } ?: return
-        outgoing.enqueue(link, Wire.frames(bytes, link.capacity, link.serial++ and 65535), lowPriority)
+        outgoing.enqueue(link, Wire.frames(bytes, link.capacity, link.serial++ and 65535), priority)
     }
     private fun sendFrame(link: Link, bytes: ByteArray): String? {
         if (peers[link.device] !== link || !link.subscribed) return "NOT_SUBSCRIBED"

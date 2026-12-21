@@ -1,5 +1,18 @@
 package org.dx340.remote.protocol
 
+/** Page reads are interactive. The cover requested automatically by a phone can wait. */
+enum class ReplyPriority {
+    CONTROL, CONTENT, ARTWORK;
+
+    companion object {
+        fun forOperation(operation: String): ReplyPriority = when (operation) {
+            "GET_ARTWORK" -> ARTWORK
+            "GET_LYRICS", "BROWSE", "GET_QUEUE" -> CONTENT
+            else -> CONTROL
+        }
+    }
+}
+
 /** One OS indication in flight across a bounded set of peripheral connections. Main thread only. */
 class PeerIndicationQueue<P>(
     private val schedule: (Long, () -> Unit) -> (() -> Unit),
@@ -13,11 +26,13 @@ class PeerIndicationQueue<P>(
     private class Flight<P>(val frame: Frame<P>, var cancel: (() -> Unit)? = null)
     private val peers = mutableSetOf<P>()
     private val controls = ArrayDeque<Frame<P>>()
-    private val background = ArrayDeque<Frame<P>>()
+    private val content = ArrayDeque<Frame<P>>()
+    private val artwork = ArrayDeque<Frame<P>>()
+    private var contentBurst = 0
     private var flight: Flight<P>? = null
     private class Notice(var cancel: (() -> Unit)? = null)
     private val notices = mutableMapOf<P, Notice>()
-    val pendingCount get() = controls.size + background.size + if (flight != null) 1 else 0
+    val pendingCount get() = controls.size + content.size + artwork.size + if (flight != null) 1 else 0
     val inFlightPeer get() = flight?.frame?.peer
 
     init { require(peerLimit > 0 && frameLimit > 0 && timeoutMs > 0) }
@@ -26,10 +41,15 @@ class PeerIndicationQueue<P>(
         if (peer !in peers && peers.size >= peerLimit) return false
         peers.add(peer); return true
     }
-    fun enqueue(peer: P, frames: List<ByteArray>, lowPriority: Boolean = false): Boolean {
+    fun enqueue(peer: P, frames: List<ByteArray>, priority: ReplyPriority = ReplyPriority.CONTROL): Boolean {
         if (peer !in peers) return false
         if (frames.size > frameLimit - pendingCount) { fail(peer, "OUTGOING_LIMIT"); return false }
-        (if (lowPriority) background else controls).addAll(frames.map { Frame(peer, it) })
+        val target = when (priority) {
+            ReplyPriority.CONTROL -> controls
+            ReplyPriority.CONTENT -> content
+            ReplyPriority.ARTWORK -> artwork
+        }
+        frames.forEach { target.addLast(Frame(peer, it)) }
         pump(); return peer in peers
     }
     /**
@@ -55,7 +75,10 @@ class PeerIndicationQueue<P>(
     /** An already submitted value cannot be recalled. Drop only unsent values. */
     fun discardQueued(peer: P) {
         cancelNotice(peer)
-        controls.removeAll { it.peer == peer }; background.removeAll { it.peer == peer }
+        controls.removeAll { it.peer == peer }
+        content.removeAll { it.peer == peer }
+        artwork.removeAll { it.peer == peer }
+        if (artwork.isEmpty() || content.isEmpty()) contentBurst = 0
     }
     fun close(peer: P) {
         peers.remove(peer); discardQueued(peer)
@@ -71,7 +94,9 @@ class PeerIndicationQueue<P>(
     }
     fun stop() {
         notices.keys.toList().forEach(::cancelNotice)
-        peers.clear(); controls.clear(); background.clear(); clearFlight()
+        peers.clear(); controls.clear(); content.clear(); artwork.clear()
+        contentBurst = 0
+        clearFlight()
     }
     private fun clearFlight() {
         val previous = flight; flight = null; previous?.cancel?.invoke()
@@ -79,9 +104,25 @@ class PeerIndicationQueue<P>(
     private fun fail(peer: P, reason: String) {
         close(peer); failed(peer, reason); pump()
     }
+    // A long page must not starve a partially received cover. Give it one
+    // frame per five contested slots so both message IDs keep making progress.
+    // Control traffic still wins at every confirmed indication boundary.
+    private fun nextFrame(): Frame<P>? {
+        if (controls.isNotEmpty()) return controls.removeFirst()
+        if (artwork.isEmpty()) {
+            contentBurst = 0
+            return content.removeFirstOrNull()
+        }
+        if (content.isNotEmpty() && contentBurst < 4) {
+            contentBurst++
+            return content.removeFirst()
+        }
+        contentBurst = 0
+        return artwork.removeFirst()
+    }
     private fun pump() {
         if (flight != null) return
-        val frame = if (controls.isNotEmpty()) controls.removeFirst() else if (background.isNotEmpty()) background.removeFirst() else return
+        val frame = nextFrame() ?: return
         if (frame.peer !in peers) { pump(); return }
         val token = Flight(frame); flight = token
         token.cancel = schedule(timeoutMs) {

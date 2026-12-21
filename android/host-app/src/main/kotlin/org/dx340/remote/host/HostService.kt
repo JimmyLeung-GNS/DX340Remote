@@ -20,6 +20,7 @@ import org.dx340.remote.protocol.JsonEnvelopeGuard
 import org.dx340.remote.protocol.MutationGate
 import org.dx340.remote.protocol.ReplyAccess
 import org.dx340.remote.protocol.ReplyBudget
+import org.dx340.remote.protocol.ReplyPriority
 import org.dx340.remote.protocol.AuthorizationSession
 import org.dx340.remote.sources.SourceRegistry
 import org.json.JSONArray
@@ -330,7 +331,7 @@ class HostService : Service() {
             runCatching { device.bondState == BluetoothDevice.BOND_BONDED }.getOrDefault(false)
         if ((requiredLease == null || authorization.isCurrent(requiredLease)) && ReplyAccess.maySend(type, bonded,
                 approved.contains(device.address), authenticated == device && authorization.current(device.address) != null)) {
-            ble.send(device, safeResult.toByteArray(Charsets.UTF_8), request.optString("type") in listOf("GET_ARTWORK", "GET_LYRICS", "BROWSE", "GET_QUEUE"))
+            ble.send(device, safeResult.toByteArray(Charsets.UTF_8), ReplyPriority.forOperation(request.optString("type")))
         }
         return safeResult
     }
@@ -423,7 +424,7 @@ class HostService : Service() {
             if (!ledgers.containsKey(device.address)) { require(ledgers.size < 8) { "SESSION_LIMIT" }; ledgers[device.address] = CommandLedger() }
             ledger = ledgers.getValue(device.address)
             ledger.begin(id, text)?.let { previous ->
-                if (previous == "PENDING") respond("ACCEPTED", JSONObject().put("outcome", "pending")) else ble.send(device, previous.toByteArray())
+                if (previous == "PENDING") respond("ACCEPTED", JSONObject().put("outcome", "pending")) else ble.send(device, previous.toByteArray(), ReplyPriority.forOperation(op))
                 return
             }
             reserved = true
