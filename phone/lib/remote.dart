@@ -1338,7 +1338,8 @@ class Remote extends ChangeNotifier {
       _run!.hasMore &&
       can('canBrowse') &&
       (!assisted || assistedReady);
-  bool get canExtendQueue =>
+  bool get canExtendQueue => queueQuery.trim().isEmpty && _canAppendQueue;
+  bool get _canAppendQueue =>
       automaticQueue &&
       !queueChanged &&
       !busy &&
@@ -1912,7 +1913,114 @@ class Remote extends ChangeNotifier {
     return row != null && waitingForRow(queue: false, id: textValue(row['id']));
   }
 
+  // Keep the text and visible results on the phone. A search is tied to one
+  // complete or extendable queue starting at zero, never a detached page.
+  Object _queueLocation = Object();
+  Object _queueFilter = Object();
+  Object get queueFilter => _queueFilter;
+  String? _queueQuery;
+  Timer? _queueDelay;
+  Object? _queueScan;
+  bool get readingQueueNames => _queueScan != null;
+  String get queueQuery => _queueQuery ?? '';
+  bool get searchingQueue => _queueQuery != null;
+  Object? get queueLocation =>
+      can('canReadQueue') &&
+          can('continuousQueue') &&
+          queueRevision.isNotEmpty &&
+          !queueChanged &&
+          queue.isNotEmpty &&
+          queueOffset == 0 &&
+          _validQueuePage
+      ? _queueLocation
+      : null;
+
+  bool _currentQueue(Object location) =>
+      !_disposed &&
+      _foreground &&
+      _tab == 2 &&
+      identical(location, queueLocation);
+
+  void _clearQueueSearch() {
+    _queueLocation = Object();
+    if (_queueQuery == null) return;
+    _changeQueueFilter(null);
+  }
+
+  void _changeQueueFilter(String? value) {
+    _queueDelay?.cancel();
+    _queueDelay = null;
+    _queueScan = null;
+    _queueQuery = value;
+    _queueFilter = Object();
+    _queueGesture = Object();
+  }
+
+  void startQueueSearch(Object location) {
+    if (!_currentQueue(location) || searchingQueue || busy || queueLoading) {
+      return;
+    }
+    _changeQueueFilter('');
+    notifyListeners();
+  }
+
+  void closeQueueSearch(Object location) {
+    if (!_currentQueue(location) || !searchingQueue) return;
+    _clearQueueSearch();
+    notifyListeners();
+  }
+
+  void editQueueSearch(Object location, String text) {
+    if (!_currentQueue(location) || !searchingQueue || text == _queueQuery) {
+      return;
+    }
+    _changeQueueFilter(text);
+    final filter = _queueFilter;
+    if (text.trim().isNotEmpty && queueNextOffset != null && !busy) {
+      _queueDelay = Timer(const Duration(milliseconds: 400), () {
+        unawaited(readQueueNames(location, filter));
+      });
+    }
+    notifyListeners();
+  }
+
+  Future<void> readQueueNames(Object location, Object filter) async {
+    bool current() =>
+        _currentQueue(location) &&
+        identical(filter, _queueFilter) &&
+        queueQuery.trim().isNotEmpty &&
+        queueNextOffset != null &&
+        !busy;
+    if (!current() || readingQueueNames) return;
+    _queueDelay?.cancel();
+    final ticket = _queueScan = Object();
+    // A changed filter may reuse a page in flight. Only a checked append
+    // advances the scan. A timeout, truncation or cancellation ends it.
+    try {
+      for (
+        var i = 0;
+        i < _searchPageLimit && current() && identical(ticket, _queueScan);
+        i++
+      ) {
+        final pending = _queuePageResult;
+        if (pending != null) {
+          if (!await pending.future) return;
+        } else {
+          if (queueLoading) return;
+          _queueIntent = true;
+          if (!await _appendQueue(search: ticket)) return;
+        }
+      }
+    } finally {
+      if (identical(ticket, _queueScan)) {
+        _queueScan = null;
+        if (!_disposed) notifyListeners();
+      }
+    }
+  }
+
   int? _queueRead;
+  Completer<bool>? _queuePageResult;
   Timer? _queueTimeout;
   Timer? _queueUpdate;
   String? _requestedAppleRevision;
@@ -1970,7 +2078,7 @@ class Remote extends ChangeNotifier {
     });
   }
 
-  bool get _validAppleQueuePage {
+  bool get _validQueuePage {
     final total = queueTotal;
     final end = queueOffset + queue.length;
     final next = queuePage['nextOffset'];
@@ -1990,7 +2098,7 @@ class Remote extends ChangeNotifier {
         !queueChanged &&
         !queueLoading &&
         can('canReadQueue') &&
-        _validAppleQueuePage &&
+        _validQueuePage &&
         _appleRevision == queueRevision &&
         _queueRevisionPattern.hasMatch(queueRevision) &&
         id is String &&
@@ -2039,7 +2147,7 @@ class Remote extends ChangeNotifier {
     if (state['source'] == appleMusic &&
         (!can('canReadQueue') ||
             (_appleRevision != null &&
-                (!_validAppleQueuePage ||
+                (!_validQueuePage ||
                     !_queueRevisionPattern.hasMatch(queueRevision))))) {
       return false;
     }
@@ -2088,7 +2196,9 @@ class Remote extends ChangeNotifier {
     can('canPlayQueueItem'),
     _mangoQueue,
   );
-  void _finishQueueRead() {
+  void _finishQueueRead({bool appended = false}) {
+    _queuePageResult?.complete(appended);
+    _queuePageResult = null;
     _queueRead = null;
     _queueTimeout?.cancel();
     _queueTimeout = null;
@@ -2120,7 +2230,7 @@ class Remote extends ChangeNotifier {
               : offset + next.length == meta['nextOffset'])) {
         queue = [...queue, ...next];
         queuePage = {...meta, 'offset': 0};
-        _finishQueueRead();
+        _finishQueueRead(appended: true);
         return;
       }
       if (offset + next.length == queue.length &&
@@ -2148,19 +2258,29 @@ class Remote extends ChangeNotifier {
 
   Future<void> extendQueue() async {
     if (!canExtendQueue) return;
+    await _appendQueue();
+  }
+
+  Future<bool> _appendQueue({Object? search}) async {
+    if (!_canAppendQueue) return false;
     final offset = queueNextOffset!;
+    final receipt = _queuePageResult = Completer<bool>();
     _queueRead = offset;
     _queueTimeout = Timer(const Duration(seconds: 13), () {
-      if (_disposed || _queueRead != offset) return;
+      if (_disposed || !identical(receipt, _queuePageResult)) return;
       _finishQueueRead();
       _queueIntent = false;
       notifyListeners();
     });
-    if (!await _readQueue(offset, extending: true) && _queueRead == offset) {
+    if (!await _readQueue(offset, extending: true, search: search) &&
+        identical(receipt, _queuePageResult)) {
       _finishQueueRead();
       _queueIntent = false;
       if (!_disposed) notifyListeners();
     }
+    // Ordinary scrolling only waits for dispatch. A name search needs
+    // the actual page before it can request another offset.
+    return search == null || await receipt.future;
   }
 
   bool get busy => _finishingSongRead != null || _busyExceptSongRead;
@@ -2470,18 +2590,27 @@ class Remote extends ChangeNotifier {
           !libraryInvalidated) {
         _readCovers(received);
       }
+      final previousRevision = queueRevision;
+      final previousTotal = queueTotal;
       _acceptQueue(data, reset);
       if (!identical(previousRows, queue)) _indexQueue();
-      if (reset ||
-          previousQueue != _queueTarget ||
-          (!identical(previousRows, queue) &&
-              (previousRows.length > queue.length ||
-                  previousRows.asMap().entries.any(
-                    (e) =>
-                        !identical(e.value, queue[e.key]) &&
-                        !mapEquals(e.value, queue[e.key]),
-                  )))) {
+      final replacedRows =
+          !identical(previousRows, queue) &&
+          (previousRows.length > queue.length ||
+              previousRows.asMap().entries.any(
+                (e) =>
+                    !identical(e.value, queue[e.key]) &&
+                    !mapEquals(e.value, queue[e.key]),
+              ));
+      if (reset || previousQueue != _queueTarget || replacedRows) {
         _queueGesture = Object();
+      }
+      if (reset ||
+          previousRevision != queueRevision ||
+          previousTotal != queueTotal ||
+          replacedRows ||
+          queueLocation == null) {
+        _clearQueueSearch();
       }
       if ((_reading?.songReturn != null ||
               _reading?.playlistReturnIndex != null ||
@@ -2557,6 +2686,7 @@ class Remote extends ChangeNotifier {
     _forgetAppleStart();
     _nativeEvents++;
     cancelLibrarySwitch();
+    _clearQueueSearch();
     _clearList();
     _finishQueueRead();
     _cancelQueueUpdate();
@@ -2652,6 +2782,7 @@ class Remote extends ChangeNotifier {
 
   void setForeground(bool value) {
     if (_foreground && !value) {
+      _clearQueueSearch();
       _clearFolderSearch();
       _transportGesture = Object();
       _volumeGesture = Object();
@@ -2779,6 +2910,7 @@ class Remote extends ChangeNotifier {
     _dispatchingConnection = false;
     _dispatchingControl = false;
     cancelLibrarySwitch();
+    _clearQueueSearch();
     _clearList();
     _finishQueueRead();
     _cancelQueueUpdate();
@@ -2896,6 +3028,7 @@ class Remote extends ChangeNotifier {
   /// Sync navigation after restoration without replaying an action.
   void restoreTab(int index) {
     if (_tab == index || index < 0 || index > 3) return;
+    _clearQueueSearch();
     _clearFolderSearch();
     _cancelQueueUpdate();
     _forgetAppleStart();
@@ -2911,6 +3044,7 @@ class Remote extends ChangeNotifier {
   /// requires the player's explicit wake option and section support.
   Future<void> enterTab(int index) async {
     if (_tab != index) {
+      _clearQueueSearch();
       _clearFolderSearch();
       _cancelQueueUpdate();
       _forgetAppleStart();
@@ -3026,7 +3160,7 @@ class Remote extends ChangeNotifier {
   bool get searchingFolder => _folderQuery != null && canSearchFolder;
   bool get readingFolderNames => _folderScan != null;
   String get folderQuery => _folderQuery ?? '';
-  static const folderPageLimit = 4;
+  static const _searchPageLimit = 4;
 
   bool _currentFolder(Object location) =>
       !_disposed &&
@@ -3094,7 +3228,7 @@ class Remote extends ChangeNotifier {
     try {
       for (
         var i = 0;
-        i < folderPageLimit && current() && identical(ticket, _folderScan);
+        i < _searchPageLimit && current() && identical(ticket, _folderScan);
         i++
       ) {
         final pending = _reading;
@@ -3325,6 +3459,7 @@ class Remote extends ChangeNotifier {
     int offset, {
     bool extending = false,
     bool updating = false,
+    Object? search,
   }) async {
     if (!can('canReadQueue') ||
         busy ||
@@ -3348,6 +3483,11 @@ class Remote extends ChangeNotifier {
       // A synchronous listener can navigate away or change players.
       if (_disposed ||
           !identical(target, _queueGesture) ||
+          (search != null &&
+              (!identical(search, _queueScan) ||
+                  !_foreground ||
+                  _tab != 2 ||
+                  busy)) ||
           (updating &&
               (!_foreground ||
                   _tab != 2 ||
@@ -3374,6 +3514,7 @@ class Remote extends ChangeNotifier {
     dismissLyrics(notify: false);
     cancelLibrarySwitch();
     _clearList();
+    _clearQueueSearch();
     _finishQueueRead();
     _cancelQueueUpdate();
     _disposed = true;

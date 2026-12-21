@@ -1676,7 +1676,7 @@ class _PhoneShellState extends State<PhoneShell>
     if (!remote.authorized) recovery('view the playback queue'),
     if (remote.authorized && !remote.can('canReadQueue'))
       label('This source has not exposed a usable queue.'),
-    if (remote.authorized)
+    if (remote.authorized && remote.queue.isEmpty)
       action(
         'Refresh queue',
         perform(
@@ -2157,11 +2157,12 @@ class _PhoneShellState extends State<PhoneShell>
 
   // Continue an active filter once per deliberate scroll toward its end.
   // Layout, keyboard, bounce and result updates cannot start more batches.
-  void scrollFolderResults(
+  void scrollSearchResults(
     ScrollNotification n,
-    Object folder,
-    Object gesture,
-  ) {
+    Object location,
+    Object gesture, {
+    required bool queue,
+  }) {
     if (n is ScrollStartNotification && n.dragDetails != null) {
       _continuedFilter = false;
     }
@@ -2173,16 +2174,24 @@ class _PhoneShellState extends State<PhoneShell>
     };
     if (!onward ||
         _continuedFilter ||
-        remote.readingFolderNames ||
-        remote.appending ||
-        !remote.listHasMore ||
+        (queue
+            ? remote.readingQueueNames ||
+                  remote.queueLoading ||
+                  remote.queueNextOffset == null
+            : remote.readingFolderNames ||
+                  remote.appending ||
+                  !remote.listHasMore) ||
         n.metrics.extentAfter > n.metrics.viewportDimension * .75) {
       return;
     }
     _continuedFilter = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _tab.value == 1) {
-        unawaited(remote.readFolderNames(folder, gesture));
+      if (mounted && _tab.value == (queue ? 2 : 1)) {
+        unawaited(
+          queue
+              ? remote.readQueueNames(location, gesture)
+              : remote.readFolderNames(location, gesture),
+        );
       }
     });
   }
@@ -2202,7 +2211,7 @@ class _PhoneShellState extends State<PhoneShell>
         ? AppleLibrary.bottomPadding
         : metrics.viewportDimension * (atTop ? 0.45 : 0.9);
     if (metrics.extentAfter > threshold) return;
-    final identity = tab == 1 ? remote.listIdentity : remote.queueRevision;
+    final identity = tab == 1 ? remote.listIdentity : remote.queueGesture;
     final count = tab == 1 ? remote.libraryRows.length : remote.queue.length;
     if (tab == 1 ? !remote.canExtendLibrary : !remote.canExtendQueue) return;
     _nearEndScheduled = true;
@@ -2215,7 +2224,7 @@ class _PhoneShellState extends State<PhoneShell>
         unawaited(remote.extendLibrary());
       }
       if (tab == 2 &&
-          identity == remote.queueRevision &&
+          identity == remote.queueGesture &&
           count == remote.queue.length) {
         unawaited(remote.extendQueue());
       }
@@ -2281,13 +2290,20 @@ class _PhoneShellState extends State<PhoneShell>
         ],
       );
     }
-    final before = isQueue ? queueHeader() : libraryHeader();
+    // Refresh and the full queue range describe the unfiltered queue.
+    // Keep one count for matches so the first result stays in reach.
+    final before = isQueue
+        ? (remote.queueQuery.trim().isEmpty ? queueHeader() : <Widget>[])
+        : libraryHeader();
     final after = isQueue ? queueFooter() : libraryFooter();
     final rows = isQueue ? remote.queue : remote.libraryRows;
-    final searching = !isQueue && remote.searchingFolder;
-    final filter = searching ? remote.folderQuery.trim().toLowerCase() : '';
-    final folder = searching ? remote.musicFolderLocation : null;
-    final gesture = searching ? remote.listIdentity : null;
+    final searching = isQueue ? remote.searchingQueue : remote.searchingFolder;
+    final query = isQueue ? remote.queueQuery : remote.folderQuery;
+    final filter = searching ? query.trim().toLowerCase() : '';
+    final searchLocation = isQueue
+        ? remote.queueLocation
+        : remote.musicFolderLocation;
+    final gesture = isQueue ? remote.queueFilter : remote.listIdentity;
     // These are positions in the original checked list. Never look up a
     // result by name, visible order or an obsolete copy of the file handle.
     final matches = filter.isEmpty
@@ -2296,11 +2312,15 @@ class _PhoneShellState extends State<PhoneShell>
             for (var i = 0; i < rows.length; i++)
               if (textValue(rows[i]['title']).toLowerCase().contains(filter)) i,
           ];
-    if (matches != null && folder != null && gesture != null) {
-      final more = remote.listHasMore;
-      final loading = remote.appending || remote.readingFolderNames;
+    if (matches != null && searchLocation != null && gesture != null) {
+      final more = isQueue
+          ? remote.queueNextOffset != null
+          : remote.listHasMore;
+      final loading = isQueue
+          ? remote.queueLoading || remote.readingQueueNames
+          : remote.appending || remote.readingFolderNames;
       final checked = rows.length;
-      final total = remote.library['total'];
+      final total = isQueue ? remote.queueTotal : remote.library['total'];
       final coverage = more && total is int && total > checked
           ? '$checked of $total checked'
           : '$checked checked';
@@ -2317,10 +2337,14 @@ class _PhoneShellState extends State<PhoneShell>
             pageIndicator(true)
           else if (more)
             action(
-              'Search further in this folder',
+              isQueue
+                  ? 'Search further in queue'
+                  : 'Search further in this folder',
               perform(
                 !remote.busy,
-                () => remote.readFolderNames(folder, gesture),
+                () => isQueue
+                    ? remote.readQueueNames(searchLocation, gesture)
+                    : remote.readFolderNames(searchLocation, gesture),
               ),
               icon: Icons.search,
             ),
@@ -2335,8 +2359,8 @@ class _PhoneShellState extends State<PhoneShell>
       child: NotificationListener<ScrollNotification>(
         onNotification: (n) {
           if (n.depth != 0) return false;
-          if (matches != null && folder != null && gesture != null) {
-            scrollFolderResults(n, folder, gesture);
+          if (matches != null && searchLocation != null && gesture != null) {
+            scrollSearchResults(n, searchLocation, gesture, queue: isQueue);
           }
           if (n is ScrollStartNotification && n.dragDetails != null ||
               n is ScrollUpdateNotification && n.dragDetails != null ||
@@ -2355,7 +2379,7 @@ class _PhoneShellState extends State<PhoneShell>
           // in PageStorage. A fresh edit starts the results at the top.
           key: matches == null
               ? PageStorageKey(location)
-              : ObjectKey(remote.folderFilter),
+              : ObjectKey(isQueue ? remote.queueFilter : remote.folderFilter),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
@@ -2543,16 +2567,19 @@ class _PhoneShellState extends State<PhoneShell>
               ),
       );
 
-  Widget folderField(Object folder) {
-    void change(String value) => remote.editFolderSearch(folder, value);
+  Widget searchField(Object location, {required bool queue}) {
+    final hint = queue ? 'Find in queue' : 'Find in folder';
+    void change(String value) => queue
+        ? remote.editQueueSearch(location, value)
+        : remote.editFolderSearch(location, value);
     void submit(String _) => FocusScope.of(context).unfocus();
     return SizedBox(
-      key: ObjectKey(folder),
+      key: ObjectKey(location),
       height: 40,
       child: apple
           ? CupertinoSearchTextField(
               autofocus: true,
-              placeholder: 'Find in folder',
+              placeholder: hint,
               autocorrect: false,
               onChanged: change,
               onSubmitted: submit,
@@ -2566,7 +2593,7 @@ class _PhoneShellState extends State<PhoneShell>
               onChanged: change,
               onSubmitted: submit,
               decoration: InputDecoration(
-                hintText: 'Find in folder',
+                hintText: hint,
                 isDense: true,
                 filled: true,
                 fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
@@ -2586,40 +2613,68 @@ class _PhoneShellState extends State<PhoneShell>
     );
   }
 
-  Widget folderActions(Object folder) {
-    final searching = remote.searchingFolder;
-    final label = searching ? 'Close folder search' : 'Search this folder';
-    final gesture = remote.listIdentity;
+  Widget queueRefresh() => reloadButton(
+    ValueKey(('refresh-queue', remote.queueGesture)),
+    'Refresh queue',
+    perform(
+      remote.can('canReadQueue') && !remote.queueLoading,
+      () => remote.readQueue(),
+    ),
+  );
+
+  Widget searchActions(Object location, {required bool queue}) {
+    final searching = queue ? remote.searchingQueue : remote.searchingFolder;
+    final label = queue
+        ? (searching ? 'Close queue search' : 'Search queue')
+        : (searching ? 'Close folder search' : 'Search this folder');
+    final gesture = queue ? remote.queueGesture : remote.listIdentity;
     void toggle() {
-      if (!identical(gesture, remote.listIdentity)) return;
-      if (searching) {
-        remote.closeFolderSearch(folder);
+      if (queue) {
+        if (!identical(gesture, remote.queueGesture)) return;
+        if (searching) {
+          remote.closeQueueSearch(location);
+        } else {
+          remote.startQueueSearch(location);
+        }
       } else {
-        remote.startFolderSearch(folder);
+        if (!identical(gesture, remote.listIdentity)) return;
+        if (searching) {
+          remote.closeFolderSearch(location);
+        } else {
+          remote.startFolderSearch(location);
+        }
       }
     }
 
-    final action = searching || remote.canNavigateLibrary ? toggle : null;
+    final ready = queue
+        ? !remote.busy && !remote.queueLoading
+        : remote.canNavigateLibrary;
+    final action = searching || ready ? toggle : null;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (remote.canSearchFolder)
+        if (queue || remote.canSearchFolder)
           Tooltip(
-            key: ValueKey((folder, searching)),
+            key: ValueKey((location, searching)),
             message: label,
             excludeFromSemantics: true,
-            child: SizedBox.square(
-              dimension: 48,
+            child: SizedBox(
+              width: apple && searching ? 70 : 48,
+              height: 48,
               child: apple
                   ? CupertinoButton(
                       padding: EdgeInsets.zero,
                       onPressed: action,
-                      child: Icon(
-                        searching
-                            ? CupertinoIcons.xmark
-                            : CupertinoIcons.search,
-                        semanticLabel: label,
-                      ),
+                      child: searching
+                          ? Semantics(
+                              label: label,
+                              excludeSemantics: true,
+                              child: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Cancel', maxLines: 1),
+                              ),
+                            )
+                          : Icon(CupertinoIcons.search, semanticLabel: label),
                     )
                   : IconButton(
                       onPressed: action,
@@ -2630,13 +2685,14 @@ class _PhoneShellState extends State<PhoneShell>
                     ),
             ),
           ),
-        if (!searching)
+        if (queue && !searching) queueRefresh(),
+        if (!queue && !searching)
           reloadButton(
-            ValueKey((folder, 'reload')),
+            ValueKey((location, 'reload')),
             'Reload folder',
             perform(
               !remote.busy && !remote.libraryLoading,
-              () => remote.reloadMusicFolder(folder),
+              () => remote.reloadMusicFolder(location),
             ),
           ),
       ],
@@ -2769,11 +2825,17 @@ class _PhoneShellState extends State<PhoneShell>
           : _tabs[_tab.value];
       final leading = collection && remote.canGoBack;
       final folder = collection ? remote.musicFolderLocation : null;
-      final search = folder != null && remote.searchingFolder
-          ? folderField(folder)
+      final queue = _tab.value == 2 ? remote.queueLocation : null;
+      final location = folder ?? queue;
+      final search =
+          location != null &&
+              (queue != null ? remote.searchingQueue : remote.searchingFolder)
+          ? searchField(location, queue: queue != null)
           : null;
-      final sectionAction = folder != null
-          ? folderActions(folder)
+      final sectionAction = location != null
+          ? searchActions(location, queue: queue != null)
+          : _tab.value == 2 && remote.authorized && remote.queue.isNotEmpty
+          ? queueRefresh()
           : collection &&
                 remote.appleSection.isNotEmpty &&
                 remote.appleLibrary &&
@@ -2916,7 +2978,12 @@ class _PhoneShellState extends State<PhoneShell>
       return PopScope(
         canPop: search == null,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && search != null) remote.closeFolderSearch(folder!);
+          if (didPop || search == null) return;
+          if (queue != null) {
+            remote.closeQueueSearch(queue);
+          } else {
+            remote.closeFolderSearch(folder!);
+          }
         },
         child: Scaffold(
           appBar: AppBar(
