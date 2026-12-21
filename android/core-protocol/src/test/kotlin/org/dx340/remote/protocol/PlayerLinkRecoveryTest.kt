@@ -77,15 +77,31 @@ class PlayerLinkRecoveryTest {
         }
     }
 
+    @Test fun openingRemoteDoesNotRetireAnActiveGattWaitOrRefillItsRetryBudget() {
+        val recovery = PlayerLinkRecovery()
+        recovery.authorized()
+        assertEquals(listOf(Step.DIRECT, Step.FIND_SAVED, Step.FINAL, Step.WAIT),
+            List(4) { recovery.afterLoss(true) })
+        repeat(3) {
+            if (PlayerLinkRecovery.canResume(true, "waiting", "player", "player")) {
+                recovery.begin(true, resume = true)
+            }
+        }
+        assertEquals(Step.LAST_DIRECT, recovery.afterLoss(true, visible = true, unavailable = true))
+        assertEquals(Step.VISIBLE_WAIT, recovery.afterLoss(true, visible = true, unavailable = true))
+        assertEquals(Step.STOP, recovery.afterLoss(true, visible = true, unavailable = true))
+    }
+
     @Test fun foregroundResumeRequiresIntentAndExactIdleApprovedBond() {
-        for (phase in listOf("idle", "failed", "waiting")) {
+        for (phase in listOf("idle", "failed")) {
             assertTrue(PlayerLinkRecovery.canResume(true, phase, "A", "A"))
             assertFalse(PlayerLinkRecovery.canResume(false, phase, "A", "A"))
             assertFalse(PlayerLinkRecovery.canResume(true, phase, "A", "B"))
             assertFalse(PlayerLinkRecovery.canResume(true, phase, null, null))
             assertFalse(PlayerLinkRecovery.canResume(true, phase, "A", null))
         }
-        for (phase in listOf("searching", "choosing", "approval", "busy", "connecting", "retrying", "connected"))
+        for (phase in listOf("waiting", "searching", "choosing", "approval", "busy", "switching", "connecting",
+            "retrying", "connected", "moved", "permission", "bluetoothOff", "preparing", ""))
             assertFalse(PlayerLinkRecovery.canResume(true, phase, "A", "A"))
     }
 }

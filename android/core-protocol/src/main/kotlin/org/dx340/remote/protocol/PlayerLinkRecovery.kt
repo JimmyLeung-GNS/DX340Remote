@@ -40,7 +40,9 @@ class PlayerLinkRecovery {
     companion object {
         const val WAIT_MS = 60_000L
         const val VISIBLE_WAIT_MS = 180_000L
+        // Waiting owns a live autoConnect request and its original deadline.
+        // Returning to the activity must not cancel it or replenish retries.
         fun canResume(wanted: Boolean, phase: String, approvedId: String?, bondedId: String?) =
-            wanted && phase in setOf("idle", "failed", "waiting") && !approvedId.isNullOrBlank() && approvedId == bondedId
+            wanted && (phase == "idle" || phase == "failed") && !approvedId.isNullOrBlank() && approvedId == bondedId
     }
 }
