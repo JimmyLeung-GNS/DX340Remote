@@ -32,6 +32,12 @@ class MangoMusicPath(path: List<String>) {
         return true
     }
 
+    /** Mango may restore a scrolled album after the player switches back
+     * from another app. Keep an ordinary storage browse rooted at storage.
+     * Only resume a file walk from a settled, explicitly rooted Music page. */
+    fun resumeAfterLaunch(page: ParsedMangoUi, requestedStorage: String, stableMs: Long): Boolean =
+        requestedStorage == "internal" && page.root != null && stableMs >= 300 && startAtVisibleFolder(page)
+
     fun next(page: ParsedMangoUi): Step {
         val folder = if (visible.size > depth) visible else parts.take(depth)
         require(!complete && page.storage == "internal" &&

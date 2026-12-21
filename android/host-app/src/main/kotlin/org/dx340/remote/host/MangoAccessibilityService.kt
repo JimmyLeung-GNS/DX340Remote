@@ -428,9 +428,9 @@ class MangoAccessibilityService : AccessibilityService() {
         musicStage = "storage"
         val home = home()
         val internal = last!!.actions.entries.single { it.value.storage == "internal" }.key
-        browse(internal, 0, home.getString("revision"), guarded) { value, issue ->
-            if (issue != null || value == null) { finish(issue ?: "UI_UNEXPECTED_SCREEN"); return@browse }
-            window = last?.window ?: return@browse finish("STALE_LIBRARY")
+        browseInternal(internal, 0, home.getString("revision"), guarded, walker) { value, issue ->
+            if (issue != null || value == null) { finish(issue ?: "UI_UNEXPECTED_SCREEN"); return@browseInternal }
+            window = last?.window ?: return@browseInternal finish("STALE_LIBRARY")
             busy = true
             cancelBrowse = ::finish
             step()
@@ -526,7 +526,11 @@ class MangoAccessibilityService : AccessibilityService() {
             renewal.start()
         }
     }
-    fun browse(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {
+    fun browse(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) =
+        browseInternal(parent, page, revision, stillAuthorized, null, done)
+
+    private fun browseInternal(parent: String?, page: Int, revision: String?, stillAuthorized: () -> Boolean,
+                               musicPath: MangoMusicPath?, done: (JSONObject?, String?) -> Unit) {
         if (busy) { done(null, "UI_BUSY"); return }; busy = true
         val startedAt = android.os.SystemClock.elapsedRealtime()
         val steps = JSONArray()
@@ -611,6 +615,15 @@ class MangoAccessibilityService : AccessibilityService() {
                     } else if (parsed != null) {
                         val rootPath = parsed.root
                         if (rootPath != null) {
+                            // For an explicit Music file request, reuse the restored folder
+                            // before clicking the storage crumb. The walker will re-read
+                            // this window, verify the document and check the final row.
+                            if (musicPath?.resumeAfterLaunch(parsed, storage, stableMs) == true) {
+                                guard()
+                                trace("restored-music-folder")
+                                finish(result(current, storage, 0), null)
+                                return
+                            }
                             // Mango may pop only one cached page even for the storage crumb.
                             // Continue only after a newly observed, settled folder snapshot.
                             if (resetFingerprint != parsed.fingerprint) {

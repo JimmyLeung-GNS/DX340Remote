@@ -133,6 +133,45 @@ class MusicCatalogTest {
         assertTrue(walker.startAtVisibleFolder(music))
         assertEquals(MangoMusicPath.Step(MangoMusicPath.Kind.FOLDER, "2", "Band"), walker.next(music))
     }
+    private val restored = page.copy(
+        title = "Internal Storage / Music / Band / Concert", root = "storage", back = "parent",
+        rows = listOf(UiRow("9", "28. Last.flac", playable = true, browsable = false)),
+        previous = "scroll-up", fingerprint = "restored")
+
+    @Test fun launchIntoAnAlbumKeepsItsScrollPositionAndChecksTheExactRow() {
+        val walker = MangoMusicPath(listOf("Band", "Concert", "28. Last.flac"))
+        // nav126a observed the same Music breadcrumb for 472 ms before the reset.
+        assertFalse(walker.resumeAfterLaunch(restored, "internal", 0))
+        assertTrue(walker.resumeAfterLaunch(restored, "internal", 472))
+        assertFalse(walker.resumeAfterLaunch(restored, "internal", 550))
+        assertThrows(IllegalArgumentException::class.java) { walker.next(restored.copy(storage = "sd")) }
+        assertThrows(IllegalArgumentException::class.java) { walker.next(restored.copy(title = "Internal Storage / Music / Another")) }
+        assertThrows(IllegalArgumentException::class.java) { walker.next(restored.copy(rows = restored.rows + restored.rows)) }
+        assertEquals(MangoMusicPath.Step(MangoMusicPath.Kind.PLAY, "9", "28. Last.flac"), walker.next(restored))
+        assertThrows(IllegalArgumentException::class.java) { walker.next(restored) }
+    }
+
+    @Test fun resumedSiblingMustGoUpBeforeAcceptingTheSameFileName() {
+        val walker = MangoMusicPath(listOf("Band", "Other", "28. Last.flac"))
+        assertFalse(walker.resumeAfterLaunch(restored.copy(back = null), "internal", 500))
+        assertTrue(walker.resumeAfterLaunch(restored, "internal", 500))
+        assertEquals(MangoMusicPath.Step(MangoMusicPath.Kind.PARENT, "parent", "Band"), walker.next(restored))
+        assertThrows(IllegalArgumentException::class.java) { walker.next(restored) }
+    }
+
+    @Test fun onlyASettledInternalMusicFolderCanReplaceTheStorageReset() {
+        val walker = MangoMusicPath(listOf("Band", "Concert", "28. Last.flac"))
+        assertFalse(walker.resumeAfterLaunch(restored, "internal", 299))
+        assertFalse(walker.resumeAfterLaunch(restored, "sd", 500))
+        assertFalse(walker.resumeAfterLaunch(restored.copy(storage = "sd"), "internal", 500))
+        assertFalse(walker.resumeAfterLaunch(restored.copy(root = null), "internal", 500))
+        assertFalse(walker.resumeAfterLaunch(restored.copy(title = "Internal Storage / Musicals / Band / Concert"), "internal", 500))
+        assertFalse(walker.resumeAfterLaunch(restored.copy(title = "Internal Storage / Music / .."), "internal", 500))
+        assertFalse(walker.resumeAfterLaunch(page, "internal", 500))
+        assertEquals(MangoMusicPath.Step(MangoMusicPath.Kind.FOLDER, "1", "Music"), walker.next(page))
+        assertFalse(walker.resumeAfterLaunch(restored, "internal", 500))
+    }
+
     @Test fun retainedOffsetRewindsThenScansWithoutLooping() {
         val walker = MangoMusicPath(listOf(song.name))
         val partial = page.copy(rows = emptyList(), previous = "a", scroll = "b")
