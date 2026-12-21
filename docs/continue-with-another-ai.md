@@ -37,7 +37,7 @@ git rev-parse HEAD
 git ls-remote origin refs/heads/codex/source-recovery-checkpoint
 ```
 
-For an existing checkout, inspect status, current branch, remotes and history before fetching. Do not reset, clean, overwrite or discard local edits. Fast-forward only a clean, matching branch. Compare against the full handoff SHA supplied by the owner. If the branch moved, preserve newer commits and inspect the difference. The AI source ZIP has no Git history and masks a phone serial in five historical documents. Use the repository or the separate local bundle for pushes. Preserve the original evidence there. Do not copy a whole archive back over that checkout.
+For an existing checkout, inspect status, current branch, remotes and history before fetching. Do not reset, clean, overwrite or discard local edits. Fast-forward only a clean, matching branch. Compare against the full handoff SHA supplied by the owner. If the branch moved, preserve newer commits and inspect the difference. The AI source ZIP has no Git history. Its START-HERE.txt lists the historical documents where a phone serial was masked. Use the separate local Git bundle if the checkpoint has not yet been pushed. Compare the full recorded SHA before continuing. Preserve the original evidence there. Do not copy a whole archive back over that checkout.
 
 ## Current baseline and evidence
 
