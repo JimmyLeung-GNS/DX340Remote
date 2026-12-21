@@ -2,10 +2,13 @@
 
 ## 21 December 2026 · Audio output and Mango queue position
 
-[Companion 125 / Remote 76](test-results/2026-12-21-output-recovery.md) · [Recorded outcomes by build](test-results/2026-12-21-output-recovery.json)
+[Companion 125 / Remote 77](test-results/2026-12-21-output-recovery.md) · [Recorded outcomes by build](test-results/2026-12-21-output-recovery.json)
 
 | Path | Verified scope | Open or unsupported |
 | --- | --- | --- |
+| USB-powered sleep on 125/77 | 62/62 samples in 1,829.953 s. Only GET_STATE on return. A fresh tap on *Zero* started a song outside the prior seven. | Continuous unplugged hold is separate. |
+| Android on 125/77 | Saved connection passed 10/10 cold and 10/10 warm. Background reauthorization took 8,594 ms. Both sources passed 100/100 controls. One Queue tap after Windows receiver loss started Mango without waking the display. | Real street accessory, bag, calls, range and battery |
+| Music search on 125/77 | Offline search found and played three intended files, including number 28 beyond the first page. Listing stayed asleep. | Assisted file taps woke Mango. This search covers one open directory. |
 | Android saved link | 125/76 retained its one-minute Bluetooth wait across six returns from Home and reauthorized after all three radio interruptions. Separate background authorization took 9,406 ms. USB-powered album hold passed 62/62. | Unplugged hold, actual range loss, bag, street accessory and calls |
 | Local and downloaded library selections | 125/76 verified 20/20 files from Music and 20/20 Apple Music selections, including seven outside the prior queue. | Strict T01 remains open. A fresh assisted selection can wake the display. |
 | Apple Music Queue | On 125/76, one read after each tap updated the remaining order and active title without a wake. | A paused phone on 124/74 retained stale rows. Other source versions need checking. |

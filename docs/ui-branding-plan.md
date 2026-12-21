@@ -2,6 +2,10 @@
 
 ## 21 December 2026 · Controls on the shared phone screen
 
+Remote 77 adds **Find in folder** beside Reload in the current Music directory. The keyboard never chooses a result. Filtering keeps the original checked row IDs and clears on exit or a change of destination. A new query starts at the top. An output change cancels a held press while retaining the visible rows. Flutter tests cover both platform layouts, including large text and Android Back.
+
+On the Pixel, filtering a 28-file album down to its final row retained the intended file and track number through playback. Android Back after a no-match query restored the open folder. Closing search after playback returned to the same unfiltered row positions. See [the three phone searches](test-results/2026-12-21-output-recovery.md#125--77).
+
 Remote 75 marks Apple Music’s active song when its public queue ID and title agree. Buttons stay in place while Queue updates, including at twice the text size in both phone layouts. The Pixel’s third row showed *Koe*, then *Mabataki* after a new queue arrived. A fresh tap was required. Keep these Android checks separate from the physical iPhone test.
 
 Remote 74 puts **Refresh** in the Player header and keeps full song information one tap away. The previous layout pushed most of Playlists behind navigation on a long live album. On the Pixel, details and enlarged artwork closed back to the same controls without a playback command. Recheck the long and short layouts at large text sizes and on both phones.

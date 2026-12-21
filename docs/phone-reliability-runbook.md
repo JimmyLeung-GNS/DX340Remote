@@ -10,6 +10,14 @@ Compare the two exports with [the recovery command](connection-reports.md#did-th
 
 ## Compare the recorded Android builds
 
+### Find folders and files by name on the phone
+
+With Companion hidden and the DX340 asleep, start at **Player → Music folders**. Search the root for a missing name. On Android, close the keyboard and press Back once more. Expect the same directory. Filter by artist, tap one folder, filter by album, then find a file whose original row differs from its filtered position. Verify the original file name and bounds, the result count and the selected row. The directory and query must change independently. Check that the phone never sends the query or requests playback until a fresh tap. The DX340 wake marker should remain unchanged through browsing.
+
+For a folder larger than one page, look for a name after the first 25 items. A short pause requests up to four pages of names. Scroll toward the end to continue or use **Search further in this folder**. Check the reported count and the original file ID. Editing the query, changing the output or leaving the app while a read is outstanding must cancel pending playback. Reconnecting must not start playback.
+
+After a deliberate selection, verify Mango's title, advancing position, other-source pause and output. Compare the selected row during playback and after Pause. Closing search should restore the unfiltered directory. Check a fresh awake request separately from screen-off directory browsing. Repeat on iPhone when available.
+
 ### Select successive songs as Apple Music shortens its queue
 
 On Companion 125 and Remote 75, open a short downloaded playlist, use **Play from start** and pause. Record the complete public order and revision. With Wi-Fi off, no default route and the DX340 asleep, open Queue on the phone. Check the numbered rows against the playlist and the current marker against the paused song.
@@ -39,6 +47,16 @@ python scripts/summarize-library-trials.py docs/test-results/2026-12-19-apple-li
 ```
 
 Omit `--builds` to include the earlier failures, partial album repeats and versions without a row check. The script checks the recorded counts, track changes, advancing positions and command results. It compares each Mango title with the full filename after dropping the track number and extension. It recalculates Apple Music’s Play timing from the individual replies and checks any saved 95th percentile. For a single complete run, Play p95 shows the 95th percentile time to the Bluetooth write acknowledgement and to the final reply. It does not measure time to audible sound. For a comparison, `--builds 118 63` shows two separate Mango runs because USB debugging stopped between them. The summary keeps them separate and omits a combined timing. Keep the [individual results](test-results/2026-12-19-apple-library.md) for the limits of each check. This offline summary reads no devices or private phone reports.
+
+### Compare Mango file navigation time
+
+```powershell
+python -X utf8 scripts/summarize-library-trials.py docs/test-results/2026-12-21-output-recovery.json --navigation --builds 125 76
+```
+
+Compare the same files and start screens on each player. The tool pairs each selection with its PLAY_ITEM request in recorded order. A move is a step through Mango’s folder UI, including scrolling and going up a level. Each group shows its sample count, median write acknowledgement, median final reply and reply range in milliseconds. A missing move count stays unknown. Interrupted runs stay separate. The reply can precede the first playing observation.
+
+For example, the 16 requests without a move had a median reply of 3,296 ms on 125/76. The only five-move request took 10,352 ms. Their write acknowledgements were 137 ms (median) and 151 ms respectively. Check the source navigation and the link separately before changing Bluetooth deadlines. A single long request cannot establish the cost per move.
 
 ## Apple Music opens or plays intermittently
 
