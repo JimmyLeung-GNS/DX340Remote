@@ -102,7 +102,11 @@ When filtering loaded rows, clear the field to continue scrolling. In an album o
 
 **Artwork.** Tap the cover in **Player** to enlarge it. Pinch to zoom. It uses the picture already on your phone, so small previews may look soft. A music note appears when there is no image.
 
+**Long messages.** If the status on Player ends in an ellipsis with an information icon, tap the message to read it in full. You can swipe over the message to scroll to Lyrics or the volume controls, including in landscape with larger text.
+
 ### Read lyrics on the phone
+
+For an offline example, open [Glass Harbor](../phone/test_support/Glass-Harbor.lrc) and save the raw UTF-8 file on your phone. With a named track on Player, choose **Lyrics → Add lyrics → Open LRC or TXT file**. At 0:30 the example highlights **Paper boats** with **紙船** underneath. Its last cue is a rest at 1:20. The sample contains original test lines and no audio. Close it without saving to keep it separate from that recording.
 
 Open **Player → Lyrics** with a named Mango or Apple Music song playing or paused. Remote checks this phone for a saved copy first. With Apple Music browsing enabled it can also read the current song’s on-screen lyrics once. That read may wake the player and can return an excerpt or no lyrics. Apple Music panel text stays in the open view. Remote discards it on close, background, disconnect or song change. After coming back to the app, check the title and tap **Open lyrics again**. If the song changed, tap **Open current lyrics**. Returning alone does not read the panel again.
 
@@ -137,6 +141,8 @@ If the output changes mid-tap, Remote can cancel the selection. A source may alr
 4. On **Player** in Remote, tap **Volume down** or **Volume up** for one player step. Wait for the returned number. A paused source, a changed output, an out-of-range level or a stale tap can disable the buttons.
 
 Use **Clear all volume ranges** in Companion to withdraw access. An output change detected by Android or a Companion service restart clears the ranges. Recheck the range after changing headphones, amplifier or gain, including changes Android may miss. Levels are specific to each output. The alternative **test one step quieter** changes the volume and asks you to confirm what you heard.
+
+### If playback or browsing stops
 
 If a song request was interrupted, check Player before trying again. You can save a report under **Setup → Connection help** without reconnecting or starting a song.
 

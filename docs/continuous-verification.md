@@ -2,6 +2,8 @@
 
 ## 22 December 2026 · Live Lyrics and volume
 
+**Passed at [0e9a6b2](https://github.com/JimmyLeung-GNS/DX340Remote/commit/0e9a6b2e1a9d388be63bb0295608c7ead16d8612).** [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/50878874158) verified the unsigned iPhoneOS Release app and LyricsLive extension. [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/50878958793) passed 57 Swift tests. [Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/50878964603) repeated both simulator paths. Each shared run passed 1,226 Flutter tests, captured the bilingual reader and verified start, update and dismissal in the ActivityKit simulator. Physical signing and sleep delivery remain open.
+
 The [phone test record](test-results/2026-12-22-lyrics-volume.md#hosted-checks) keeps both sets of capture failures with the exact run links. The native Apple job passed on both commits. The first shared and staged Mac runs failed on the speaker glyph next to Volume. The next pair reached the lyric reader but showed the same Player screen twice. A delayed snapshot now has a regression test, and the simulator fixture waits for the enabled action.
 
 For a new push, verify the shared phone, native Apple and Mac preparation workflows against the same full commit. Dispatch missing workflows on the checkpoint branch after allowing the path-filtered push runs to appear. The normal shared job also verifies an unsigned iPhoneOS Release build with the Live Lyrics extension. A recipient-specific transfer is a separate, optional job. A simulator activity result of `disabled` means the lifecycle could not be exercised. Keep approval on a physical iPhone and Bluetooth operation separate from the hosted checks.

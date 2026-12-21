@@ -36,6 +36,13 @@ For physical acceptance, record the iPhone model and OS, signed bundle ID, build
 
 For the current library tests, start with both players paused and put the DX340 to sleep. From the iPhone, use **Library → Apple Music → Playlists** and choose a downloaded playlist. Try **Play from start**, **Shuffle**, then **Play from start** again. Check the first song, the changed queue and the original order on return. In **Songs**, edit a search while the player is locating a distant row. Check that only a new tap can start the song. Separately, interrupt Bluetooth on the player while a search is opening. After the saved connection returns, look for **Open Songs**. Check for no replay and a fresh list on one tap. Record any missing controls or delay using the [phone reliability procedure](phone-reliability-runbook.md).
 
+### Check Live Lyrics on a personal iPhone
+
+1. For this check, use [the sample LRC](../phone/test_support/Glass-Harbor.lrc) in Files and a named song longer than 1:20. In **Player → Lyrics → Add lyrics**, choose **Open LRC or TXT file**. Leave this test copy unsaved.
+2. At 0:30, look for **Paper boats** and **紙船**. At 0:35, the active line becomes **City lights**. Pause and check that the highlight holds. Seek back to check the first cue again. This example follows the time of the playing track and contains no recording.
+3. If the words can be visible to others, choose **Live Lyrics → Show on Lock Screen**. Compare the visible lines and paused indicator on the locked phone with the player time. On compatible hardware, expand Dynamic Island. Record the actual update delay. If the phone shows a refresh notice, record that separately.
+4. Dismiss the activity, check that the phone stops sharing, and repeat with a song change and a Bluetooth interruption. Check that an earlier activity cannot show the next song’s words. A foreground reader test alone covers none of these background actions.
+
 ### Returning to Remote while the player is unavailable
 
 Use a build containing the 21 December iPhone reconnect changes. The earlier unsigned IPA does not include them. These steps still need a personally signed physical iPhone.
