@@ -358,6 +358,72 @@ void main() {
         await t.pumpWidget(const SizedBox());
       },
     );
+    for (final returnMode in [
+      'success',
+      'cancel',
+      'error',
+      'timeout',
+      'interrupted',
+    ]) {
+      testWidgets(
+        '$platform file reply after a second interruption handles $returnMode safely',
+        (t) async {
+          final (r, b, store) = await _mount(t, platform, text: _bilingual);
+          final original = store.saved;
+          await _tap(t, find.text('Add lyrics'));
+          await _tap(t, find.text('Open LRC or TXT file'));
+          r.setForeground(false);
+          await t.pump(const Duration(minutes: 3));
+          r.setForeground(true);
+          await t.pump();
+          r.setForeground(false);
+          await t.pump();
+          if (returnMode == 'error') {
+            b.file.completeError(PlatformException(code: 'INVALID_LYRICS'));
+          } else {
+            b.file.complete(
+              returnMode == 'cancel'
+                  ? null
+                  : Uint8List.fromList(utf8.encode('Local preview')),
+            );
+          }
+          await t.pump();
+          expect(find.text('Local preview'), findsNothing);
+          expect(find.text('First cue'), findsNothing);
+          if (returnMode == 'timeout') {
+            await t.pump(const Duration(seconds: 16));
+          }
+          if (returnMode == 'interrupted') {
+            r.setForeground(true);
+            r.setForeground(false);
+            await t.pump();
+          }
+          r.setForeground(true);
+          await t.pumpAndSettle();
+          if (returnMode == 'error') {
+            expect(find.textContaining('Choose a UTF-8'), findsOneWidget);
+            expect(
+              find.text('Open LRC or TXT file').hitTestable(),
+              findsOneWidget,
+            );
+          } else if (returnMode == 'timeout' || returnMode == 'interrupted') {
+            expect(r.lyricSession, isNull);
+            await _tap(t, find.text('Open lyrics again'));
+            expect(find.text('First cue'), findsOneWidget);
+          } else if (returnMode == 'cancel') {
+            expect(find.text('First cue'), findsOneWidget);
+          } else {
+            expect(find.text('Local preview'), findsOneWidget);
+            await _tap(t, find.byTooltip('Review offline copy'));
+            expect(find.text('Replace offline copy'), findsOneWidget);
+          }
+          expect(b.calls, hasLength(1));
+          expect(store.saved, same(original));
+          expect(store.writes, 0);
+          await t.pumpWidget(const SizedBox());
+        },
+      );
+    }
     testWidgets(
       '$platform picker result cannot leave the reader busy after a resume timeout',
       (t) async {

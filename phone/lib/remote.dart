@@ -136,7 +136,8 @@ class Remote extends ChangeNotifier {
   Object? _lyricRequest;
   Object? get lyricSession => _lyricRequest;
   bool _readingPanel = false;
-  Completer<void>? _filePicker;
+  Object? _filePicker;
+  Completer<void>? _pickerResume;
   // Android pauses while Files is in front. Retain only a cancellable
   // request and the song identity, never the source excerpt or search results.
   Future<SavedLyrics?> pickLyricsFile(Object session) async {
@@ -149,7 +150,8 @@ class Remote extends ChangeNotifier {
         fetchingLyrics) {
       return null;
     }
-    final ready = _filePicker = Completer<void>();
+    final ticket = _filePicker = Object();
+    bool current() => _filePicker == ticket && _lyricRequest == session;
     try {
       // Files can return a platform error before Android resumes the app.
       // Keep the session alive for the same foreground and identity checks
@@ -161,19 +163,23 @@ class Remote extends ChangeNotifier {
       } catch (_) {
         rejected = true;
       }
-      if (_filePicker != ready || _lyricRequest != session) return null;
+      if (!current()) return null;
       if (!_foreground) {
+        // A document provider can outlive several foreground transitions.
+        // Only a resume after this reply may release the selected words.
+        final ready = _pickerResume = Completer<void>();
         try {
           await ready.future.timeout(const Duration(seconds: 15));
         } on TimeoutException {
-          if (_filePicker == ready) dismissLyrics();
+          if (current()) dismissLyrics();
           return null;
         }
       }
-      if (_filePicker != ready ||
-          _lyricRequest != session ||
-          !_foreground ||
-          _lyricTrack != lyricViewKey) {
+      if (!current()) return null;
+      if (!_foreground || _lyricTrack != lyricViewKey) {
+        // The reader was interrupted again before it could restore the
+        // saved copy. Require a fresh open before accepting another edit.
+        dismissLyrics();
         return null;
       }
       if (rejected) throw const FormatException();
@@ -185,13 +191,14 @@ class Remote extends ChangeNotifier {
       if (document == null) throw const FormatException();
       return SavedLyrics(document, 'import');
     } finally {
-      if (_filePicker == ready) _filePicker = null;
+      if (_filePicker == ticket) _filePicker = null;
     }
   }
 
   void _resumePicker() {
-    final ready = _filePicker;
-    if (ready != null && !ready.isCompleted) ready.complete();
+    final ready = _pickerResume;
+    _pickerResume = null;
+    ready?.complete();
   }
 
   String? _lyricTrack;
