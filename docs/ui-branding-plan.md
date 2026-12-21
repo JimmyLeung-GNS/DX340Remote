@@ -1,5 +1,9 @@
 # Pending task UX-01: app UI and logo design
 
+## 22 December 2026 · iPhone and shared lyrics
+
+The shared iPhone layout uses native tab glyphs, light and dark surfaces, a setup illustration, a compact player with artwork, clearer library and queue rows, and separate controls for volume and lyrics. In the full-screen reader, timed lines follow playback until a manual scroll. Follow returns to the current cue. The phone can keep a chosen copy offline. Lock Screen display is a separate per-song choice for timed phone lyrics. Verify the [synthetic and device results](test-results/2026-12-22-lyrics-volume.md) separately. Personal iPhone use remains open.
+
 ## 21 December 2026 · Controls on the shared phone screen
 
 The Pixel reached Apple Music rows 96, 84 and 101 in separate offline searches. Each query needed two more pages. With Companion 126, the new queue appeared while the cover was still arriving. Both playback and the updated first-row marker were checked on Android. See the [device observations](test-results/2026-12-21-output-recovery.md).

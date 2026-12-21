@@ -1,5 +1,9 @@
 # Implementation status
 
+## 22 December 2026 · Phone volume, lyrics and iPhone screens
+
+Companion 128 and Remote 79 from `6adb3b23ecc4f7a086b70a8e1e42d5dc61c049d4` are installed with verified signers and file hashes. Read [the current observations and limits](test-results/2026-12-22-lyrics-volume.md) before the output recovery results. The Pixel reopened the timed bilingual sample after a cold launch. Both sources stayed paused at wired level 36. The sample was removed. The earlier 128/78 expired connection offer is preserved separately. No physical volume step, on-device hearing, personal iPhone or card change. Follow [the setup guide](connection-guide.md#read-lyrics-on-the-phone) and keep current GitHub Actions conclusions tied to the exact pushed commit.
+
 ## 21 December 2026 · Recover controls after a Bluetooth audio change
 
 [Current handoff](continue-with-another-ai.md) · [Verified results and failures](test-results/2026-12-21-output-recovery.md) · [Builds and trial data](test-results/2026-12-21-output-recovery.json)
