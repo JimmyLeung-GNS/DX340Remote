@@ -284,6 +284,44 @@
       },
       "newEpoch": false,
       "noWake": true
+    },
+    "companion125": {
+      "installed": "d92a0ea347405f378482b42d7d2840d18d298649f1828b5e0772c3ae32968014",
+      "previous": "b84cd213a3daaaed645d918b07e2086b363b500cbe8c13969305d334ff76aa2f",
+      "matchedSigner": true,
+      "checkedMs": 3500,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": true,
+      "noWake": true
+    },
+    "remote75": {
+      "installed": "9b2f201ed680de6d9ebed0b773cc2bb85ca2338f46aa67f99bca45b4d74846cb",
+      "previous": "a552a5da626a1181945d98e9a39b49138abc7f38c89940503788f4c95a0e62b1",
+      "matchedSigner": true,
+      "checkedMs": 8031,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": false,
+      "noWake": true
     }
   },
   "device": {
@@ -1816,7 +1854,8 @@
       "121": "57fd87d0a272d3cfc4b79c84b98026a6260466f49f46515cc1e5081a84aa48f9",
       "122": "055cc57a9e3c6c3a38e6c94019c3c622bce857b92c1e6c648a44e0060133a2d0",
       "123": "883fcf3be99061b2f9b39cf5f22f6923a99faba0c66b1a70451286d4049b5c99",
-      "124": "b84cd213a3daaaed645d918b07e2086b363b500cbe8c13969305d334ff76aa2f"
+      "124": "b84cd213a3daaaed645d918b07e2086b363b500cbe8c13969305d334ff76aa2f",
+      "125": "d92a0ea347405f378482b42d7d2840d18d298649f1828b5e0772c3ae32968014"
     },
     "phone": {
       "66": "6804d2f233f5d34e918df8ebfe06d81e594fb43a569e09ad4d600acb9e106c02",
@@ -1827,7 +1866,8 @@
       "71": "82d913a35b6d98c339db2971851859b55728dbd33df774a6885952c03431f239",
       "72": "a746809e6e1745f826bb6501882b549e85255bf2a4f710725d7199be9ba29613",
       "73": "81e23967d4624bed41765602011a310cd73ada0f0413a2dbd1c267b2d790e792",
-      "74": "a552a5da626a1181945d98e9a39b49138abc7f38c89940503788f4c95a0e62b1"
+      "74": "a552a5da626a1181945d98e9a39b49138abc7f38c89940503788f4c95a0e62b1",
+      "75": "9b2f201ed680de6d9ebed0b773cc2bb85ca2338f46aa67f99bca45b4d74846cb"
     }
   },
   "currentPlaybackControls68": {
@@ -14841,6 +14881,1375 @@
           "ackMs": 117,
           "replyMs": 605
         }
+      ]
+    }
+  },
+  "source75": "be6a3513067de773e2309746de1c4eb58387a916",
+  "companion125_remote75": {
+    "playlist75a": {
+      "status": "verified",
+      "offline": true,
+      "observedVisibleRows": 6,
+      "operations": [
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING",
+        "BROWSE",
+        "PLAY_ITEM",
+        "GET_STATE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        6723,
+        1996,
+        2821,
+        3307,
+        4630,
+        246,
+        422,
+        2296,
+        2815,
+        252,
+        438
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "dispatched",
+        "none",
+        "observed",
+        "none",
+        "dispatched",
+        "none",
+        "observed"
+      ],
+      "connections": [],
+      "shuffle": {
+        "track": "谁 (Live)",
+        "observedAfterMs": 4547,
+        "playingMs": 0,
+        "pausedMs": 9418,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 5,
+        "afterCount": 7,
+        "outsideBefore": false,
+        "sameMembers": true,
+        "ordered": false,
+        "ordinalsInOriginalList": [
+          6,
+          5,
+          4,
+          7,
+          3,
+          1,
+          2
+        ],
+        "bothControlsAvailable": true,
+        "after": {
+          "hasFrame": true,
+          "playlistPage": 0,
+          "playlistControls": true,
+          "renewal": "published",
+          "lastReadMs": 128,
+          "collectionReturns": 0,
+          "playlistChecks": 0,
+          "emptyPlaylists": 0,
+          "postPlayChecks": 0,
+          "lastPlaylistView": "none",
+          "lastPlaylistRead": "none",
+          "renewalLayout": "---"
+        }
+      },
+      "fromStart": {
+        "track": "Birthday Song",
+        "observedAfterMs": 4594,
+        "playingMs": 0,
+        "pausedMs": 9767,
+        "otherUnchanged": true,
+        "displayBefore": "OFF",
+        "displayDuring": "ON",
+        "stablePhoneBounds": true,
+        "renewal": "published",
+        "beforeCount": 7,
+        "afterCount": 7,
+        "outsideBefore": false,
+        "sameMembers": true,
+        "ordered": true,
+        "ordinalsInOriginalList": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "bothControlsAvailable": true,
+        "after": {
+          "hasFrame": true,
+          "playlistPage": 0,
+          "playlistControls": true,
+          "renewal": "published",
+          "lastReadMs": 88,
+          "collectionReturns": 0,
+          "playlistChecks": 1,
+          "emptyPlaylists": 0,
+          "postPlayChecks": 0,
+          "lastPlaylistView": "none",
+          "lastPlaylistRead": "first-INTACT",
+          "renewalLayout": "---"
+        }
+      }
+    },
+    "aq75a": {
+      "status": "verified",
+      "offline": true,
+      "sameTapBounds": true,
+      "firstQueueOpenedHere": true,
+      "firstCount": 7,
+      "steps": [
+        {
+          "tapRow": 3,
+          "selected": "Koe",
+          "beforeCount": 7,
+          "afterCount": 5,
+          "playingMs": 1938,
+          "pausedAtMs": 8598,
+          "writes": [
+            "PLAY_QUEUE_ITEM",
+            "GET_STATE",
+            "GET_QUEUE",
+            "SET_PLAYING"
+          ],
+          "playingAndPausedMarkerAt": 1,
+          "remainingRowsMatched": true,
+          "unchanged": {
+            "other": true,
+            "noWake": true,
+            "link": true,
+            "epoch": true,
+            "pids": true,
+            "audio": true
+          }
+        },
+        {
+          "tapRow": 3,
+          "selected": "Mabataki",
+          "beforeCount": 5,
+          "afterCount": 3,
+          "playingMs": 1656,
+          "pausedAtMs": 8163,
+          "writes": [
+            "PLAY_QUEUE_ITEM",
+            "GET_STATE",
+            "GET_QUEUE",
+            "SET_PLAYING"
+          ],
+          "playingAndPausedMarkerAt": 1,
+          "remainingRowsMatched": true,
+          "unchanged": {
+            "other": true,
+            "noWake": true,
+            "link": true,
+            "epoch": true,
+            "pids": true,
+            "audio": true
+          }
+        }
+      ],
+      "operations": [
+        "GET_QUEUE",
+        "PLAY_QUEUE_ITEM",
+        "GET_STATE",
+        "GET_QUEUE",
+        "SET_PLAYING",
+        "PLAY_QUEUE_ITEM",
+        "GET_STATE",
+        "GET_QUEUE",
+        "SET_PLAYING"
+      ],
+      "observedRepliesMs": [
+        190,
+        185,
+        983,
+        104,
+        422,
+        162,
+        751,
+        88,
+        321
+      ],
+      "outcomes": [
+        "none",
+        "dispatched",
+        "none",
+        "none",
+        "observed",
+        "dispatched",
+        "none",
+        "none",
+        "observed"
+      ],
+      "connections": []
+    },
+    "aqhidden75a": {
+      "status": "verified",
+      "offline": true,
+      "bothPaused": true,
+      "title": "谁 (Live)",
+      "changedMs": 937,
+      "hiddenWrites": [
+        "NEXT",
+        "GET_STATE"
+      ],
+      "onReopen": [
+        "GET_QUEUE"
+      ],
+      "rows": 2,
+      "markerAt": 1,
+      "unchanged": {
+        "other": true,
+        "noWake": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "operations": [
+        "NEXT",
+        "GET_STATE",
+        "GET_QUEUE"
+      ],
+      "observedRepliesMs": [
+        153,
+        859,
+        137
+      ],
+      "outcomes": [
+        "dispatched",
+        "none",
+        "none"
+      ],
+      "connections": []
+    },
+    "bg75a": {
+      "status": "verified",
+      "offline": true,
+      "beforeReturn": {
+        "observedAuths": 1,
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "connectionInBackground": true
+      },
+      "afterReturn": {
+        "observedAuths": 1,
+        "allWrites": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ],
+        "unchanged": true,
+        "hidden": true,
+        "services": true,
+        "linked": true,
+        "savedSource": true,
+        "noWake": true,
+        "sameProcesses": true
+      },
+      "backgroundReauthorizedAfterMs": 9469,
+      "operations": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "observedRepliesMs": [
+        125,
+        776,
+        495
+      ],
+      "outcomes": [
+        "none",
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "connected"
+      ]
+    },
+    "launch75a": {
+      "status": "verified",
+      "offline": true,
+      "unit": "First observed host authorization (cold) or submitted GET_STATE (warm) after launch, in ms. Separate from UI availability.",
+      "noWake": true,
+      "unchanged": true,
+      "summary": {
+        "cold": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 1336.0,
+          "maximumMs": 1750,
+          "recovered": 0,
+          "withinTenSeconds": 10
+        },
+        "warm": {
+          "attempted": 10,
+          "verified": 10,
+          "firstAttempt": 10,
+          "medianMs": 422.0,
+          "maximumMs": 453
+        }
+      },
+      "trials": [
+        {
+          "mode": "cold",
+          "round": 1,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1328,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 1,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 2,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1328,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 2,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 437,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 3,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1375,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 3,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 4,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1328,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 4,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 453,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 5,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1344,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 5,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 6,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1312,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 6,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 406,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 7,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1344,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 7,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 8,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1313,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 8,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 422,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 9,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1750,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 9,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 391,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "cold",
+          "round": 10,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 1344,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        },
+        {
+          "mode": "warm",
+          "round": 10,
+          "verified": true,
+          "networkBefore": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayBefore": "OFF",
+          "eventMs": 453,
+          "displayAtEvent": "OFF",
+          "visibleControls": "play_and_refresh",
+          "writes": [
+            "GET_STATE"
+          ],
+          "recoverySteps": 0,
+          "firstAttempt": true,
+          "networkAfter": {
+            "verified": true,
+            "phone": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true,
+              "cellularOff": false
+            },
+            "player": {
+              "wifiOff": true,
+              "bluetoothOn": true,
+              "noDefault": true,
+              "noReverse": true
+            }
+          },
+          "displayAfter": "OFF"
+        }
+      ],
+      "offlineMode": "no-route",
+      "networkBefore": {
+        "verified": true,
+        "phone": {
+          "wifiOff": true,
+          "bluetoothOn": true,
+          "noDefault": true,
+          "noReverse": true,
+          "cellularOff": false
+        },
+        "player": {
+          "wifiOff": true,
+          "bluetoothOn": true,
+          "noDefault": true,
+          "noReverse": true
+        }
+      },
+      "oneSourceRefused": [
+        "apple",
+        "mango"
+      ],
+      "strictCellularOff": "blocked",
+      "reason": "Strict check requires explicit cellular data off on the phone"
+    },
+    "wait75a": {
+      "status": "failed",
+      "offline": true,
+      "retainedWait": false,
+      "waitBeganMs": 22703,
+      "launchTimesMs": [
+        26438
+      ],
+      "waitingPhaseMs": 4156,
+      "enableMs": 37157,
+      "approvedAfterEnableMs": 5078,
+      "recoveryStages": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT",
+        "FIND_SAVED"
+      ],
+      "stable": {
+        "paused": true,
+        "noWake": true,
+        "foreground": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "operations": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "observedRepliesMs": [
+        97,
+        953
+      ],
+      "outcomes": [
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "waiting",
+        "connecting",
+        "retrying",
+        "connecting",
+        "connected"
       ]
     }
   }

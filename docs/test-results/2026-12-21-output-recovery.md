@@ -31,8 +31,14 @@ These are local build labels. Verified the installed 118/65 digests against the 
 | 123 / 72 | `2b084a9` | Reconnect without library probe samples. Show only enabled music apps. Separate output, playback and Bluetooth events in exported reports. |
 | 124 / 73 | `f3c1b5e` | Recheck an empty Apple playlist on a new tap. Mark the current song in Mango Queue without an extra media-session read. |
 | 124 / 74 | `38010f4` | Keep Playlists in reach on long track names and move Refresh to the top bar. Phone update only. |
+| 125 / 75 | `be6a351` | Respond to a changed Apple Music queue, guard a held row and mark the active song without polling. |
 
-**Installed Android application source** for Companion is `f3c1b5e91de8a9e1c17dd0fff2f75142f5e9a8d3`. Remote is from `38010f44caea0afd980908bcad5ec8f23a389f10`.
+**Installed Android application source** for 125 / 75 is `be6a3513067de773e2309746de1c4eb58387a916`.
+
+* Companion 125 SHA-256 `d92a0ea347405f378482b42d7d2840d18d298649f1828b5e0772c3ae32968014`
+* Remote 75 SHA-256 `9b2f201ed680de6d9ebed0b773cc2bb85ca2338f46aa67f99bca45b4d74846cb`
+
+**Previous application source** for Companion 124 is `f3c1b5e91de8a9e1c17dd0fff2f75142f5e9a8d3`. Remote 74 is from `38010f44caea0afd980908bcad5ec8f23a389f10`.
 
 * Companion 124 SHA-256 `b84cd213a3daaaed645d918b07e2086b363b500cbe8c13969305d334ff76aa2f`
 * Remote 74 SHA-256 `a552a5da626a1181945d98e9a39b49138abc7f38c89940503788f4c95a0e62b1`
@@ -51,6 +57,19 @@ These are local build labels. Verified the installed 118/65 digests against the 
 * Desk tests used USB power. An unchanged app session, authorization and display markers at the recorded observations are useful evidence. They do not establish the unplugged battery, walk or call results.
 
 ## Physical Android results by build
+
+### 125 / 75
+
+The approved phone was connected at checks 3,500 ms after starting the Companion update and 8,031 ms after starting the phone update. Both in-place upgrades preserved the source, sessions, permissions, preferences, output, mounted storage and wake markers. Both foreground services were present and the Companion window remained closed. Application digests matched the candidates and each signing certificate matched the installed APK before installation.
+
+| Trial | Result |
+| --- | --- |
+| `playlist75a` | **Verified** offline. Shuffle played *谁 (Live)* in order 6, 5, 4, 7, 3, 1, 2. Play from start restored all seven tracks in original order, starting with *Birthday Song*. Both actions remained available. This normal run did not reproduce the empty list from `playlist72a`. |
+| `aq75a` | **Verified** after `aq74a` failed. Two separate third-row taps at identical bounds played *Koe* (1,938 ms after tap, paused at 8,598 ms) and *Mabataki* (1,656 ms, paused at 8,163 ms). The Pixel and the complete public queue agreed at seven, five and three rows. Both playing and paused markers followed the new first entry. One automatic GET_QUEUE per selection (104 and 88 ms replies). No manual Refresh, no replay, stable link, unchanged Mango, unchanged wired 34 and no DX340 wake. |
+| `aqhidden75a` | **Verified** offline. Next on Player changed paused *Mabataki* to *谁 (Live)* in 937 ms. The only writes were NEXT and GET_STATE until a deliberate Queue visit fetched the correct two rows once. The paused session published a second timestamp 25 ms later with identical title and position. No wake or playback. |
+| `bg75a` | **Verified** offline. With Remote behind Home, restored player Bluetooth led to one approval after 9,469 ms. HELLO and AUTHORIZE while hidden, then one GET_STATE on return. No wake, process change or playback. |
+| `launch75a` | **Verified** offline with no default route. First-attempt cold approvals 10/10 (median 1,336 ms, maximum 1,750 ms). First-attempt foreground GET_STATE submissions 10/10 (median 422 ms, maximum 453 ms). Live controls checked separately. Same wake markers and paused sessions. Strict cellular-off preflight blocked. Both single-app preflights declined this two-app player. |
+| `wait75a` | **Failed to preserve the ongoing wait.** During a longer interruption, reopening Remote while the DX340 radio was off ended the ordinary wait after 4,156 ms of its 60,000 ms budget. The client retired the old connection, returned to a direct attempt and went back to FIND_SAVED. It ultimately authorized 5,078 ms after Bluetooth returned. No playback, wake or controller change. Keep this separate from a slow or unsuccessful authorization. |
 
 ### 124 / 74
 
@@ -167,6 +186,8 @@ Mango still does not advertise Android's general skip-to-queue-item action. The 
 * **Verified** `bg119a` background authorization in 9,969 ms. **Interrupted** `hold119a` ADB preflight. **Verified** fresh `hold119b` with an open Apple Music album, 62/62 samples over 1,829.984 seconds on USB, both displays asleep. Only GET_STATE on return. A fresh tap then played *Zero* outside the previous seven-song queue. Mango stayed paused.
 
 ## Local checks
+
+* **Verified locally on 125/75.** The previous phone failed the new Apple queue checks. Added race tests for an empty queue, a listener changing tabs at dispatch, invalid markers, paused/playing rows and large text. Both phone styles passed. Flutter analysis had no issues, all 1,108 tests passed, and Android release build and lint succeeded with five warnings. Android debug builds, instrumentation APK build and lint succeeded. The five JVM test targets passed 623 tests (116 protocol, 16 controller, 7 cache, 274 adapter and 210 host). The older 189 release host results were excluded. This does not establish iPhone behavior.
 
 These are local builds and automated tests. See [the build commands](../continue-with-another-ai.md) for setup. Each phone build used the locked offline dependencies, Flutter analysis, tests, release APK build and release lint. The Android suite included the host, reference controller and probe builds, host test APK, debug lint, and the protocol, controller, cache, adapter and host unit tests.
 

@@ -120,7 +120,9 @@ If Mango folders say **browsing isn’t running**, open **Companion → Manage b
 
 **Pick another song in the current Mango queue.** On supported builds, open **Queue** and tap a numbered song. The number distinguishes recordings with the same title. A play or pause marker shows the current song when Mango confirms the exact row. You can leave the DX340 display off. To change albums or select a file by name, use **Player → Music folders**.
 
-If the list changed, tap **Refresh queue**, then select the song again. Remote never repeats the old selection. If Queue says **Read-only queue**, choose tracks from **Library**. Rows without enough information to identify the song stay disabled.
+**Choose another Apple Music song without waking the player.** Open **Queue** to see the current song and upcoming tracks. On supported versions, tap a numbered song. Apple Music may remove earlier tracks, so the numbers can change. Leave Queue open to see the new order. The marker beside the current song shows whether it is playing or paused.
+
+If the list still says **Queue changed**, tap **Refresh queue**, then select the song again. Remote never repeats the old selection. If Queue says **Read-only queue**, choose tracks from **Library**. Rows without enough information to identify the song stay disabled.
 
 If Remote reports an Apple Music region notice, check the notice on the player and handle it there. Then use the reload icon in Library. The app never accepts a music-service prompt on your behalf.
 

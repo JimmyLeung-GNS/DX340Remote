@@ -2,6 +2,8 @@
 
 ## 21 December 2026 · Controls on the shared phone screen
 
+Remote 75 marks Apple Music’s active song when its public queue ID and title agree. Buttons stay in place while Queue updates, including at twice the text size in both phone layouts. The Pixel’s third row showed *Koe*, then *Mabataki* after a new queue arrived. A fresh tap was required. Keep these Android checks separate from the physical iPhone test.
+
 Remote 74 puts **Refresh** in the Player header and keeps full song information one tap away. The previous layout pushed most of Playlists behind navigation on a long live album. On the Pixel, details and enlarged artwork closed back to the same controls without a playback command. Recheck the long and short layouts at large text sizes and on both phones.
 
 Remote 73 marks the current Mango row by number and playback state. A stopped source must not appear paused. Retain the row positions when moving the marker or rechecking a playlist.
