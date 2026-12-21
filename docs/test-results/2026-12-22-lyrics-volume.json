@@ -267,6 +267,63 @@
     ],
     "recovery": []
   },
+  "128/84": {
+    "startUTC": "20261221T213524.998904Z",
+    "phoneApk": "1fca8ba0f3820ed38b5318a3253050859ae8e38b8359de8810018b837b18c32a",
+    "playerApk": "77e08be402a4619955d0b7f0fff5a40b6b07e63085095c501716d3ce4472eb98",
+    "summary": {
+      "cold": {
+        "attempted": 10,
+        "verified": 10,
+        "firstAttempt": 9,
+        "medianMs": 1695.5,
+        "maximumMs": 3234,
+        "recovered": 1,
+        "withinTenSeconds": 10
+      },
+      "warm": {
+        "attempted": 10,
+        "verified": 10,
+        "firstAttempt": 10,
+        "medianMs": 391.0,
+        "maximumMs": 422
+      }
+    },
+    "displayOffSamples": 60,
+    "wakeSleepUnchanged": true,
+    "positionsAndLevelUnchanged": true,
+    "coldMs": [
+      1703,
+      3234,
+      1625,
+      2015,
+      1656,
+      1297,
+      1219,
+      1688,
+      1719,
+      1718
+    ],
+    "warmMs": [
+      375,
+      375,
+      422,
+      422,
+      390,
+      406,
+      391,
+      406,
+      344,
+      391
+    ],
+    "recovery": [
+      {
+        "round": 2,
+        "mode": "cold",
+        "steps": 1
+      }
+    ]
+  },
   "usbHold": {
     "pair": "128/81",
     "conditions": "USB power on both devices, Pixel activity stopped behind Home, DX340 Companion service, Mango paused with unsaved synthetic lyrics previously visible, Apple Music paused. Bluetooth and Wi-Fi on. No playback, volume or hearing test.",
