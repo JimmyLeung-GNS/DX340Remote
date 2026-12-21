@@ -180,6 +180,64 @@ class ReportsTest(unittest.TestCase):
             later['connections'].extend([{'phase': 'retrying', 'atMs': 30}, {'phase': 'connected', 'atMs': 40}])
             self.assertEqual(reports.recovery(later)['linkChanges'][1]['phaseSpanMs'], 10)
 
+    def test_wait_interrupted_by_another_retry_is_distinct_from_a_direct_return(self):
+        first = dict(report(), authorized=True, connectionPhase='connected',
+                     connections=[dict(phase='connected', atMs=5)])
+        phases = [('retrying', 10), ('waiting', 20), ('connecting', 4176), ('retrying', 4200),
+                  ('waiting', 5100), ('connecting', 24866), ('connected', 24900)]
+        last = dict(first, connections=first['connections'] + [dict(phase=p, atMs=t) for p, t in phases])
+        expected = [dict(atMs=20, phaseSpanMs=4156, nextPhase='connecting', afterConnecting='retrying'),
+                    dict(atMs=5100, phaseSpanMs=19766, nextPhase='connecting', afterConnecting='connected')]
+        for before in [first, None]:
+            result = reports.recovery(last, before)
+            self.assertEqual(result['waits'], expected)
+            self.assertEqual(result['physicalRecovery'], 'NOT_ADJUDICATED')
+        # An interval beginning in the middle of an existing wait has no new wait entry.
+        mid = dict(first, authorized=False, connectionPhase='waiting', connections=last['connections'][:3])
+        self.assertEqual(reports.recovery(last, mid)['waits'], expected[1:])
+
+    def test_wait_deadline_followed_by_separate_unfinished_wait(self):
+        seq = [('waiting', 1), ('waiting', 2), ('retrying', 61707), ('connecting', 62000),
+               ('retrying', 70200), ('waiting', 70500)]
+        result = reports.recovery(dict(report(), connections=[dict(phase=p, atMs=t) for p, t in seq]))
+        self.assertEqual(result['linkChanges'], [])
+        self.assertEqual(result['waits'], [
+            dict(atMs=1, phaseSpanMs=61706, nextPhase='retrying', afterConnecting=None),
+            dict(atMs=70500, phaseSpanMs=None, nextPhase=None, afterConnecting=None)])
+
+    def test_baseline_wait_is_excluded_even_after_eviction_and_repeated_phase(self):
+        baseline = dict(report(), capacity=3, connectionPhase='waiting',
+                        connections=[dict(atMs=1, phase='waiting')])
+        after = dict(baseline, evictedConnections=1, connectionPhase='connected', authorized=True,
+                     connections=[dict(atMs=2, phase='waiting'), dict(atMs=3, phase='connecting'),
+                                  dict(atMs=4, phase='connected')])
+        self.assertTrue(reports.recovery(after)['historyTruncated'])
+        self.assertEqual(reports.recovery(after, baseline)['waits'], [])
+
+    def test_wait_does_not_look_past_a_failed_connection_for_a_better_result(self):
+        events = [dict(phase=name, atMs=i) for i, name in enumerate(
+            ('waiting', 'connecting', 'connecting', 'failed', 'connecting', 'connected'))]
+        self.assertEqual(reports.recovery(dict(report(), connections=events))['waits'], [
+            dict(atMs=0, phaseSpanMs=1, nextPhase='connecting', afterConnecting='failed')])
+
+    def test_wait_times_require_ordered_observations_and_never_disclose_unknown_phases(self):
+        for stamps in [(None, 10, 11, 20), (12, 10, 11, 20), (1, None, 11, 20),
+                       (1, 10, None, 20), (1, 10, 9, 20), (1, 10, 11, None), (1, 10, 21, 20)]:
+            phases = ['connected', 'waiting', 'waiting', 'connecting', 'private phone']
+            events = [dict(phase=p, atMs=t) for p, t in zip(phases, (*stamps, 30))]
+            result = reports.recovery(dict(report(), connections=events))
+            self.assertEqual(result['waits'], [
+                dict(atMs=stamps[1], phaseSpanMs=None, nextPhase='connecting', afterConnecting='other')])
+            self.assertNotIn('private', json.dumps(result))
+
+    def test_wait_stops_at_first_transition_even_on_tied_timestamps(self):
+        seq = [('waiting', 8), ('idle', 8), ('connecting', 9), ('connected', 20),
+               ('waiting', 40), ('connecting', 41), ('connecting', 42)]
+        data = dict(report(), connections=[dict(phase=p, atMs=t) for p, t in seq])
+        self.assertEqual(reports.recovery(data)['waits'], [
+            dict(atMs=8, phaseSpanMs=0, nextPhase='idle', afterConnecting=None),
+            dict(atMs=40, phaseSpanMs=1, nextPhase='connecting', afterConnecting=None)])
+
     def test_invalid_export_phase_is_rejected_before_summarizing(self):
         with self.assertRaises(reports.ReportError):
             reports.recovery(dict(report(), connectionPhase=[]))

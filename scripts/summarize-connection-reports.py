@@ -357,6 +357,34 @@ def link_changes(phases):
     return changes
 
 
+def observed_waits(phases, previous=None):
+    """Show only waits entered here. The journal cannot tell why a wait ended."""
+    waits = []
+    start = 0
+    while start < len(phases):
+        prior = phases[start - 1] if start else previous
+        if phases[start]['phase'] != 'waiting' or (prior and prior['phase'] == 'waiting'):
+            start += 1
+            continue
+        end = start + 1
+        while end < len(phases) and phases[end]['phase'] == 'waiting':
+            end += 1
+        next_phase = phases[end]['phase'] if end < len(phases) else None
+        span = following = None
+        if next_phase:
+            times = [event['atMs'] for event in phases[start:end + 1]]
+            if prior:
+                times.insert(0, prior['atMs'])
+            if None not in times and times == sorted(times):
+                span = phases[end]['atMs'] - phases[start]['atMs']
+            if next_phase == 'connecting':
+                following = next((p['phase'] for p in phases[end + 1:] if p['phase'] != 'connecting'), None)
+        waits.append(dict(atMs=phases[start]['atMs'], phaseSpanMs=span,
+                          nextPhase=next_phase, afterConnecting=following))
+        start = end
+    return waits
+
+
 def recovery(after, before=None):
     """One retained history or one fully overlapping interval. No request or device IDs."""
     anchor = []
@@ -383,10 +411,12 @@ def recovery(after, before=None):
                 historyTruncated=bool(after['evictedRequests'] or after['evictedConnections']
                                       or after.get('evictedPlayback', 0)),
                 playback=playback,
+                waits=observed_waits(phases, before['connections'][-1] if before and before['connections'] else None),
                 lastPhase=after['connectionPhase'] if after['connectionPhase'] in PHASES else 'other',
                 authorizedAtExport=after['authorized'], linkChanges=link_changes(anchor + phases),
                 requestProblems=request_problems(rows), physicalRecovery='NOT_ADJUDICATED',
-                scope='Request numbers follow registration order within the retained interval. '
+                scope='A wait ends at the next distinct reported phase. Its cause and timer are unknown. '
+                      'Request numbers follow registration order within the retained interval. '
                       'Same operation and source do not identify the same action. '
                       'Phase spans include time the player may be absent. No proof of radio continuity, '
                       'accessory identity, automatic retry, playback, or acoustic output.')
