@@ -77,6 +77,51 @@ void main() {
       return (remote, bridge);
     }
 
+    testWidgets(
+      '$platform short landscape can scroll from a long status to Lyrics',
+      (tester) async {
+        final (remote, bridge) = await launch(
+          tester,
+          const Size(568, 320),
+          3.2,
+        );
+        const message =
+            'The player is connected. Check your headphones and the selected app before continuing.';
+        final state = music()..['status'] = message;
+        state['state']['playbackState'] = 3;
+        remote.accept(state);
+        expect(remote.canOpenLyrics, isTrue);
+        await tester.pumpAndSettle();
+        final list = find.byType(ListView);
+        final location = tester.getCenter(list);
+        expect(tester.getRect(find.text(message)).contains(location), isTrue);
+        await tester.dragFrom(location, const Offset(0, -118));
+        await tester.pumpAndSettle();
+        final page = tester.state<ScrollableState>(
+          find.byType(Scrollable).first,
+        );
+        expect(page.position.pixels, greaterThan(0));
+        page.position.jumpTo(0);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Read player status'));
+        await tester.pumpAndSettle();
+        expect(find.text('Player status'), findsOneWidget);
+        expect(find.text(message), findsNWidgets(2));
+        await tester.tap(find.text('Done'));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Lyrics'),
+          125,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Lyrics').hitTestable(), findsOneWidget);
+        expect(bridge.calls.where((call) => call.$1 == 'send'), isEmpty);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
     testWidgets('$platform large text keeps one distinct Play or Pause target', (
       tester,
     ) async {

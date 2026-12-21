@@ -734,21 +734,15 @@ class _PhoneShellState extends State<PhoneShell>
     );
   }
 
-  void explainVolume() {
+  void showPlayerMessage(String title, String message) {
     showAdaptiveDialog<void>(
       context: context,
       builder: (context) {
         void close() => Navigator.pop(context);
         return AlertDialog.adaptive(
           scrollable: true,
-          title: const Text('Set up phone volume'),
-          content: const Text(
-            'Playback works without volume setup. This number is the level on your player.\n\n'
-            '1. Play music in one app. On your player, open Companion → Phone volume.\n\n'
-            '2. Use the wheel to choose a comfortable maximum. Name your output and confirm.\n\n'
-            '3. Turn the wheel down to your minimum and confirm both levels. Return here to adjust one step at a time.\n\n'
-            'Check again after changing headphones, amp or gain, or restarting Companion.',
-          ),
+          title: Text(title),
+          content: Text(message),
           actions: [
             apple
                 ? CupertinoDialogAction(
@@ -761,6 +755,15 @@ class _PhoneShellState extends State<PhoneShell>
       },
     );
   }
+
+  void explainVolume() => showPlayerMessage(
+    'Set up phone volume',
+    'Playback works without volume setup. This number is the level on your player.\n\n'
+        '1. Play music in one app. On your player, open Companion → Phone volume.\n\n'
+        '2. Use the wheel to choose a comfortable maximum. Name your output and confirm.\n\n'
+        '3. Turn the wheel down to your minimum and confirm both levels. Return here to adjust one step at a time.\n\n'
+        'Check again after changing headphones, amp or gain, or restarting Companion.',
+  );
 
   Widget readOnlyVolume() {
     final content = Row(
@@ -858,11 +861,11 @@ class _PhoneShellState extends State<PhoneShell>
               ),
             ),
             const SizedBox(width: 10),
-            Expanded(child: statusPanel(statusHeight - 4)),
+            Expanded(child: playerStatus(statusHeight - 4)),
           ],
         )
       else
-        statusPanel(statusHeight),
+        playerStatus(statusHeight),
       if (remote.state['accessError'] == 'NOTIFICATION_ACCESS_REQUIRED')
         label(
           'On your player, allow Companion in Notification access, then refresh.',
@@ -2427,8 +2430,70 @@ class _PhoneShellState extends State<PhoneShell>
         16;
   }
 
-  // Keep the target under a finger when a message wraps, the player locks,
-  // or an operation starts. Long recovery instructions can scroll independently.
+  // Player is already a scrollable page. A second vertical scroller here can
+  // trap swipes in landscape, particularly at accessibility text sizes.
+  Widget playerStatus(double height) {
+    final compact = MediaQuery.textScalerOf(context).scale(16) > 28;
+    final message =
+        remote.error ??
+        (remote.busy
+            ? (compact ? 'Working…' : 'Waiting for the player…')
+            : pageMessage);
+    final errorColor = apple
+        ? CupertinoColors.systemRed.resolveFrom(context)
+        : Theme.of(context).colorScheme.error;
+    final style = Theme.of(context).textTheme.bodyMedium!.copyWith(
+      color: remote.error == null ? (apple ? ink.text : null) : errorColor,
+    );
+    return SizedBox(
+      height: height,
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final measure = TextPainter(
+            text: TextSpan(text: message, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 2,
+          )..layout(maxWidth: bounds.maxWidth);
+          final more = measure.didExceedMaxLines || measure.height > height;
+          measure.dispose();
+          final text = Semantics(
+            liveRegion: true,
+            child: Text(
+              message,
+              style: style,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          );
+          if (!more) {
+            return Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: text,
+            );
+          }
+          return Tooltip(
+            message: 'Read player status',
+            child: InkWell(
+              onTap: () => showPlayerMessage('Player status', message),
+              child: Row(
+                children: [
+                  Expanded(child: text),
+                  const SizedBox(width: 8),
+                  Icon(
+                    apple ? CupertinoIcons.info : Icons.info_outline,
+                    size: 22,
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // Browsing status is outside the music list and can scroll independently.
   Widget statusPanel(double height) => SizedBox(
     height: height,
     child: SingleChildScrollView(

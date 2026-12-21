@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dx340_phone/lyrics.dart';
 import 'package:dx340_phone/main.dart';
 import 'package:dx340_phone/remote.dart';
 import 'package:flutter/cupertino.dart';
@@ -23,6 +24,21 @@ class _SlowPlayer extends LyricCaptureBridge {
 }
 
 void main() {
+  test(
+    'the downloadable bilingual LRC matches the simulator and ends with a rest',
+    () async {
+      final raw = await File('test_support/Glass-Harbor.lrc').readAsString();
+      final example = LyricDocument.parse(raw)!;
+      final fixture = await LyricCaptureStore().read('example');
+      expect(example.toList(), fixture!.document.toList());
+      expect(example.bilingual && example.timed, isTrue);
+      final line = example.lines[example.indexAt(30120)];
+      expect(line.text, 'Paper boats');
+      expect(line.translation, '紙船');
+      expect(example.lines[example.indexAt(80000)].text, isEmpty);
+    },
+  );
+
   testWidgets('lyric capture waits for a ready Player after the first frame', (
     t,
   ) async {

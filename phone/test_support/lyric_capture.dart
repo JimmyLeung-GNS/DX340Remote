@@ -99,6 +99,7 @@ class LyricCaptureStore extends LyricStore {
 [00:55]晨鐘
 [01:10]Open water
 [01:10]遼闊水面
+[01:20]
 ''')!,
     'import',
   );
