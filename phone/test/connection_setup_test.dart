@@ -50,7 +50,8 @@ void main() {
           addTearDown(
             tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
           );
-          await tester.pumpWidget(DX340App(remote: Remote(ConnectionBridge())));
+          final remote = Remote(ConnectionBridge());
+          await tester.pumpWidget(DX340App(remote: remote));
           await tester.pumpAndSettle();
           final original = CupertinoTheme.of(
             tester.element(find.text('Connect')),
@@ -75,6 +76,15 @@ void main() {
             contrast(original, theme.scaffoldBackgroundColor),
             greaterThanOrEqualTo(4.5),
           );
+          final tabs = tester.widget<CupertinoTabBar>(
+            find.byType(CupertinoTabBar),
+          );
+          for (final color in [tabs.activeColor!, tabs.inactiveColor]) {
+            expect(
+              contrast(color, tabs.backgroundColor!),
+              greaterThanOrEqualTo(4.5),
+            );
+          }
           await tester.tap(find.text('Player').last);
           await tester.pumpAndSettle();
           expect(
@@ -82,6 +92,23 @@ void main() {
               tester.element(find.text('Connect')),
             ).primaryColor,
             original,
+          );
+          await tester.tap(find.text('Setup').last);
+          await tester.pumpAndSettle();
+          remote.accept(setupSnapshot('connected'));
+          await tester.pumpAndSettle();
+          final disconnect = tester.widget<CupertinoButton>(
+            find.ancestor(
+              of: find.text('Disconnect'),
+              matching: find.byType(CupertinoButton),
+            ),
+          );
+          expect(
+            contrast(
+              disconnect.foregroundColor!,
+              theme.scaffoldBackgroundColor,
+            ),
+            greaterThanOrEqualTo(highContrast ? 7 : 4.5),
           );
           await tester.pumpWidget(const SizedBox.shrink());
           debugDefaultTargetPlatformOverride = null;

@@ -259,6 +259,30 @@ void main() {
       return (r, b);
     }
 
+    if (platform == TargetPlatform.iOS) {
+      testWidgets('iPhone clear keeps folder search ready for another title', (
+        t,
+      ) async {
+        final (r, b) = await mount(t, listing(0, count: 25));
+        final field = find.byType(EditableText);
+        await t.enterText(field, '21.flac');
+        await t.pumpAndSettle();
+        final clear = find.bySemanticsLabel('Clear search');
+        expect(clear, findsOneWidget);
+        expect(t.getSize(clear).shortestSide, greaterThanOrEqualTo(44));
+        await t.tap(clear);
+        await t.pumpAndSettle();
+        expect(r.folderQuery, isEmpty);
+        expect(r.searchingFolder, isTrue);
+        expect(t.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+        expect(find.text('0.flac'), findsOneWidget);
+        expect(clear, findsNothing);
+        expect(b.calls, isEmpty);
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
+
     testWidgets(
       '$platform searching past one batch needs a real scroll, not repeated taps',
       (t) async {

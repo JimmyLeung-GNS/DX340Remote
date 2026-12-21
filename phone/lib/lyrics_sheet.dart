@@ -497,6 +497,9 @@ class _LyricsPageState extends State<_LyricsPage> {
   Widget _options() {
     final timed = doc?.timed == true;
     return ListView(
+      // The Lock Screen explanation must start at the top even when its
+      // entry in Lyrics options was reached by scrolling.
+      key: ValueKey(_panel),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
       children: [
         if (_panel == _Panel.publish) ...[

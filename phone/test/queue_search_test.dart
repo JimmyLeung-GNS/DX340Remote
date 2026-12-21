@@ -253,6 +253,27 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    if (platform == TargetPlatform.iOS) {
+      testWidgets('iPhone clear keeps queue search separate from Cancel', (
+        t,
+      ) async {
+        final (r, b) = await show(t, appleQueue());
+        await search(t, 'Second');
+        final clear = find.bySemanticsLabel('Clear search');
+        expect(clear, findsOneWidget);
+        expect(t.getSize(clear).shortestSide, greaterThanOrEqualTo(44));
+        await t.tap(clear);
+        await t.pumpAndSettle();
+        expect(r.queueQuery, isEmpty);
+        expect(r.searchingQueue, isTrue);
+        expect(clear, findsNothing);
+        expect(find.byTooltip('Close queue search'), findsOneWidget);
+        expect(b.calls, isEmpty);
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
+
     testWidgets(
       '$platform refresh stays in the toolbar without moving a stale song',
       (t) async {

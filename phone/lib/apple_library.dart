@@ -481,7 +481,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
     final section = remote.appleSection;
     final title = section.isEmpty ? 'Search this list' : 'Search in $section';
     if (widget.ios) {
-      return CupertinoSearchTextField(
+      return PhoneSearchField(
         controller: _search,
         focusNode: widget.listController?._focus,
         onChanged: _filter,

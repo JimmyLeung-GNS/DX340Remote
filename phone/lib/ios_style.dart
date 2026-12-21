@@ -1,6 +1,61 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+/// The native search field takes an Icon for its zero-padding clear button.
+/// Keep the glyph small and give that button a full 44-point hit area.
+class _ClearSearchIcon extends Icon {
+  const _ClearSearchIcon()
+    : super(
+        CupertinoIcons.xmark_circle_fill,
+        size: 20,
+        semanticLabel: 'Clear search',
+      );
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 44,
+    child: Center(child: super.build(context)),
+  );
+}
+
+class PhoneSearchField extends StatelessWidget {
+  const PhoneSearchField({
+    super.key,
+    required this.placeholder,
+    required this.onChanged,
+    required this.onSubmitted,
+    this.controller,
+    this.focusNode,
+    this.autofocus = false,
+  });
+  final String placeholder;
+  final ValueChanged<String> onChanged;
+  final ValueChanged<String> onSubmitted;
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: placeholder,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: CupertinoSearchTextField(
+        controller: controller,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        autocorrect: false,
+        enableIMEPersonalizedLearning: false,
+        placeholder: placeholder,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        suffixInsets: EdgeInsets.zero,
+        suffixIcon: const _ClearSearchIcon(),
+      ),
+    ),
+  );
+}
+
 /// Palette shared by the four iPhone destinations. Keep light and dark ink
 /// independent of the system's default elevated-surface tint.
 class PhoneInk {
@@ -22,6 +77,11 @@ class PhoneInk {
   Color get panel => dark ? const Color(0xff1a2231) : Colors.white;
   Color get tint => dark ? const Color(0xff203858) : const Color(0xffe5efff);
   Color get text => dark ? const Color(0xfff5f8ff) : const Color(0xff101d32);
+  // System red on the pale Player and Setup backgrounds lacks contrast for
+  // normal text. Keep status messages and Disconnect readable in both themes.
+  Color get warning => dark
+      ? (contrast ? const Color(0xffffceca) : const Color(0xffff8b83))
+      : (contrast ? const Color(0xff89051c) : const Color(0xffb21d2c));
   Color get secondary => contrast
       ? text
       : dark

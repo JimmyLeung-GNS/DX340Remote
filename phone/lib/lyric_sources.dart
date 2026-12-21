@@ -168,7 +168,9 @@ class _LyricSourcesState extends State<LyricSources> {
       ),
     );
     return ListView(
-      key: ValueKey(widget.importing),
+      // A search button near the bottom of a scrolled form must not open
+      // halfway through the results. Preserve the form on an empty response.
+      key: ValueKey((widget.importing, _editing)),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [

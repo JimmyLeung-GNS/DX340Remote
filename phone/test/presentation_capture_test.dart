@@ -170,6 +170,19 @@ void main() {
           findsNothing,
         );
         expect(find.byType(CupertinoSearchTextField), findsOneWidget);
+        final field = find.byType(EditableText);
+        final clear = find.bySemanticsLabel('Clear search');
+        final previous = empty ? 'Violet' : 'Silver';
+        expect(tester.widget<EditableText>(field).controller.text, previous);
+        expect(clear, findsOneWidget);
+        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await tester.tap(clear);
+        await tester.pumpAndSettle();
+        expect(tester.widget<EditableText>(field).controller.text, isEmpty);
+        expect(clear, findsNothing);
+        expect(remote.songQuery, previous);
+        expect(find.text('All songs'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
       },
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),

@@ -316,6 +316,60 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
     testWidgets(
+      '$platform scrolled lyrics search shows the first version and returns to the query',
+      (t) async {
+        var sends = 0;
+        final lookup = LyricLookup(
+          request: (_) async {
+            sends++;
+            return (
+              status: 200,
+              retryAfter: null,
+              data: jsonEncode([
+                for (var i = 1; i <= 12; i++)
+                  {
+                    'id': i,
+                    'trackName': 'Recording $i',
+                    'artistName': 'Example',
+                    'albumName': 'Version',
+                    'instrumental': false,
+                    'syncedLyrics': _bilingual,
+                    'duration': 122 + i,
+                  },
+              ]),
+            );
+          },
+        );
+        final (_, b, store) = await _mount(
+          t,
+          platform,
+          lookup: lookup,
+          size: const Size(568, 320),
+          scale: 2,
+        );
+        Future<void> scrollTo(Finder target) => t.scrollUntilVisible(
+          target,
+          110,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await scrollTo(find.text('Find online'));
+        await _tap(t, find.text('Find online'));
+        final search = find.text('Search LRCLIB');
+        await scrollTo(search);
+        await _tap(t, search);
+        expect(find.text('Versions').hitTestable(), findsOneWidget);
+        expect(sends, 1);
+        final edit = find.text('Edit search');
+        await scrollTo(edit);
+        await _tap(t, edit);
+        expect(find.text('Find lyrics').hitTestable(), findsOneWidget);
+        expect(sends, 1);
+        expect(b.calls, isEmpty);
+        expect(store.saved, isNull);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets(
       '$platform online lookup only after explicit search and result choice',
       (t) async {
         final calls = <Uri>[];
@@ -581,6 +635,42 @@ void main() {
       });
     }
   }
+  testWidgets(
+    'Live Lyrics opens at its privacy explanation after scrolling options',
+    (t) async {
+      final (_, b, _) = await _mount(
+        t,
+        TargetPlatform.iOS,
+        text: _bilingual,
+        scale: 3.2,
+        size: const Size(568, 320),
+      );
+      await _tap(t, find.byTooltip('Lyrics options'));
+      final live = find.text('Lock Screen & Dynamic Island');
+      await t.scrollUntilVisible(
+        live,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _tap(t, live);
+      expect(find.text('Live lyrics').hitTestable(), findsOneWidget);
+      final position = t
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      expect(position.pixels, position.minScrollExtent);
+      final explanation = find.textContaining('Anyone who can see');
+      await t.scrollUntilVisible(
+        explanation,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(explanation, findsOneWidget);
+      expect(b.calls, isEmpty);
+      await _tap(t, find.byTooltip('Back to lyrics'));
+      expect(b.calls, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets(
     'iPhone bilingual publishing requires second tap, stops without a playback mutation',
     (t) async {

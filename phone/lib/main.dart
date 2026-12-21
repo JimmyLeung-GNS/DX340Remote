@@ -264,7 +264,7 @@ class _PhoneShellState extends State<PhoneShell>
                 color: title == 'Disconnect' ? null : ink.tint,
                 disabledColor: ink.line,
                 foregroundColor: title == 'Disconnect'
-                    ? CupertinoColors.systemRed.resolveFrom(context)
+                    ? ink.warning
                     : onPressed != null
                     ? ink.accent
                     : ink.secondary,
@@ -2397,7 +2397,7 @@ class _PhoneShellState extends State<PhoneShell>
               error,
               style: TextStyle(
                 color: apple
-                    ? CupertinoColors.systemRed.resolveFrom(context)
+                    ? ink.warning
                     : Theme.of(context).colorScheme.error,
               ),
             )
@@ -2440,7 +2440,7 @@ class _PhoneShellState extends State<PhoneShell>
             ? (compact ? 'Working…' : 'Waiting for the player…')
             : pageMessage);
     final errorColor = apple
-        ? CupertinoColors.systemRed.resolveFrom(context)
+        ? ink.warning
         : Theme.of(context).colorScheme.error;
     final style = Theme.of(context).textTheme.bodyMedium!.copyWith(
       color: remote.error == null ? (apple ? ink.text : null) : errorColor,
@@ -2957,12 +2957,11 @@ class _PhoneShellState extends State<PhoneShell>
     void submit(String _) => FocusScope.of(context).unfocus();
     return SizedBox(
       key: ObjectKey(location),
-      height: 40,
+      height: apple ? 44 : 40,
       child: apple
-          ? CupertinoSearchTextField(
+          ? PhoneSearchField(
               autofocus: true,
               placeholder: hint,
-              autocorrect: false,
               onChanged: change,
               onSubmitted: submit,
             )
