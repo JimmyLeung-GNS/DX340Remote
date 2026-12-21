@@ -38,6 +38,26 @@ class FramingTests(unittest.TestCase):
         self.assertGreater(now[0], 10)
         self.assertLess(now[0], 60)
 
+    def test_page_and_control_complete_before_an_interleaved_cover(self):
+        # Same slow confirmations and message IDs as the Android and Swift tests.
+        time = 0
+        assembler = Assembler(lambda: time)
+        cover, page, control = bytes(range(12, 156)), bytes(range(240)), b'pause confirmation'
+        images, pages = frames(cover, 20, 1), frames(page, 20, 2)
+        stream = [images[0], pages[0], *frames(control, 20, 3)]
+        for i in range(1, len(pages)):
+            stream.append(pages[i])
+            if (i + 1) % 4 == 0:
+                stream.append(images[(i + 1) // 4])
+        stream.extend(images[1 + len(pages) // 4:])
+        replies = []
+        for value in stream:
+            decoded = assembler.accept(value)
+            if decoded is not None:
+                replies.append(decoded)
+            time += 0.7
+        self.assertEqual(replies, [control, page, cover])
+
     def test_other_messages_cannot_extend_an_idle_partial(self):
         now = [0]
         a = Assembler(lambda: now[0]); sequence = frames(b'x' * 40, 20, 8)

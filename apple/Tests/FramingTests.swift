@@ -684,6 +684,29 @@ final class FramingTests: XCTestCase {
         }
         XCTAssertGreaterThan(time, 10); XCTAssertLessThan(time, 60)
     }
+    func testPageAndControlCompleteBeforeAnInterleavedCover() throws {
+        // Same 20-byte values and slow confirmations as the Android sender test.
+        var time: TimeInterval = 0
+        let assembler = Reassembler(now: { time })
+        let cover = Data((12..<156).map { UInt8($0) })
+        let page = Data((0..<240).map { UInt8($0) })
+        let control = Data("pause confirmation".utf8)
+        let images = try Wire.frames(cover, capacity: 20, id: 1)
+        let pages = try Wire.frames(page, capacity: 20, id: 2)
+        let controls = try Wire.frames(control, capacity: 20, id: 3)
+        var stream = [images[0], pages[0]] + controls
+        for i in 1..<pages.count {
+            stream.append(pages[i])
+            if (i + 1).isMultiple(of: 4) { stream.append(images[(i + 1) / 4]) }
+        }
+        stream.append(contentsOf: images.dropFirst(1 + pages.count / 4))
+        var replies = [Data]()
+        for frame in stream {
+            if let value = try assembler.accept(frame) { replies.append(value) }
+            time += 0.7
+        }
+        XCTAssertEqual(replies, [control, page, cover])
+    }
     func testOtherMessagesCannotExtendIdlePartial() throws {
         var time: TimeInterval = 0
         let a = Reassembler(now: { time }), frames = try Wire.frames(Data(repeating: 1, count: 40), capacity: 20, id: 8)
