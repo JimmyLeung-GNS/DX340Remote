@@ -39,6 +39,7 @@ class _LyricReaderState extends State<LyricReader> {
   int _index = -1;
   bool _follow = true;
   bool _first = true;
+  (Size, double, bool)? _layout;
   int _generation = 0;
   bool get _ready =>
       widget.document.timed && widget.remote.progress.hasCurrentPosition;
@@ -93,7 +94,7 @@ class _LyricReaderState extends State<LyricReader> {
     });
   }
 
-  void _reveal() {
+  void _reveal({bool reflow = false}) {
     final revision = ++_generation;
     final target = _index;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -112,7 +113,8 @@ class _LyricReaderState extends State<LyricReader> {
         }
         return;
       }
-      final instant = _first || MediaQuery.disableAnimationsOf(context);
+      final instant =
+          reflow || _first || MediaQuery.disableAnimationsOf(context);
       _first = false;
       unawaited(
         Scrollable.ensureVisible(
@@ -263,6 +265,17 @@ class _LyricReaderState extends State<LyricReader> {
       children: [
         LayoutBuilder(
           builder: (context, box) {
+            // Wrapping changes every preceding row's height. Re-anchor even
+            // when a paused recording has not delivered a new time sample.
+            final layout = (
+              box.biggest,
+              MediaQuery.textScalerOf(context).scale(widget.size),
+              MediaQuery.boldTextOf(context),
+            );
+            if (_layout != null && _layout != layout && ready && _follow) {
+              _reveal(reflow: true);
+            }
+            _layout = layout;
             if (!fade || box.maxHeight < 300) return words;
             final edge = 18 / box.maxHeight;
             return ShaderMask(

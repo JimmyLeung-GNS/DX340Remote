@@ -85,6 +85,7 @@ class _MemoryStore extends LyricStore {
 
 class _Bridge extends FakeBridge {
   Completer<dynamic>? translate;
+  bool allowActivity = true;
   final file = Completer<dynamic>();
   @override
   Future<dynamic> call(String method, [Json args = const {}]) async {
@@ -96,7 +97,7 @@ class _Bridge extends FakeBridge {
         method == 'startLiveLyrics' ||
         method == 'translateLyrics') {
       calls.add((method, args));
-      if (method == 'startLiveLyrics') return true;
+      if (method == 'startLiveLyrics') return allowActivity;
       if (method == 'translateLyrics') {
         return translate?.future ?? Future.value(['一', '二']);
       }
@@ -169,6 +170,50 @@ Future<(Remote, _Bridge, _MemoryStore)> _mount(
 
 void main() {
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets(
+      '$platform keeps the current cue visible when the reader reflows',
+      (t) async {
+        final words = List.generate(
+          80,
+          (i) =>
+              '[${i ~/ 60}:${(i % 60).toString().padLeft(2, '0')}]Glass windows in the evening light $i',
+        ).join('\n');
+        final (r, bridge, _) = await _mount(t, platform, text: words);
+        r.accept(_state(position: 60111));
+        await t.pumpAndSettle();
+        final line = find.byKey(const ValueKey('lyric-current'));
+        final viewport = find.byKey(const ValueKey('lyric-words'));
+        void visible(String reason) {
+          expect(t.widget<Text>(line).data, endsWith(' 60'));
+          expect(
+            t.getRect(viewport).contains(t.getCenter(line)),
+            isTrue,
+            reason: reason,
+          );
+        }
+
+        visible('before rotation');
+        t.view.physicalSize = const Size(844, 390);
+        await t.pumpAndSettle();
+        visible('landscape');
+        t.view.physicalSize = const Size(390, 844);
+        await t.pumpAndSettle();
+        visible('portrait');
+        t.platformDispatcher.textScaleFactorTestValue = 1.45;
+        await t.pumpAndSettle();
+        visible('larger text');
+        await t.drag(viewport, const Offset(0, 350));
+        await t.pumpAndSettle();
+        t.view.physicalSize = const Size(844, 390);
+        await t.pumpAndSettle();
+        expect(find.text('Follow'), findsOneWidget);
+        expect(t.getRect(viewport).overlaps(t.getRect(line)), isFalse);
+        await _tap(t, find.text('Follow'));
+        visible('after tapping Follow');
+        expect(bridge.calls, isEmpty);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
     testWidgets('$platform time cues respect high contrast and short screens', (
       t,
     ) async {
@@ -290,11 +335,20 @@ void main() {
                   'syncedLyrics': _bilingual,
                   'duration': 122.5,
                 },
+                {
+                  'id': 14,
+                  'trackName': 'Live version',
+                  'artistName': 'Corrected',
+                  'albumName': 'On tour',
+                  'instrumental': false,
+                  'plainLyrics': 'Another performance',
+                  'duration': 119,
+                },
               ]),
             );
           },
         );
-        final (_, b, store) = await _mount(t, platform, lookup: lookup);
+        final (r, b, store) = await _mount(t, platform, lookup: lookup);
         await _tap(t, find.text('Find online'));
         expect(calls, isEmpty);
         expect(find.textContaining('Search sends'), findsOneWidget);
@@ -312,6 +366,30 @@ void main() {
         expect(b.calls, isEmpty);
         await _tap(t, find.byTooltip('Save offline'));
         expect(store.saved!.source, 'lrclib:12');
+        await _tap(t, find.byTooltip('Other versions'));
+        expect(find.byKey(const ValueKey(12)), findsOneWidget);
+        t.view.physicalSize = const Size(320, 568);
+        t.platformDispatcher.textScaleFactorTestValue = 3.2;
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        t.view.physicalSize = const Size(390, 844);
+        t.platformDispatcher.textScaleFactorTestValue = 1;
+        await t.pumpAndSettle();
+        await _tap(t, find.byKey(const ValueKey(14)));
+        expect(find.text('Another performance'), findsOneWidget);
+        expect(store.saved!.source, 'lrclib:12');
+        await _tap(t, find.byTooltip('Other versions'));
+        await _tap(t, find.text('Edit search'));
+        expect(find.text('Corrected'), findsOneWidget);
+        await t.enterText(find.byKey(const ValueKey('Artist')), 'New query');
+        await _tap(t, find.byTooltip('Back to lyrics'));
+        expect(find.byTooltip('Other versions'), findsNothing);
+        expect(find.byTooltip('Find online'), findsOneWidget);
+        expect(calls, hasLength(1));
+        expect(b.calls, isEmpty);
+        r.setForeground(false);
+        await t.pumpAndSettle();
+        expect(find.text('Another performance'), findsNothing);
         await t.pumpWidget(const SizedBox());
       },
     );
@@ -520,6 +598,56 @@ void main() {
       expect(b.calls.last.$1, 'stopLiveLyrics');
       expect(b.calls.last.$2['key'], _key);
       expect(r.liveLyricKey, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'unsuccessful Live Lyrics stays on the consent screen with help',
+    (t) async {
+      final (_, b, _) = await _mount(t, TargetPlatform.iOS, text: _bilingual);
+      b.allowActivity = false;
+      await _tap(t, find.byTooltip('Lock Screen & Dynamic Island'));
+      await _tap(t, find.text('Show on Lock Screen'));
+      expect(find.text('Show on Lock Screen'), findsOneWidget);
+      expect(find.textContaining('check Live Activities'), findsOneWidget);
+      expect(b.calls.single.$1, 'startLiveLyrics');
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'a cancelled translation cannot replace a search or cancel a later translation',
+    (t) async {
+      final (_, b, _) = await _mount(
+        t,
+        TargetPlatform.iOS,
+        text: '[00:01]A\n[00:02]B',
+      );
+      for (final failure in [false, true]) {
+        final first = b.translate = Completer();
+        await _tap(t, find.byTooltip('Lyrics options'));
+        await _tap(t, find.text('Translate to English'));
+        await _tap(t, find.byTooltip('Back to lyrics'));
+        expect(b.calls.last.$1, 'cancelTranslation');
+        if (failure) {
+          b.translate = Completer();
+          await _tap(t, find.byTooltip('Lyrics options'));
+          await _tap(t, find.text('Translate to 繁體中文'));
+          first.completeError(StateError('cancelled'));
+          await t.pumpAndSettle();
+          expect(b.calls.last.$1, 'translateLyrics');
+          expect(find.text('Translating on iPhone…'), findsOneWidget);
+          b.translate!.complete(['一', '二']);
+          await t.pumpAndSettle();
+          expect(find.text('一'), findsOneWidget);
+        } else {
+          await _tap(t, find.byTooltip('Find online'));
+          first.complete(['late', 'answer']);
+          await t.pumpAndSettle();
+          expect(find.text('Find lyrics'), findsOneWidget);
+          expect(find.text('late'), findsNothing);
+          await _tap(t, find.byTooltip('Back to lyrics'));
+        }
+      }
       await t.pumpWidget(const SizedBox());
     },
   );

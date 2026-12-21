@@ -351,24 +351,28 @@ class _PhoneShellState extends State<PhoneShell>
       'preparing',
       'switching',
     }.contains(phase);
+    final heading = switch (phase) {
+      'bluetoothOff' => 'Bluetooth is off',
+      'unsupported' => 'Bluetooth unavailable',
+      'switching' => 'Switching control…',
+      'moved' => 'Control moved to another device',
+      'retrying' => 'Reconnecting to ${remote.savedPlayerName}…',
+      'waiting' => 'Waiting for ${remote.savedPlayerName}',
+      'connecting' => 'Connecting…',
+      'preparing' => 'Preparing Bluetooth…',
+      'failed' => 'Connection interrupted',
+      _ => direct ? 'Ready to reconnect' : 'Connect your player',
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (apple) LinkIllustration(connected: false, waiting: waiting),
         Semantics(
           liveRegion: true,
           header: true,
-          child: Text(switch (phase) {
-            'bluetoothOff' => 'Bluetooth is off',
-            'unsupported' => 'Bluetooth unavailable',
-            'switching' => 'Switching control…',
-            'moved' => 'Control moved to another device',
-            'retrying' => 'Reconnecting to ${remote.savedPlayerName}…',
-            'waiting' => 'Waiting for ${remote.savedPlayerName}',
-            'connecting' => 'Connecting…',
-            'preparing' => 'Preparing Bluetooth…',
-            'failed' => 'Connection interrupted',
-            _ => direct ? 'Ready to reconnect' : 'Connect your player',
-          }, style: Theme.of(context).textTheme.titleLarge),
+          child: apple
+              ? ConnectionTitle(heading)
+              : Text(heading, style: Theme.of(context).textTheme.titleLarge),
         ),
         const SizedBox(height: 8),
         if (waiting) ...[
@@ -403,6 +407,11 @@ class _PhoneShellState extends State<PhoneShell>
                       : 'Open Companion on your player, then set up Bluetooth here.',
               },
         ),
+        if (apple && (phase == 'unsupported' || phase == 'bluetoothOff'))
+          action('Connection help', () {
+            _connectionHelp = true;
+            setup();
+          }, icon: CupertinoIcons.question_circle),
       ],
     );
   }
@@ -2087,18 +2096,7 @@ class _PhoneShellState extends State<PhoneShell>
       Semantics(
         liveRegion: true,
         header: true,
-        child: apple
-            ? Text(
-                heading,
-                style: TextStyle(
-                  color: ink.text,
-                  fontSize: 28,
-                  letterSpacing: -.75,
-                  fontWeight: FontWeight.w700,
-                  height: 1.17,
-                ),
-              )
-            : label(heading, heading: true),
+        child: apple ? ConnectionTitle(heading) : label(heading, heading: true),
       ),
       label(switch (phase) {
         'connected' =>
@@ -2141,7 +2139,6 @@ class _PhoneShellState extends State<PhoneShell>
     return [
       if (apple) ...[
         LinkIllustration(connected: phase == 'connected', waiting: waiting),
-        const SizedBox(height: 18),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: introduction,

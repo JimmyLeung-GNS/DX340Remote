@@ -3,6 +3,7 @@ import 'package:dx340_phone/main.dart';
 import 'package:dx340_phone/remote.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'connection_setup_test.dart' show ConnectionBridge, setupSnapshot;
 import 'remote_test.dart' show FakeBridge, snapshot;
@@ -15,6 +16,50 @@ class SlowInitialState extends FakeBridge {
 }
 
 void main() {
+  testWidgets('large iPhone connection titles fit whole words on all tabs', (
+    t,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 3;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    final bridge = ConnectionBridge();
+    final remote = Remote(bridge);
+    await t.pumpWidget(DX340App(remote: remote));
+    await t.pumpAndSettle();
+    remote.accept(setupSnapshot('unsupported'));
+    await t.pumpAndSettle();
+    for (final tab in ['Player', 'Library', 'Queue', 'Setup']) {
+      await t.tap(find.text(tab).last);
+      await t.pumpAndSettle();
+      final paragraph = t.renderObject<RenderParagraph>(
+        find.text('Bluetooth unavailable'),
+      );
+      expect(
+        paragraph.getBoxesForSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 9),
+        ),
+        hasLength(1),
+      );
+      expect(find.text('Connection help'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    }
+    await t.tap(find.text('Queue').last);
+    await t.pumpAndSettle();
+    final help = find.text('Connection help');
+    await t.ensureVisible(help);
+    await t.pumpAndSettle();
+    await t.tap(help);
+    await t.pumpAndSettle();
+    expect(find.text('Hide connection help'), findsOneWidget);
+    expect(bridge.calls, isNot(contains('connectPlayer')));
+    await t.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   test('a late initial snapshot cannot replace live authorization', () async {
     final bridge = SlowInitialState();
     final remote = Remote(bridge);

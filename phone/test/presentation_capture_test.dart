@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dx340_phone/main.dart';
@@ -12,7 +13,37 @@ import '../test_support/lyric_capture.dart';
 
 import '../test_support/presentation_capture.dart' show presentationFor;
 
+class _SlowPlayer extends LyricCaptureBridge {
+  final ready = Completer<void>();
+  @override
+  Future<dynamic> call(String method, [Json args = const {}]) async {
+    if (method == 'snapshot') await ready.future;
+    return super.call(method, args);
+  }
+}
+
 void main() {
+  testWidgets('lyric capture waits for a ready Player after the first frame', (
+    t,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final bridge = _SlowPlayer();
+    final r = Remote(bridge, savedLyrics: LyricCaptureStore());
+    await t.pumpWidget(DX340App(remote: r));
+    final opening = openLyricFixture(r);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 150));
+    expect(r.lyricSession, isNull);
+    bridge.ready.complete();
+    await t.pumpAndSettle();
+    await opening;
+    expect(find.text('Paper boats').hitTestable(), findsOneWidget);
+    expect(find.text('紙船').hitTestable(), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets(
     'simulator lyric capture renders the correct active bilingual line',
     (t) async {
@@ -94,7 +125,7 @@ void main() {
       await tester.pumpWidget(DX340App(remote: remote));
       await tester.pumpAndSettle();
       expect(remote.hasPlaylistActions, isTrue);
-      expect(find.text('Evening Mix'), findsWidgets);
+      expect(find.text('Evening Mix'), findsOneWidget);
       expect(find.text('Play from start'), findsOneWidget);
       expect(find.text('Shuffle'), findsOneWidget);
       expect(find.text('Silver Moon'), findsOneWidget);

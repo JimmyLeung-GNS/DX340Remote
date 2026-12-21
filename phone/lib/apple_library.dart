@@ -636,6 +636,16 @@ class _AppleLibraryState extends State<AppleLibrary> {
   Widget _collection() {
     final title = textValue(remote.library['title']);
     final cover = remote.collectionCover;
+    // A short playlist name is already in the iPhone navigation bar.
+    // Keep the full label when a compact title could be truncated.
+    final barHasTitle =
+        widget.ios &&
+        remote.hasPlaylistActions &&
+        !remote.expectCollectionCover &&
+        cover == null &&
+        title.length <= 12 &&
+        MediaQuery.sizeOf(context).width >= 375 &&
+        MediaQuery.textScalerOf(context).scale(16) <= 19;
     final first = remote.libraryRows.firstOrNull;
     final canStart = first?['playable'] == true && remote.fromBeginning;
     final play = canStart ? _select(0) : null;
@@ -647,15 +657,16 @@ class _AppleLibraryState extends State<AppleLibrary> {
           Cover(cover, size: 144),
           const SizedBox(height: 14),
         ],
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
+        if (!barHasTitle)
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
         if (remote.hasPlaylistActions) ...[
-          const SizedBox(height: 10),
+          if (!barHasTitle) const SizedBox(height: 10),
           _playlistButtons(),
         ] else if (canStart) ...[
           const SizedBox(height: 10),

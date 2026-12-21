@@ -49,6 +49,44 @@ class PhoneInk {
       );
 }
 
+/// Give the heading as much of the requested Dynamic Type size as fits.
+/// A long device name can wrap without shrinking the rest of the message.
+class ConnectionTitle extends StatelessWidget {
+  const ConnectionTitle(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final scaler = MediaQuery.textScalerOf(context);
+      final style = DefaultTextStyle.of(context).style.merge(
+        TextStyle(
+          color: PhoneInk(context).text,
+          fontSize: 28,
+          letterSpacing: -.75,
+          fontWeight: FontWeight.w700,
+          height: 1.17,
+        ),
+      );
+      if (scaler.scale(28) <= 28) return Text(text, style: style);
+      final words = text.split(' ').where((word) => word.length <= 15);
+      final measure = TextPainter(
+        text: TextSpan(text: words.join('\n'), style: style),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+      )..layout();
+      final ratio = (bounds.maxWidth - 8) / measure.width;
+      measure.dispose();
+      final limit = scaler.scale(28) * ratio / 28;
+      return Text(
+        text,
+        style: style,
+        textScaler: scaler.clamp(maxScaleFactor: limit < 1 ? 1 : limit),
+      );
+    },
+  );
+}
+
 /// A small, non-interactive illustration of the two pieces of hardware.
 /// Uses the same pair of buttons and waves as the app icon.
 class LinkIllustration extends StatelessWidget {
@@ -73,23 +111,30 @@ class LinkIllustration extends StatelessWidget {
         : connected
         ? 125.0
         : 163.0;
-    return ExcludeSemantics(
-      child: SizedBox(
-        height: height,
-        width: double.infinity,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xff14273f), Color(0xff183d76), Color(0xff135c7d)],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: ExcludeSemantics(
+        child: SizedBox(
+          height: height,
+          width: double.infinity,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xff14273f),
+                  Color(0xff183d76),
+                  Color(0xff135c7d),
+                ],
+              ),
             ),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: CustomPaint(
-              painter: _PlayerPair(connected: connected, waiting: waiting),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: CustomPaint(
+                painter: _PlayerPair(connected: connected, waiting: waiting),
+              ),
             ),
           ),
         ),

@@ -109,6 +109,9 @@ class _LyricsPageState extends State<_LyricsPage> {
   bool get current =>
       widget.session == r.lyricSession && r.lyricViewKey == widget.track;
   _Panel _panel = _Panel.reader;
+  LyricVersions? _versions;
+  String get _searchAction =>
+      _versions == null ? 'Find online' : 'Other versions';
   SavedLyrics? _chosen;
   SavedLyrics? _saved;
   LyricDocument? _apple;
@@ -117,10 +120,11 @@ class _LyricsPageState extends State<_LyricsPage> {
   Json? _received;
   bool _translation = true;
   bool _busy = false;
-  bool _translating = false;
+  Object? _translationRequest;
   void _cancelTranslation() {
-    if (!_translating) return;
-    _translating = false;
+    if (_translationRequest == null) return;
+    _translationRequest = null;
+    _busy = false;
     unawaited(
       r.bridge.call('cancelTranslation').then<void>((_) {}, onError: (_) {}),
     );
@@ -151,6 +155,7 @@ class _LyricsPageState extends State<_LyricsPage> {
       _cancelTranslation();
       _panel = _Panel.reader;
       _received = null;
+      _versions = null;
       _saved = _chosen = null;
       _translated = _apple = null;
       _notice = '';
@@ -183,6 +188,8 @@ class _LyricsPageState extends State<_LyricsPage> {
 
   void _open(_Panel panel) {
     if (!current) return;
+    if (panel != _Panel.options) _cancelTranslation();
+    if (_busy && panel != _Panel.reader && panel != _Panel.paste) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _panel = panel;
@@ -267,7 +274,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   Future<void> _translate(String language) async {
     if (_busy || !current || _chosen == null) return;
     final source = _chosen!.document;
-    _translating = true;
+    final request = _translationRequest = Object();
     setState(() {
       _busy = true;
       _notice = 'Translating on iPhone…';
@@ -281,11 +288,10 @@ class _LyricsPageState extends State<_LyricsPage> {
           .timeout(const Duration(seconds: 45));
       if (!mounted ||
           !current ||
-          !_translating ||
+          _translationRequest != request ||
           source != _chosen?.document) {
         return;
       }
-      _translating = false;
       final translated = result is List ? source.translated(result) : null;
       if (translated == null) throw const FormatException();
       setState(() {
@@ -295,6 +301,7 @@ class _LyricsPageState extends State<_LyricsPage> {
         _notice = '';
       });
     } catch (_) {
+      if (_translationRequest != request) return;
       _cancelTranslation();
       if (mounted && current) {
         setState(
@@ -303,7 +310,12 @@ class _LyricsPageState extends State<_LyricsPage> {
         );
       }
     } finally {
-      if (mounted && current) setState(() => _busy = false);
+      if (mounted && current && _translationRequest == request) {
+        setState(() {
+          _translationRequest = null;
+          _busy = false;
+        });
+      }
     }
   }
 
@@ -334,10 +346,10 @@ class _LyricsPageState extends State<_LyricsPage> {
       });
       if (!mounted || !current) return;
       setState(() {
-        _panel = _Panel.reader;
+        if (result == true) _panel = _Panel.reader;
         _notice = result == true
             ? 'Live lyrics enabled for this song.'
-            : 'Enable Live Activities for Remote in Settings.';
+            : 'Couldn’t start Live Lyrics. Refresh Player and check Live Activities for Remote in iPhone Settings.';
       });
     } catch (_) {
       if (mounted && current) {
@@ -580,7 +592,7 @@ class _LyricsPageState extends State<_LyricsPage> {
                   _button(
                     CupertinoIcons.gobackward,
                     'Show later',
-                    !live && _offset > -15000
+                    !_busy && !live && _offset > -15000
                         ? () => setState(() => _offset -= 250)
                         : null,
                   ),
@@ -595,7 +607,7 @@ class _LyricsPageState extends State<_LyricsPage> {
                   _button(
                     CupertinoIcons.goforward,
                     'Show earlier',
-                    !live && _offset < 15000
+                    !_busy && !live && _offset < 15000
                         ? () => setState(() => _offset += 250)
                         : null,
                   ),
@@ -610,9 +622,11 @@ class _LyricsPageState extends State<_LyricsPage> {
           const Divider(color: Colors.white24),
           _row(
             CupertinoIcons.search,
-            'Find online',
+            _searchAction,
             live ? null : () => _open(_Panel.search),
-            hint: 'Check other recordings on LRCLIB.',
+            hint: _versions == null
+                ? 'Check other recordings on LRCLIB.'
+                : 'Reopen your last results for this song.',
           ),
           _row(
             CupertinoIcons.doc_text,
@@ -704,7 +718,7 @@ class _LyricsPageState extends State<_LyricsPage> {
             ),
           _row(
             CupertinoIcons.search,
-            'Find online',
+            _searchAction,
             live ? null : () => _open(_Panel.search),
           ),
           _row(
@@ -808,7 +822,7 @@ class _LyricsPageState extends State<_LyricsPage> {
                       _button(
                         CupertinoIcons.ellipsis_circle,
                         'Lyrics options',
-                        () => _open(_Panel.options),
+                        _busy ? null : () => _open(_Panel.options),
                       ),
                     _button(
                       widget.ios
@@ -826,7 +840,14 @@ class _LyricsPageState extends State<_LyricsPage> {
                     ? _expired()
                     : switch (_panel) {
                         _Panel.search || _Panel.paste => LyricSources(
+                          key: ValueKey(_panel),
                           song: r.lyricSong,
+                          versions: _panel == _Panel.search ? _versions : null,
+                          onVersions: (results) {
+                            if (current && _panel == _Panel.search) {
+                              _versions = results;
+                            }
+                          },
                           lookup: widget.lookup,
                           importing: _panel == _Panel.paste,
                           pickFile: _busy || r.fetchingLyrics
@@ -870,15 +891,15 @@ class _LyricsPageState extends State<_LyricsPage> {
                     else ...[
                       _readerAction(
                         CupertinoIcons.search,
-                        'Find online',
-                        'Find online',
-                        () => _open(_Panel.search),
+                        _searchAction,
+                        _versions == null ? 'Find online' : 'Versions',
+                        _busy ? null : () => _open(_Panel.search),
                       ),
                       _readerAction(
                         CupertinoIcons.doc_text,
                         'Add lyrics',
                         'Add lyrics',
-                        () => _open(_Panel.paste),
+                        _busy ? null : () => _open(_Panel.paste),
                       ),
                       if (own && canStore)
                         _readerAction(
@@ -906,7 +927,7 @@ class _LyricsPageState extends State<_LyricsPage> {
                           CupertinoIcons.lock_fill,
                           'Lock Screen & Dynamic Island',
                           'Live Lyrics',
-                          () => _open(_Panel.publish),
+                          _busy ? null : () => _open(_Panel.publish),
                         ),
                     ],
                   ],

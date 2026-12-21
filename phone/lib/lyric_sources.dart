@@ -5,6 +5,13 @@ import 'lyric_lookup.dart';
 import 'lyric_store.dart';
 import 'lyrics.dart';
 
+/// One response, held only while this song's reader is in the foreground.
+typedef LyricVersions = ({
+  String title,
+  String artist,
+  List<LyricMatch> matches,
+});
+
 /// This form is inside the track-bound reader, so revoking access or leaving
 /// the app discards the fields and search results as well as the visible text.
 class LyricSources extends StatefulWidget {
@@ -16,6 +23,8 @@ class LyricSources extends StatefulWidget {
     required this.current,
     required this.lookup,
     required this.pickFile,
+    required this.versions,
+    required this.onVersions,
   });
   final SongQuery song;
   final bool importing;
@@ -23,15 +32,22 @@ class LyricSources extends StatefulWidget {
   final bool Function() current;
   final LyricLookup lookup;
   final VoidCallback? pickFile;
+  final LyricVersions? versions;
+  final ValueChanged<LyricVersions?> onVersions;
   @override
   State<LyricSources> createState() => _LyricSourcesState();
 }
 
 class _LyricSourcesState extends State<LyricSources> {
-  late final _title = TextEditingController(text: widget.song.title);
-  late final _artist = TextEditingController(text: widget.song.artist);
+  late final _title = TextEditingController(
+    text: widget.versions?.title ?? widget.song.title,
+  );
+  late final _artist = TextEditingController(
+    text: widget.versions?.artist ?? widget.song.artist,
+  );
   final _words = TextEditingController();
-  List<LyricMatch> _matches = [];
+  late List<LyricMatch> _matches = widget.versions?.matches ?? const [];
+  late bool _editing = _matches.isEmpty;
   String? _notice;
   bool _busy = false;
   Object _ticket = Object();
@@ -39,6 +55,7 @@ class _LyricSourcesState extends State<LyricSources> {
   void _reset() {
     _ticket = Object();
     widget.lookup.cancel();
+    if (!widget.importing && widget.current()) widget.onVersions(null);
     if (_busy || _matches.isNotEmpty || _notice != null) {
       setState(() {
         _matches = [];
@@ -74,6 +91,7 @@ class _LyricSourcesState extends State<LyricSources> {
     if (!widget.current() || _busy) return;
     FocusScope.of(context).unfocus();
     final ticket = _ticket = Object();
+    widget.onVersions(null);
     setState(() {
       _busy = true;
       _matches = [];
@@ -89,8 +107,16 @@ class _LyricSourcesState extends State<LyricSources> {
         ),
       );
       if (!mounted || !widget.current() || ticket != _ticket) return;
+      if (results.isNotEmpty) {
+        widget.onVersions((
+          title: _title.text,
+          artist: _artist.text,
+          matches: results,
+        ));
+      }
       setState(() {
         _matches = results;
+        _editing = results.isEmpty;
         if (_matches.isEmpty) {
           _notice =
               'No lyrics found. Try a shorter title or leave the artist blank.';
@@ -147,7 +173,11 @@ class _LyricSourcesState extends State<LyricSources> {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
         Text(
-          widget.importing ? 'Add your lyrics' : 'Find lyrics',
+          widget.importing
+              ? 'Add your lyrics'
+              : _editing
+              ? 'Find lyrics'
+              : 'Versions',
           style: const TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 26,
@@ -166,6 +196,28 @@ class _LyricSourcesState extends State<LyricSources> {
             'Open a UTF-8 file or paste plain text or timed LRC. Give two lines the same timestamp to show both languages together.',
           ),
           field('Text or LRC', _words, words: true),
+        ] else if (!_editing) ...[
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 10,
+            children: [
+              Text(
+                [
+                  _title.text,
+                  _artist.text,
+                ].where((s) => s.isNotEmpty).join(' · '),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white70),
+              ),
+              TextButton(
+                onPressed: () => setState(() => _editing = true),
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                child: const Text('Edit search'),
+              ),
+            ],
+          ),
         ] else ...[
           const Text(
             'Search sends just the title and artist below to LRCLIB over the phone’s internet connection. Choose the right recording to open it.',
@@ -174,27 +226,28 @@ class _LyricSourcesState extends State<LyricSources> {
           field('Artist', _artist),
         ],
         const SizedBox(height: 16),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(48, 50),
-            backgroundColor: Colors.white,
-            foregroundColor: const Color(0xff152345),
-            disabledBackgroundColor: Colors.white24,
-            disabledForegroundColor: Colors.white,
+        if (widget.importing || _editing)
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 50),
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xff152345),
+              disabledBackgroundColor: Colors.white24,
+              disabledForegroundColor: Colors.white,
+            ),
+            onPressed: _busy
+                ? null
+                : widget.importing
+                ? _paste
+                : _search,
+            child: Text(
+              widget.importing
+                  ? 'Use these lyrics'
+                  : _busy
+                  ? 'Searching…'
+                  : 'Search LRCLIB',
+            ),
           ),
-          onPressed: _busy
-              ? null
-              : widget.importing
-              ? _paste
-              : _search,
-          child: Text(
-            widget.importing
-                ? 'Use these lyrics'
-                : _busy
-                ? 'Searching…'
-                : 'Search LRCLIB',
-          ),
-        ),
         const SizedBox(height: 18),
         if (_notice != null) Semantics(liveRegion: true, child: Text(_notice!)),
         if (_matches.isNotEmpty)

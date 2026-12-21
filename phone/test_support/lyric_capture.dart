@@ -1,10 +1,8 @@
 // Synthetic presentation-only state. This file is excluded from the ordinary target.
-import 'dart:async';
 import 'package:dx340_phone/lyric_store.dart';
 import 'package:dx340_phone/lyrics.dart';
-import 'package:dx340_phone/lyrics_sheet.dart';
 import 'package:dx340_phone/remote.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/cupertino.dart';
 
 class LyricCaptureBridge implements RemoteBridge {
   @override
@@ -107,14 +105,25 @@ class LyricCaptureStore extends LyricStore {
 }
 
 Future<void> openLyricFixture(Remote remote) async {
-  await WidgetsBinding.instance.endOfFrame;
-  void visit(Element e) {
-    if (e.widget is Text && (e.widget as Text).data == 'Lyrics') {
-      unawaited(showTrackLyrics(e, remote, remote.lyricViewKey, true));
-      return;
+  // Startup, state restoration and the async snapshot may take separate
+  // frames on a cold simulator. Exercise the actual enabled Player action.
+  final binding = WidgetsBinding.instance;
+  for (var frame = 0; frame < 450; frame++) {
+    await binding.endOfFrame;
+    if (!remote.canOpenLyrics) continue;
+    VoidCallback? open;
+    void visit(Element e) {
+      if (open != null) return;
+      if (e.widget case Text(data: 'Lyrics')) {
+        open = e.findAncestorWidgetOfExactType<CupertinoButton>()?.onPressed;
+      } else {
+        e.visitChildren(visit);
+      }
     }
-    e.visitChildren(visit);
-  }
 
-  WidgetsBinding.instance.rootElement?.visitChildren(visit);
+    binding.rootElement?.visitChildren(visit);
+    open?.call();
+    if (remote.lyricSession != null) return;
+  }
+  throw StateError('The synthetic Player did not open its Lyrics action.');
 }
