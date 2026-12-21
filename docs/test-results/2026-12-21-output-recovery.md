@@ -34,10 +34,16 @@ These are local build labels. Verified the installed 118/65 digests against the 
 | 125 / 75 | `be6a351` | Respond to a changed Apple Music queue, guard a held row and mark the active song without polling. |
 | 125 / 76 | `d9fa77a` | Preserve a pending one-minute Bluetooth wait and its original deadline when Remote returns from Home. Phone update only. |
 | 125 / 77 | `022b1bd` | Filter file and folder names locally, read more checked pages as needed and keep the filtered scroll position across an output change. Phone update only. |
+| 125 / 78 | `4911ec5` | Search and refresh the current queue from the top bar. Keep original positions and reject stale choices. Phone update only. |
+| 126 / 78 | `5a63805` | Schedule list responses during artwork transfers. Keep Apple queue diagnostics from changing the controlled player. Companion only. |
+| 127 / 78 | `7fa53b5` | Reuse a checked Music folder after switching back to Mango. Companion only. |
 
-**Installed Android application source.** Companion 125 and the prior Remote 75 came from `be6a3513067de773e2309746de1c4eb58387a916`. Remote 76 came from `d9fa77a881c17d733883bedb90c60197861f78c0`. Remote 77 came from `022b1bdecbef22c736598f07326c81b2ae42eb98`.
+**Installed Android application source.** Companion 127 came from `7fa53b55e628df614e7cf18ccf2ffde151ff176a`. The previous Companion 126 came from `5a63805ae464a3932882a4e8b995f118b85ac428`. Companion 125 and the prior Remote 75 came from `be6a3513067de773e2309746de1c4eb58387a916`. Remote 76 came from `d9fa77a881c17d733883bedb90c60197861f78c0`. Remote 77 came from `022b1bdecbef22c736598f07326c81b2ae42eb98`. Remote 78 came from `4911ec527dd407d78513863626c54ee0a843a9fa`.
 
+* Companion 127 SHA-256 `73ae2ec186fce2ae5158ac6ee11cfa77a7528d068f889060cf60fccb1f2cfb8a`
+* Companion 126 SHA-256 `085a79ea9a1edfee3a817c529dc68fe0e93621e84f211c11418c7cfd77d5e029`
 * Companion 125 SHA-256 `d92a0ea347405f378482b42d7d2840d18d298649f1828b5e0772c3ae32968014`
+* Remote 78 SHA-256 `9ef1c870276de09240eacbe90ed073d60e05da4940c889d2fdc75e128f3f7d41`
 * Remote 77 SHA-256 `aa08fcff7295de0e886e295d43c984879b7a8b9ee243d1f032a5835f12981b9d`
 * Remote 76 SHA-256 `e6832be3d38256cb3d6c8d2c6a017ae80f694b1da55cb2381d8170ee84ccb0e7`
 * Remote 75 SHA-256 `9b2f201ed680de6d9ebed0b773cc2bb85ca2338f46aa67f99bca45b4d74846cb`
@@ -56,11 +62,90 @@ These are local build labels. Verified the installed 118/65 digests against the 
 ## Method and limitations
 
 * Observed playback uses the expected source, title and row when available, public playback state, fresh timestamps, advancing position and phone UI. The other source must stay paused. This evidence does not establish headphone audibility, sound quality or the integrity of every download.
-* Offline runs checked Bluetooth on, Wi-Fi off and no default route on either endpoint. The phone had no ready SIM and the mobile-data preference remained enabled. Strict T01 is open. Returned Wi-Fi to its starting state. Windows receiver checks were separate from the subsequent offline phone actions.
+* Offline runs checked Bluetooth on, Wi-Fi off and no default route on either endpoint. The phone had no ready SIM and the mobile-data preference remained enabled. Strict T01 is open. Returned Wi-Fi to its starting state. Earlier Windows receiver checks preceded their offline phone actions. In `open78M`, `open126M` and `open127M`, the receiver connected and disconnected *during* the offline search. All playback waited for the wired route.
 * A source selection **from sleep** began with the DX340 display off. A fresh UI-assisted browse, lyric lookup or file selection can wake that display without a touch on the player. **Stayed asleep** requires unchanged wake markers. Reopening verified content and issuing a fresh playback action are measured separately.
 * Desk tests used USB power. An unchanged app session, authorization and display markers at the recorded observations are useful evidence. They do not establish the unplugged battery, walk or call results.
 
 ## Physical Android results by build
+
+### 127 / 78
+
+**Verified saved connection.** Matched the installed Companion 126 and candidate signing certificates before upgrading only the DX340. The first check of the authorized Pixel link succeeded 3,500 ms from starting the upgrade. HELLO and AUTHORIZE were the only phone operations. The DX340 remained asleep with both positions, player choice, access settings, grant preferences, storage mount, radios and wired level unchanged. Verified the installed APK hashes and all five local package checksums.
+
+**Verified returning to the same album from Apple Music.** In both trials, the DX340 started asleep and offline, Apple Music paused on *Birthday Song*, Mango paused on *Calling* at 21 of 28. From the Pixel's Music folders, filtering for 28 automatically read one more page. The result was *28. WAY OF GLORY.flac* by AAA. Browsing did not wake the player. A fresh tap woke Mango through the existing opt-in path. The expected row stayed fixed on the phone, Mango advanced and Apple Music stayed paused.
+
+| Build and trial | Root revisited | Folder moves | Reads | PLAY_ITEM reply | First playing observation | Paused position |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 126 / 78 · `nav126a` | Yes | 6 | 28 | 13,273 ms | 14,781 ms | 8,116 ms |
+| 127 / 78 · `nav127a` | No | 0 | 2 | 4,820 ms | 5,515 ms | 7,941 ms |
+
+Companion 127 observed the right album at 643 ms and recorded `restored-music-folder` at 1,144 ms after starting navigation. The adapter still checked the path and file before tapping. The one matched pair measures this particular return. It does not establish a typical time or prove audible output.
+
+**Verified saved phone starts.** In `launch127a` the Pixel made ten cold launches and ten returns from Home. All worked on the first attempt, without a DX340 wake or change to either paused position. The median and maximum were 1,672 and 1,719 ms to observed cold authorization and 406 and 453 ms to submission of GET_STATE on a warm return. Visible controls were checked separately. Both single-app preflights rejected the dual-source DX340. The separate strict cellular-off check stopped at the enabled data preference.
+
+**Verified a different album after the switch.** With Mango selected, `songs127a` read Apple Music's prior seven titles without changing either source. From the Pixel, Playlists → Songs opened the downloaded list offline. *A・RA・SHI* by ARASHI was absent from all seven and started a new 101-song queue. First playing observation at 3,844 ms, paused at 9,418 ms. In `folder127a` the Pixel went from Apple Music to the neighboring Gold Symphony album and chose `02. CALL.flac`. The directory stayed asleep. After the tap, two moves and eight reads led to row 2, *CALL* by AAA. First playing observation at 7,250 ms, paused at 8,464 ms. The row stayed in place. These selections used the existing display wake permission.
+
+**Verified playlist actions.** `playlist127a` opened Favourite Songs offline from Mango. Shuffle played *Fleeting Girl* outside the previous queue. All seven playlist entries were present in order 4, 6, 5, 7, 3, 1, 2. Play from beginning restored the exact original order starting with *Birthday Song*. Paused at 9,563 and 9,650 ms respectively. Both actions remained available. The earlier empty playlist failure did not recur.
+
+**Verified two separate Bluetooth interruptions.**
+
+* `open127M` kept the Mango search result open while the paired Windows receiver connected and disconnected. Eight samples retained the link and wake markers. No phone command during the route change. Mango stopped at zero on row 28, and Remote offered Restart. Once wired 34 returned, one tap on the unchanged *Calling* result started row 21 without Refresh or display wake. First playing observation at 3,297 ms and paused at 8,234 ms. The report recorded two output changes, then playing and paused. Apple Music stayed paused.
+* In `bg127a`, Remote was behind Home when the DX340 radio was turned off and back on. It reauthorized in the background after 8,125 ms. One HELLO and one AUTHORIZE. Returning to Remote sent only GET_STATE. No change in either paused position, source or app process. The player remained asleep.
+
+**Verified Apple Music after an output change with Remote behind Home.** In `away127A` Apple Music was selected and paused on *Birthday Song*. The Windows receiver connected and disconnected while the DX340 slept. All eight samples retained the link and Apple Music's position at 9,650 ms. Inactive Mango stopped at zero. No phone writes until Remote reopened. It sent a single GET_STATE. The Pixel showed the expected album cover, Play, wired 34 and both library shortcuts. No manual refresh, new session, pairing or playback action.
+
+From the Pixel, Playlists → Albums opened *AAA 3rd Anniversary Live 080922-080923 Nihonbudoukan*. The seven-song queue was unchanged before selection and did not include the album’s first track, *Zero*. One tap from sleep started *Zero*, first observed after 3,953 ms and paused at 9,449 ms. Apple Music returned a 21-song queue starting with the expected song. The source screen and Pixel row were checked. The report showed two output changes, seven BROWSE requests, one PLAY_ITEM and one Pause. Mango stayed stopped. As in the other album tests, opening the library and playing a downloaded song used the approved wake path.
+
+* `lyrics127a` requested Lyrics once. It opened without starting playback and woke the DX340. After the display went off again, Play and Pause in the sheet advanced *Zero* from 9,665 to 15,601 ms without a wake. No lyrics are included in the record.
+* `back127M` sent one SELECT_SOURCE from the phone. In `queue127M` the new view showed 24 songs. With Mango still stopped at *CALL* on row 2, a single row 4 tap played *MASK* by AAA. The position advanced to 8,638 ms before Pause. The marker and row stayed fixed and the DX340 stayed asleep. Apple Music remained paused.
+
+**Exit check.** `end127A` sent one SELECT_SOURCE to return to Apple Music. Rechecked both installed APK hashes, five baseline preference digests, access settings and the mounted storage. Both radios and Wi-Fi were back on. The Pixel was connected, both apps were paused (*Zero* and *MASK*), the output was wired 34, Companion was in the background and the player display was off. No volume or controller grant changes. The earlier SD Card check verified the destination only.
+
+### 126 / 78
+
+**Verified update and saved connection.** With both players paused, Companion restarted and authorized the Pixel while the DX340 stayed asleep. HELLO and AUTHORIZE were the only requests. The connection was verified 3,594 ms after the in-place update began. In `bg126a` another Bluetooth interruption with Remote behind Home recovered in 9,844 ms, followed by one GET_STATE on return. In `launch126a`, all 10 cold launches and 10 foreground returns worked without waking the DX340 or requesting playback. Nine cold connects were direct. The third recovered automatically through FIND_SAVED in 2,797 ms. All warm returns were direct, up to 422 ms. See the timings definition in the JSON.
+
+**Verified offline Apple Music handoff.** After `switch126M`, the Apple queue check in `songs126a` reported Apple Music as the queue owner while Mango remained the live and saved choice. Neither position nor the screen changed. The Pixel sent SELECT_SOURCE when opening Apple Music. From Playlists it opened Songs and played *A・RA・SHI* by ARASHI, absent from all seven prior titles. The new list had 101 songs. Playback advanced to 9,260 ms at Pause. The library used the opt-in wake path.
+
+**Verified reading the queue while downloading a cover over BLE.** The Pixel searched by title, fetched two more pages automatically and selected the requested original row in a 101-song Apple Music queue. The updated list started with the chosen title and retained the original suffix in order. Neither queue selection woke the player. The second search reused the first page. Times are in milliseconds.
+
+| Trial | Song | Original position | First playing observation | Paused position | Queue request after cover request | Queue reply | Cover reply |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `big126a` | *Akaneirono Yakusoku* by TOMOO | 84 | 2,687 | 9,897 | 58 | 237 | 1,263 |
+| `big126b` | *Ashen* by MY FIRST STORY | 101 | 2,657 | 9,646 | 57 | 250 | 1,168 |
+
+Each reply time starts with its own request. In both cases the queue finished first. See `big78a` below for a queue that finished after the artwork on Companion 125. Different images and tracks rule out a controlled speed comparison.
+
+**Verified local files and recovery.** In `find126a`, search returned zero results, closed with Back, narrowed to the artist and album and fetched the last page to find *28. WAY OF GLORY.flac*. Browsing stayed asleep. A fresh file tap woke Mango. The phone saw the write acknowledged at 103 ms, accepted at 115 ms and the reply at 13,884 ms. Mango made six moves and 29 reads. The expected song was playing at the 15,437 ms check and paused at 7,767 ms.
+
+In `open126M` the paired Windows audio receiver connected then disconnected while playback was paused. Eight samples, same BLE session, no display wake or playback request. Mango stopped at zero on row 28. The result for *Calling* stayed in place. Once back on wired 34, one tap played row 21. First observed at 3,234 ms and paused at 8,554 ms. In `playlist126a` the phone returned to Apple Music. Shuffle selected *Fleeting Girl* and Play from beginning selected *Birthday Song*. Paused positions were 9,440 and 9,680 ms respectively.
+
+**Reproduced unnecessary navigation.** In `nav126a`, switched from Apple Music to the same last file with Mango paused on row 21. The requested album was already present 872 and 1,344 ms after Mango launched. By 1,697 ms it was back at the root. Six moves and 28 reads followed. See the comparison above. To restore those starting conditions, `back126M` played row 21 again from Queue and `prep126a` selected Shuffle (*Mabataki*) then Play from beginning (*Birthday Song*). Both playlist actions remained available.
+
+### 125 / 78
+
+**Verified phone upgrade.** Matched the candidate and original development signer against the installed Pixel package. Checked Companion 125 and Remote 77 before the in-place Pixel update and both installed APK hashes afterward. All five local APK checksums matched. The saved connection was authorized at the check 7,469 ms from starting the update. No player wake, host epoch change, playback, volume, storage, access, radio or preference change. The first automation preflight stopped before any selection because it expected exactly two messages in the phone report. The report contained successful HELLO, AUTHORIZE and a read-only GET_STATE. Preserved the observation and ran the selection checks separately.
+
+**Verified Queue search on the Pixel.** Both trials began offline, with both apps paused, the controller connected, the Companion window closed and the player asleep. Ten numbered songs were visible to the UI inspector in each list. Neither target was initially visible. Opening each queue took one GET_QUEUE. Searching the loaded names sent no operation. The title and order were checked against the source before and after each tap. The other source remained paused, BLE stayed connected, the level stayed at wired 34 and the player stayed asleep.
+
+| Trial | Source | Selection | First playing observation | Paused position | Result on the phone |
+| --- | --- | --- | ---: | ---: | --- |
+| `qfind78A` | Apple Music | *Friday Party*, 18 of 21 | 2,093 ms | 9,873 ms | Search closed and a single queue update showed the correct last four songs. The chosen song moved to row 1 and both state markers matched. |
+| `qfind78M` | Mango | *Beat Together*, 25 of 28 | 1,485 ms | 8,290 ms | Filtered row 25 and its position stayed fixed while playing and paused. The public order remained unchanged. |
+
+The first Apple Music query had zero matches. Android Back returned to the list and a new mixed-case query returned the single intended result. The separate `switch78M` trial changed the player source with one SELECT_SOURCE and no playback request. The Mango query also used mixed case. The two physical lists fit within one Bluetooth response. A separate 101-song list was checked on the Pixel in `big78a` below.
+
+**Verified output recovery while searching.** In `open78M`, the phone reopened the checked 28-song Mango queue without another read and found *Calling* on row 21. With the filter open, the paired Windows A2DP receiver connected and disconnected. All seven observations had the same BLE session and wake markers. No volume, playback or other phone write during the change. The DX340 recalled 50 on A2DP and returned to 34 wired. Mango went from paused on row 25 at 8,290 ms to stopped at zero. Remote offered Restart. The result stayed at the same bounds.
+
+After confirming the wired level, one tap on that row played *Calling* at position 21. First observed after 2,687 ms and paused at 7,914 ms. PLAY_QUEUE_ITEM and SET_PLAYING were the only requests. No manual refresh, new controller approval or display wake. The actual street accessory and output changes during active playback are separate open tests.
+
+**Verified reconnection.** In `bg78a`, the Pixel was behind Home during a player Bluetooth interruption. It reauthorized in the background 8,844 ms after restoring the player radio. One HELLO, one AUTHORIZE and only GET_STATE on foreground return. No playback, process change, source change or DX340 wake.
+
+**Interrupted before playback.** In `songs78a` the earlier debug check for Apple's queue had already switched the live source while Mango remained saved. Two browsing requests, no song selection. Excluded from playback totals. `reset78M` restored Mango with one source selection. On this build `songs78b` verified the downloaded song from the Apple Music screen separately. The fixed cross-source check is in `songs126a`.
+
+**Verified downloaded and queued songs.** In `songs78b`, *A・RA・SHI* by ARASHI was absent from the previous four titles. It played from Playlists → Songs offline, first observed after 4,516 ms and paused at 9,034 ms. In `big78a`, search automatically read two more pages. The Pixel selected *Algernon* by Yorushika on row 96 of 101, stayed connected with the player asleep and showed the final six titles in order at the start of the updated list. First playing observation at 2,609 ms, paused at 13,201 ms. The phone requested the new queue 54 ms after the cover. Its write was acknowledged at 117 ms, yet the list took 5,192 ms to return. The artwork took 4,761 ms.
+
+**Verified saved connection and playlist controls.** All 10 cold launches and 10 foreground returns in `launch78a` were direct with no wake. The slowest authorization and foreground state request took 1,735 and 406 ms respectively. In `playlist78a`, Shuffle played *Fleeting Girl* in a new seven-song order and Play from beginning restored *Birthday Song*. Both worked offline and advanced to 9,440 and 9,718 ms at Pause.
 
 ### 125 / 77
 
@@ -251,6 +336,13 @@ Mango still does not advertise Android's general skip-to-queue-item action. The 
 
 ## Local checks
 
+* **Script checks on the 127/78 tree.** Both Python collections passed (100 in `scripts` and 214 in `scripts/tests`). `pwsh -NoProfile -File scripts/test-apple-queue-evidence.ps1` passed label and pagination checks.
+* **Companion 127 at `7fa53b5`.** Two of 13 focused tests failed before the folder fix. A restored internal Music page must be rooted and stable for at least 300 ms. The path walker rechecks the current directory and the intended file. Tests cover a sibling album with the same filename, a changing path and refusal of an SD or unrooted page. All 635 native Android unit tests, debug builds and lint passed.
+* **Companion 126 at `5a63805`.** Two new transport cases failed before the scheduler change. All 632 native Android unit tests, debug builds and lint passed afterward. Controls and state go first. When a requested page or lyrics compete with automatic artwork, up to four content frames go out per cover frame. The receiver still reassembles each message in order. No BLE payload or retry change. At `5049305`, 30 focused Python tests and 47 Windows Swift tests passed and 11 Swift files parsed. These cover receiver behavior locally. No Xcode or iPhone observation.
+* **Queue diagnostics at `921d3f2`.** 213 host tests and the PowerShell queue evidence checks passed. When the debug probe requests the Apple queue while Mango is selected, `data.queueSource` identifies the list and `state.source` still identifies the live player.
+
+* **Verified locally on Remote 78.** The first 13 new widget cases failed on the previous UI, which lacked Queue search. Added 33 cases covering both phone layouts, large text, live Apple Music updates, Mango numbering, stale taps, interrupted reads and a simulated 310-song queue. A 101-song widget trial found the final song on page three. On the pinned Flutter 3.41.4 SDK, all 1,166 tests passed, analysis was clean and the release APK built. Release lint passed with five existing warnings (two resource folder versions, an unused drawable, a missing monochrome icon and a Kotlin extension suggestion). Four layout previews passed with simulated Android light and iPhone dark appearances. No Xcode, physical iPhone or GitHub CI result is inferred.
+
 * **Local Mango file timing at `bcc058d`.** The [navigation report](../phone-reliability-runbook.md#compare-mango-file-navigation-time) pairs each request in recorded order and keeps interruptions separate. On 125/76 the zero-move median final reply for 16 files was 3,296 ms. Two moves (n=2) gave 5,884.5 ms, three (n=1) 9,588 ms and five (n=1) 10,352 ms. These are request timings. The 125/77 search observations above have a different start and end point. Both local Python test collections passed, 214 in `scripts/tests` and 99 in `scripts`.
 
 * **Local report analysis.** Replayed four same-session pairs of saved exports through `python scripts/summarize-connection-reports.py --recovery --since BEFORE AFTER`. The new `waits` field showed 4,156 ms followed by connecting and retrying in `wait75a`. The two shorter 76 runs went from waiting to connecting to connected. `wait76c` showed separate 61,706 and 12,146 ms waits. No phase alone identifies a foreground return or an expired timer. Six synthetic tests cover exclusions, truncation, invalid clocks, unfinished waits and failures. Python discovery passed 208 in `scripts/tests` and 99 in `scripts`.
@@ -276,6 +368,9 @@ These are local builds and automated tests. See [the build commands](../continue
 | 125 / 75 | 623 | 1,108 |
 | 125 / 76 | 624 | 1,108 |
 | 125 / 77 | — | 1,133 |
+| 125 / 78 | — | 1,166 |
+| 126 / 78 | 632 | — |
+| 127 / 78 | 635 | — |
 
 * **Verified locally on 124/73.** The new check-only playlist reply initially failed Android controller, Dart and Swift regression cases. The revised code passed Android debug builds, lint and tests. The Windows runner compiled and passed 37 shared protocol tests and parsed 11 Swift files for syntax. Python discovery passed 99 + 175. None of these checks exercises an Apple SDK or a radio.
 * **Simulated recovery with recorded layouts.** Two earlier Favourite Songs empties (`d18offset103almosttree` and `d18wake105x16failtree`) were paired separately with `r20playlist72arows` and `r20playlist72aafter` in a local JVM harness using the compiled 124 classes. Two empty samples 300 simulated ms apart gave a check-only result and zero actionable pages. One empty sample followed by two complete matching reads gave one fresh page after 600 simulated ms. The probe omitted drawing order, set to zero for all nodes in this check. This is separate from a live post-Shuffle empty screen, a BLE response or a new song selection. No private trees were added to the repository.

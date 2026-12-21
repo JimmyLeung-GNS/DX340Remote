@@ -1,6 +1,6 @@
 # Use DX340 Remote on your own iPhone
 
-**Build scope, 21 December 2026 (Hong Kong).** The unsigned device package linked below is from `df932e6` (Remote 65). Its archive integrity, bundle identifier, version and recorded SHA-256 were rechecked locally. The newer output checks, direct Player shortcuts, artwork viewer, numbered Mango queue, live Apple Music queue refresh, controls in Lyrics and iPhone Bluetooth restoration fixes require a new [build and physical check](mac-iphone-quickstart.md). The earlier archive does not include those changes. Personally signed physical iPhone and Bluetooth testing is still open.
+**Build scope, 21 December 2026 (Hong Kong).** The unsigned device package linked below is from `df932e6` (Remote 65). Its archive integrity, bundle identifier, version and recorded SHA-256 were rechecked locally. The newer output checks, direct Player shortcuts, artwork viewer, numbered Mango queue, live Apple Music queue refresh, Music folder and queue search, controls in Lyrics and iPhone Bluetooth restoration fixes require a new [build and physical check](mac-iphone-quickstart.md). The earlier archive does not include those changes. Personally signed physical iPhone and Bluetooth testing is still open.
 
 The shared Remote uses Core Bluetooth to control Companion. Music plays through the apps on your player. You can install Remote for personal testing without submitting it to the App Store or using TestFlight.
 
@@ -45,6 +45,12 @@ Use a build containing the 21 December iPhone reconnect changes. The earlier uns
 7. During a saved reconnect, interrupt the link while Remote is subscribing to player updates. Capture which callback arrived first. If the [subscription callback](https://developer.apple.com/documentation/corebluetooth/cbperipheraldelegate/peripheral%28_%3Adidupdatenotificationstatefor%3Aerror%3A%29) reports a [link loss](https://developer.apple.com/documentation/corebluetooth/cberror-swift.struct/code) before the disconnect callback, the phone should retain automatic return for that player. Expect a bounded retry and a fresh HELLO and AUTHORIZE, with no command replay. If the error cannot be reproduced, record the observed order and leave this case open. Keep genuine pairing failures and user cancellation separate.
 
 Apple describes [restoring peripherals and existing subscriptions](https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothBackgroundProcessingForIOSApps/PerformingTasksWhileYourAppIsInTheBackground.html). The [Apple connection API](https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/connect%28_%3Aoptions%3A%29) keeps a pending request until completion or cancellation. [Cancellation](https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/cancelperipheralconnection%28_%3A%29) returns before the underlying radio link necessarily closes. Remote retains its own time limits. A [system restoration](https://developer.apple.com/documentation/corebluetooth/cbcentralmanagerdelegate/centralmanager%28_%3Awillrestorestate%3A%29) can return a player that already has a connection in progress.
+
+### Using the new search controls
+
+With an approved, personally signed iPhone and a build containing `4911ec5`, leave the player asleep. Open Queue and tap the magnifying glass. Find a song further down the list, then use × to clear the query and **Cancel** to return. Check that the player has stayed asleep and playback has stayed paused while typing. Tap the song once and compare the displayed title, state and advancing position with the existing source. For Apple Music, compare the new first song after the live update. For Mango, verify the selected queue number. Check one fresh **Music folders** search separately. Selecting an actual file can wake Mango.
+
+Record those results under the new device build and signer profile type without collecting private signing data. [The shared phone runbook](phone-reliability-runbook.md#find-a-song-in-the-current-queue) lists the controls, recovery and accessibility checks.
 
 ## Build a new copy
 

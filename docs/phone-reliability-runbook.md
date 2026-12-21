@@ -8,7 +8,25 @@ With both sources paused, note the current output and level. Keep the same appro
 
 Compare the two exports with [the recovery command](connection-reports.md#did-the-link-drop-or-did-a-source-stop-responding). Check live source state, advancing position, the idle source and the player power markers independently. A new audio revision, a stopped source and a lost controller connection are separate observations. Keep calls, changes during active playback and real out-of-range returns in separate trials. Never send music to an unintended output.
 
+### Return from Home after disconnecting an audio accessory
+
+In a separate test leave Apple Music selected and both sources paused. Record the full public queue. With the player asleep and Remote behind Home, connect the intended accessory and release it without starting playback. Verify the original route and level have returned. Check each player separately. On the DX340, Mango can stop while Apple Music stays paused even with the same phone connection.
+
+Reopen Remote. Check for an automatic state request, the correct music app, a usable Play button and the current output level. Try **Playlists → Albums** without Refresh, then select a downloaded song outside the previous queue. Check the exact track and advancing position. If the other source stopped, switch back after Pause. Use one deliberate tap on a different checked Queue row to test recovery. Compare the two reports and display markers, including when browsing woke the player. The [127/78 desk trial](test-results/2026-12-21-output-recovery.md#127--78) used a paired Windows receiver only while paused.
+
 ## Compare the recorded Android builds
+
+### Compare a switch between players
+
+With Mango selected on the Pixel, capture the full public Apple Music queue. Companion 126 and later report `data.queueSource` for the list and `state.source` for the controlled player. Confirm Mango remains selected on both sides until the Pixel requests the switch. An older debug baseline could change the live source. Exclude such a run from verification of the switch. Choose **Player → Playlists**, open **Songs** and select a downloaded song absent from the prior list. Check playback, then pause. Record display wake separately from the ability to start on the phone.
+
+Return using **Player → Music folders**. Compare a file in the last open album with one in a sibling album. Before the tap, confirm no display wake or change to either position. After the tap check the actual source, artist, album, filename or queue row and advancing position. For a restored album inspect the debug navigation steps and Music move and read counts. Opening the wrong directory or matching just the filename invalidates the test. Keep paths and raw views out of committed reports.
+
+### Find a song in the current queue
+
+On Remote 78, start with Companion hidden and both players paused. Record the full current public queue and display wake marker. Use **Queue → Search queue** to find a song outside the visible rows. First try a name that is absent. Verify the count, dismiss the keyboard and use Back or Cancel. The original list should return without a new request. Search again for a unique title and check the original position. On a partially loaded queue, only checked GET_QUEUE continuations are permitted. A new query, leaving the app, a changed output or a queue revision must retire an earlier press. Never save search text in the report.
+
+Tap the song once. Verify the expected title, position advance, paused other source, original volume and display wake marker. With Mango, check the original number and state marker through Pause. With Apple Music, verify the remaining songs and new numbering after the live update. A new list dismisses the search. Refresh is in the top bar on a loaded queue and remains a full-size button on an empty queue. Keep the original street accessory and the paired Windows receiver separate.
 
 ### Find folders and files by name on the phone
 

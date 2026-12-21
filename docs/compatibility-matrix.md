@@ -2,10 +2,16 @@
 
 ## 21 December 2026 · Audio output and Mango queue position
 
-[Companion 125 / Remote 77](test-results/2026-12-21-output-recovery.md) · [Recorded outcomes by build](test-results/2026-12-21-output-recovery.json)
+[Companion 127 / Remote 78](test-results/2026-12-21-output-recovery.md) · [Recorded outcomes by build](test-results/2026-12-21-output-recovery.json)
 
 | Path | Verified scope | Open or unsupported |
 | --- | --- | --- |
+| Offline Bluetooth on 127/78 | First attempt 10/10 cold and 10/10 returns from Home. Reauthorized in 8,125 ms after a separate player radio interruption. | Explicit cellular-off, continuous unplugged sleep, bag, range, calls and walking |
+| Windows receiver on 127/78 | Apple Music opened from the phone after returning from Home and played *Zero* outside the previous seven. Mango played *Calling* and *MASK* with the display asleep after separate stops. | No playback to Windows. The actual street accessory still needs testing. |
+| Return to a Music album on 127/78 | After switching from Apple Music, two reads with no root reset. Expected row 28 played. A subsequent switch to another album played row 2. | The file tap can wake Mango. Other firmware remains untested. |
+| Pixel and Apple Music on 126/78 | A downloaded song outside the prior seven, Shuffle and Play from beginning. Rows 84 and 101 of a 101-song queue played while asleep. List replies finished before the covers. | Exact transient empty playlist recurrence, other Apple Music versions and physical iPhone |
+| Offline recovery on 125/78 | After Windows receiver release stopped Mango, the retained filtered row started the intended song in one tap. Background BLE recovery took 8,844 ms in a separate trial. | Original accessory and route changes during playback |
+| Search the current Queue on 125/78 | Apple Music played row 18 and updated to the final four songs. Pixel also played row 96 of 101. Mango played row 25 without a list shift. The DX340 stayed asleep. | Physical iPhone remains open. |
 | USB-powered sleep on 125/77 | 62/62 samples in 1,829.953 s. Only GET_STATE on return. A fresh tap on *Zero* started a song outside the prior seven. | Continuous unplugged hold is separate. |
 | Android on 125/77 | Saved connection passed 10/10 cold and 10/10 warm. Background reauthorization took 8,594 ms. Both sources passed 100/100 controls. One Queue tap after Windows receiver loss started Mango without waking the display. | Real street accessory, bag, calls, range and battery |
 | Music search on 125/77 | Offline search found and played three intended files, including number 28 beyond the first page. Listing stayed asleep. | Assisted file taps woke Mango. This search covers one open directory. |

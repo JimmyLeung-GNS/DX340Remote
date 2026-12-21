@@ -35,6 +35,8 @@ If the window expires, reopen phone setup on the player and retry **Connect** if
 
 **Go straight to local folders.** Tap **Player → Music folders**. Even from Apple Music, this opens the Music folder you granted to Companion without first waking Apple Music. Browsing keeps the display off. Choosing a file may wake the player to find it in Mango. If the shortcut is missing, check **Choose Music folder** below. On an older phone build, select **Mango Player** in **Music app** first, then open **Library**.
 
+If Mango opens on the album you last used, Companion 127 checks that folder first. Leave the DX340 alone while it finds the file. For a song already in **Queue**, use the search icon there to play it with the display off.
+
 **Find a long title.** Tap the song name on **Player** to see the full title, artist and album. Tap **Done** to return to the controls. Use the refresh icon at the top if you need to check the latest player state.
 
 **Find a folder or song by name.** In **Music**, tap the magnifying glass. Type part of the artist folder, album folder or file name. Remote checks only the folder you have open. Open a matching folder to search inside it. Your query stays on the phone. If the count says more names remain, scroll toward the end to keep checking or tap **Search further in this folder**. A tap on a song starts playback. The keyboard’s Search button only hides the keyboard. Tap **×** to leave search and see the whole folder again.
@@ -108,6 +110,8 @@ Tap the song once. A progress indicator marks your choice while the player respo
 
 **After changing headphones**, allow a moment for the output to settle. Check the volume number for the new output. The DX340 can remember a different number for each route. Open **Player** on your phone. If playback has continued, leave it playing. If paused, tap **Play** once. When Mango stops and resets the position, tap **Restart** once to start that track from the beginning. It can take about three seconds to confirm. In [the DX340 tests](test-results/2026-12-17-bluetooth-output.md), this worked with the screen off and without Refresh.
 
+**To open Apple Music after changing headphones**, check the output level, then tap **Playlists** from Player. Choose a playlist or switch to **Albums** or **Songs**. You can start there even if the previous song is paused. [On the tested DX340](test-results/2026-12-21-output-recovery.md#127--78), Remote returned from Home with the right track and opened Albums without Refresh. The library may light the player's screen.
+
 **To hear a different song in Mango**, tap **Play previous** or **Play next** beside the center button. These start the neighboring track even if the current one is paused or stopped. You can leave the player in your bag. An unavailable direction is dimmed, for example at the beginning or end of the queue. If the queue changed, check the title before choosing again. While music is playing, the usual skip controls follow Mango’s own behavior. The checked choices require a supported Mango version and an identifiable queue. Use **Music folders** to pick a file directly.
 
 If the output changes mid-tap, Remote can cancel the selection. A source may already have received it. Check the current song, playback state and volume before tapping again. Pause stays available when the player supports it. Reconnecting never repeats a play command.
@@ -119,6 +123,10 @@ If a song request was interrupted, check Player before trying again. You can sav
 If Mango shows a title but stops, its music index may point to an old file. When offered, use **Open local folders** and select the actual file once. If a page expires, browse again. A second track with the same title can be a different queue entry. Check Player first if you see a selection warning.
 
 If Mango folders say **browsing isn’t running**, open **Companion → Manage browsing → Open Accessibility settings** on the player. If **DX340 Mango browsing** is already on but stays inactive, turn just that service off and on again. Tap **Browse source library** once on the phone. You can keep using the supported playback controls and native albums without this step.
+
+**Find a song without waking the player.** On Remote 78, open **Queue** and tap the magnifying glass. Search by title. A result keeps its original number, which helps if two recordings have the same name. Your search text stays on the phone. If there are more titles to check, scroll toward the end or tap **Search further in queue**. Tap the song once to play it. To leave search, tap **Cancel** on iPhone or the top-right × on Android.
+
+Search covers the current queue. For a song outside it, open **Music folders** or the Apple Music library. If Apple Music updates the order, Remote closes the old search so you can see the new list. The circular arrow beside Search refreshes a loaded queue.
 
 **Pick another song in the current Mango queue.** On supported builds, open **Queue** and tap a numbered song. The number distinguishes recordings with the same title. A play or pause marker shows the current song when Mango confirms the exact row. You can leave the DX340 display off. To change albums or select a file by name, use **Player → Music folders**.
 
