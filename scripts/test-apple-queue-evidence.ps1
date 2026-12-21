@@ -40,7 +40,20 @@ if ($result.count -ne 3 -or $result.titleAbsentFromCompleteQueueBefore) { throw 
 Assert-QueueRejected { Get-AppleQueueBaselineResult $report 'Wrong song' } 'receipt'
 $report.state.source = 'com.ibasso.music'
 Assert-QueueRejected { Get-AppleQueueBaselineResult $report 'Blood on Fire' } 'receipt'
+$report.data.queueSource = $report.requestedSource
+$fromMango = $report | ConvertTo-Json -Depth 8 | ConvertFrom-Json
+$result = Get-AppleQueueBaselineResult $fromMango 'Blood on Fire'
+if ($result.count -ne 3 -or $result.titleAbsentFromCompleteQueueBefore) { throw 'Wrong queue during cross-source read' }
+$fromMango.requestedSource = @($report.requestedSource)
+Assert-QueueRejected { Get-AppleQueueBaselineResult $fromMango 'Blood on Fire' } 'receipt'
+$fromMango.requestedSource = 'com.ibasso.music'
+Assert-QueueRejected { Get-AppleQueueBaselineResult $fromMango 'Blood on Fire' } 'receipt'
 $report.state.source = $report.requestedSource
+foreach ($wrong in @($null, 'com.ibasso.music', @($report.requestedSource), 'COM.APPLE.ANDROID.MUSIC')) {
+    $report.data.queueSource = $wrong
+    Assert-QueueRejected { Get-AppleQueueBaselineResult $report 'Blood on Fire' } 'receipt'
+}
+$report.data.queueSource = $report.requestedSource
 $report.phase = 'STARTED'
 Assert-QueueRejected { Get-AppleQueueBaselineResult $report 'Blood on Fire' } 'receipt'
 $report.phase = 'FINISHED'

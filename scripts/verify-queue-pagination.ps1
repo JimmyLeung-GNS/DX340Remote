@@ -6,6 +6,7 @@ param(
 # Requires the running matching debug companion and an existing public Apple queue.
 # No BLE, instrumentation, playback, volume or permission changes. Raw reports stay ignored.
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'apple-queue-evidence.ps1')
 $repo = Split-Path $PSScriptRoot -Parent
 $out = Join-Path $repo 'artifacts/queue-pagination-probes'
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -25,7 +26,10 @@ function Read-Probe([string]$Label, [string]$Operation, [string]$Source,
     $path = Join-Path $out "$Label.json"
     $raw | Set-Content $path
     $report = ($raw -join "`n") | ConvertFrom-Json
-    if ($report.time -le $oldTime -or $report.operation -ne $Operation -or $report.state.source -ne $Source) {
+    $rightSource = if ($Operation -ceq 'CHECK_APPLE_QUEUE_BASELINE') {
+        $Source -ceq 'com.apple.android.music' -and (Test-AppleQueueSource $report)
+    } else { $report.state.source -ceq $Source }
+    if ($report.time -le $oldTime -or $report.operation -ne $Operation -or !$rightSource) {
         throw "Stale or wrong-source report: $Label"
     }
     if ([string]$report.error -ne $ExpectedError) { throw "$Label returned $($report.error), expected $ExpectedError" }

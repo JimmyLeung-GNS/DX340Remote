@@ -8,6 +8,17 @@ import android.os.Looper
 import org.json.JSONObject
 import java.io.File
 
+// A baseline inspects Apple's public session even if the phone is controlling
+// Mango. Selecting Apple here would publish a source change before the tap.
+internal fun prepareDebugProbeSource(operation: String, requested: String, select: (String) -> Unit): String {
+    if (operation == "CHECK_APPLE_QUEUE_BASELINE") {
+        require(requested == "com.apple.android.music") { "INVALID_SOURCE" }
+    } else {
+        select(requested)
+    }
+    return requested
+}
+
 /** Debug APK only; sender must hold signature/privileged DUMP permission (ADB shell). No network. */
 class DebugUiProbeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -80,7 +91,8 @@ class DebugUiProbeReceiver : BroadcastReceiver() {
                     .put("fallbackCloseAfterMs", if (write) 5000 else JSONObject.NULL)
                     .put("expiresAfterMs", 20000).put("playbackDispatched", false), if (armed) null else "DIAGNOSTIC_NOT_IDLE_OR_UNAVAILABLE")
             }
-            sources.select(intent.getStringExtra("source") ?: "com.apple.android.music")
+            val probeSource = prepareDebugProbeSource(operation,
+                intent.getStringExtra("source") ?: "com.apple.android.music", sources::select)
             fun storageDiagnostic() = sources.storageDiagnostic()
                 .put("appleUi", AppleMusicAccessibilityService.instance?.libraryDiagnostic() ?: JSONObject.NULL)
                 .put("mangoUi", MangoAccessibilityService.instance?.libraryDiagnostic() ?: JSONObject.NULL)
@@ -210,13 +222,13 @@ class DebugUiProbeReceiver : BroadcastReceiver() {
                 finish(sources.mangoResumeDiagnostic(), null)
             } else if (operation == "CHECK_APPLE_QUEUE_BASELINE") {
                 val candidate = intent.getStringExtra("candidate") ?: error("INVALID_ARGUMENT")
-                require(sources.selected == "com.apple.android.music") { "INVALID_SOURCE" }
                 val manager = context.getSystemService(android.media.session.MediaSessionManager::class.java)
                 val controller = manager.getActiveSessions(android.content.ComponentName(context, SessionListener::class.java))
-                    .singleOrNull { it.packageName == sources.selected } ?: error("SOURCE_NOT_READY")
+                    .singleOrNull { it.packageName == probeSource } ?: error("SOURCE_NOT_READY")
                 val queue = controller.queue ?: error("UNSUPPORTED_CAPABILITY")
                 require(queue.size <= 10000) { "QUEUE_LIMIT" }
                 finish(JSONObject().put("kind", "complete-public-Apple-queue-read-no-playback")
+                    .put("queueSource", controller.packageName)
                     .put("candidateTitle", candidate).put("count", queue.size)
                     .put("candidateInQueue", queue.any { it.description.title?.toString() == candidate })
                     .put("queue", org.json.JSONArray().apply { queue.forEach {

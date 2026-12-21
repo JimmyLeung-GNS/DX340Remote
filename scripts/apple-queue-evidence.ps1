@@ -25,15 +25,33 @@ function Test-AppleQueueTitleAbsent {
     return $absent
 }
 
+# The public queue and the live control target can belong to different apps.
+function Test-AppleQueueSource {
+    param($Report)
+    $apple = 'com.apple.android.music'
+    $selected = $Report.state.source
+    if ($Report.requestedSource -isnot [string] -or $Report.requestedSource -cne $apple -or
+        $selected -isnot [string] -or
+        $selected -cnotin @($apple, 'com.ibasso.music')) { return $false }
+    # Older reports have no queueSource and always selected Apple first.
+    # An explicit null, conflicting or malformed package is never a legacy receipt.
+    $data = $Report.data
+    if ($null -eq $data) { return $false }
+    $hasPackage = if ($data -is [System.Collections.IDictionary]) {
+        $data.Contains('queueSource')
+    } else { $null -ne $data.PSObject.Properties['queueSource'] }
+    if (!$hasPackage) { return $selected -ceq $apple }
+    return $data.queueSource -is [string] -and $data.queueSource -ceq $apple
+}
+
 # The debug probe's candidateInQueue field is an exact string comparison.
 # Recompute from the full public list before using it as acceptance evidence.
 function Get-AppleQueueBaselineResult {
     param($Report, [string]$ExpectedTitle)
-    $source = 'com.apple.android.music'
     $data = $Report.data
     if ($Report.operation -cne 'CHECK_APPLE_QUEUE_BASELINE' -or $Report.phase -cne 'FINISHED' -or
-        $Report.error -or $Report.interruption -or $Report.requestedSource -cne $source -or
-        $Report.state.source -cne $source -or $data.kind -cne 'complete-public-Apple-queue-read-no-playback' -or
+        $Report.error -or $Report.interruption -or !(Test-AppleQueueSource $Report) -or
+        $data.kind -cne 'complete-public-Apple-queue-read-no-playback' -or
         $data.candidateTitle -isnot [string] -or $data.candidateTitle -cne $ExpectedTitle -or
         $data.queue -isnot [array] -or ($data.count -isnot [int] -and $data.count -isnot [long])) {
         throw 'Wrong or incomplete Apple queue receipt'
