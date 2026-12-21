@@ -213,12 +213,21 @@ class _LyricsPageState extends State<_LyricsPage> {
   Future<void> _pickFile() async {
     if (_busy || !current || live || r.fetchingLyrics) return;
     FocusScope.of(context).unfocus();
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _notice = '';
+    });
     try {
-      final file = await r.pickLyricsFile(widget.session);
+      SavedLyrics? file;
+      var rejected = false;
+      try {
+        file = await r.pickLyricsFile(widget.session);
+      } on FormatException {
+        rejected = true;
+      }
       if (!mounted || !current) return;
       // Files may have backgrounded Remote and cleared the in-memory view.
-      // Re-check the offline slot before offering to replace any saved copy.
+      // Re-check even after rejection so a paste cannot silently replace it.
       if (_saved == null && canStore) {
         final existing = await r.savedLyrics!.read(r.lyricStorageKey!);
         if (!mounted || !current) return;
@@ -226,21 +235,21 @@ class _LyricsPageState extends State<_LyricsPage> {
       }
       if (file != null) {
         _select(file);
-      } else if (_panel == _Panel.reader && _saved != null) {
-        _select(_saved!);
-      } else {
-        _open(_Panel.paste);
+        return;
       }
-    } catch (_) {
-      if (mounted && current) {
+      if (_panel == _Panel.reader && _saved != null) {
+        _select(_saved!);
+        if (!rejected) return;
+      }
+      _open(_Panel.paste);
+      if (rejected) {
         setState(() {
-          _panel = _Panel.options;
           _notice =
               'Choose a UTF-8 .lrc or .txt file up to 64 KB and 600 lines.';
         });
       }
     } finally {
-      if (mounted && current) setState(() => _busy = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -853,6 +862,7 @@ class _LyricsPageState extends State<_LyricsPage> {
                           },
                           lookup: widget.lookup,
                           importing: _panel == _Panel.paste,
+                          fileError: _notice.isEmpty ? null : _notice,
                           pickFile: _busy || r.fetchingLyrics
                               ? null
                               : _pickFile,

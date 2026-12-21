@@ -9,6 +9,7 @@ import 'package:dx340_phone/playback_progress.dart';
 import 'package:dx340_phone/remote.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'remote_test.dart' show FakeBridge, snapshot;
 
@@ -86,7 +87,7 @@ class _MemoryStore extends LyricStore {
 class _Bridge extends FakeBridge {
   Completer<dynamic>? translate;
   bool allowActivity = true;
-  final file = Completer<dynamic>();
+  var file = Completer<dynamic>();
   @override
   Future<dynamic> call(String method, [Json args = const {}]) async {
     if (method == 'pickLyricsFile') {
@@ -285,6 +286,142 @@ void main() {
         },
       );
     }
+    testWidgets(
+      '$platform a native file error before resume allows retry and protects saved lyrics',
+      (t) async {
+        final (r, b, store) = await _mount(t, platform, text: _bilingual);
+        final original = store.saved;
+        await _tap(t, find.text('Add lyrics'));
+        await _tap(t, find.text('Open LRC or TXT file'));
+        r.setForeground(false);
+        b.file.completeError(
+          PlatformException(code: 'INVALID_LYRICS', message: 'private name'),
+        );
+        await t.pumpAndSettle();
+        expect(find.textContaining('private name'), findsNothing);
+        expect(find.text('第一句'), findsNothing);
+        r.setForeground(true);
+        await t.pumpAndSettle();
+        expect(find.textContaining('Choose a UTF-8'), findsOneWidget);
+        expect(find.textContaining('private name'), findsNothing);
+        expect(find.text('Open LRC or TXT file').hitTestable(), findsOneWidget);
+        expect(store.saved, same(original));
+        expect(store.writes, 0);
+        b.file = Completer<dynamic>();
+        await _tap(t, find.text('Open LRC or TXT file'));
+        r.setForeground(false);
+        b.file.complete(Uint8List.fromList(utf8.encode('Second choice')));
+        await t.pump();
+        r.setForeground(true);
+        await t.pumpAndSettle();
+        expect(find.text('Second choice'), findsOneWidget);
+        expect(find.textContaining('Choose a UTF-8'), findsNothing);
+        await _tap(t, find.byTooltip('Review offline copy'));
+        expect(find.text('Replace offline copy'), findsOneWidget);
+        await _tap(t, find.text('Open saved lyrics'));
+        expect(find.text('第一句'), findsOneWidget);
+        expect(store.saved, same(original));
+        expect(store.writes, 0);
+        expect(b.calls.map((call) => call.$1), [
+          'pickLyricsFile',
+          'pickLyricsFile',
+        ]);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets(
+      '$platform rejected file can be followed by paste without overwriting a saved copy',
+      (t) async {
+        final (r, b, store) = await _mount(t, platform, text: _bilingual);
+        final original = store.saved;
+        await _tap(t, find.text('Add lyrics'));
+        await _tap(t, find.text('Open LRC or TXT file'));
+        r.setForeground(false);
+        b.file.complete(Uint8List.fromList([0xff]));
+        await t.pump();
+        r.setForeground(true);
+        await t.pumpAndSettle();
+        expect(find.textContaining('Choose a UTF-8'), findsOneWidget);
+        await t.enterText(
+          find.byKey(const ValueKey('Text or LRC')),
+          'New words',
+        );
+        await t.pumpAndSettle();
+        expect(find.textContaining('Choose a UTF-8'), findsNothing);
+        await _tap(t, find.text('Use these lyrics'));
+        expect(find.text('New words'), findsOneWidget);
+        expect(find.byTooltip('Save offline'), findsNothing);
+        await _tap(t, find.byTooltip('Review offline copy'));
+        expect(find.text('Replace offline copy'), findsOneWidget);
+        expect(store.saved, same(original));
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets(
+      '$platform picker result cannot leave the reader busy after a resume timeout',
+      (t) async {
+        final (r, b, store) = await _mount(t, platform);
+        await _tap(t, find.text('Add lyrics'));
+        await _tap(t, find.text('Open LRC or TXT file'));
+        r.setForeground(false);
+        b.file.complete(Uint8List.fromList(utf8.encode(_bilingual)));
+        await t.pump();
+        await t.pump(const Duration(seconds: 16));
+        r.setForeground(true);
+        await t.pumpAndSettle();
+        expect(find.text('第一句'), findsNothing);
+        expect(r.lyricSession, isNull);
+        await _tap(t, find.text('Open lyrics again'));
+        await _tap(t, find.text('Add lyrics'));
+        expect(find.text('Open LRC or TXT file'), findsOneWidget);
+        expect(b.calls, hasLength(1));
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets(
+      '$platform native file error on a different song cannot reopen the old reader',
+      (t) async {
+        final (r, b, store) = await _mount(t, platform, text: _bilingual);
+        await _tap(t, find.text('Add lyrics'));
+        await _tap(t, find.text('Open LRC or TXT file'));
+        r.setForeground(false);
+        b.file.completeError(PlatformException(code: 'INVALID_LYRICS'));
+        await t.pump();
+        r.accept(_state(title: 'New recording'));
+        r.setForeground(true);
+        await t.pumpAndSettle();
+        expect(r.lyricSession, isNull);
+        expect(find.text('第一句'), findsNothing);
+        expect(find.text('Open LRC or TXT file'), findsNothing);
+        expect(find.textContaining('Choose a UTF-8'), findsNothing);
+        expect(find.text('Open current lyrics'), findsOneWidget);
+        expect(b.calls, hasLength(1));
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets(
+      '$platform an invalid file leaves typed words available for correction',
+      (t) async {
+        final (_, b, store) = await _mount(t, platform);
+        await _tap(t, find.text('Add lyrics'));
+        final field = find.byKey(const ValueKey('Text or LRC'));
+        await t.enterText(field, 'Draft words');
+        await _tap(t, find.text('Open LRC or TXT file'));
+        b.file.completeError(PlatformException(code: 'INVALID_LYRICS'));
+        await t.pumpAndSettle();
+        expect(find.text('Draft words'), findsOneWidget);
+        expect(find.textContaining('Choose a UTF-8'), findsOneWidget);
+        await _tap(t, find.text('Use these lyrics'));
+        expect(find.text('Draft words'), findsOneWidget);
+        expect(find.byTooltip('Save offline'), findsOneWidget);
+        expect(b.calls, hasLength(1));
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
     testWidgets('$platform local LRC import, explicit save, reopen, remove', (
       t,
     ) async {

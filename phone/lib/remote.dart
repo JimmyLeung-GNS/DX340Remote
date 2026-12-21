@@ -151,15 +151,33 @@ class Remote extends ChangeNotifier {
     }
     final ready = _filePicker = Completer<void>();
     try {
-      final bytes = await bridge.call('pickLyricsFile');
-      if (!_foreground) await ready.future.timeout(const Duration(seconds: 15));
+      // Files can return a platform error before Android resumes the app.
+      // Keep the session alive for the same foreground and identity checks
+      // on success, rejection and cancellation. Drop native error details.
+      Object? bytes;
+      var rejected = false;
+      try {
+        bytes = await bridge.call('pickLyricsFile');
+      } catch (_) {
+        rejected = true;
+      }
+      if (_filePicker != ready || _lyricRequest != session) return null;
+      if (!_foreground) {
+        try {
+          await ready.future.timeout(const Duration(seconds: 15));
+        } on TimeoutException {
+          if (_filePicker == ready) dismissLyrics();
+          return null;
+        }
+      }
       if (_filePicker != ready ||
           _lyricRequest != session ||
           !_foreground ||
-          _lyricTrack != lyricViewKey ||
-          bytes == null) {
+          _lyricTrack != lyricViewKey) {
         return null;
       }
+      if (rejected) throw const FormatException();
+      if (bytes == null) return null;
       if (bytes is! Uint8List || bytes.length > LyricDocument.maxBytes) {
         throw const FormatException();
       }

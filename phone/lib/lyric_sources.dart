@@ -23,6 +23,7 @@ class LyricSources extends StatefulWidget {
     required this.current,
     required this.lookup,
     required this.pickFile,
+    this.fileError,
     required this.versions,
     required this.onVersions,
   });
@@ -32,6 +33,7 @@ class LyricSources extends StatefulWidget {
   final bool Function() current;
   final LyricLookup lookup;
   final VoidCallback? pickFile;
+  final String? fileError;
   final LyricVersions? versions;
   final ValueChanged<LyricVersions?> onVersions;
   @override
@@ -48,9 +50,15 @@ class _LyricSourcesState extends State<LyricSources> {
   final _words = TextEditingController();
   late List<LyricMatch> _matches = widget.versions?.matches ?? const [];
   late bool _editing = _matches.isEmpty;
-  String? _notice;
+  late String? _notice = widget.fileError;
   bool _busy = false;
   Object _ticket = Object();
+
+  @override
+  void didUpdateWidget(LyricSources oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.fileError != oldWidget.fileError) _notice = widget.fileError;
+  }
 
   void _reset() {
     _ticket = Object();
@@ -194,9 +202,12 @@ class _LyricSourcesState extends State<LyricSources> {
             label: const Text('Open LRC or TXT file'),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Open a UTF-8 file or paste plain text or timed LRC. Give two lines the same timestamp to show both languages together.',
-          ),
+          if (_notice != null)
+            Semantics(liveRegion: true, child: Text(_notice!))
+          else
+            const Text(
+              'Open a UTF-8 file or paste plain text or timed LRC. Give two lines the same timestamp to show both languages together.',
+            ),
           field('Text or LRC', _words, words: true),
         ] else if (!_editing) ...[
           Wrap(
@@ -251,7 +262,8 @@ class _LyricSourcesState extends State<LyricSources> {
             ),
           ),
         const SizedBox(height: 18),
-        if (_notice != null) Semantics(liveRegion: true, child: Text(_notice!)),
+        if (!widget.importing && _notice != null)
+          Semantics(liveRegion: true, child: Text(_notice!)),
         if (_matches.isNotEmpty)
           Text(
             'Choose a version${widget.song.durationMs > 0 ? ' · Player ${_duration(widget.song.durationMs)}' : ''}',
