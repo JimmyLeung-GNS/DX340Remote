@@ -2,7 +2,7 @@
 
 ## 22 December 2026 · iPhone and shared lyrics
 
-The shared iPhone layout uses native tab glyphs, light and dark surfaces, a setup illustration, a compact player with artwork, clearer library and queue rows, and separate controls for volume and lyrics. In the full-screen reader, timed lines follow playback until a manual scroll. Follow returns to the current cue. The phone can keep a chosen copy offline. Lock Screen display is a separate per-song choice for timed phone lyrics. Verify the [synthetic and device results](test-results/2026-12-22-lyrics-volume.md) separately. Personal iPhone use remains open.
+The shared iPhone layout uses native tab glyphs, light and dark surfaces, a setup illustration, a compact player with artwork, clearer library and queue rows, and separate controls for volume and lyrics. In the full-screen reader, timed lines follow playback until a manual scroll. Follow returns to the current cue. Rotating the display preserves this choice. Versions opens the last results while the song’s reader is in the foreground. Connection headings account for large text and a short playlist title can stay in the navigation bar alone. The phone can keep a chosen copy offline. Lock Screen display is a separate per-song choice for timed phone lyrics. Verify the [synthetic and device results](test-results/2026-12-22-lyrics-volume.md) separately. Personal iPhone use remains open.
 
 ## 21 December 2026 · Controls on the shared phone screen
 

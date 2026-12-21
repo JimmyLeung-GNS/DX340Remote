@@ -107,5 +107,62 @@
       391
     ],
     "recovery": []
+  },
+  "128/81": {
+    "startUTC": "20261221T191426.252529Z",
+    "phoneApk": "1f19056c11a1e05968c2906c003cf94a1c80fdbe9d4740f8ea2c644cf97b59f7",
+    "playerApk": "77e08be402a4619955d0b7f0fff5a40b6b07e63085095c501716d3ce4472eb98",
+    "summary": {
+      "cold": {
+        "attempted": 10,
+        "verified": 10,
+        "firstAttempt": 9,
+        "medianMs": 1703.0,
+        "maximumMs": 2875,
+        "recovered": 1,
+        "withinTenSeconds": 10
+      },
+      "warm": {
+        "attempted": 10,
+        "verified": 10,
+        "firstAttempt": 10,
+        "medianMs": 406.0,
+        "maximumMs": 422
+      }
+    },
+    "displayOffSamples": 60,
+    "wakeSleepUnchanged": true,
+    "positionsAndLevelUnchanged": true,
+    "coldMs": [
+      1718,
+      2875,
+      875,
+      1328,
+      1641,
+      1703,
+      1703,
+      1750,
+      1750,
+      1328
+    ],
+    "warmMs": [
+      391,
+      406,
+      344,
+      422,
+      406,
+      406,
+      390,
+      422,
+      407,
+      391
+    ],
+    "recovery": [
+      {
+        "round": 2,
+        "mode": "cold",
+        "steps": 1
+      }
+    ]
   }
 }

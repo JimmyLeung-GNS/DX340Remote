@@ -1,5 +1,11 @@
 # Development verification on GitHub
 
+## 22 December 2026 · Live Lyrics and volume
+
+The [phone test record](test-results/2026-12-22-lyrics-volume.md#hosted-checks) keeps both sets of capture failures with the exact run links. The native Apple job passed on both commits. The first shared and staged Mac runs failed on the speaker glyph next to Volume. The next pair reached the lyric reader but showed the same Player screen twice. A delayed snapshot now has a regression test, and the simulator fixture waits for the enabled action.
+
+For a new push, verify the shared phone, native Apple and Mac preparation workflows against the same full commit. Dispatch missing workflows on the checkpoint branch after allowing the path-filtered push runs to appear. The normal shared job also verifies an unsigned iPhoneOS Release build with the Live Lyrics extension. A recipient-specific transfer is a separate, optional job. A simulator activity result of `disabled` means the lifecycle could not be exercised. Keep approval on a physical iPhone and Bluetooth operation separate from the hosted checks.
+
 ## 20 December 2026 · Interrupted song searches
 
 At [`df932e6`](https://github.com/JimmyLeung-GNS/DX340Remote/commit/df932e6e4c049e798a9094fd06fd63d92d86febc), [Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/50525137309), [native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/50525139423) and the [shared phone app](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/50525121080) passed. All three archive digests matched. We checked 24 preparation tests, 40 Swift tests, 778 Flutter tests, six native captures and 31 shared captures. In the shared captures, the playlist actions and downloaded song results matched the preceding build below the system status bar. The two phone layouts have automated lost-search tests. Only the Android pair has the [physical reconnect test](test-results/2026-12-19-apple-library.md#bluetooth-drops-during-a-downloaded-song-search).
