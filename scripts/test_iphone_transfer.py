@@ -51,8 +51,37 @@ class PrivateTransferTests(unittest.TestCase):
                 entry.create_system = 3
                 entry.external_attr |= 0o111 << 16
             return entry
+        cls.executable = staticmethod(from_file)
         with patch.object(zipfile.ZipInfo, 'from_file', side_effect=from_file):
             transfer['encrypt'](cls.app, cls.public, SHA, cls.source)
+
+    def test_release_check_validates_then_discards_unsigned_package(self):
+        widget = transfer['MAC']['verify_lyrics_plugin'](self.app)
+        verify = transfer['verify_device']
+        files = set(self.root.iterdir())
+        with patch.dict(verify.__globals__, check_build=lambda: (self.app, SHA, widget)), \
+                patch.object(zipfile.ZipInfo, 'from_file', side_effect=self.executable), \
+                patch.object(tempfile, 'tempdir', str(self.root)):
+            result = verify()
+        self.assertEqual(set(self.root.iterdir()), files)
+        self.assertEqual(set(result), {'commit', 'target', 'platform', 'architecture', 'signed',
+                                       'bundle', 'liveLyricsExtension', 'physicalDevice'})
+        self.assertEqual(result['commit'], SHA)
+        self.assertEqual(result['liveLyricsExtension']['CFBundleIdentifier'],
+                         result['bundle']['CFBundleIdentifier'] + '.LyricsLive')
+        self.assertFalse(result['signed'])
+        self.assertEqual(result['physicalDevice'], 'NOT TESTED')
+
+    def test_release_check_rejects_wrong_platform_or_extension_version(self):
+        app = self.root / 'bad.app'
+        info = app / 'PlugIns/LyricsLive.appex/Info.plist'
+        info.parent.mkdir(parents=True)
+        (app / 'Info.plist').write_bytes((self.app / 'Info.plist').read_bytes())
+        original = plistlib.loads((self.app / 'PlugIns/LyricsLive.appex/Info.plist').read_bytes())
+        for index, changes in enumerate([dict(DTPlatformName='iphonesimulator'), dict(CFBundleVersion='3')]):
+            info.write_bytes(plistlib.dumps({**original, **changes}))
+            with self.assertRaisesRegex(ValueError, 'Live Lyrics'):
+                transfer['write_payload'](app, self.root / f'wrong-extension-{index}.ipa')
 
     def test_recipient_must_contain_exactly_one_der_certificate(self):
         path = self.root / 'validated.pem'

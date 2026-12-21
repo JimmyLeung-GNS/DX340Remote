@@ -6,8 +6,11 @@ import 'remote.dart';
 import 'apple_library.dart';
 import 'artwork_view.dart';
 import 'ios_style.dart';
+import 'elapsed_time.dart';
 import 'lyrics_sheet.dart';
 import 'playback_shortcut.dart';
+
+export 'elapsed_time.dart' show ElapsedTime, time;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -722,35 +725,35 @@ class _PhoneShellState extends State<PhoneShell>
     );
   }
 
-  Widget readOnlyVolume() {
-    void explain() {
-      showAdaptiveDialog<void>(
-        context: context,
-        builder: (context) {
-          void close() => Navigator.pop(context);
-          return AlertDialog.adaptive(
-            scrollable: true,
-            title: const Text('Read-only volume'),
-            content: const Text(
-              'Playback works without volume setup. This number is the level on your player.\n\n'
-              '1. Play music in one app. On your player, open Companion → Phone volume.\n\n'
-              '2. Use the wheel to choose a comfortable maximum. Name your output and confirm.\n\n'
-              '3. Turn the wheel down to your minimum and confirm both levels. Return here to adjust one step at a time.\n\n'
-              'Check again after changing headphones, amp or gain, or restarting Companion.',
-            ),
-            actions: [
-              apple
-                  ? CupertinoDialogAction(
-                      onPressed: close,
-                      child: const Text('Done'),
-                    )
-                  : TextButton(onPressed: close, child: const Text('Done')),
-            ],
-          );
-        },
-      );
-    }
+  void explainVolume() {
+    showAdaptiveDialog<void>(
+      context: context,
+      builder: (context) {
+        void close() => Navigator.pop(context);
+        return AlertDialog.adaptive(
+          scrollable: true,
+          title: const Text('Set up phone volume'),
+          content: const Text(
+            'Playback works without volume setup. This number is the level on your player.\n\n'
+            '1. Play music in one app. On your player, open Companion → Phone volume.\n\n'
+            '2. Use the wheel to choose a comfortable maximum. Name your output and confirm.\n\n'
+            '3. Turn the wheel down to your minimum and confirm both levels. Return here to adjust one step at a time.\n\n'
+            'Check again after changing headphones, amp or gain, or restarting Companion.',
+          ),
+          actions: [
+            apple
+                ? CupertinoDialogAction(
+                    onPressed: close,
+                    child: const Text('Done'),
+                  )
+                : TextButton(onPressed: close, child: const Text('Done')),
+          ],
+        );
+      },
+    );
+  }
 
+  Widget readOnlyVolume() {
     final content = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -763,17 +766,17 @@ class _PhoneShellState extends State<PhoneShell>
       container: true,
       button: true,
       label: 'About read-only volume',
-      onTap: explain,
+      onTap: explainVolume,
       excludeSemantics: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: apple
             ? CupertinoButton(
-                onPressed: explain,
+                onPressed: explainVolume,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: content,
               )
-            : TextButton(onPressed: explain, child: content),
+            : TextButton(onPressed: explainVolume, child: content),
       ),
     );
   }
@@ -2260,6 +2263,15 @@ class _PhoneShellState extends State<PhoneShell>
             'To browse from sleep, enable “Let the phone wake this player for music” in Companion. A secure lock still needs unlocking.',
           ),
         ],
+        if (_tab.value == 3 &&
+            remote.authorized &&
+            remote.volume['current'] is int &&
+            remote.volume['verified'] != true)
+          action(
+            'Set up phone volume',
+            explainVolume,
+            icon: apple ? CupertinoIcons.speaker_2 : Icons.volume_up_outlined,
+          ),
         if (remote.covers.length > 0 ||
             remote.coverNotice != null ||
             remote.can('canReadCovers')) ...[
@@ -3391,121 +3403,4 @@ class _PhoneShellState extends State<PhoneShell>
       );
     },
   );
-}
-
-/// Only this text rebuilds each second; hidden tabs and background apps do no work.
-class ElapsedTime extends StatefulWidget {
-  const ElapsedTime({super.key, required this.remote});
-  final Remote remote;
-  @override
-  State<ElapsedTime> createState() => _ElapsedTimeState();
-}
-
-class _ElapsedTimeState extends State<ElapsedTime> {
-  Timer? _timer;
-  @override
-  void initState() {
-    super.initState();
-    widget.remote.addListener(_remoteChanged);
-    _syncTimer();
-  }
-
-  @override
-  void didUpdateWidget(ElapsedTime oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.remote != widget.remote) {
-      oldWidget.remote.removeListener(_remoteChanged);
-      widget.remote.addListener(_remoteChanged);
-    }
-    _syncTimer();
-  }
-
-  void _remoteChanged() {
-    // Lifecycle changes can disable frames before a parent rebuild occurs.
-    // Cancel the timer immediately when the model freezes its estimate.
-    _syncTimer();
-    if (mounted) setState(() {});
-  }
-
-  void _syncTimer() {
-    if (!widget.remote.progress.ticking) {
-      _timer?.cancel();
-      _timer = null;
-    } else {
-      _timer ??= Timer.periodic(const Duration(seconds: 1), (_) {
-        _syncTimer();
-        if (mounted) setState(() {});
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.remote.removeListener(_remoteChanged);
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = widget.remote.progress;
-    final kind = !widget.remote.authorized
-        ? 'cached'
-        : progress.needsRefresh
-        ? 'refresh for current time'
-        : progress.estimated
-        ? 'estimated'
-        : 'last reported';
-    final ios = Theme.of(context).platform == TargetPlatform.iOS;
-    final ink = PhoneInk(context);
-    final elapsed = Text(
-      '${time(progress.positionMs)} / ${time(progress.durationMs)} · $kind',
-      // A running clock should not interrupt screen-reader speech each second.
-      semanticsLabel:
-          'Elapsed ${time(progress.positionMs)} of ${time(progress.durationMs)}, $kind',
-      style: ios
-          ? TextStyle(
-              fontSize: 13,
-              color: ink.secondary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            )
-          : null,
-    );
-    if (!ios) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: elapsed,
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 14, 2, 3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ExcludeSemantics(
-            child: LinearProgressIndicator(
-              minHeight: 4,
-              borderRadius: BorderRadius.circular(5),
-              backgroundColor: ink.line,
-              color: ink.accent,
-              value: progress.hasCurrentPosition
-                  ? (progress.positionMs! / progress.durationMs!).clamp(
-                      0.0,
-                      1.0,
-                    )
-                  : 0,
-            ),
-          ),
-          const SizedBox(height: 5),
-          elapsed,
-        ],
-      ),
-    );
-  }
-}
-
-String time(dynamic value) {
-  if (value is! num || !value.isFinite || value < 0) return '--:--';
-  final seconds = value.toInt() ~/ 1000;
-  return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }

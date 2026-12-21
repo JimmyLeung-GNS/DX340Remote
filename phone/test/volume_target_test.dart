@@ -113,6 +113,29 @@ void main() {
       }
     }
 
+    testWidgets(
+      '$platform Setup explains local volume without sending commands',
+      (t) async {
+        final (r, b) = await setup(t, _player(verified: false));
+        await t.tap(find.text('Setup').last);
+        await t.pumpAndSettle();
+        final guide = find.text('Set up phone volume');
+        await t.ensureVisible(guide);
+        await t.pumpAndSettle();
+        await t.tap(guide);
+        await t.pumpAndSettle();
+        expect(find.textContaining('Companion → Phone volume'), findsOneWidget);
+        await t.tap(find.text('Done'));
+        await t.pumpAndSettle();
+        r.accept(_player(verified: true));
+        await t.pumpAndSettle();
+        expect(guide, findsNothing);
+        expect(b.calls.where((call) => call.$1 == 'send'), isEmpty);
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
     for (final scale in [1.0, 2.2]) {
       testWidgets(
         '$platform $scale read-only help stays on the phone and updates the level',

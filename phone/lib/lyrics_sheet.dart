@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'apple_library.dart';
+import 'elapsed_time.dart';
 import 'lyric_lookup.dart';
 import 'lyric_reader.dart';
 import 'lyric_sources.dart';
@@ -23,8 +24,9 @@ Future<void> showTrackLyrics(
 }) async {
   if (!remote.canOpenLyrics || remote.lyricViewKey != key) return;
   unawaited(remote.requestLyrics(key));
-  final session = remote.lyricSession;
+  var session = remote.lyricSession;
   if (session == null) return;
+  var track = key;
   try {
     await Navigator.push<void>(
       context,
@@ -33,12 +35,32 @@ Future<void> showTrackLyrics(
         fullscreenDialog: true,
         transitionDuration: const Duration(milliseconds: 330),
         reverseTransitionDuration: const Duration(milliseconds: 230),
-        pageBuilder: (context, _, _) => _LyricsPage(
-          remote: remote,
-          track: key,
-          session: session,
-          ios: ios,
-          lookup: lookup ?? remote.lyricLookup,
+        pageBuilder: (context, _, _) => StatefulBuilder(
+          builder: (context, replace) => _LyricsPage(
+            key: ObjectKey(session),
+            remote: remote,
+            track: track,
+            session: session!,
+            ios: ios,
+            lookup: lookup ?? remote.lyricLookup,
+            reopen: (expected) {
+              // Changing views must never wake the player or start a search.
+              // A fresh tap gets a new, separately disposable reader.
+              if (!context.mounted ||
+                  ModalRoute.of(context)?.isCurrent != true ||
+                  !remote.canOpenLyrics ||
+                  expected != remote.lyricViewKey) {
+                return;
+              }
+              unawaited(remote.requestLyrics(expected));
+              final next = remote.lyricSession;
+              if (next == null) return;
+              replace(() {
+                session = next;
+                track = expected;
+              });
+            },
+          ),
         ),
         transitionsBuilder: (context, animation, _, child) =>
             MediaQuery.disableAnimationsOf(context)
@@ -62,7 +84,9 @@ Future<void> showTrackLyrics(
 
 class _LyricsPage extends StatefulWidget {
   const _LyricsPage({
+    super.key,
     required this.remote,
+    required this.reopen,
     required this.track,
     required this.session,
     required this.ios,
@@ -70,6 +94,7 @@ class _LyricsPage extends StatefulWidget {
   });
   final Remote remote;
   final String track;
+  final ValueChanged<String> reopen;
   final Object session;
   final bool ios;
   final LyricLookup lookup;
@@ -370,6 +395,92 @@ class _LyricsPageState extends State<_LyricsPage> {
         enabled: tap != null && !_busy,
         onTap: _busy ? null : tap,
       );
+
+  Widget _readerAction(
+    IconData icon,
+    String name,
+    String caption,
+    VoidCallback? press,
+  ) {
+    final roomy =
+        MediaQuery.sizeOf(context).width >= 320 &&
+        MediaQuery.textScalerOf(context).scale(13) <= 16;
+    if (!roomy) return _button(icon, name, press);
+    return Expanded(
+      child: Tooltip(
+        message: name,
+        excludeFromSemantics: true,
+        child: Semantics(
+          label: name,
+          button: true,
+          enabled: press != null,
+          onTap: press,
+          excludeSemantics: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(15),
+            onTap: press,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    size: 22,
+                    color: press == null ? Colors.white38 : Colors.white,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _expired() {
+    final next = r.lyricViewKey;
+    final same = next.isNotEmpty && next == widget.track;
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text(
+          same
+              ? 'Lyrics were cleared when you left this view.'
+              : 'Track or connection changed. Open Lyrics again for the current song.',
+          style: const TextStyle(fontSize: 18, height: 1.35),
+        ),
+        if (r.canOpenLyrics) ...[
+          const SizedBox(height: 16),
+          Text(
+            r.lyricSong.title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+          ),
+          if (r.lyricSong.artist.isNotEmpty) Text(r.lyricSong.artist),
+          const SizedBox(height: 16),
+          FilledButton(
+            key: ValueKey(next),
+            onPressed: () => widget.reopen(next),
+            child: Text(same ? 'Open lyrics again' : 'Open current lyrics'),
+          ),
+        ],
+        if (live)
+          _row(CupertinoIcons.lock_open, 'Stop Live Lyrics', r.stopLiveLyrics),
+      ],
+    );
+  }
 
   Widget _options() {
     final timed = doc?.timed == true;
@@ -712,12 +823,7 @@ class _LyricsPageState extends State<_LyricsPage> {
               const Divider(height: 1, color: Colors.white12),
               Expanded(
                 child: !active
-                    ? const SingleChildScrollView(
-                        padding: EdgeInsets.all(24),
-                        child: Text(
-                          'Track or connection changed. Open Lyrics again for the current song.',
-                        ),
-                      )
+                    ? _expired()
                     : switch (_panel) {
                         _Panel.search || _Panel.paste => LyricSources(
                           song: r.lyricSong,
@@ -734,6 +840,14 @@ class _LyricsPageState extends State<_LyricsPage> {
                       },
               ),
               if (reading && active && !short && doc != null) ...[
+                if (!large &&
+                    screen.width >= 300 &&
+                    screen.height >= 500 &&
+                    r.progress.hasCurrentPosition)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(23, 9, 23, 4),
+                    child: ElapsedTime(remote: r, lyrics: true),
+                  ),
                 if (_notice.isNotEmpty)
                   Semantics(
                     liveRegion: true,
@@ -747,24 +861,27 @@ class _LyricsPageState extends State<_LyricsPage> {
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     if (live)
-                      _button(
+                      _readerAction(
                         CupertinoIcons.lock_open,
+                        'Stop Live Lyrics',
                         'Stop Live Lyrics',
                         r.stopLiveLyrics,
                       )
                     else ...[
-                      _button(
+                      _readerAction(
                         CupertinoIcons.search,
+                        'Find online',
                         'Find online',
                         () => _open(_Panel.search),
                       ),
-                      _button(
+                      _readerAction(
                         CupertinoIcons.doc_text,
+                        'Add lyrics',
                         'Add lyrics',
                         () => _open(_Panel.paste),
                       ),
                       if (own && canStore)
-                        _button(
+                        _readerAction(
                           stored
                               ? CupertinoIcons.check_mark_circled_solid
                               : CupertinoIcons.square_arrow_down,
@@ -773,6 +890,11 @@ class _LyricsPageState extends State<_LyricsPage> {
                               : _saved == null
                               ? 'Save offline'
                               : 'Review offline copy',
+                          stored
+                              ? 'Saved'
+                              : _saved == null
+                              ? 'Save'
+                              : 'Review',
                           _busy
                               ? null
                               : stored || _saved != null
@@ -780,9 +902,10 @@ class _LyricsPageState extends State<_LyricsPage> {
                               : _save,
                         ),
                       if (widget.ios && own && doc!.timed && r.canShareLyrics)
-                        _button(
+                        _readerAction(
                           CupertinoIcons.lock_fill,
                           'Lock Screen & Dynamic Island',
+                          'Live Lyrics',
                           () => _open(_Panel.publish),
                         ),
                     ],

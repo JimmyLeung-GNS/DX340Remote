@@ -169,6 +169,25 @@ Future<(Remote, _Bridge, _MemoryStore)> _mount(
 
 void main() {
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets('$platform time cues respect high contrast and short screens', (
+      t,
+    ) async {
+      await _mount(t, platform, text: _bilingual);
+      const fadeKey = ValueKey('lyric-edges');
+      expect(find.byKey(fadeKey), findsOneWidget);
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(highContrast: true);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await t.pumpAndSettle();
+      expect(find.byKey(fadeKey), findsNothing);
+      expect(find.byKey(const ValueKey('lyric-current')), findsOneWidget);
+      t.platformDispatcher.clearAccessibilityFeaturesTestValue();
+      t.view.physicalSize = const Size(568, 320);
+      await t.pumpAndSettle();
+      expect(find.byKey(fadeKey), findsNothing);
+      expect(find.byKey(const ValueKey('lyric-current')), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    });
     for (final change in [
       'same',
       'another',
@@ -296,6 +315,70 @@ void main() {
         await t.pumpWidget(const SizedBox());
       },
     );
+    for (final apple in [true, false]) {
+      testWidgets(
+        '$platform reopens a cleared reader on a fresh tap, Apple $apple',
+        (t) async {
+          final (r, b, _) = await _mount(
+            t,
+            platform,
+            apple: apple,
+            text: apple ? null : _bilingual,
+          );
+          final verse = find.text(apple ? 'Temporary verse' : 'First cue');
+          final prior = r.lyricSession;
+          expect(verse, findsOneWidget);
+          r.setForeground(false);
+          await t.pumpAndSettle();
+          expect(verse, findsNothing);
+          expect(find.text('Open lyrics again'), findsNothing);
+          r.setForeground(true);
+          await t.pumpAndSettle();
+          expect(
+            find.textContaining('Track or connection changed'),
+            findsNothing,
+          );
+          expect(verse, findsNothing);
+          expect(r.lyricSession, isNull);
+          expect(b.calls.length, apple ? 1 : 0);
+          await _tap(t, find.text('Open lyrics again'));
+          expect(verse, findsOneWidget);
+          expect(r.lyricSession, isNot(same(prior)));
+          expect(b.calls.length, apple ? 2 : 0);
+          await _tap(t, find.byTooltip('Close lyrics'));
+          expect(r.lyrics, isNull);
+          expect(r.lyricSession, isNull);
+          await t.pumpWidget(const SizedBox());
+        },
+      );
+    }
+    testWidgets(
+      '$platform a song change during a reopen press never triggers a read',
+      (t) async {
+        final (r, b, _) = await _mount(t, platform, apple: true);
+        r.setForeground(false);
+        r.setForeground(true);
+        await t.pumpAndSettle();
+        final touch = await t.startGesture(
+          t.getCenter(find.text('Open lyrics again')),
+        );
+        final song = _state(apple: true, title: 'Another recording');
+        song['state']['lyricsKey'] = 'e' * 64;
+        r.accept(song);
+        await t.pumpAndSettle();
+        await touch.up();
+        await t.pumpAndSettle();
+        expect(b.calls.length, 1);
+        expect(r.lyricSession, isNull);
+        expect(find.text('Test recording'), findsNothing);
+        expect(find.text('Another recording'), findsOneWidget);
+        r.accept(_state(connected: false));
+        await t.pumpAndSettle();
+        expect(find.text('Open current lyrics'), findsNothing);
+        expect(find.text('Another recording'), findsNothing);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
     testWidgets('$platform late provider result cannot cross a track change', (
       t,
     ) async {
@@ -344,10 +427,17 @@ void main() {
         final current = find.byKey(const ValueKey('lyric-current'));
         String? cue() => t.widget<Text>(current).data;
         expect(cue(), 'First cue');
+        double? fraction() => t
+            .widget<LinearProgressIndicator>(
+              find.byKey(const ValueKey('lyrics-progress')),
+            )
+            .value;
+        expect(fraction(), closeTo(3200 / 120000, 0.0001));
         now = 2500;
         await t.pump(const Duration(milliseconds: 2500));
         await t.pumpAndSettle();
         expect(cue(), 'Second cue');
+        expect(fraction(), closeTo(5700 / 120000, 0.0001));
         await t.drag(
           find.byKey(const ValueKey('lyric-words')),
           const Offset(0, -300),
@@ -357,6 +447,9 @@ void main() {
         r.accept(_state(position: 1850));
         await t.pumpAndSettle();
         expect(cue(), 'First cue');
+        expect(fraction(), closeTo(1850 / 120000, 0.0001));
+        expect(find.text('0:01'), findsOneWidget);
+        expect(find.text('2:00'), findsOneWidget);
         await _tap(t, find.text('Follow'));
         expect(find.text('Follow'), findsNothing);
         r.accept(_state(position: 9900));
@@ -365,6 +458,7 @@ void main() {
         r.setForeground(false);
         await t.pumpAndSettle();
         expect(find.text('First cue'), findsNothing);
+        expect(find.byKey(const ValueKey('lyrics-progress')), findsNothing);
         expect(b.calls, isEmpty);
         await t.pumpWidget(const SizedBox());
       },

@@ -1,9 +1,9 @@
 name: Shared phone interface verification
 on:
   push:
-    paths: ['phone/**', 'apple/BLEClient/**', 'apple/ProtocolModels/**', 'scripts/build-phone-ios.sh', 'scripts/check-apple-capture.swift', '.github/workflows/phone-verification.yml']
+    paths: ['phone/**', 'apple/BLEClient/**', 'apple/ProtocolModels/**', 'scripts/build-phone-ios.sh', 'scripts/check-apple-capture.swift', 'scripts/iphone-transfer.py', 'scripts/mac-iphone-tests.py', 'scripts/test_iphone_transfer.py', '.github/workflows/phone-verification.yml']
   pull_request:
-    paths: ['phone/**', 'apple/BLEClient/**', 'apple/ProtocolModels/**', 'scripts/build-phone-ios.sh', 'scripts/check-apple-capture.swift', '.github/workflows/phone-verification.yml']
+    paths: ['phone/**', 'apple/BLEClient/**', 'apple/ProtocolModels/**', 'scripts/build-phone-ios.sh', 'scripts/check-apple-capture.swift', 'scripts/iphone-transfer.py', 'scripts/mac-iphone-tests.py', 'scripts/test_iphone_transfer.py', '.github/workflows/phone-verification.yml']
   workflow_dispatch:
     inputs:
       recipient:
@@ -19,8 +19,8 @@ jobs:
   ios-simulator:
     if: github.event.repository.private == false && !inputs.recipient
     runs-on: macos-latest
-    # Include all fixture launches, the ordinary-app restore and evidence upload.
-    timeout-minutes: 45
+    # Include the ordinary-app restore, arm64 Release check and evidence upload.
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,6 +48,10 @@ jobs:
           PY
       - name: Build and launch actual shared iPhone interface
         run: sh scripts/build-phone-ios.sh '${{ steps.simulator.outputs.udid }}'
+      - name: Check unsigned iPhoneOS Release and embedded Live Lyrics
+        run: |
+          (cd phone && flutter build ios --release --no-pub --no-codesign --target lib/main.dart)
+          python3 scripts/iphone-transfer.py verify > artifacts/flutter-ios-device-check.json
       - name: Preserve evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

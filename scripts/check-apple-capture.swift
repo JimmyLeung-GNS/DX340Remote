@@ -23,7 +23,10 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
         return (lines.contains("glass harbor") && cues.count >= 2, cues.count, tabs)
     }
     if heading == "player-detail" {
-        return (tabs && lines.contains("glass harbor") && lines.contains("studio sample") && lines.contains("volume"), count, tabs)
+        // In both iPhone runs Vision grouped the blue speaker glyph with
+        // the label. Keep the rest of the observation and song names exact.
+        let controls = lines.filter { $0 == "volume" || $0 == "<)) volume" }
+        return (tabs && lines.contains("glass harbor") && lines.contains("studio sample") && !controls.isEmpty, controls.count, tabs)
     }
     // The new collection screen shows Playlists in the title bar and
     // Library only in the tab bar. Require its unique fixture row as well.
@@ -61,6 +64,11 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
         ("wrong reader", ["Wrong", "Paper boats", "City lights"], "lyrics-reader", false),
         ("one cue only", ["Glass Harbor", "City lights"], "lyrics-reader", false),
         ("player detail", ["Glass Harbor", "Studio Sample", "Volume"] + tabs, "player-detail", true),
+        ("player speaker icon", ["Glass Harbor", "Studio Sample", "<)) Volume"] + tabs, "player-detail", true),
+        ("unrelated volume label", ["Glass Harbor", "Studio Sample", "No Volume"] + tabs, "player-detail", false),
+        ("speaker without track", ["Studio Sample", "<)) Volume"] + tabs, "player-detail", false),
+        ("speaker without artist", ["Glass Harbor", "<)) Volume"] + tabs, "player-detail", false),
+        ("speaker without tabs", ["Glass Harbor", "Studio Sample", "<)) Volume"], "player-detail", false),
         ("player without volume", ["Glass Harbor", "Studio Sample"] + tabs, "player-detail", false),
         ("observed icon prefix", ["DX340", "Synthetic volume UI", "• volume up"] + tabs, "volume up", true),
         ("plain control", ["Volume up"] + tabs, "volume up", true),

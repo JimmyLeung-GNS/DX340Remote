@@ -211,52 +211,77 @@ class _LyricReaderState extends State<LyricReader> {
       );
     }
 
+    final words = NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (ready &&
+            _follow &&
+            (n is ScrollStartNotification && n.dragDetails != null ||
+                n is UserScrollNotification &&
+                    n.direction != ScrollDirection.idle)) {
+          setState(() {
+            _follow = false;
+            _generation++;
+          });
+        }
+        return false;
+      },
+      child: SingleChildScrollView(
+        key: const ValueKey('lyric-words'),
+        controller: _scroll,
+        physics: widget.ios ? const BouncingScrollPhysics() : null,
+        padding: EdgeInsets.fromLTRB(24, 18, 24, bottom),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.caption.isNotEmpty) ...[
+              Text(
+                widget.caption,
+                style: TextStyle(
+                  color: muted,
+                  fontSize: 14,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            for (final (i, line) in doc.lines.indexed) row(i, line),
+            if (widget.credits.isNotEmpty) ...[
+              const SizedBox(height: 26),
+              Text(
+                widget.credits,
+                style: TextStyle(fontSize: 16, color: muted),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    // Fade partial lines below the title and above the controls. Leave short
+    // viewports, plain transcripts and high-contrast text at full opacity.
+    final fade = ready && !MediaQuery.highContrastOf(context);
     return Stack(
       children: [
-        NotificationListener<ScrollNotification>(
-          onNotification: (n) {
-            if (ready &&
-                _follow &&
-                (n is ScrollStartNotification && n.dragDetails != null ||
-                    n is UserScrollNotification &&
-                        n.direction != ScrollDirection.idle)) {
-              setState(() {
-                _follow = false;
-                _generation++;
-              });
-            }
-            return false;
+        LayoutBuilder(
+          builder: (context, box) {
+            if (!fade || box.maxHeight < 300) return words;
+            final edge = 18 / box.maxHeight;
+            return ShaderMask(
+              key: const ValueKey('lyric-edges'),
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (bounds) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: const [
+                  Colors.transparent,
+                  Colors.white,
+                  Colors.white,
+                  Colors.transparent,
+                ],
+                stops: [0, edge, 1 - edge, 1],
+              ).createShader(bounds),
+              child: words,
+            );
           },
-          child: SingleChildScrollView(
-            key: const ValueKey('lyric-words'),
-            controller: _scroll,
-            physics: widget.ios ? const BouncingScrollPhysics() : null,
-            padding: EdgeInsets.fromLTRB(24, 18, 24, bottom),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (widget.caption.isNotEmpty) ...[
-                  Text(
-                    widget.caption,
-                    style: TextStyle(
-                      color: muted,
-                      fontSize: 14,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                for (final (i, line) in doc.lines.indexed) row(i, line),
-                if (widget.credits.isNotEmpty) ...[
-                  const SizedBox(height: 26),
-                  Text(
-                    widget.credits,
-                    style: TextStyle(fontSize: 16, color: muted),
-                  ),
-                ],
-              ],
-            ),
-          ),
         ),
         if (!_follow && ready)
           Align(

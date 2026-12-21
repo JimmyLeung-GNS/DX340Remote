@@ -97,6 +97,17 @@ def validate_ipa(ipa):
                                                'CFBundleVersion', 'DTPlatformVersion', 'MinimumOSVersion')}
 
 
+def write_payload(app, ipa):
+    """Use the same archive validation for a dry run and a private transfer."""
+    with zipfile.ZipFile(ipa, 'x', compression=zipfile.ZIP_DEFLATED) as package:
+        for path in sorted(app.rglob('*')):
+            if path.is_symlink():
+                raise ValueError('Unexpected symlink in device payload.')
+            if path.is_file():
+                package.write(path, PREFIX + path.relative_to(app).as_posix())
+    return validate_ipa(ipa)
+
+
 def encrypt(app, encoded, commit, output):
     if not re.fullmatch('[0-9a-f]{40}', commit):
         raise ValueError('A full source commit is required.')
@@ -104,13 +115,7 @@ def encrypt(app, encoded, commit, output):
     with tempfile.TemporaryDirectory() as temp:
         cert, ipa = Path(temp) / 'public.pem', Path(temp) / 'unsigned.ipa'
         recipient_hash = certificate(encoded, cert)
-        with zipfile.ZipFile(ipa, 'w', compression=zipfile.ZIP_DEFLATED) as package:
-            for path in sorted(app.rglob('*')):
-                if path.is_symlink():
-                    raise ValueError('Unexpected symlink in device payload.')
-                if path.is_file():
-                    package.write(path, PREFIX + path.relative_to(app).as_posix())
-        bundle = validate_ipa(ipa)
+        bundle = write_payload(app, ipa)
         cipher = output / ARCHIVE
         openssl('cms', '-encrypt', '-binary', '-outform', 'DER', '-aes-256-gcm',
                 '-in', ipa, '-out', cipher, '-recip', cert, '-keyopt', 'rsa_padding_mode:oaep',
@@ -121,17 +126,33 @@ def encrypt(app, encoded, commit, output):
     (output / 'receipt.json').write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf8')
 
 
-def package_device():
+def check_build():
     phone = ROOT / 'phone'
     app = phone / 'build/ios/iphoneos/Runner.app'
     MAC['ordinary_target'](phone / 'ios/Flutter/Generated.xcconfig', phone)
     MAC['validate_device_app'](app, MAC['BUNDLE'])
+    widget = MAC['verify_lyrics_plugin'](app)
     MAC['app_contents_receipt'](app)
     for binary in BINARIES:
         subprocess.run(['xcrun', 'lipo', app / binary, '-verify_arch', 'arm64'], check=True)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True, cwd=ROOT).strip()
-    if commit != os.environ['GITHUB_SHA']:
+    if not re.fullmatch('[0-9a-f]{40}', commit) or commit != os.environ['GITHUB_SHA']:
         raise ValueError('Unexpected workflow checkout.')
+    return app, commit, widget
+
+
+def verify_device():
+    """Check Release packaging on a hosted Mac without a signing or transfer key."""
+    app, commit, widget = check_build()
+    with tempfile.TemporaryDirectory() as work:
+        bundle = write_payload(app, Path(work) / 'unsigned.ipa')
+    return {'commit': commit, 'target': 'lib/main.dart', 'platform': 'iphoneos',
+            'architecture': 'arm64', 'signed': False, 'bundle': bundle,
+            'liveLyricsExtension': widget, 'physicalDevice': 'NOT TESTED'}
+
+
+def package_device():
+    app, commit, _ = check_build()
     encrypt(app, os.environ['RECIPIENT'], commit, ROOT / 'work/iphone-out')
 
 
@@ -161,6 +182,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     operations = parser.add_subparsers(dest='command', required=True)
     operations.add_parser('recipient', help='Create a local transfer key and print its public certificate.')
+    operations.add_parser('verify', help='Check a hosted device build and emit metadata only.')
     operations.add_parser('package', help='Hosted Mac only, after an ordinary unsigned device build.')
     receive = operations.add_parser('open', help='Check the downloaded artifact against the trusted run commit.')
     receive.add_argument('directory', type=Path)
@@ -168,6 +190,8 @@ def main():
     args = parser.parse_args()
     if args.command == 'recipient':
         print(recipient(LOCAL))
+    elif args.command == 'verify':
+        print(json.dumps(verify_device(), indent=2))
     elif args.command == 'package':
         package_device()
     else:
