@@ -166,6 +166,48 @@ def mango(parts):
     return result if len(parts) > 1 else f"{result}, {play_timing(plays)}"
 
 
+def mango_runs(record):
+    for key, trial in record.items():
+        if re.fullmatch(r'mangoFiles[0-9]*', key):
+            parts = trial.get('runs', [trial])
+            require(isinstance(parts, list) and parts and
+                    all(label(part['local']) for part in parts),
+                    'Expected one trial ID per Mango run')
+            if 'runs' in trial:
+                require(len(parts) > 1 and trial['selections'] == 20 and label(trial['interruption']),
+                        'Missing interruption details')
+            yield parts
+
+
+def navigation(record, selected=None):
+    """Compare Mango PLAY_ITEM timings per run without combining interrupted trials."""
+    # Reuse the per-part request, identity, progress and build checks. Case
+    # numbers identify files, not tap order. Each part has its own request list.
+    summarize(record)
+    lines = []
+    for parts in mango_runs(record):
+        for part in parts:
+            pair = build_pair(record, part)
+            if selected is not None and selected != pair:
+                continue
+            groups = {}
+            plays = (r for r in part['requests'] if r['operation'] == 'PLAY_ITEM')
+            for case, play in zip(part['cases'], plays, strict=True):
+                moves = case.get('musicMoves')
+                require('musicMoves' not in case or integer(moves), 'Invalid Mango move count')
+                groups.setdefault(moves, []).append(play)
+            for moves in sorted(groups, key=lambda n: (n is None, n)):
+                group = groups[moves]
+                write = median(x['writeAcknowledgedAfterMs'] for x in group)
+                replies = [x['finishedAfterMs'] for x in group]
+                count = 'unknown' if moves is None else moves
+                detail = (f"moves {count}, n={len(group)}, write {write:g}, "
+                          f"reply {median(replies):g} ({min(replies)}–{max(replies)})")
+                lines.append(f"{pair[0]}/{pair[1]}  [{part['local']}]  {detail}")
+    require(lines, 'No Mango trials for the requested builds')
+    return lines
+
+
 def summarize(record, selected=None):
     lines = []
     seen = set()
@@ -196,16 +238,8 @@ def summarize(record, selected=None):
         failed = trial['status'].startswith('FAILED')
         require(failed or trial['status'].startswith('Verified'), 'Unclassified album repeat')
         add([trial], 'Apple Music', apple(trial, failed=failed, repeat=True))
-    for key, trial in record.items():
-        if re.fullmatch(r'mangoFiles[0-9]*', key):
-            parts = trial.get('runs', [trial])
-            require(isinstance(parts, list) and parts and
-                    all(label(part['local']) for part in parts),
-                    'Expected one trial ID per Mango run')
-            if 'runs' in trial:
-                require(len(parts) > 1 and trial['selections'] == 20 and label(trial['interruption']),
-                        'Missing interruption details')
-            add(parts, 'Mango', mango(parts))
+    for parts in mango_runs(record):
+        add(parts, 'Mango', mango(parts))
     require(lines, 'No selection trials for the requested builds')
     return [
         f"{h}/{p}  {name}  {result}  [{', '.join(ids)}]"
@@ -304,17 +338,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('evidence', type=Path)
     parser.add_argument('--builds', nargs=2, type=int, metavar=('COMPANION', 'REMOTE'))
-    parser.add_argument('--controls', action='store_true',
-                        help='Check the separate 100-action runs for each source')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--controls', action='store_true',
+                      help='Check the separate 100-action runs for each source')
+    mode.add_argument('--navigation', action='store_true',
+                      help='Group Mango file requests by recorded navigation moves')
     args = parser.parse_args()
     try:
         record = json.loads(args.evidence.read_text(encoding='utf-8'))
-        report = summarize_controls if args.controls else summarize
+        report = summarize_controls if args.controls else navigation if args.navigation else summarize
         lines = report(record, tuple(args.builds) if args.builds else None)
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         print(f'Cannot summarize library trials. {error}', file=sys.stderr)
         return 2
-    if args.controls:
+    if args.navigation:
+        print('Mango file requests by run and number of navigation moves. '
+              'Median write and reply in ms (reply range). Playback onset was not timed.')
+    elif args.controls:
         print('Control records by Companion/Remote build. Observations include input and polling.')
     else:
         print('Selection records by Companion/Remote build. Play timing covers Bluetooth writes and replies only.')

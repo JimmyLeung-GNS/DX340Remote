@@ -24,6 +24,52 @@ class LibraryTrials(unittest.TestCase):
         self.apple = next(t for t in self.record['offlineSelectionRuns'] if t['phone'] == 63)
         self.parts = self.record['mangoFiles63']['runs']
 
+    def test_navigation_uses_recorded_play_order_not_selection_number(self):
+        lines = trials.navigation(self.record, (118, 65))
+        self.assertEqual(lines, [
+            '118/65  [d20music65]  moves 0, n=16, write 94.5, reply 3000.5 (2926–3360)',
+            '118/65  [d20music65]  moves 2, n=2, write 92.5, reply 5769 (5711–5827)',
+            '118/65  [d20music65]  moves 3, n=1, write 88, reply 7972 (7972–7972)',
+            '118/65  [d20music65]  moves 5, n=1, write 98, reply 10266 (10266–10266)',
+        ])
+
+    def test_navigation_keeps_interrupted_parts_separate(self):
+        lines = trials.navigation(self.record, (118, 63))
+        self.assertEqual(len(lines), 6)
+        self.assertIn('[d20music63]  moves 0, n=11, write 96, reply 3110', lines[0])
+        self.assertIn('[d20music63b]  moves 0, n=5, write 96, reply 3029', lines[3])
+        self.assertIn('[d20music63b]  moves 4, n=1', lines[5])
+
+    def test_navigation_preserves_missing_diagnostics(self):
+        del self.parts[0]['cases'][1]['musicMoves']
+        lines = trials.navigation(self.record, (118, 63))
+        self.assertEqual(len(lines), 7)
+        self.assertIn('moves 0, n=10', lines[0])
+        self.assertIn('[d20music63]  moves unknown, n=1', lines[3])
+        self.assertIn('[d20music63b]  moves 0, n=5', lines[4])
+
+    def test_navigation_rejects_invalid_or_unmatched_cases(self):
+        for bad in [False, 0.5, -1, '0', None]:
+            with self.subTest(bad=bad):
+                self.parts[0]['cases'][0]['musicMoves'] = bad
+                with self.assertRaisesRegex(ValueError, 'move count'):
+                    trials.navigation(self.record, (118, 63))
+        self.parts[0]['cases'][0]['musicMoves'] = 3
+        self.parts[0]['cases'][0]['pausedMs'] = 0
+        with self.assertRaisesRegex(ValueError, 'advance'):
+            trials.navigation(self.record, (118, 63))
+
+    def test_navigation_requires_a_selected_mango_run(self):
+        del self.record['mangoFiles65']
+        with self.assertRaisesRegex(ValueError, 'No Mango'):
+            trials.navigation(self.record, (118, 65))
+
+    def test_navigation_does_not_tot_up_two_partial_runs_with_bad_requests(self):
+        self.parts[0]['requests'] = [x for x in self.parts[0]['requests']
+                                     if x['operation'] != 'PLAY_ITEM']
+        with self.assertRaisesRegex(ValueError, 'order'):
+            trials.navigation(self.record, (118, 63))
+
     def test_reports_both_sources_for_exact_build_pair(self):
         lines = trials.summarize(self.record, (118, 63))
         self.assertEqual(len(lines), 2)
