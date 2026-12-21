@@ -2,7 +2,7 @@
 
 ## 22 December 2026 · Phone volume, lyrics and iPhone screens
 
-Companion 128 and Remote 79 from `6adb3b23ecc4f7a086b70a8e1e42d5dc61c049d4` are installed with verified signers and file hashes. Read [the current observations and limits](test-results/2026-12-22-lyrics-volume.md) before the output recovery results. The Pixel reopened the timed bilingual sample after a cold launch. Both sources stayed paused at wired level 36. The sample was removed. The earlier 128/78 expired connection offer is preserved separately. No physical volume step, on-device hearing, personal iPhone or card change. Follow [the setup guide](connection-guide.md#read-lyrics-on-the-phone) and keep current GitHub Actions conclusions tied to the exact pushed commit.
+Companion 128 from `6adb3b23ecc4f7a086b70a8e1e42d5dc61c049d4` and Remote 80 from `327202c5e7d95532913c24a1cd1e3f46de81e461` are installed with verified signers and file hashes. Read [the device observations and limits](test-results/2026-12-22-lyrics-volume.md) first. The Pixel showed the wheel guide, highlighted both lines of a timed example at the paused position and reopened Apple Music lyrics after Home. The previous phone build also reopened saved lyrics after a cold launch. On 128/80 all 10 cold authorizations and 10 returns from Home worked first try with the DX340 asleep on USB. Both sources stayed paused at wired level 36. See [the phone guide](connection-guide.md#read-lyrics-on-the-phone). No hardware volume step, hearing, personal iPhone test or card change. The 128/78 connection issue and the failed screenshot checks at `fcf53ca` are retained. Verify GitHub runs against the latest full branch SHA.
 
 ## 21 December 2026 · Recover controls after a Bluetooth audio change
 

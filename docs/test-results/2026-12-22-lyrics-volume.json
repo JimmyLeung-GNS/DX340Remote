@@ -1,0 +1,111 @@
+{
+  "scope": "USB-powered Pixel 9a and DX340. Android 17 and 13. Both sources paused. Bluetooth and Wi-Fi on. Cold to observed authorization, warm to observed GET_STATE submission. Controls checked separately. No volume writes or audio test.",
+  "128/79": {
+    "startUTC": "20261221T175442.355651Z",
+    "phoneApk": "42c48c5bfeb734031cb98c9fc321edfff8422478f628b94dd1683ccb1a0a3718",
+    "playerApk": "77e08be402a4619955d0b7f0fff5a40b6b07e63085095c501716d3ce4472eb98",
+    "summary": {
+      "cold": {
+        "attempted": 10,
+        "verified": 10,
+        "firstAttempt": 9,
+        "medianMs": 1313.0,
+        "maximumMs": 2437,
+        "recovered": 1,
+        "withinTenSeconds": 10
+      },
+      "warm": {
+        "attempted": 10,
+        "verified": 10,
+        "firstAttempt": 10,
+        "medianMs": 391.0,
+        "maximumMs": 422
+      }
+    },
+    "displayOffSamples": 60,
+    "wakeSleepUnchanged": true,
+    "positionsAndLevelUnchanged": true,
+    "coldMs": [
+      1313,
+      1313,
+      1219,
+      1235,
+      1281,
+      2016,
+      2437,
+      1750,
+      1250,
+      1328
+    ],
+    "warmMs": [
+      375,
+      407,
+      391,
+      391,
+      422,
+      375,
+      391,
+      391,
+      406,
+      406
+    ],
+    "recovery": [
+      {
+        "round": 7,
+        "mode": "cold",
+        "steps": 1
+      }
+    ]
+  },
+  "128/80": {
+    "startUTC": "20261221T182657.627724Z",
+    "phoneApk": "46245892f43f0f3496b5a387846369b5ade8b050248e0d97c7f9e8b41fb2c9c7",
+    "playerApk": "77e08be402a4619955d0b7f0fff5a40b6b07e63085095c501716d3ce4472eb98",
+    "summary": {
+      "cold": {
+        "attempted": 10,
+        "verified": 10,
+        "firstAttempt": 10,
+        "medianMs": 1531.0,
+        "maximumMs": 1797,
+        "recovered": 0,
+        "withinTenSeconds": 10
+      },
+      "warm": {
+        "attempted": 10,
+        "verified": 10,
+        "firstAttempt": 10,
+        "medianMs": 391.0,
+        "maximumMs": 422
+      }
+    },
+    "displayOffSamples": 60,
+    "wakeSleepUnchanged": true,
+    "positionsAndLevelUnchanged": true,
+    "coldMs": [
+      938,
+      1750,
+      1703,
+      1250,
+      1703,
+      1797,
+      922,
+      1719,
+      1359,
+      969
+    ],
+    "warmMs": [
+      406,
+      422,
+      391,
+      390,
+      391,
+      406,
+      422,
+      391,
+      360,
+      391
+    ],
+    "recovery": []
+  }
+}
