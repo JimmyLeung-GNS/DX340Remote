@@ -157,6 +157,15 @@ The only arguments to `PLAY_ADJACENT` are `direction` (exactly `previous` or `ne
 
 Success requires a fresh public playing state with matching title, artist and ordinal sustained for at least one second. `observed` describes that source state. Hearing, advancing position and output quality require separate evidence. Observe for at most 3.5 seconds within the nine-second preparation and observation budget. Preserve the ordinary 12-second phone reply budget. Never send a second Play, skip or fallback when confirmation is missing. Ordinary Next and Previous while playing keep their existing behavior. Skip and seek also reject a competing active or indeterminate source.
 
+## Keep an open Apple Music queue current
+
+Apple Music 7.1.0 can remove the played prefix and renumber the remaining entries from zero. Companion 125 adds two optional state fields after the first Apple Music `GET_QUEUE` in a source epoch. They are visible only to an authorized controller. A fresh source selection or epoch requires another queue read.
+
+* `appleQueueRevision` is the same opaque 64-character lowercase hex value as the queue response. It covers the epoch and ordered public IDs and descriptions. A null value means the observed list is unavailable or unusable. Older hosts omit the field. Queue change callbacks and explicit refreshes reuse the provided rows. Sending state does not fetch queue data.
+* `appleQueueItem` is an optional decimal string from the public active queue ID in playing or paused state. An exact unique ID on the checked page, matching title, revision and playback state can mark a row. The displayed number is the one-based position in the current list. Neither the number nor the marker authorizes playback.
+
+Remote 75 retires held gestures and disables selection and paging when the revisions differ. While the phone is authorized and the user is viewing Queue, it coalesces changes and requests offset zero once for a new valid revision, after pending work settles. Losing the link, leaving the tab or backgrounding cancels the scheduled read. No polling, reconnect playback or reissuing a failed selection. An explicit Refresh or a new tap on the stale Queue tab can retry. The host still checks the complete live revision and unique requested ID before handoff and again before dispatch.
+
 ## Play a checked Mango queue row
 
 Companion 122 and Remote 71 add an opt-in v1 mode to `PLAY_QUEUE_ITEM`. On Mango 4.1.37 (240), the platform queue can be readable even though `ACTION_SKIP_TO_QUEUE_ITEM` is absent. Keep `canPlayQueueItem` false in that case. Only advertise `canPlayMangoQueue` with working storage monitoring, a readable queue, a supported active or idle session, native item selection and the measured version. Older or unverified clients and sources keep their previous behavior.

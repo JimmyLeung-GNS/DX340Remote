@@ -10,6 +10,14 @@ Compare the two exports with [the recovery command](connection-reports.md#did-th
 
 ## Compare the recorded Android builds
 
+### Select successive songs as Apple Music shortens its queue
+
+On Companion 125 and Remote 75, open a short downloaded playlist, use **Play from start** and pause. Record the complete public order and revision. With Wi-Fi off, no default route and the DX340 asleep, open Queue on the phone. Check the numbered rows against the playlist and the current marker against the paused song.
+
+Select the third row. Compare the song, advancing position, first remaining row and new total before pausing. Check both the playing and paused markers. If Apple Music drops the first two rows and reuses IDs, expect exactly one automatic `GET_QUEUE` and no automatic playback. Without touching Refresh, tap the third row again. Verify the new song independently. Compare the first and second lists, output, other player, link and wake markers. Record any stale list or extra command separately.
+
+Change tracks from Player while Queue is hidden. Verify no queue read until the next deliberate Queue visit. Test a held tap, a slow or missing response and leaving Queue during refresh in both phone layouts. Rows must keep their positions until replaced. Old taps, background return and controller reauthorization must never start playback. Apply the same physical procedure on iPhone once signed.
+
 ### Pick a non-neighboring song without waking Mango
 
 Use a verified Mango 4.1.37 (240) queue and the original verified native selection mode. Record the full public order, output, link, other source, app versions and power markers. Start from a paused middle song with a wired headset at the current level. With the DX340 asleep, open **Queue**. Compare the numbers and titles. Tap a nonadjacent row once. Check one `PLAY_QUEUE_ITEM`, a fresh observed result, exact public ordinal, title, artist, advancing playback and a deliberate Pause. Repeat during active playback and across a route stop only after the intended output returns. Check unchanged queue, no wake, no repeated or competing playback and unchanged level. Do not infer file identity from queue metadata.

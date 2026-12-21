@@ -1339,6 +1339,7 @@ class Remote extends ChangeNotifier {
       (!assisted || assistedReady);
   bool get canExtendQueue =>
       automaticQueue &&
+      !queueChanged &&
       !busy &&
       !queueLoading &&
       can('canReadQueue') &&
@@ -1904,10 +1905,97 @@ class Remote extends ChangeNotifier {
 
   int? _queueRead;
   Timer? _queueTimeout;
+  Timer? _queueUpdate;
+  String? _requestedAppleRevision;
   Object _queueGesture = Object();
   Object get queueGesture => _queueGesture;
   static final _queueRevisionPattern = RegExp(r'^[a-f0-9]{64}$');
   static final _queueOutputPattern = RegExp(r'^[a-f0-9]{32}$');
+  // Apple Music's public queue is relative to the current song. After a
+  // skip the same ID can refer to a different song, even within one epoch.
+  String? get _appleRevision =>
+      state['source'] == appleMusic && state.containsKey('appleQueueRevision')
+      ? textValue(state['appleQueueRevision'])
+      : null;
+
+  bool get queueChanged {
+    final live = _appleRevision;
+    return live != null &&
+        queueRevision.isNotEmpty &&
+        (!_queueRevisionPattern.hasMatch(live) || live != queueRevision);
+  }
+
+  bool get updatingQueue => _queueUpdate != null || queueLoading;
+
+  void _cancelQueueUpdate() {
+    _queueUpdate?.cancel();
+    _queueUpdate = null;
+  }
+
+  bool get _mayUpdateQueue =>
+      !_disposed &&
+      _foreground &&
+      _tab == 2 &&
+      _queueIntent &&
+      can('continuousQueue') &&
+      queueChanged &&
+      can('canReadQueue') &&
+      !queueLoading &&
+      !busy &&
+      !libraryLoading &&
+      queuePage.isNotEmpty &&
+      _queueRevisionPattern.hasMatch(_appleRevision ?? '') &&
+      _requestedAppleRevision != _appleRevision;
+
+  // Collapse a burst of source changes. The timer remembers no playback
+  // command, only the intent to read a visible, already loaded queue.
+  void _checkQueueChange() {
+    if (!_mayUpdateQueue) {
+      _cancelQueueUpdate();
+      if (!queueChanged) _requestedAppleRevision = null;
+      return;
+    }
+    _queueUpdate ??= Timer(const Duration(milliseconds: 350), () {
+      _queueUpdate = null;
+      if (_mayUpdateQueue) unawaited(_readQueue(0, updating: true));
+    });
+  }
+
+  bool get _validAppleQueuePage {
+    final total = queueTotal;
+    final end = queueOffset + queue.length;
+    final next = queuePage['nextOffset'];
+    return queuePage['offset'] is int &&
+        queueOffset >= 0 &&
+        total != null &&
+        total <= 10000 &&
+        end <= total &&
+        (next == null
+            ? end == total
+            : next is int && next == end && next < total && queue.isNotEmpty);
+  }
+
+  bool isCurrentAppleRow(int index) {
+    final id = state['appleQueueItem'];
+    return authorized &&
+        !queueChanged &&
+        !queueLoading &&
+        can('canReadQueue') &&
+        _validAppleQueuePage &&
+        _appleRevision == queueRevision &&
+        _queueRevisionPattern.hasMatch(queueRevision) &&
+        id is String &&
+        RegExp(r'^(0|[1-9][0-9]{0,18})$').hasMatch(id) &&
+        _queueIndex[id] == index &&
+        index >= 0 &&
+        index < queue.length &&
+        textValue(state['title']).trim().isNotEmpty &&
+        textValue(state['title']).trim() ==
+            textValue(queue[index]['title']).trim() &&
+        ((state['playbackState'] == 3 && state['playing'] == true) ||
+            (state['playbackState'] == 2 && state['playing'] == false));
+  }
+
   final _queueIndex = <String, int>{};
   bool _numberedQueue = false;
   void _indexQueue() {
@@ -1938,7 +2026,14 @@ class Remote extends ChangeNotifier {
       queueOffset + queue.length <= queueTotal!;
 
   bool canSelectQueueRow(int index) {
-    if (index < 0 || index >= queue.length) return false;
+    if (queueChanged || index < 0 || index >= queue.length) return false;
+    if (state['source'] == appleMusic &&
+        (!can('canReadQueue') ||
+            (_appleRevision != null &&
+                (!_validAppleQueuePage ||
+                    !_queueRevisionPattern.hasMatch(queueRevision))))) {
+      return false;
+    }
     final row = queue[index];
     if (_queueIndex[row['id']] != index) return false;
     if (!row.containsKey('mangoPlayable')) return can('canPlayQueueItem');
@@ -1976,9 +2071,11 @@ class Remote extends ChangeNotifier {
   // restores the original items before Flutter has drawn a frame.
   Object get _queueTarget => (
     queueRevision,
+    _appleRevision,
     queueOffset,
     queueTotal,
     _nativeQueueLoading,
+    can('canReadQueue'),
     can('canPlayQueueItem'),
     _mangoQueue,
   );
@@ -2335,6 +2432,8 @@ class Remote extends ChangeNotifier {
         _resetSection(received);
         _clearList();
         _finishQueueRead();
+        _cancelQueueUpdate();
+        _requestedAppleRevision = null;
         if (!authorized || _cancelling) _libraryIntent = false;
         _queueIntent = false;
       }
@@ -2430,6 +2529,7 @@ class Remote extends ChangeNotifier {
       error = null;
       _checkLibrarySwitch();
       _checkAppleStart();
+      _checkQueueChange();
       progress.accept(
         state: state,
         sampleId: textValue(data['stateSampleId']),
@@ -2449,6 +2549,7 @@ class Remote extends ChangeNotifier {
     cancelLibrarySwitch();
     _clearList();
     _finishQueueRead();
+    _cancelQueueUpdate();
     _libraryIntent = _queueIntent = false;
     dismissLyrics(notify: false);
     authorized = false;
@@ -2549,6 +2650,7 @@ class Remote extends ChangeNotifier {
     if (!value && _playingRow != null) _clearSelectionArt();
     if (value && _tab == 3) _checkCovers();
     if (!value) {
+      _cancelQueueUpdate();
       _forgetAppleStart();
       _cancelCoverBatch();
       dismissLyrics(notify: false);
@@ -2668,6 +2770,7 @@ class Remote extends ChangeNotifier {
     cancelLibrarySwitch();
     _clearList();
     _finishQueueRead();
+    _cancelQueueUpdate();
     _libraryIntent = _queueIntent = false;
     _cancelling = true;
     _selection = null;
@@ -2769,6 +2872,7 @@ class Remote extends ChangeNotifier {
     } finally {
       if (mutation) {
         _dispatchingMutation = false;
+        if (!_disposed) _checkQueueChange();
         // The method reply can arrive before its event-channel snapshot.
         // Hide the marker while idle. The next idle snapshot or new command
         // retires its identity even if the player never starts this request.
@@ -2781,6 +2885,7 @@ class Remote extends ChangeNotifier {
   /// Sync navigation after restoration without replaying an action.
   void restoreTab(int index) {
     if (_tab == index || index < 0 || index > 3) return;
+    _cancelQueueUpdate();
     _forgetAppleStart();
     _cancelCoverBatch();
     dismissLyrics(notify: false);
@@ -2794,6 +2899,7 @@ class Remote extends ChangeNotifier {
   /// requires the player's explicit wake option and section support.
   Future<void> enterTab(int index) async {
     if (_tab != index) {
+      _cancelQueueUpdate();
       _forgetAppleStart();
       _cancelCoverBatch();
       dismissLyrics(notify: false);
@@ -2821,9 +2927,8 @@ class Remote extends ChangeNotifier {
         caps['browseMode'] == 'direct') {
       await _openingPage();
     } else if (index == 2 &&
-        queue.isEmpty &&
-        queuePage.isEmpty &&
-        queueRevision.isEmpty) {
+        (queueChanged ||
+            (queue.isEmpty && queuePage.isEmpty && queueRevision.isEmpty))) {
       await readQueue();
     }
   }
@@ -3090,26 +3195,49 @@ class Remote extends ChangeNotifier {
   }
 
   Future<bool> readQueue([int offset = 0]) => _readQueue(offset);
-  Future<bool> _readQueue(int offset, {bool extending = false}) async {
+  Future<bool> _readQueue(
+    int offset, {
+    bool extending = false,
+    bool updating = false,
+  }) async {
     if (!can('canReadQueue') ||
         busy ||
         _nativeQueueLoading ||
         _dispatchingQueue ||
         (!extending && _queueRead != null) ||
         offset < 0 ||
-        (offset != 0 && (offset != queueNextOffset || queueRevision.isEmpty))) {
+        (offset != 0 &&
+            (queueChanged ||
+                offset != queueNextOffset ||
+                queueRevision.isEmpty))) {
       return false;
     }
+    _cancelQueueUpdate();
+    if (offset == 0) _requestedAppleRevision = _appleRevision;
     if (!extending && _foreground && _tab == 2) _queueIntent = true;
     _dispatchingQueue = true;
+    final target = _queueGesture;
     notifyListeners();
     try {
+      // A synchronous listener can navigate away or change players.
+      if (_disposed ||
+          !identical(target, _queueGesture) ||
+          (updating &&
+              (!_foreground ||
+                  _tab != 2 ||
+                  !_queueIntent ||
+                  libraryLoading ||
+                  !queueChanged ||
+                  _appleRevision != _requestedAppleRevision))) {
+        return false;
+      }
       return await command('GET_QUEUE', {
         'offset': offset,
         if (offset != 0) 'revision': queueRevision,
       }, 'canReadQueue');
     } finally {
       _dispatchingQueue = false;
+      if (!_disposed) _checkQueueChange();
       if (!_disposed) notifyListeners();
     }
   }
@@ -3121,6 +3249,7 @@ class Remote extends ChangeNotifier {
     cancelLibrarySwitch();
     _clearList();
     _finishQueueRead();
+    _cancelQueueUpdate();
     _disposed = true;
     _selection = null;
     _subscription?.cancel();

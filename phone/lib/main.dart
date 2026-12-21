@@ -232,7 +232,9 @@ class _PhoneShellState extends State<PhoneShell>
     if (_tab.value == value) {
       // A reconnected phone can already be on Library. Only a real tap
       // retries a missing/expired page. Leave an active list undisturbed.
-      if (value == 1 &&
+      if (value == 2 && remote.queueChanged && !remote.updatingQueue) {
+        unawaited(remote.enterTab(value));
+      } else if (value == 1 &&
           remote.appleLibrary &&
           !remote.libraryLoading &&
           (remote.library.isEmpty || remote.libraryInvalidated)) {
@@ -1481,14 +1483,23 @@ class _PhoneShellState extends State<PhoneShell>
           : 'Unavailable',
     );
     final readOnly = queue && !canSelect && remote.authorized;
-    // Mango can list different recordings with exactly the same title.
-    // Keep the ordinal visible even when this entry is read only.
-    final numbered =
-        queue &&
+    // Queue IDs can repeat across lists, and different recordings can
+    // have the same title. Show the position even for read-only rows.
+    final mango =
         remote.state['source'] == Remote.mango &&
         item.containsKey('mangoPlayable');
+    final numbered =
+        queue &&
+        (mango ||
+            remote.state['source'] == Remote.appleMusic &&
+                remote.state.containsKey('appleQueueRevision'));
     final ordinal = remote.queueOffset + index + 1;
-    final current = numbered && !waiting && remote.isCurrentMangoRow(index);
+    final current =
+        numbered &&
+        !waiting &&
+        (mango
+            ? remote.isCurrentMangoRow(index)
+            : remote.isCurrentAppleRow(index));
     final playing = remote.state['playing'] == true;
     Widget leading({required bool ios}) {
       if (!numbered) {
@@ -1639,6 +1650,28 @@ class _PhoneShellState extends State<PhoneShell>
     );
   }
 
+  Widget queueRange() {
+    final range = label(
+      'Queue items ${remote.queueOffset + 1}–${remote.queueOffset + remote.queue.length} of ${remote.queueTotal}',
+    );
+    final updating = remote.updatingQueue && !remote.appendingQueue;
+    if (!updating && !remote.queueChanged) return range;
+    // A large-text count can occupy more than one line. Reserve its height
+    // until fresh items arrive so the old rows can't slide under a finger.
+    return Stack(
+      children: [
+        Visibility(
+          visible: false,
+          maintainSize: true,
+          maintainState: true,
+          maintainAnimation: true,
+          child: range,
+        ),
+        label(updating ? 'Updating queue…' : 'Queue changed.'),
+      ],
+    );
+  }
+
   List<Widget> queueHeader() => [
     if (!remote.authorized) recovery('view the playback queue'),
     if (remote.authorized && !remote.can('canReadQueue'))
@@ -1652,24 +1685,25 @@ class _PhoneShellState extends State<PhoneShell>
         ),
         icon: Icons.refresh,
       ),
-    if (remote.queueLoading && !remote.appendingQueue) label('Loading queue…'),
+    if (remote.queueLoading && !remote.appendingQueue && remote.queue.isEmpty)
+      label('Loading queue…'),
     if (remote.authorized &&
         remote.can('canReadQueue') &&
         remote.queue.isEmpty &&
         !remote.queueLoading)
       label(
-        remote.queueTotal == 0
+        remote.queueChanged
+            ? (remote.updatingQueue ? 'Updating queue…' : 'Queue changed.')
+            : remote.queueTotal == 0
             ? 'The queue is empty.'
             : 'Refresh to read the queue from DX340.',
       ),
-    if (remote.queue.isNotEmpty && remote.queueTotal != null)
-      label(
-        'Queue items ${remote.queueOffset + 1}–${remote.queueOffset + remote.queue.length} of ${remote.queueTotal}',
-      ),
+    if (remote.queue.isNotEmpty && remote.queueTotal != null) queueRange(),
   ];
 
   List<Widget> queueFooter() => [
-    if (remote.can('continuousQueue') &&
+    if (!remote.queueChanged &&
+        remote.can('continuousQueue') &&
         remote.queueOffset == 0 &&
         (remote.appendingQueue || remote.queueNextOffset != null))
       pageIndicator(remote.appendingQueue),
@@ -1681,7 +1715,8 @@ class _PhoneShellState extends State<PhoneShell>
           () => remote.readQueue(),
         ),
       ),
-    if (remote.queueNextOffset != null &&
+    if (!remote.queueChanged &&
+        remote.queueNextOffset != null &&
         (!remote.can('continuousQueue') || remote.queueOffset > 0))
       action(
         'Next queue page',
@@ -1966,6 +2001,7 @@ class _PhoneShellState extends State<PhoneShell>
 
   String? get readOnlyQueueHint {
     if (_tab.value != 2 ||
+        remote.queueChanged ||
         !remote.can('canReadQueue') ||
         remote.hasQueueActions) {
       return null;

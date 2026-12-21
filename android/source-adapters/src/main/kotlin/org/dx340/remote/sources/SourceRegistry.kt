@@ -40,6 +40,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     private val tokens = mutableMapOf<String, android.media.session.MediaSession.Token>()
     private val callbacks = mutableMapOf<String, MediaController.Callback>()
     private val callbackGuard = SourceCallbackGuard()
+    private val appleQueue = AppleQueue()
+    private var watchedAppleEpoch: String? = null
     private val appleSessionStart = AppleSessionStart()
     private val artwork = ArtworkRepository()
     private val items = mutableMapOf<String, LinkedHashMap<String, MediaBrowser.MediaItem>>()
@@ -64,6 +66,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     private val adjacent = MangoAdjacent()
     fun controllerChanged() {
         adjacent.clear()
+        // A reauthorized phone can still have rows for this source epoch.
+        // Retain the public queue revision, never an action or a controller.
         refreshApps()
     }
 
@@ -170,6 +174,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         if (tokens[pkg] == controller.sessionToken) {
             callbackGuard.refreshQueue(pkg) {
                 val rows = controller.queue
+                if (pkg == PACKAGES.last()) observeAppleQueue(rows)
                 if (pkg == PACKAGES.first() && pkg == selected) {
                     try { adjacent.refreshed { mangoWindow(rows, it) } }
                     catch (_: Exception) { adjacent.clear() }
@@ -194,6 +199,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             override fun onQueueChanged(queue: MutableList<android.media.session.MediaSession.QueueItem>?) =
                 callbackGuard.queueChanged(lease, queue != null) {
                     if (pkg == PACKAGES.first()) adjacent.clear()
+                    if (pkg == PACKAGES.last()) observeAppleQueue(queue)
                     changed()
                 }
             override fun onAudioInfoChanged(info: MediaController.PlaybackInfo) = callbackGuard.dispatch(lease, changed)
@@ -410,6 +416,14 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             .put("lyricsKey", track?.key ?: JSONObject.NULL)
             .apply {
                 if (steps != null) put("mangoAdjacent", steps)
+                if (selected == PACKAGES.last() && watchedAppleEpoch == epoch(selected)) {
+                    val revision = appleQueue.current(epoch(selected))?.takeIf { caps.optBoolean("canReadQueue") }
+                    put("appleQueueRevision", revision ?: JSONObject.NULL)
+                    if (revision != null && p != null && p.activeQueueItemId >= 0 &&
+                        (p.state == PlaybackState.STATE_PLAYING || p.state == PlaybackState.STATE_PAUSED)) {
+                        put("appleQueueItem", p.activeQueueItemId.toString())
+                    }
+                }
                 if (selected == PACKAGES.first() && caps.optBoolean("canPlayMangoQueue") &&
                     (p?.state == PlaybackState.STATE_PLAYING || p?.state == PlaybackState.STATE_PAUSED)) {
                     mangoTrack(m, p)?.let { current ->
@@ -433,6 +447,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     fun select(pkg: String) {
         require(available(pkg)) { "MISSING_SOURCE" }
         if (selected != pkg) {
+            watchedAppleEpoch = null
             selected = pkg
             selectionGeneration++
             adjacent.clear()
@@ -646,7 +661,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             require(capabilities(pkg).optBoolean("canPlayQueueItem")) { "UNSUPPORTED_CAPABILITY" }
             val queue = controllers[pkg]?.queue ?: error("SOURCE_NOT_READY")
             require(args.getString("revision") == queueRevision(queue)) { "STALE_LIBRARY" }
-            require(queue.any { it.queueId == args.getLong("item") }) { "EXPIRED_ITEM" }
+            val id = args.getLong("item")
+            require(queue.count { it.queueId == id } == 1) { "EXPIRED_ITEM" }
         }
         try {
             validate()
@@ -1015,8 +1031,10 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             "NEXT" -> controls.skipToNext(); "PREVIOUS" -> controls.skipToPrevious()
             "SEEK" -> { val ms = args.getLong("position"); require(ms >= 0 && ms <= (c.metadata?.getLong("android.media.metadata.DURATION") ?: 0)) { "INVALID_ARGUMENT" }; controls.seekTo(ms) }
             "PLAY_QUEUE_ITEM" -> {
-                require(args.getString("revision") == queueRevision(c.queue ?: emptyList())) { "STALE_LIBRARY" }
-                val id = args.getLong("item"); require(c.queue?.any { it.queueId == id } == true) { "EXPIRED_ITEM" }
+                val rows = c.queue ?: error("SOURCE_NOT_READY")
+                require(args.getString("revision") == queueRevision(rows)) { "STALE_LIBRARY" }
+                val id = args.getLong("item")
+                require(rows.count { it.queueId == id } == 1) { "EXPIRED_ITEM" }
                 controls.skipToQueueItem(id)
             }
         }
@@ -1024,7 +1042,24 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     fun queue(): JSONArray = JSONArray().apply { controllers[selected]?.queue?.take(50)?.forEach { q ->
         put(JSONObject().put("id", q.queueId.toString()).put("title", q.description.title?.toString() ?: "Untitled"))
     } }
+    private fun android.media.session.MediaSession.QueueItem.appleRow() = AppleQueue.Row(
+        queueId, description.mediaId, description.mediaUri?.toString(), description.title?.toString(),
+        description.subtitle?.toString(), description.description?.toString())
+
+    private fun observeAppleQueue(rows: List<android.media.session.MediaSession.QueueItem>?) {
+        val watched = watchedAppleEpoch ?: return
+        if (watched != epoch(PACKAGES.last())) return
+        // Use the existing callback/refresh payload. A state push must never
+        // fetch the queue or hold on to parcelled descriptions or artwork.
+        val items = rows.orEmpty()
+        try { appleQueue.observe(watched, rows?.size) { items[it].appleRow() } }
+        catch (_: RuntimeException) { /* observe cleared the old revision before reading rows. */ }
+    }
+
     private fun queueRevision(queue: List<android.media.session.MediaSession.QueueItem>): String {
+        if (selected == PACKAGES.last()) {
+            return AppleQueue.revision(epoch(selected), queue.size) { queue[it].appleRow() }
+        }
         val content = epoch(selected) + "\u0000" + queue.joinToString("\u0000") { "${it.queueId}:${it.description.mediaId}:${it.description.mediaUri}:${it.description.title}" }
         return java.security.MessageDigest.getInstance("SHA-256").digest(content.toByteArray()).joinToString("") { "%02x".format(it.toInt() and 255) }
     }
@@ -1038,7 +1073,14 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             }
             return QueuePages.render(entries, view.revision, args, view::marker)
         }
-        return QueuePages.render(queue.map { QueuePages.Entry(it.queueId.toString(), it.description.title?.toString() ?: "Untitled") }, queueRevision(queue), args)
+        val revision = if (selected == PACKAGES.last()) {
+            val current = epoch(selected)
+            val start = watchedAppleEpoch != current
+            watchedAppleEpoch = current
+            if (appleQueue.observe(current, queue.size) { queue[it].appleRow() } || start) changed()
+            checkNotNull(appleQueue.current(current))
+        } else queueRevision(queue)
+        return QueuePages.render(queue.map { QueuePages.Entry(it.queueId.toString(), it.description.title?.toString() ?: "Untitled") }, revision, args)
     }
     fun browse(parent: String?, page: Int, expectedRevision: String? = null, done: (JSONObject?, String?) -> Unit) {
         browseAuthorized(parent, page, expectedRevision, { true }, done = done)
