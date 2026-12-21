@@ -32,10 +32,12 @@ These are local build labels. Verified the installed 118/65 digests against the 
 | 124 / 73 | `f3c1b5e` | Recheck an empty Apple playlist on a new tap. Mark the current song in Mango Queue without an extra media-session read. |
 | 124 / 74 | `38010f4` | Keep Playlists in reach on long track names and move Refresh to the top bar. Phone update only. |
 | 125 / 75 | `be6a351` | Respond to a changed Apple Music queue, guard a held row and mark the active song without polling. |
+| 125 / 76 | `d9fa77a` | Preserve a pending one-minute Bluetooth wait and its original deadline when Remote returns from Home. Phone update only. |
 
-**Installed Android application source** for 125 / 75 is `be6a3513067de773e2309746de1c4eb58387a916`.
+**Installed Android application source.** Companion 125 and the prior Remote 75 came from `be6a3513067de773e2309746de1c4eb58387a916`. Remote 76 came from `d9fa77a881c17d733883bedb90c60197861f78c0`.
 
 * Companion 125 SHA-256 `d92a0ea347405f378482b42d7d2840d18d298649f1828b5e0772c3ae32968014`
+* Remote 76 SHA-256 `e6832be3d38256cb3d6c8d2c6a017ae80f694b1da55cb2381d8170ee84ccb0e7`
 * Remote 75 SHA-256 `9b2f201ed680de6d9ebed0b773cc2bb85ca2338f46aa67f99bca45b4d74846cb`
 
 **Previous application source** for Companion 124 is `f3c1b5e91de8a9e1c17dd0fff2f75142f5e9a8d3`. Remote 74 is from `38010f44caea0afd980908bcad5ec8f23a389f10`.
@@ -57,6 +59,20 @@ These are local build labels. Verified the installed 118/65 digests against the 
 * Desk tests used USB power. An unchanged app session, authorization and display markers at the recorded observations are useful evidence. They do not establish the unplugged battery, walk or call results.
 
 ## Physical Android results by build
+
+### 125 / 76
+
+The Pixel was connected at the check 7,390 ms after starting the signer-matched phone upgrade. Companion stayed on 125. Both package hashes matched. The display stayed asleep, the two source sessions, controller settings, access, storage and output remained unchanged. All five APKs matched the local checksum file.
+
+**Returning from Home during a Bluetooth interruption.** Disabled the player radio after putting Remote in the background. Returned to Remote during the one-minute wait, then restored Bluetooth. The original wait remained active across all six returns. The final trial also checked its expiry. Times run from radio enable to authorization. The improvement is continuity, with no claim of faster authorization than `wait75a`.
+
+| Offline trial | Returns from Home | Observed waiting phase | Recovery |
+| --- | ---: | ---: | --- |
+| `wait76a` | 1 | 19,766 ms | 6,375 ms. No new search or direct retry. |
+| `wait76b` | 3 | 40,285 ms | 5,828 ms. Same pending connection through three returns. |
+| `wait76c` | 2 | 61,706 ms | 5,250 ms. After the ordinary deadline, the final direct request and extra foreground wait ran in order. |
+
+The phase duration includes retiring the previous Bluetooth connection before arming the timer. Only HELLO and AUTHORIZE were written in each interval, once each. Both process IDs stayed the same. No player wake, source playback or volume change. These were radio interruptions, separate from an audio receiver change or a physical walk out of range.
 
 ### 125 / 75
 
@@ -187,6 +203,7 @@ Mango still does not advertise Android's general skip-to-queue-item action. The 
 
 ## Local checks
 
+* **Verified locally on 125/76.** Two Android checks reproduced the premature retry before the fix. All 624 debug JVM tests passed afterward. Native Android Remote debug build and lint, locked offline Flutter dependency resolution, analysis, 1,108 Flutter tests, Android release APK and lint passed. Five release lint warnings remained. No current hosted or physical iPhone result.
 * **Verified locally on 125/75.** The previous phone failed the new Apple queue checks. Added race tests for an empty queue, a listener changing tabs at dispatch, invalid markers, paused/playing rows and large text. Both phone styles passed. Flutter analysis had no issues, all 1,108 tests passed, and Android release build and lint succeeded with five warnings. Android debug builds, instrumentation APK build and lint succeeded. The five JVM test targets passed 623 tests (116 protocol, 16 controller, 7 cache, 274 adapter and 210 host). The older 189 release host results were excluded. This does not establish iPhone behavior.
 
 These are local builds and automated tests. See [the build commands](../continue-with-another-ai.md) for setup. Each phone build used the locked offline dependencies, Flutter analysis, tests, release APK build and release lint. The Android suite included the host, reference controller and probe builds, host test APK, debug lint, and the protocol, controller, cache, adapter and host unit tests.
@@ -202,6 +219,8 @@ These are local builds and automated tests. See [the build commands](../continue
 | 123 / 72 | 611 | 1,054 |
 | 124 / 73 | 619 | 1,078 |
 | 124 / 74 | — | 1,096 |
+| 125 / 75 | 623 | 1,108 |
+| 125 / 76 | 624 | 1,108 |
 
 * **Verified locally on 124/73.** The new check-only playlist reply initially failed Android controller, Dart and Swift regression cases. The revised code passed Android debug builds, lint and tests. The Windows runner compiled and passed 37 shared protocol tests and parsed 11 Swift files for syntax. Python discovery passed 99 + 175. None of these checks exercises an Apple SDK or a radio.
 * **Simulated recovery with recorded layouts.** Two earlier Favourite Songs empties (`d18offset103almosttree` and `d18wake105x16failtree`) were paired separately with `r20playlist72arows` and `r20playlist72aafter` in a local JVM harness using the compiled 124 classes. Two empty samples 300 simulated ms apart gave a check-only result and zero actionable pages. One empty sample followed by two complete matching reads gave one fresh page after 600 simulated ms. The probe omitted drawing order, set to zero for all nodes in this check. This is separate from a live post-Shuffle empty screen, a BLE response or a new song selection. No private trees were added to the repository.

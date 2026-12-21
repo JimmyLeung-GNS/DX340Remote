@@ -1,6 +1,6 @@
 # Use DX340 Remote on your own iPhone
 
-**Build scope, 21 December 2026 (Hong Kong).** The unsigned device package linked below is from `df932e6` (Remote 65). Its archive integrity, bundle identifier, version and recorded SHA-256 were rechecked locally. The newer output checks, direct Player shortcuts, artwork viewer, numbered Mango queue and controls in Lyrics require a new build of the shared phone source. The earlier archive does not include those changes. Personally signed physical iPhone and Bluetooth testing is still open.
+**Build scope, 21 December 2026 (Hong Kong).** The unsigned device package linked below is from `df932e6` (Remote 65). Its archive integrity, bundle identifier, version and recorded SHA-256 were rechecked locally. The newer output checks, direct Player shortcuts, artwork viewer, numbered Mango queue, live Apple Music queue refresh, controls in Lyrics and iPhone Bluetooth restoration fixes require a new [build and physical check](mac-iphone-quickstart.md). The earlier archive does not include those changes. Personally signed physical iPhone and Bluetooth testing is still open.
 
 The shared Remote uses Core Bluetooth to control Companion. Music plays through the apps on your player. You can install Remote for personal testing without submitting it to the App Store or using TestFlight.
 

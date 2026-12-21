@@ -322,6 +322,25 @@
       },
       "newEpoch": false,
       "noWake": true
+    },
+    "remote76": {
+      "installed": "e6832be3d38256cb3d6c8d2c6a017ae80f694b1da55cb2381d8170ee84ccb0e7",
+      "previous": "9b2f201ed680de6d9ebed0b773cc2bb85ca2338f46aa67f99bca45b4d74846cb",
+      "matchedSigner": true,
+      "checkedMs": 7390,
+      "unchanged": {
+        "audio": true,
+        "sessions": true,
+        "bt": true,
+        "pbt": true,
+        "prefs": true,
+        "wifi": true,
+        "access": true,
+        "volumeMounted": true,
+        "panel": true
+      },
+      "newEpoch": false,
+      "noWake": true
     }
   },
   "device": {
@@ -1867,7 +1886,8 @@
       "72": "a746809e6e1745f826bb6501882b549e85255bf2a4f710725d7199be9ba29613",
       "73": "81e23967d4624bed41765602011a310cd73ada0f0413a2dbd1c267b2d790e792",
       "74": "a552a5da626a1181945d98e9a39b49138abc7f38c89940503788f4c95a0e62b1",
-      "75": "9b2f201ed680de6d9ebed0b773cc2bb85ca2338f46aa67f99bca45b4d74846cb"
+      "75": "9b2f201ed680de6d9ebed0b773cc2bb85ca2338f46aa67f99bca45b4d74846cb",
+      "76": "e6832be3d38256cb3d6c8d2c6a017ae80f694b1da55cb2381d8170ee84ccb0e7"
     }
   },
   "currentPlaybackControls68": {
@@ -16248,6 +16268,170 @@
         "waiting",
         "connecting",
         "retrying",
+        "connecting",
+        "connected"
+      ]
+    }
+  },
+  "source76": "d9fa77a881c17d733883bedb90c60197861f78c0",
+  "companion125_remote76": {
+    "wait76a": {
+      "status": "verified",
+      "offline": true,
+      "retainedWait": true,
+      "waitBeganMs": 22609,
+      "launchTimesMs": [
+        26390
+      ],
+      "waitingPhaseMs": 19766,
+      "enableMs": 36797,
+      "approvedAfterEnableMs": 6375,
+      "recoveryStages": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT"
+      ],
+      "stable": {
+        "paused": true,
+        "noWake": true,
+        "foreground": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "operations": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "observedRepliesMs": [
+        113,
+        729
+      ],
+      "outcomes": [
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "waiting",
+        "connecting",
+        "connected"
+      ]
+    },
+    "wait76b": {
+      "status": "verified",
+      "offline": true,
+      "retainedWait": true,
+      "waitBeganMs": 22672,
+      "launchTimesMs": [
+        26438,
+        37125,
+        47766
+      ],
+      "waitingPhaseMs": 40285,
+      "enableMs": 57672,
+      "approvedAfterEnableMs": 5828,
+      "recoveryStages": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT"
+      ],
+      "stable": {
+        "paused": true,
+        "noWake": true,
+        "foreground": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "operations": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "observedRepliesMs": [
+        117,
+        827
+      ],
+      "outcomes": [
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "waiting",
+        "connecting",
+        "connected"
+      ]
+    },
+    "wait76c": {
+      "status": "verified",
+      "offline": true,
+      "retainedWait": true,
+      "waitBeganMs": 22593,
+      "launchTimesMs": [
+        26203,
+        36937
+      ],
+      "waitingPhaseMs": 61706,
+      "lastDirectMs": 84609,
+      "extraWaitMs": 94797,
+      "enableMs": 102500,
+      "approvedAfterEnableMs": 5250,
+      "recoveryStages": [
+        "DIRECT",
+        "FIND_SAVED",
+        "FINAL",
+        "WAIT",
+        "LAST_DIRECT",
+        "VISIBLE_WAIT"
+      ],
+      "stable": {
+        "paused": true,
+        "noWake": true,
+        "foreground": true,
+        "link": true,
+        "epoch": true,
+        "pids": true,
+        "audio": true
+      },
+      "operations": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "observedRepliesMs": [
+        64,
+        926
+      ],
+      "outcomes": [
+        "none",
+        "none"
+      ],
+      "connections": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "waiting",
+        "retrying",
+        "connecting",
+        "retrying",
+        "waiting",
         "connecting",
         "connected"
       ]
