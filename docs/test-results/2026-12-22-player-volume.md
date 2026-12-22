@@ -36,6 +36,10 @@ On the Mac, Gradle 8.14 with JDK 21 ran `:host-app:assembleDebug :host-app:testD
 
 **Verified through Apple Music**. Settings → Downloads still selected **SD Card** at 11:43. Returned to Downloaded and then Companion. Both session positions and the output were unchanged at the last check. No downloads, settings or concert FLAC backups were edited. Individual downloads and backups were not audited. No signing material, raw logs, private media or device identifiers are included in Git.
 
+### GitHub handoff checks
+
+The [first push](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51049779420) stopped at Flutter analysis. It required braces on two early returns in `player_volume.dart`. The follow-up adds those braces with no change to the checks or the installed Companion. Check the shared phone workflow for the exact tip before resuming. This hosted check does not install an app on the owner's phone.
+
 ## Next check on the phone
 
 The DX340 reported a minimum of 0, maximum of 100 and wired level 30. Each slider release carries the expected current number and an identifier for the current output and session. A change of more than five steps upward needs separate confirmation. An unexpected result must never cause a second automatic write.

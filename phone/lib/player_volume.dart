@@ -88,8 +88,9 @@ class _PlayerVolumeState extends State<PlayerVolume> {
     final gesture = widget.gesture;
     if (!enabled ||
         target == level ||
-        !identical(gesture, widget.remote.volumeGesture))
+        !identical(gesture, widget.remote.volumeGesture)) {
       return;
+    }
     final largeIncrease = target - level > 5;
     if (largeIncrease) {
       setState(() => confirming = true);
@@ -98,8 +99,9 @@ class _PlayerVolumeState extends State<PlayerVolume> {
       setState(() => confirming = false);
       if (!accepted ||
           !enabled ||
-          !identical(gesture, widget.remote.volumeGesture))
+          !identical(gesture, widget.remote.volumeGesture)) {
         return;
+      }
     }
     setState(() => pending = target);
     await widget.remote.setVolumeLevel(
