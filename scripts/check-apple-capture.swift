@@ -49,8 +49,12 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
         // offers a fresh Albums read alongside three other destinations.
         let titleCount = lines.filter { $0 == "library" }.count
         let otherSections = ["playlists", "artists", "songs"].allSatisfy { name in
+            // The simulator's note icon is sometimes read as a lowercase
+            // d. Match that exact Songs row only on the expired Albums page.
+            if name == "songs" && lines.contains("page expired. reload albums.") &&
+                lines.contains("d songs") { return true }
             // Vision can include a musical icon or chevron beside a row.
-            lines.contains { line in
+            return lines.contains { line in
                 line == name || (line.count <= name.count + 4 &&
                     line.filter(\.isLetter) == name)
             }
@@ -112,10 +116,20 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
     let instruction = ["Choose a song once your player reconnects."]
     let waiting = ["Reconnecting…"] + instruction
     let recovered = ["Library", "Open Albums", "Other downloads", "Playlists", "Artists", "Songs"]
+    let expired = ["Library", "Page expired. Reload Albums.", "Open Albums", "Other downloads"]
+    let rendered = expired + ["= Playlists", "& Artists", "d Songs"]
     let cases: [(String, [String], String, Bool)] = [
         ("reader", ["Glass Harbor", "Paper boats", "City lights"], "lyrics-reader", true),
         ("fresh album choice", recovered + tabs, "apple-return", true),
         ("section icons", Array(recovered.prefix(3)) + ["• Playlists >", "Artists", "♪ Songs"] + tabs, "apple-return", true),
+        ("joined music note", rendered + tabs, "apple-return", true),
+        ("note needs the recovery message", rendered.filter { !$0.hasPrefix("Page expired") } + tabs, "apple-return", false),
+        ("note on the wrong label", expired + ["Playlists", "d Artists", "Songs"] + tabs, "apple-return", false),
+        ("wrong note prefix", expired + ["Playlists", "Artists", "x Songs"] + tabs, "apple-return", false),
+        ("missing artists with note", rendered.filter { $0 != "& Artists" } + tabs, "apple-return", false),
+        ("missing tabs with note", rendered + Array(tabs.dropLast()), "apple-return", false),
+        ("note with playlist controls", rendered + ["Play from start"] + tabs, "apple-return", false),
+        ("note is not a song result", rendered + tabs, "songs-result", false),
         ("no songs action", Array(recovered.dropLast()) + tabs, "apple-return", false),
         ("missing primary", recovered.filter { $0 != "Open Albums" } + tabs, "apple-return", false),
         ("missing navigation title", Array(recovered.dropFirst()) + tabs, "apple-return", false),

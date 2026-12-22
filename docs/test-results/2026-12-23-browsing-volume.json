@@ -1,0 +1,196 @@
+{
+  "dateHKT": "2026-12-23",
+  "scope": "Virtual Android BLE and silent catalog. No physical volume change.",
+  "apkSha256": {
+    "remote": "f0639591722e1c053acc5190488433688493d83dce37dccbef7998a77121121b",
+    "ordinaryCompanion": "0a9d90701fe6e970ad48347d99335088cb63fa78e14eb54baabf97ffc819d053",
+    "silentTestPlayer": "27a335e2a50d6cb07d83993da019682dc3c95312a46132643896fbd8dabe1f9b"
+  },
+  "androidVirtual": {
+    "os": "Android 15 API 35 x86_64",
+    "remoteVersion": "0.2.0 (2)",
+    "companionVersion": "0.1.0",
+    "sameRemoteSignerBeforeUpdate": true,
+    "radio": "Airplane mode with Bluetooth enabled and Wi-Fi off. Mobile data setting on.",
+    "headless": true
+  },
+  "silentTestPlayer": {
+    "catalog": "Music / Evening recordings",
+    "rows": [
+      7,
+      17
+    ],
+    "identicalRowPositionsAt": 7,
+    "inactiveRowsWhileRetrying": true,
+    "levelScale": [
+      0,
+      100
+    ],
+    "firstLevel": 30,
+    "finalLevel": 30,
+    "systemMediaAtEnd": 5,
+    "controllerRequestsWhileWaitingForLocalApproval": 24,
+    "afterApprovalAndAtReconnection": [
+      "HELLO",
+      "AUTHORIZE",
+      "BROWSE",
+      "BROWSE",
+      "ADJUST_VOLUME",
+      "ADJUST_VOLUME",
+      "ADJUST_VOLUME",
+      "ADJUST_VOLUME",
+      "HELLO",
+      "AUTHORIZE",
+      "GET_STATE",
+      "ADJUST_VOLUME",
+      "ADJUST_VOLUME",
+      "ADJUST_VOLUME"
+    ],
+    "adjustmentRequests": [
+      {
+        "action": "minus",
+        "expected": 30,
+        "target": 29,
+        "returned": 29,
+        "ms": 570,
+        "result": "observed"
+      },
+      {
+        "action": "plus",
+        "expected": 29,
+        "target": 30,
+        "returned": 30,
+        "ms": 576,
+        "result": "observed"
+      },
+      {
+        "action": "drag",
+        "expected": 30,
+        "target": 25,
+        "returned": 25,
+        "ms": 587,
+        "result": "observed"
+      },
+      {
+        "action": "confirmed drag",
+        "expected": 25,
+        "target": 36,
+        "returned": 36,
+        "ms": 572,
+        "result": "observed"
+      },
+      {
+        "action": "minus on former output",
+        "expected": 30,
+        "target": 29,
+        "returned": 30,
+        "ms": 90,
+        "result": "OUTPUT_CHANGED"
+      },
+      {
+        "action": "minus",
+        "expected": 30,
+        "target": 29,
+        "returned": 29,
+        "ms": 582,
+        "result": "observed"
+      },
+      {
+        "action": "plus",
+        "expected": 29,
+        "target": 30,
+        "returned": 30,
+        "ms": 569,
+        "result": "observed"
+      }
+    ],
+    "canceledIncrease": [
+      25,
+      36
+    ],
+    "interruptedIncrease": [
+      36,
+      50
+    ],
+    "wheelWhileBackgrounded": [
+      36,
+      30
+    ],
+    "onResumeReadMs": 114,
+    "silentPlayerAdjustments": 6,
+    "realAudio": false
+  },
+  "ordinaryPair": {
+    "noEnabledSource": true,
+    "automaticOperations": [
+      "HELLO",
+      "AUTHORIZE"
+    ],
+    "manualRead": "GET_STATE",
+    "sameProcesses": true,
+    "hostAsleep": true,
+    "trials": [
+      {
+        "offSeconds": 6.0,
+        "observedReturnSeconds": 1.281,
+        "advertiseToApprovalMs": 194,
+        "requestedReadMs": 87
+      },
+      {
+        "offSeconds": 6.0,
+        "observedReturnSeconds": 1.219,
+        "advertiseToApprovalMs": 183,
+        "requestedReadMs": 80
+      },
+      {
+        "offSeconds": 6.0,
+        "observedReturnSeconds": 1.25,
+        "advertiseToApprovalMs": 184,
+        "requestedReadMs": 81
+      }
+    ]
+  },
+  "windows": {
+    "flutterTests": 1481,
+    "extraLayoutCases": 528,
+    "scriptTests": 348,
+    "appleReadinessCases": 90,
+    "statusBarCases": 4,
+    "priorRecognitions": 98,
+    "negativeComparisons": 306,
+    "lintErrors": 0,
+    "lintWarnings": 5,
+    "shortcutCases": 64,
+    "initiallyReachable": 56,
+    "finallyReachable": 64,
+    "frames": 128,
+    "automaticContrastFlags": 36,
+    "flaggedScreens": 28,
+    "sampledTextContrast": [
+      6.36,
+      9.61
+    ]
+  },
+  "physicalObservationOnly": {
+    "utc": "2026-12-22T22:22:44.560727+00:00",
+    "model": "DX340",
+    "android": "13",
+    "apkSha256": "0487c979d79116f17a78843e9512cd9db08fdc86db42aabf33a028ef3abe58c9",
+    "versions": {
+      "com.apple.android.music": "7.1.0",
+      "com.ibasso.music": "4.1.37",
+      "org.dx340.remote.host": "0.1.0"
+    },
+    "level": 30,
+    "output": "wired headset",
+    "pausedPositionsMs": {
+      "com.ibasso.music": 79253,
+      "com.apple.android.music": 15601
+    },
+    "service": true,
+    "cardMounted": true,
+    "bluetoothEnabled": true,
+    "wifiEnabled": true,
+    "phoneInAdb": false
+  }
+}

@@ -1,5 +1,9 @@
 # Development handoff
 
+## 23 December 2026 · Volume without losing the list
+
+Start with [Library and Queue volume](test-results/2026-12-23-browsing-volume.md), then [Apple downloads](test-results/2026-12-23-apple-return.md) and [local Music](test-results/2026-12-23-music-return.md). A speaker in the shared phone UI opens the current device scale. No Companion update was needed for this shortcut on the virtual pair. The physical DX340 has the earlier scale-capable Companion. Verify the signed phone independently. The [test sequence](phone-reliability-runbook.md#player-volume-without-leaving-library) preserves real levels. Keep connection stability, the original street accessory and offline playback ahead of cosmetic changes. Do not automatically send any request lost to a route change.
+
 ## 23 December 2026 · Returning to Apple Music
 
 Read [the Apple recovery results](test-results/2026-12-23-apple-return.md) before the Music folder record. If an expired list is empty, a fresh **Open Albums** or another downloaded section replaces the dead end. Live Apple rows keep their position. The new iPhone fixture is synthetic. Keep physical verification, [GitHub checks](continuous-verification.md) and the Windows UI results separate.

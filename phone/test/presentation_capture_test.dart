@@ -241,6 +241,17 @@ void main() {
         find.byTooltip('Search this folder'),
         mode == 'music-return' ? findsOneWidget : findsNothing,
       );
+      final speaker = find.byTooltip('Show player volume');
+      expect(speaker.hitTestable(), waiting ? findsNothing : findsOneWidget);
+      if (!waiting) {
+        await t.tap(speaker);
+        await t.pumpAndSettle();
+        expect(t.widget<Slider>(find.byType(Slider)).value, 30);
+        await t.tap(find.byTooltip('Close volume'));
+        await t.pumpAndSettle();
+        expect(find.text('Harbor Sessions'), findsOneWidget);
+        expect(r.error, isNull);
+      }
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
       debugDefaultTargetPlatformOverride = null;

@@ -26,7 +26,9 @@ class MusicCaptureBridge implements RemoteBridge {
   }
 
   Future<Json> _page({required bool connected}) async {
-    final Json frame = await LyricCaptureBridge().call('snapshot');
+    final Json frame = await LyricCaptureBridge(
+      playerVolume: true,
+    ).call('snapshot');
     final setup = frame['connectionSetup'] as Json;
     setup['resumeOnOpen'] = true;
     if (!connected) {

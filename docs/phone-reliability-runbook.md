@@ -13,6 +13,15 @@ When a player stops responding, export the phone report before restarting either
 
 For a long run, save consecutive idle exports and [check for gaps](connection-reports.md#check-a-long-session-across-several-exports). Keep [virtual tests and timed-out actions](test-results/2026-12-22-player-recovery.md) separate from physical acceptance. Run an intentional volume change only as part of the dedicated level test.
 
+### Player volume without leaving Library
+
+1. Confirm the player, output, level, controller and installed builds. Preserve optional limits. With the regular scale available, open a Music folder and scroll to a recognizable row. Note the row and position. Tap the speaker beside Play. Compare the number with the player. Close it. Repeat on Queue and an Apple Music list. Opening and closing should issue no adjustment or new browse.
+2. Send the phone Home with this panel open. On return it should be closed. Reopen it. Wait for a live reading or request a refresh if needed. A cached number alone must never enable an adjustment.
+3. During the separate approved output or link interruption trial, leave the panel open without touching the slider. Check that it closes when the change arrives, active rows are unavailable during link loss and no adjustment is sent on return. A valid local folder can return at the same position. An expired Apple page should offer a new read. Keep any player warning.
+4. Keep the original level during routine acceptance. Only in a dedicated volume trial, use a known adjustable output and compare each deliberate step with the player's own number. Check any output warning before continuing. Never automatically restore a prior number on a different route. Record hearing separately.
+
+[Windows and simulated Bluetooth results](test-results/2026-12-23-browsing-volume.md)
+
 ### Original Bluetooth accessory
 
 With both sources paused, note the current output and level. Keep the same approved Remote process and save a baseline under **Setup → Connection help**. Put the player to sleep. Connect the actual accessory and check the route, current level and link before any playback action. Record one deliberate Play and Pause on the intended output. Disconnect while paused and allow the original intended wired output to return. Check the output and level again. Open Remote and use one fresh Play, Restart or checked queue selection according to the live state. Avoid Refresh unless it is required. Record the first attempt, then any recovery separately. Save a second report before closing the app. Repeat for the other source.

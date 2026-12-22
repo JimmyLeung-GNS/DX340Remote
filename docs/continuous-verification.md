@@ -1,5 +1,11 @@
 # Development verification on GitHub
 
+## 23 December 2026 · Songs icon in the Apple Music recovery screen
+
+[Staged Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51175149269) confirmed the earlier antenna recognition failure on `8a1a1d3`. On [c2c8fe5](https://github.com/JimmyLeung-GNS/DX340Remote/commit/c2c8fe56e39c313d4bbd64feec4ab2ca2051ff00), [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51180076710) passed. [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51180076777) and [staged Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51180616532) passed 1,451 Flutter tests and the three Music folder checks. Both failed to recognize the new Apple recovery screen. The captured image shows Songs beside a musical note. Vision read this as `d songs` on 29 complete frames across the two runs.
+
+The exact icon reading is now allowed on the expired Albums page only. Both Library labels, all tabs, the primary action, the other downloads heading and all three alternatives remain required. Reproduced the failure in Swift before the fix. Windows then passed 90 recognition cases and four status bar cases. Replaying all 98 logged readings for these modes across the six affected archives accepted 86 matching frames and rejected 12 incomplete readings, with 306 negative comparisons. This reuses recognized text. Only the hosted Mac can verify the full Vision pass here. The Music folder sample also shows the speaker when adjustment is available. The synthetic bridge cannot write volume.
+
 ## 23 December 2026 · Reconnecting icon and Apple downloads
 
 [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51175070238) passed on [8a1a1d3](https://github.com/JimmyLeung-GNS/DX340Remote/commit/8a1a1d3b1a4991e93b6a22a594f895abceb1c05f). [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51175070383) passed all 1,422 tests and accepted two partial folder frames, then failed at the waiting folder. Fourteen frames had the expected folder, two filenames, tabs and instruction. Vision read the antenna together with the heading as `((p)) Reconnecting...`. A launch frame had no usable content.

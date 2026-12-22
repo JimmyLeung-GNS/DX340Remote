@@ -1,5 +1,9 @@
 # Pending task UX-01: app UI and logo design
 
+## 23 December 2026 · Volume beside Play
+
+Tap the speaker in Library or Queue to see the player name, current output, slider and one-step buttons without leaving the list. Narrow large-text layouts can stack the shortcuts. Use Player if space is limited. [The layout and interruption checks](test-results/2026-12-23-browsing-volume.md) include both shared platform styles, a 0–15 test scale and silent Bluetooth adjustments. A phone's physical keys retain their normal behavior.
+
 ## 23 December 2026 · Other downloads
 
 The last Apple Music section gets the first button on an expired empty list. The remaining three move into full-width rows below it when the tabs have been displaced. At large text sizes, the reader can open the full status in a dialog. Unresolved player notices keep their own action. See the [layout and interruption checks](test-results/2026-12-23-apple-return.md).

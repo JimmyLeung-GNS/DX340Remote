@@ -136,6 +136,144 @@ class VolumeHeading extends StatelessWidget {
   }
 }
 
+/// Open a temporary control over Library or Queue without changing tabs,
+/// reading another page, or sending a command just to show the level.
+class BrowsingVolumeButton extends StatelessWidget {
+  const BrowsingVolumeButton(this.remote, {super.key});
+
+  final Remote remote;
+
+  Future<void> _show(BuildContext context, Object gesture) async {
+    final navigator = Navigator.of(context);
+    final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    final panel = remote.beginBrowsingVolume(gesture);
+    if (panel == null) return;
+    late final ModalBottomSheetRoute<void> route;
+    void stop() => remote.endBrowsingVolume(panel);
+    void checkOutput() {
+      if (remote.browsingVolumeVisible(panel)) return;
+      remote.removeListener(checkOutput);
+      // Remove this sheet alone. An increase confirmation or an unrelated
+      // dialog can be above it. A reconnect never restores the sheet.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route.isActive) route.navigator?.removeRoute(route);
+      });
+    }
+
+    route = ModalBottomSheetRoute<void>(
+      isScrollControlled: true,
+      useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      backgroundColor: ios
+          ? PhoneInk(context).panel
+          : Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      builder: (context) => PopScope<void>(
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) stop();
+        },
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            primary: false,
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            child: ListenableBuilder(
+              listenable: remote,
+              builder: (context, _) {
+                final value = remote.deviceVolume;
+                if (value == null || !remote.browsingVolumeVisible(panel)) {
+                  return const SizedBox.shrink();
+                }
+                final current = remote.volumeGesture;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            remote.hasSavedPlayer &&
+                                    remote.savedPlayerName != 'player'
+                                ? remote.savedPlayerName
+                                : 'Player',
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  color: ios
+                                      ? PhoneInk(context).secondary
+                                      : null,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Close volume',
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          onPressed: () {
+                            if (route.isCurrent) navigator.pop();
+                          },
+                          icon: Icon(
+                            ios
+                                ? CupertinoIcons.xmark_circle_fill
+                                : Icons.close,
+                            color: ios ? PhoneInk(context).secondary : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                    PlayerVolume(
+                      key: ObjectKey(current),
+                      remote: remote,
+                      value: value,
+                      gesture: current,
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    remote.addListener(checkOutput);
+    try {
+      await navigator.push(route);
+    } finally {
+      remote.removeListener(checkOutput);
+      stop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    final gesture = remote.volumeGesture;
+    return SizedBox.square(
+      dimension: 48,
+      key: ObjectKey(gesture),
+      child: IconButton(
+        tooltip: 'Show player volume',
+        onPressed: () => _show(context, gesture),
+        icon: Icon(
+          ios ? CupertinoIcons.speaker_2_fill : Icons.volume_up_outlined,
+          size: ios ? 22 : 25,
+          color: ios
+              ? PhoneInk(context).accent
+              : Theme.of(context).colorScheme.primary,
+        ),
+      ),
+    );
+  }
+}
+
 /// The number is a level in the player's own units. A drag previews locally
 /// and sends just one command on release. A track tap never changes volume.
 class PlayerVolume extends StatefulWidget {

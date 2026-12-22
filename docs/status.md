@@ -1,5 +1,13 @@
 # Implementation status
 
+## 23 December 2026 · Player volume in Library and Queue
+
+[Results and limitations](test-results/2026-12-23-browsing-volume.md) · [Build hashes and measurements](test-results/2026-12-23-browsing-volume.json) · [How to adjust volume](connection-guide.md#control-the-player-volume).
+
+**Verified locally.** The shared app can open the current player's volume above a song list. Opening and closing it leaves the list in place. Six adjustments applied to a silent Android test player. An unannounced wired output change rejected a stale step and a Bluetooth interruption canceled a proposed increase without replay. The ordinary virtual pair then reconnected 3/3 times with the player asleep. Formatting, analysis, 1,481 Flutter tests, 528 extra layout cases, 348 script tests and the Android release build passed. The current [GitHub run history](continuous-verification.md) is separate.
+
+**Physical checks still open.** The DX340 remained paused at wired level 30 in the 06:22 HKT ADB check. No personal phone was attached to ADB. The last signed iPhone build predates the regular slider. Recheck installed versions and controller before a direct personal update and the [physical trials](phone-reliability-runbook.md#player-volume-without-leaving-library). Preserve the volume, controller access and SD Card downloads.
+
 ## 23 December 2026 · Returning to Apple Music
 
 **Verified on Windows.** [Apple Music recovery](test-results/2026-12-23-apple-return.md) puts the main action first, offers other downloaded sections after an interrupted list and preserves a specific warning. Before and after tests found the primary button reachable without scrolling in 40/64 and 64/64 cases. Flutter analysis and 1,451 tests passed. A held request now expires even if a warning arrives and clears before the next frame.

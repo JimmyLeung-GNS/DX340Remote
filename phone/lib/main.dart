@@ -204,6 +204,7 @@ class _PhoneShellState extends State<PhoneShell>
             else if (remote.appleLibrary || apple)
               Cover(remote.artwork, size: 40, seed: title.hashCode),
             Expanded(child: metadata),
+            if (remote.deviceVolume != null) BrowsingVolumeButton(remote),
             const SizedBox(width: 8),
             if (hasTrack)
               apple
@@ -3358,6 +3359,10 @@ class _PhoneShellState extends State<PhoneShell>
       final inlineSections =
           compact && bounds.maxWidth >= (hasNowPlaying ? 386 : 338);
       final showSections = _showAppleTabs;
+      final volumeFits = bounds.maxWidth >= (hasNowPlaying ? 434 : 386);
+      // A large font can leave more height than width beside the source
+      // picker. Stack the two shortcuts in the existing status area.
+      final stackVolume = !volumeFits && height >= 96 && !inlineSections;
       const toolbarKey = ValueKey('library-browse-toolbar');
       return Column(
         children: [
@@ -3387,7 +3392,19 @@ class _PhoneShellState extends State<PhoneShell>
                           : statusPanel(height),
                     ),
                   ),
-                  if (hasNowPlaying) playbackShortcut(),
+                  if (stackVolume && remote.deviceVolume != null)
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        BrowsingVolumeButton(remote),
+                        if (hasNowPlaying) playbackShortcut(),
+                      ],
+                    )
+                  else ...[
+                    if (volumeFits && remote.deviceVolume != null)
+                      BrowsingVolumeButton(remote),
+                    if (hasNowPlaying) playbackShortcut(),
+                  ],
                 ],
               ),
             )

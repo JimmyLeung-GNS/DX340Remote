@@ -148,6 +148,8 @@ Open **Player** in DX340 Remote. The number beside **Volume** is the level repor
 * **Drag the slider thumb** to preview a level. Release to change the player once. Tapping elsewhere on the track leaves it alone.
 * **Tap − or +** for one step. Wait for the player to return the new level. For an increase of more than five steps, check the output, current level and number of steps before confirming. Tap **Cancel** to leave the level alone.
 * **Use the wheel** whenever you prefer. Connecting or reconnecting does not set a level.
+* **Stay in Library or Queue.** Tap the speaker beside Play to see the output and adjust the player. Tap **Close volume** to return to your songs. If the connection or output changes, check the new level before adjusting again. On a very small screen or with optional limits, use **Player** if you don’t see the speaker.
+* **Use the controls in Remote.** The phone’s physical volume buttons still control the phone.
 * **Keep reading lyrics** by tapping the speaker at the top of the reader. It shows the same slider when the current player supports it and there is room. Tap **Hide volume** to return to the lyrics controls.
 * **Checking volume…** keeps the controls unavailable while Remote waits for a fresh reading. If you see **Last volume**, tap the refresh icon beside the number. This requests the current level without changing it.
 

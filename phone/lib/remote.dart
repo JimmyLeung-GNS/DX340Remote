@@ -2714,6 +2714,51 @@ class Remote extends ChangeNotifier {
   // A fresh snapshot cannot grant an old gesture permission on a new output.
   Object _volumeGesture = Object();
   Object get volumeGesture => _volumeGesture;
+  // Browsing normally cannot issue a volume write. A visible, deliberately
+  // opened sheet grants access only to the current device-scale output.
+  // The reference remains valid for a wheel move, not a different route.
+  Object? _browsingVolume;
+  Object? beginBrowsingVolume(Object gesture) {
+    if (_disposed ||
+        !_foreground ||
+        (_tab != 1 && _tab != 2) ||
+        _browsingVolume != null ||
+        deviceVolume == null ||
+        !identical(gesture, _volumeGesture)) {
+      return null;
+    }
+    final panel = Object();
+    _browsingVolume = panel;
+    _volumeGesture = Object();
+    notifyListeners();
+    return panel;
+  }
+
+  bool browsingVolumeVisible(Object panel) =>
+      !_disposed && identical(panel, _browsingVolume);
+
+  void endBrowsingVolume(Object panel) {
+    if (!browsingVolumeVisible(panel)) return;
+    _browsingVolume = null;
+    _volumeGesture = Object();
+    notifyListeners();
+  }
+
+  bool get _volumeVisible =>
+      _tab == 0 || (_browsingVolume != null && (_tab == 1 || _tab == 2));
+
+  Object? get _browsingOutput {
+    final scale = deviceVolume;
+    if (scale == null) return null;
+    return (
+      state['outputRevision'],
+      volume['outputLabel'],
+      scale.minimum,
+      scale.maximum,
+      scale.token,
+    );
+  }
+
   // Only a player state advances this id. A successful method call, a
   // library event or the end of a busy indication can repeat an old level.
   String _volumeSample = '';
@@ -2734,7 +2779,7 @@ class Remote extends ChangeNotifier {
   bool get _needsVolumeRead =>
       !_disposed &&
       _foreground &&
-      _tab == 0 &&
+      _volumeVisible &&
       authorized &&
       !busy &&
       _volumeReceipt == null &&
@@ -2759,7 +2804,7 @@ class Remote extends ChangeNotifier {
       _volumeSample.isEmpty ||
       _waitingForLevelAfter != null;
   bool get _volumeReady =>
-      !_disposed && _foreground && _tab == 0 && !checkingVolume;
+      !_disposed && _foreground && _volumeVisible && !checkingVolume;
 
   void _acceptVolumeSample(String sample) {
     _finishVolumeReceipt();
@@ -2985,6 +3030,7 @@ class Remote extends ChangeNotifier {
       final previousTarget = _transportTarget;
       final previousSong = _lyricIdentity;
       final previousVolume = _volumeTarget;
+      final previousPanel = _browsingVolume == null ? null : _browsingOutput;
       final couldAdjust = _volumeReady && !mutationPending;
       final previousQueue = _queueTarget;
       final previousRows = queue;
@@ -3020,6 +3066,12 @@ class Remote extends ChangeNotifier {
           !wasAuthorized ||
           !authorized ||
           _cancelling;
+      if (_browsingVolume != null &&
+          (reset ||
+              previousPanel == null ||
+              previousPanel != _browsingOutput)) {
+        _browsingVolume = null;
+      }
       if (reset || previousTarget != _transportTarget) {
         _transportGesture = Object();
       }
@@ -3176,6 +3228,7 @@ class Remote extends ChangeNotifier {
     authorized = false;
     _acceptVolumeSample('');
     _volumeReadPending = _stateReadPending = false;
+    _browsingVolume = null;
     _volumeGesture = Object();
     _transportGesture = Object();
     _queueGesture = Object();
@@ -3287,6 +3340,7 @@ class Remote extends ChangeNotifier {
       _clearQueueSearch();
       _clearFolderSearch();
       _transportGesture = Object();
+      _browsingVolume = null;
       _volumeGesture = Object();
       _retirePlaybackGestures();
     }
@@ -3567,6 +3621,7 @@ class Remote extends ChangeNotifier {
     if (_tab == index || index < 0 || index > 3) return;
     _emptyLocation = Object();
     _interruptedFolder = null;
+    _browsingVolume = null;
     _volumeGesture = Object();
     _clearQueueSearch();
     _clearFolderSearch();
@@ -3586,6 +3641,7 @@ class Remote extends ChangeNotifier {
     if (_tab != index) {
       _emptyLocation = Object();
       _interruptedFolder = null;
+      _browsingVolume = null;
       _volumeGesture = Object();
       _clearQueueSearch();
       _clearFolderSearch();
@@ -4053,6 +4109,7 @@ class Remote extends ChangeNotifier {
 
   @override
   void dispose() {
+    _browsingVolume = null;
     _interruptedFolder = null;
     _finishVolumeReceipt();
     _forgetAppleStart();
