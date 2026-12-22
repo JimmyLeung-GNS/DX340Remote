@@ -283,6 +283,73 @@ class ReportsTest(unittest.TestCase):
             later['connections'].extend([{'phase': 'retrying', 'atMs': 30}, {'phase': 'connected', 'atMs': 40}])
             self.assertEqual(reports.recovery(later)['linkChanges'][1]['phaseSpanMs'], 10)
 
+    def test_new_attempt_after_background_timeout_is_separate_from_link_failure(self):
+        # A later connection cannot turn a failed background wait into one
+        # long successful return, or say what started the new attempt.
+        old = dict(report(), authorized=True, connectionPhase='connected',
+                   connections=[dict(phase='connected', atMs=1)])
+        seq = [('connecting', 5), ('retrying', 13), ('waiting', 23), ('retrying', 60023),
+               ('connecting', 61023), ('failed', 70023), ('connecting', 103551), ('connected', 104034)]
+        new = dict(old, connections=old['connections'] + [dict(phase=p, atMs=t) for p, t in seq])
+        for baseline in (None, old):
+            value = reports.recovery(new, baseline)
+            self.assertEqual(value['linkChanges'], [
+                dict(firstPhase='connecting', finalPhase='failed', retries=2, phaseSpanMs=None)])
+            self.assertEqual(value['attemptsAfterFailure'], [
+                dict(failedAtMs=70023, startedAtMs=103551, gapMs=33528, firstPhase='connecting',
+                     finalPhase='connected', retries=0, phaseSpanMs=483)])
+            self.assertEqual(value['physicalRecovery'], 'NOT_ADJUDICATED')
+
+    def test_new_attempt_can_begin_at_a_failed_baseline_after_rollover(self):
+        old = dict(report(), capacity=2, connectionPhase='failed', connections=[dict(phase='failed', atMs=9)])
+        new = dict(old, authorized=True, connectionPhase='connected', evictedConnections=1,
+                   connections=[dict(phase='connecting', atMs=22), dict(phase='connected', atMs=31)])
+        self.assertEqual(reports.recovery(new)['attemptsAfterFailure'], [])
+        value = reports.recovery(new, old)
+        self.assertTrue(value['historyTruncated'])
+        self.assertEqual(value['connectionEvents'], 2)
+        self.assertEqual(value['linkChanges'], [])
+        self.assertEqual(value['attemptsAfterFailure'], [
+            dict(failedAtMs=9, startedAtMs=22, gapMs=13, firstPhase='connecting',
+                 finalPhase='connected', retries=0, phaseSpanMs=9)])
+        for change in [dict(authorized=True), dict(connectionPhase='idle')]:
+            self.assertEqual(reports.recovery(new, dict(old, **change))['attemptsAfterFailure'], [])
+
+    def test_new_attempt_does_not_bridge_a_stop_or_expose_unknown_phases(self):
+        for boundary in ('idle', 'choosing', 'busy', 'approval', 'private label', 'permission', 'moved'):
+            seq = ['failed', boundary, 'connecting', 'connected', 'failed', 'retrying', 'private label']
+            data = dict(report(), connections=[dict(phase=name, atMs=i) for i, name in enumerate(seq)])
+            value = reports.recovery(data)
+            self.assertEqual(value['attemptsAfterFailure'], [
+                dict(failedAtMs=4, startedAtMs=5, gapMs=1, firstPhase='retrying',
+                     finalPhase='other', retries=1, phaseSpanMs=None)])
+            self.assertNotIn('private label', json.dumps(value))
+
+    def test_retry_times_require_ordered_clocks_but_keep_the_observations(self):
+        for times, gap, span in [
+                ((None, 10, 11, 12), None, None), ((15, 10, 11, 12), None, None),
+                ((8, None, 11, 12), None, None), ((8, 10, None, 12), 2, None),
+                ((8, 10, 9, 12), 2, None), ((8, 10, 11, None), 2, None),
+                ((8, 10, 11, 10), 2, None), ((8, 8, 8, 8), 0, 0)]:
+            data = dict(report(), connections=[dict(phase=p, atMs=t) for p, t in zip(
+                ['failed', 'waiting', 'connecting', 'connected'], times)])
+            self.assertEqual(reports.recovery(data)['attemptsAfterFailure'], [
+                dict(failedAtMs=times[0], startedAtMs=times[1], gapMs=gap, firstPhase='waiting',
+                     finalPhase='connected', retries=0, phaseSpanMs=span)])
+
+    def test_failed_and_incomplete_attempts_are_not_counted_twice_across_exports(self):
+        phases = ['failed', 'connecting', 'retrying', 'failed', 'waiting', 'retrying']
+        value = dict(report(), connections=[dict(phase=p, atMs=i) for i, p in enumerate(phases)])
+        observed = reports.recovery(value)['attemptsAfterFailure']
+        self.assertEqual(observed, [
+            dict(failedAtMs=0, startedAtMs=1, gapMs=1, firstPhase='connecting',
+                 finalPhase='failed', retries=1, phaseSpanMs=None),
+            dict(failedAtMs=3, startedAtMs=4, gapMs=1, firstPhase='waiting',
+                 finalPhase='retrying', retries=1, phaseSpanMs=None)])
+        mid = dict(value, connections=value['connections'][:2], connectionPhase='connecting')
+        self.assertEqual(reports.recovery(value, mid)['attemptsAfterFailure'], observed[1:])
+        self.assertEqual(reports.recovery(value, value)['attemptsAfterFailure'], [])
+
     def test_wait_interrupted_by_another_retry_is_distinct_from_a_direct_return(self):
         first = dict(report(), authorized=True, connectionPhase='connected',
                      connections=[dict(phase='connected', atMs=5)])

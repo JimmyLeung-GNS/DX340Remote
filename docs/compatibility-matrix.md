@@ -1,5 +1,16 @@
 # Compatibility and acceptance matrix
 
+## 23 December 2026 · Open Music folder
+
+[Folder return trials](test-results/2026-12-23-music-return.md) · [Measurements and APK hashes](test-results/2026-12-23-music-return.json)
+
+| Scope | Verified | Still open |
+| --- | --- | --- |
+| Shared Remote `a7276d0b…`, Android 15 virtual Bluetooth | Three foreground and three background interruptions with a silent catalog. A 104-second outage recovered on opening Remote. A new tap sent the correct entry in two folders with the same first filename. | Physical file selection through Mango and return after using the original Bluetooth accessory. |
+| Same build, simulated idle | 61 samples over 1802.203 s. The open folder, visible rows, Back and Search returned. | Unplugged sleep and battery use on a physical DX340. |
+| Same build and ordinary virtual Companion `0a9d9070…` | Three radio returns with the player asleep and a deliberate state read after each. | Check the real route, offline sources and playback. |
+| Shared phone interface | 1,422 tests and 504 additional layout combinations on Windows. | Signed iPhone BLE, accessibility, output and Live Lyrics. |
+
 ## 23 December 2026 · Current Windows builds
 
 [Saved player return and volume tests](test-results/2026-12-23-saved-player-return.md) · [Results by build](test-results/2026-12-23-saved-player-return.json)

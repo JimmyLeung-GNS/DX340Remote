@@ -17,6 +17,23 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
     }.count
     let requiredCount = songs || playlist || ["dx340", "volume up", "playlists"].contains(heading) ? 1 : 2
     let tabs = ["player", "library", "queue", "setup"].allSatisfy { lines.contains($0) }
+    if ["music-partial", "music-waiting", "music-return"].contains(heading) {
+        // Ignore punctuation in extensions, the storage separator and the
+        // reconnecting ellipsis. Titles, actions and tab labels stay exact.
+        let labels = lines.map { $0.filter(\.isLetter) }
+        let first = labels.contains("ambercoastflac") && labels.contains("bluehazewav")
+        let partial = lines.contains("show entire folder") && labels.contains("nighttrainflac")
+        let waiting = labels.contains("reconnecting")
+        let restored = labels.contains("internalstoragemusic")
+        let content: Bool
+        switch heading {
+        case "music-partial": content = partial && !waiting && !first
+        case "music-waiting": content = first && waiting && !partial && !restored
+        default: content = first && restored && !waiting && !partial
+        }
+        let titleCount = lines.filter { $0 == "harbor sessions" }.count
+        return (tabs && titleCount == 1 && content, titleCount, tabs)
+    }
     if heading == "lyrics-reader" {
         // This full-screen route replaces the tabs. Match two actual cues.
         let cues = ["paper boats", "city lights", "before dawn", "river stones"].filter { lines.contains($0) }
@@ -63,8 +80,23 @@ func statusBarOnly(_ bounds: [CGRect]) -> Bool {
 
 if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test" {
     let tabs = ["Player", "Library", "Queue", "Setup"]
+    let folder = ["Harbor Sessions", "Amber Coast.flac", "Blue Haze.wav"]
+    let partial = ["Harbor Sessions", "Night Train.flac", "Show entire folder"]
+    let storage = ["Internal storage · Music"]
     let cases: [(String, [String], String, Bool)] = [
         ("reader", ["Glass Harbor", "Paper boats", "City lights"], "lyrics-reader", true),
+        ("partial folder", partial + tabs, "music-partial", true),
+        ("partial without action", Array(partial.prefix(2)) + tabs, "music-partial", false),
+        ("partial without last page", ["Harbor Sessions", "Show entire folder"] + tabs, "music-partial", false),
+        ("folder during retry", folder + ["Reconnecting…"] + tabs, "music-waiting", true),
+        ("waiting with different rows", partial + ["Reconnecting…"] + tabs, "music-waiting", false),
+        ("waiting before loss", folder + storage + tabs, "music-waiting", false),
+        ("folder restored", folder + storage + tabs, "music-return", true),
+        ("folder still loading", folder + ["Preparing folder…"] + tabs, "music-return", false),
+        ("folder with no navigation", folder + storage, "music-return", false),
+        ("folder still reconnecting", folder + storage + ["Reconnecting..."] + tabs, "music-return", false),
+        ("folder missing first row", ["Harbor Sessions", "Blue Haze.wav"] + storage + tabs, "music-return", false),
+        ("folder from other album", ["Harbor", "Amber Coast.flac", "Blue Haze.wav"] + storage + tabs, "music-return", false),
         ("wrong reader", ["Wrong", "Paper boats", "City lights"], "lyrics-reader", false),
         ("one cue only", ["Glass Harbor", "City lights"], "lyrics-reader", false),
         ("player scale", ["Volume", "30", "Wired headphones"] + tabs, "volume-player", true),

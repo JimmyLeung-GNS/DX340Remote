@@ -1,5 +1,11 @@
 # Pending task UX-01: app UI and logo design
 
+## 23 December 2026 · Returning to Music
+
+The Music folder stays visible during an automatic Bluetooth retry. A reconnect message and a labeled Cancel control take the place of the source picker. Rows stay disabled until the phone recognizes the saved player and the same directory. The normal list keeps its place even when Cancel, Back or a track was held. Search terms and unfinished actions do not return.
+
+If the phone retained only a later page, **Show entire folder** starts that folder at the first row. **Open Music folders** recovers an empty list. The [layout and Bluetooth checks](test-results/2026-12-23-music-return.md) distinguish rendered iPhone layouts from Android virtual Bluetooth and the open physical checks.
+
 ## 23 December 2026 · Keeping controls steady
 
 **Cancel connection** stays in one place during a retry or wait. An old press cannot disconnect the newly authorized player. Player and Lyrics reserve space for the largest number on the volume scale. Large increases show which output is active, the current and requested levels and how many steps the change will take. These controls use the scale reported by the player.

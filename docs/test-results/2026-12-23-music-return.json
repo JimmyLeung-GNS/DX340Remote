@@ -1,0 +1,1001 @@
+{
+  "localDate": "2026-12-23",
+  "timezone": "Asia/Hong_Kong",
+  "platform": "Windows, Android 15 API 35 x86_64 emulators. Virtual Bluetooth. Synthetic Music is silent.",
+  "versions": {
+    "remote": "0.2.0 (2)",
+    "ordinaryPlayer": "0.1.0"
+  },
+  "apkSha256": {
+    "preceding": "40be35f72a7cfb8b60deea0d1bcdaab8945c99547b6db17a90e29e3d33837f84",
+    "ordinaryPlayer": "0a9d90701fe6e970ad48347d99335088cb63fa78e14eb54baabf97ffc819d053",
+    "intermediate": "904d65af75818ed6a863fc6c312a099a28aa58687eec521da8403d5cdd986bde",
+    "earlier": "f0441780c100ca7b0ff7d1df890d6ffc208ad63921bb631e6b6a5fc5487594ff",
+    "current": "a7276d0b148431a335abe40ccf68f124b8d68b521fc62a980986c226019d3d4d",
+    "fixture": "a1bebb0ff679faaa736a760a719ab1c69d4cb26a3ad56d8f5d7db56bb424f842"
+  },
+  "personalReadOnly": {
+    "model": "DX340",
+    "os": "Android 13",
+    "apkSha256": "0487c979d79116f17a78843e9512cd9db08fdc86db42aabf33a028ef3abe58c9",
+    "wiredLevel": 30,
+    "mango": "4.1.37 paused",
+    "appleMusic": "7.1.0 paused",
+    "installationChanged": false,
+    "followUpUTC": "2026-12-22T21:03:19.078368+00:00",
+    "serviceActive": true,
+    "cardMounted": true,
+    "wifiOn": true,
+    "bluetoothOn": true,
+    "display": "ON",
+    "mangoPositionMs": 79253,
+    "applePositionMs": 15601
+  },
+  "local": {
+    "flutter": 1422,
+    "matrixCases": 504,
+    "musicScreens": 80,
+    "identicalLayoutPairs": 16,
+    "portableCaptureCases": 61,
+    "statusBarCases": 4,
+    "previousOCRCasesAccepted": 29,
+    "incompleteCasesRejected": 203,
+    "pythonSuites": [
+      111,
+      237
+    ],
+    "folderScaleExercises": [
+      {
+        "tracks": 26,
+        "pages": 2,
+        "simulatedReturns": 2,
+        "retiredActionsIgnored": 13,
+        "freshFirstRowSelections": 1
+      },
+      {
+        "tracks": 51,
+        "pages": 3,
+        "simulatedReturns": 2,
+        "retiredActionsIgnored": 13,
+        "freshFirstRowSelections": 1
+      },
+      {
+        "tracks": 62,
+        "pages": 3,
+        "simulatedReturns": 2,
+        "retiredActionsIgnored": 13,
+        "freshFirstRowSelections": 1
+      },
+      {
+        "tracks": 999,
+        "pages": 40,
+        "simulatedReturns": 6,
+        "retiredActionsIgnored": 39,
+        "freshFirstRowSelections": 1
+      },
+      {
+        "tracks": 9999,
+        "pages": 400,
+        "simulatedReturns": 46,
+        "retiredActionsIgnored": 299,
+        "freshFirstRowSelections": 1
+      },
+      {
+        "tracks": 10000,
+        "pages": 400,
+        "simulatedReturns": 46,
+        "retiredActionsIgnored": 299,
+        "freshFirstRowSelections": 1
+      }
+    ],
+    "folderReturnTests": 82,
+    "navigationContrastEstimates": {
+      "screensFlagged": 40,
+      "estimates": 50,
+      "sampledTextBandRatioRange": [
+        6.36,
+        8.52
+      ],
+      "scope": "Rendered text bands only. Physical accessibility unverified."
+    },
+    "androidFolderComparisons": {
+      "accepted": 13,
+      "earlierFailuresDetected": [
+        "112-run1",
+        "115-long"
+      ]
+    }
+  },
+  "preceding": {
+    "strict": {
+      "run": "106-doze",
+      "samples": 31,
+      "elapsedAtLastSampleSeconds": 901.297,
+      "firstToLastSeconds": 899.969,
+      "largestGapSeconds": 30.156,
+      "wifiOffBoth": true,
+      "bluetoothOnBoth": true,
+      "sameProcessesServicesGattAndSleepTimes": true,
+      "outcome": "Failed strict IDLE only predicate. Stopped after both devices entered scheduled maintenance. No pass credited."
+    },
+    "maintenanceAllowed": {
+      "run": "108-doze-normal-cycle",
+      "samples": 61,
+      "elapsedAtLastSampleSeconds": 1803.484,
+      "firstToLastSeconds": 1802.0,
+      "largestGapSeconds": 31.968,
+      "wifiOffBoth": true,
+      "bluetoothOnBoth": true,
+      "sameProcessesServicesGattAndSleepTimes": true,
+      "hostMaintenanceAtSeconds": [
+        901.516
+      ],
+      "phoneMaintenanceAtSeconds": [
+        901.516
+      ],
+      "sleepWrites": [],
+      "observedReadRequestAfterLaunchMs": 407,
+      "playerStillInIdle": true,
+      "authorized": true,
+      "newPhases": [],
+      "newPlayback": [],
+      "submitted": [
+        "GET_STATE"
+      ],
+      "appliedMs": [
+        105
+      ],
+      "writeMs": [
+        47
+      ],
+      "afterwardsIdleAndBatteryOverridesCleared": true,
+      "outcome": "Verified in simulation"
+    }
+  },
+  "intermediate": {
+    "ordinary": [
+      {
+        "run": "111-plain1",
+        "advertisingToApprovalMs": 206,
+        "enableToObservedAuthorizationSeconds": 1.313,
+        "deliberateStateReadMs": 83,
+        "playerAsleep": true,
+        "processesStable": true,
+        "operations": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ]
+      },
+      {
+        "run": "111-plain2",
+        "advertisingToApprovalMs": 212,
+        "enableToObservedAuthorizationSeconds": 1.328,
+        "deliberateStateReadMs": 86,
+        "playerAsleep": true,
+        "processesStable": true,
+        "operations": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ]
+      },
+      {
+        "run": "111-plain3",
+        "advertisingToApprovalMs": 197,
+        "enableToObservedAuthorizationSeconds": 1.297,
+        "deliberateStateReadMs": 89,
+        "playerAsleep": true,
+        "processesStable": true,
+        "operations": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ]
+      }
+    ],
+    "fixture": {
+      "run": "112-run1",
+      "outcome": "Failed during reconnect. Row 20 moved to 51 and returned to 20."
+    }
+  },
+  "earlier": {
+    "fixture": {
+      "restoredPartialFirstRow": 51,
+      "explicitWholeFolderFirstRow": 1,
+      "searchChecked": 62,
+      "searchMatches": 1,
+      "screenCropXYXY": [
+        0,
+        574,
+        1080,
+        1959
+      ],
+      "radioTrials": [
+        {
+          "run": "113-run1",
+          "rows": [
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "outageSeconds": 9.078,
+          "enableToObservedAuthorizationWriteSeconds": 1.25,
+          "sameProcessesAndHostSleep": true,
+          "sameRowsAndBoundsBeforeDuringAfter": true,
+          "disabledTapRow": 23,
+          "searchAndBackRestored": true,
+          "submitted": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "newDirectoryOrSelectionEvents": 0,
+          "beforeReturnChangedListPixels": 0
+        },
+        {
+          "run": "113-run2",
+          "rows": [
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62
+          ],
+          "outageSeconds": 14.0,
+          "enableToObservedAuthorizationWriteSeconds": 3.422,
+          "sameProcessesAndHostSleep": true,
+          "sameRowsAndBoundsBeforeDuringAfter": true,
+          "disabledTapRow": 54,
+          "searchAndBackRestored": true,
+          "submitted": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "newDirectoryOrSelectionEvents": 0,
+          "beforeReturnChangedListPixels": 0
+        },
+        {
+          "run": "113-run3",
+          "rows": [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "outageSeconds": 25.0,
+          "enableToObservedAuthorizationWriteSeconds": 1.532,
+          "sameProcessesAndHostSleep": true,
+          "sameRowsAndBoundsBeforeDuringAfter": true,
+          "disabledTapRow": 15,
+          "searchAndBackRestored": true,
+          "submitted": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "newDirectoryOrSelectionEvents": 0,
+          "beforeReturnChangedListPixels": 0
+        }
+      ],
+      "silentSelections": [
+        {
+          "run": "113-firstpick",
+          "folder": "Harbor sessions",
+          "row": 1,
+          "file": "01 - Sea study.flac",
+          "returnedSyntheticTitle": true,
+          "correctDirectory": true,
+          "operations": [
+            "PLAY_ITEM",
+            "GET_STATE"
+          ]
+        },
+        {
+          "run": "113-otherpick",
+          "folder": "Evening recordings",
+          "row": 1,
+          "file": "01 - Sea study.flac",
+          "returnedSyntheticTitle": true,
+          "correctDirectory": true,
+          "operations": [
+            "PLAY_ITEM",
+            "GET_STATE"
+          ]
+        }
+      ],
+      "throughSecondSelection": {
+        "operations": {
+          "HELLO": 4,
+          "AUTHORIZE": 4,
+          "BROWSE": 9,
+          "PLAY_ITEM": 2,
+          "GET_STATE": 2
+        },
+        "requestsApplied": 21,
+        "evicted": 0,
+        "errors": 0
+      },
+      "idle": {
+        "run": "114-directory-idle",
+        "samples": 61,
+        "elapsedAtLastSampleSeconds": 1803.453,
+        "firstToLastSeconds": 1801.703,
+        "largestGapSeconds": 32.047,
+        "wifiOffBoth": true,
+        "bluetoothOnBoth": true,
+        "sameProcessesServicesGattAndSleepTimes": true,
+        "hostMaintenanceAtSeconds": [
+          901.453
+        ],
+        "phoneMaintenanceAtSeconds": [
+          901.453
+        ],
+        "sleepWrites": [],
+        "observedReadRequestAfterLaunchMs": 547,
+        "playerStillInIdle": true,
+        "authorized": true,
+        "newPhases": [],
+        "newPlayback": [],
+        "submitted": [
+          "GET_STATE"
+        ],
+        "appliedMs": [
+          100
+        ],
+        "writeMs": [
+          56
+        ],
+        "folder": "Evening recordings",
+        "visibleRows": [
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "sameBounds": true,
+        "backAndSearch": true,
+        "noBrowseOrSelection": true,
+        "afterwardsIdleAndBatteryOverridesCleared": true,
+        "outcome": "Verified in simulation"
+      },
+      "background": [
+        {
+          "tag": "115-short",
+          "secondsOff": 7.0,
+          "secondsToObservedAuthorizeWriteInBackground": 1.344,
+          "secondsAfterEnableBeforePhoneWake": 3.578,
+          "sameSleepAndProcessesUntilWake": true,
+          "seenWriteAfterOpenMs": 469,
+          "sameRowsAndBounds": true,
+          "folderStillOpen": true,
+          "backVisible": true,
+          "searchVisible": true,
+          "playerAndPhoneProcessesStable": true,
+          "authorized": true,
+          "phases": [
+            "connecting",
+            "retrying",
+            "connecting",
+            "retrying",
+            "connecting",
+            "connected"
+          ],
+          "requests": [
+            "HELLO",
+            "AUTHORIZE",
+            "GET_STATE"
+          ],
+          "writesWhileAsleepAfterEnable": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "appliedMs": [
+            33,
+            109,
+            122
+          ],
+          "visibleRowsBefore": [
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "visibleRowsAfter": [
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "outcome": "Verified in simulation"
+        },
+        {
+          "tag": "115-medium",
+          "secondsOff": 25.0,
+          "secondsToObservedAuthorizeWriteInBackground": 1.313,
+          "secondsAfterEnableBeforePhoneWake": 3.516,
+          "sameSleepAndProcessesUntilWake": true,
+          "seenWriteAfterOpenMs": 406,
+          "sameRowsAndBounds": true,
+          "folderStillOpen": true,
+          "backVisible": true,
+          "searchVisible": true,
+          "playerAndPhoneProcessesStable": true,
+          "authorized": true,
+          "phases": [
+            "connecting",
+            "retrying",
+            "connecting",
+            "retrying",
+            "waiting",
+            "connecting",
+            "connected"
+          ],
+          "requests": [
+            "HELLO",
+            "AUTHORIZE",
+            "GET_STATE"
+          ],
+          "writesWhileAsleepAfterEnable": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "appliedMs": [
+            33,
+            109,
+            130
+          ],
+          "visibleRowsBefore": [
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "visibleRowsAfter": [
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "outcome": "Verified in simulation"
+        },
+        {
+          "tag": "115-long",
+          "secondsOff": 104.0,
+          "secondsToObservedAuthorizeWriteInBackground": null,
+          "secondsAfterEnableBeforePhoneWake": 15.656,
+          "sameSleepAndProcessesUntilWake": true,
+          "seenWriteAfterOpenMs": 422,
+          "sameRowsAndBounds": false,
+          "folderStillOpen": true,
+          "backVisible": false,
+          "searchVisible": false,
+          "playerAndPhoneProcessesStable": true,
+          "authorized": true,
+          "phases": [
+            "connecting",
+            "retrying",
+            "connecting",
+            "retrying",
+            "waiting",
+            "retrying",
+            "connecting",
+            "failed",
+            "connecting",
+            "connected"
+          ],
+          "requests": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "writesWhileAsleepAfterEnable": [],
+          "appliedMs": [
+            78,
+            165
+          ],
+          "visibleRowsBefore": [
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "visibleRowsAfter": [
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59
+          ],
+          "outcome": "Failed. Connection returned, earlier rows and controls missing.",
+          "gapUntilNextConnectionAttemptMs": 33477,
+          "nextAttemptToConnectedMs": 510
+        }
+      ]
+    }
+  },
+  "current": {
+    "fixture": {
+      "restoredPartialFirstRow": 51,
+      "explicitWholeFolderFirstRow": 1,
+      "searchChecked": 62,
+      "searchMatches": 1,
+      "screenCropXYXY": [
+        0,
+        574,
+        1080,
+        1959
+      ],
+      "radioTrials": [
+        {
+          "run": "117-run1",
+          "rows": [
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "outageSeconds": 9.0,
+          "enableToObservedAuthorizationWriteSeconds": 1.219,
+          "sameProcessesAndHostSleep": true,
+          "sameRowsAndBoundsBeforeDuringAfter": true,
+          "disabledTapRow": 23,
+          "searchAndBackRestored": true,
+          "submitted": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "newDirectoryOrSelectionEvents": 0,
+          "beforeReturnChangedListPixels": 0
+        },
+        {
+          "run": "117-run2",
+          "rows": [
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62
+          ],
+          "outageSeconds": 14.0,
+          "enableToObservedAuthorizationWriteSeconds": 3.359,
+          "sameProcessesAndHostSleep": true,
+          "sameRowsAndBoundsBeforeDuringAfter": true,
+          "disabledTapRow": 53,
+          "searchAndBackRestored": true,
+          "submitted": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "newDirectoryOrSelectionEvents": 0,
+          "beforeReturnChangedListPixels": 0
+        },
+        {
+          "run": "117-run3",
+          "rows": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "outageSeconds": 25.0,
+          "enableToObservedAuthorizationWriteSeconds": 1.203,
+          "sameProcessesAndHostSleep": true,
+          "sameRowsAndBoundsBeforeDuringAfter": true,
+          "disabledTapRow": 21,
+          "searchAndBackRestored": true,
+          "submitted": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "newDirectoryOrSelectionEvents": 0,
+          "beforeReturnChangedListPixels": 0
+        }
+      ],
+      "silentSelections": [
+        {
+          "run": "117-firstpick",
+          "folder": "Evening recordings",
+          "row": 1,
+          "file": "01 - Sea study.flac",
+          "returnedSyntheticTitle": true,
+          "correctDirectory": true,
+          "operations": [
+            "PLAY_ITEM",
+            "GET_STATE"
+          ]
+        },
+        {
+          "run": "117-otherpick",
+          "folder": "Harbor sessions",
+          "row": 1,
+          "file": "01 - Sea study.flac",
+          "returnedSyntheticTitle": true,
+          "correctDirectory": true,
+          "operations": [
+            "PLAY_ITEM",
+            "GET_STATE"
+          ]
+        }
+      ],
+      "throughFolderReopen": {
+        "operations": {
+          "HELLO": 7,
+          "AUTHORIZE": 7,
+          "BROWSE": 11,
+          "GET_STATE": 4,
+          "PLAY_ITEM": 2
+        },
+        "requestsApplied": 31,
+        "evicted": 0,
+        "errors": 0
+      },
+      "background": [
+        {
+          "tag": "117-short",
+          "secondsOff": 7.0,
+          "secondsToObservedAuthorizeWriteInBackground": 1.328,
+          "secondsAfterEnableBeforePhoneWake": 3.5,
+          "sameSleepAndProcessesUntilWake": true,
+          "seenWriteAfterOpenMs": 390,
+          "sameRowsAndBounds": true,
+          "folderStillOpen": true,
+          "backVisible": true,
+          "searchVisible": true,
+          "playerAndPhoneProcessesStable": true,
+          "authorized": true,
+          "phases": [
+            "connecting",
+            "retrying",
+            "connecting",
+            "retrying",
+            "connecting",
+            "connected"
+          ],
+          "requests": [
+            "HELLO",
+            "AUTHORIZE",
+            "GET_STATE"
+          ],
+          "writesWhileAsleepAfterEnable": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "appliedMs": [
+            35,
+            137,
+            102
+          ],
+          "visibleRowsBefore": [
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "visibleRowsAfter": [
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "outcome": "Verified in simulation"
+        },
+        {
+          "tag": "117-medium",
+          "secondsOff": 25.0,
+          "secondsToObservedAuthorizeWriteInBackground": 1.328,
+          "secondsAfterEnableBeforePhoneWake": 3.484,
+          "sameSleepAndProcessesUntilWake": true,
+          "seenWriteAfterOpenMs": 406,
+          "sameRowsAndBounds": true,
+          "folderStillOpen": true,
+          "backVisible": true,
+          "searchVisible": true,
+          "playerAndPhoneProcessesStable": true,
+          "authorized": true,
+          "phases": [
+            "connecting",
+            "retrying",
+            "connecting",
+            "retrying",
+            "waiting",
+            "connecting",
+            "connected"
+          ],
+          "requests": [
+            "HELLO",
+            "AUTHORIZE",
+            "GET_STATE"
+          ],
+          "writesWhileAsleepAfterEnable": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "appliedMs": [
+            36,
+            111,
+            95
+          ],
+          "visibleRowsBefore": [
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "visibleRowsAfter": [
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "outcome": "Verified in simulation"
+        },
+        {
+          "tag": "117-long",
+          "secondsOff": 104.015,
+          "secondsToObservedAuthorizeWriteInBackground": null,
+          "secondsAfterEnableBeforePhoneWake": 15.656,
+          "sameSleepAndProcessesUntilWake": true,
+          "seenWriteAfterOpenMs": 484,
+          "sameRowsAndBounds": true,
+          "folderStillOpen": true,
+          "backVisible": true,
+          "searchVisible": true,
+          "playerAndPhoneProcessesStable": true,
+          "authorized": true,
+          "phases": [
+            "connecting",
+            "retrying",
+            "connecting",
+            "retrying",
+            "waiting",
+            "retrying",
+            "connecting",
+            "failed",
+            "connecting",
+            "connected"
+          ],
+          "requests": [
+            "HELLO",
+            "AUTHORIZE"
+          ],
+          "writesWhileAsleepAfterEnable": [],
+          "appliedMs": [
+            81,
+            147
+          ],
+          "visibleRowsBefore": [
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "visibleRowsAfter": [
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "outcome": "Verified in simulation",
+          "gapUntilNextConnectionAttemptMs": 33528,
+          "nextAttemptToConnectedMs": 483
+        }
+      ],
+      "idle": {
+        "run": "118-directory-idle",
+        "samples": 61,
+        "elapsedAtLastSampleSeconds": 1803.703,
+        "firstToLastSeconds": 1802.203,
+        "largestGapSeconds": 32.281,
+        "wifiOffBoth": true,
+        "bluetoothOnBoth": true,
+        "sameProcessesServicesGattAndSleepTimes": true,
+        "hostMaintenanceAtSeconds": [
+          901.75
+        ],
+        "phoneMaintenanceAtSeconds": [
+          901.75
+        ],
+        "sleepWrites": [],
+        "observedReadRequestAfterLaunchMs": 500,
+        "playerStillInIdle": true,
+        "authorized": true,
+        "newPhases": [],
+        "newPlayback": [],
+        "submitted": [
+          "GET_STATE"
+        ],
+        "appliedMs": [
+          125
+        ],
+        "writeMs": [
+          66
+        ],
+        "folder": "Evening recordings",
+        "visibleRows": [
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34
+        ],
+        "sameBounds": true,
+        "backAndSearch": true,
+        "noBrowseOrSelection": true,
+        "afterwardsIdleAndBatteryOverridesCleared": true,
+        "outcome": "Verified in simulation"
+      }
+    },
+    "ordinary": [
+      {
+        "run": "119-plain1",
+        "advertisingToApprovalMs": 261,
+        "enableToObservedAuthorizationSeconds": 1.75,
+        "deliberateStateReadMs": 85,
+        "playerAsleep": true,
+        "processesStable": true,
+        "operations": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ]
+      },
+      {
+        "run": "119-plain2",
+        "advertisingToApprovalMs": 372,
+        "enableToObservedAuthorizationSeconds": 1.609,
+        "deliberateStateReadMs": 87,
+        "playerAsleep": true,
+        "processesStable": true,
+        "operations": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ]
+      },
+      {
+        "run": "119-plain3",
+        "advertisingToApprovalMs": 364,
+        "enableToObservedAuthorizationSeconds": 1.641,
+        "deliberateStateReadMs": 85,
+        "playerAsleep": true,
+        "processesStable": true,
+        "operations": [
+          "HELLO",
+          "AUTHORIZE",
+          "GET_STATE"
+        ]
+      }
+    ]
+  }
+}

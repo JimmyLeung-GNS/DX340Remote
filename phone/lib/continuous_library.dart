@@ -27,7 +27,9 @@ class _LibraryRun {
   final String scope;
   final bool assisted;
   final String parent;
-  final location = Object();
+  // A saved folder may retain its scroll offset, never a pending interaction.
+  final scrollLocation = Object();
+  Object location = Object();
   Object gesture = Object();
   String get continuation =>
       frame['musicFolder'] == true ? textValue(frame['parent']) : parent;
@@ -688,6 +690,24 @@ class _LibraryRun {
     _live = items;
     return true;
   }
+
+  // Both bridges keep the last completed direct page across short outages.
+  // Check that anchor on every retry, even before control is restored.
+  bool matchesMusicPage(Json next, String epoch) =>
+      !assisted &&
+      !expired &&
+      fromBeginning &&
+      !checkOnly &&
+      next['musicFolder'] == true &&
+      next['loading'] != true &&
+      !next.containsKey('playlistCheckRevision') &&
+      _first['scopeSource'] == Remote.mango &&
+      _first['scopeEpoch'] == epoch &&
+      next['scopeSource'] == Remote.mango &&
+      next['scopeEpoch'] == epoch &&
+      next['revision'] == epoch &&
+      eligible(next) &&
+      sameFrame(next);
 
   bool sameFrame(Json next) {
     if (next['revision'] != frame['revision'] ||

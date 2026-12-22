@@ -1,5 +1,15 @@
 # Development handoff
 
+## 23 December 2026 · Keep an open Music folder in place
+
+[Music folder return](test-results/2026-12-23-music-return.md) · [Measurements by build](test-results/2026-12-23-music-return.json)
+
+Remote `a7276d0b…` was tested only on a virtual phone. The ordinary virtual Companion was `0a9d9070…`. A separate silent catalog exercised the full phone UI and Bluetooth directory requests on Android 15. The prior `904d65af…` build moved the list while retrying. The revised app preserved the same rows with disabled taps in all three foreground interruptions. A 104-second interruption with Remote behind Home restored the link but lost earlier songs on `f0441780…`. The new build restored rows 22–32, Back and Search on reopening. Treat this as an automatic return on open. No new write appeared while the phone slept after the player radio came back. Physical playback and accessory recovery remain open.
+
+Start with the current checkout, the [latest workflow runs](continuous-verification.md) at its exact SHA and a read-only device inventory. The last observed physical DX340 still ran `0487c979…` at wired level 30 with both sources paused. Preserve approval, SD Card, playback and volume. Keep the existing apps unless a current physical check requires an upgrade and the signing identities match.
+
+Use the [phone runbook](phone-reliability-runbook.md) with the original Bluetooth audio accessory first. Record whether control actually drops. For the separate interruption test leave a Music folder open across two loaded pages, let Remote reconnect, then verify the exact rows, Back, Search and a deliberate selection. Check the source and advancing position separately. Continue strict offline, unplugged sleep and travel tests on real devices. For the [personal iPhone](iphone-without-app-store.md), use the signed shared app and Live Lyrics extension together. Treat simulator screenshots as layout evidence only.
+
 ## 23 December 2026 · Saved player return and Cancel
 
 [Saved player return and volume tests](test-results/2026-12-23-saved-player-return.md) · [Results by build](test-results/2026-12-23-saved-player-return.json)

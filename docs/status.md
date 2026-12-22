@@ -1,5 +1,17 @@
 # Implementation status
 
+## 23 December 2026 · Keep an open Music folder in place
+
+[Music folder return](test-results/2026-12-23-music-return.md) · [Measurements by build](test-results/2026-12-23-music-return.json)
+
+**Current shared phone changes.** Remote keeps completed direct Music rows visible and disabled during a short automatic return to the same saved player. Back and Search return after the player, folder and current page match. A tap held across the interruption is discarded. Use **Show entire folder** to start again from a partial listing, or **Open Music folders** when an interrupted initial read leaves no list. No music action is retried.
+
+**Verified locally.** Flutter analysis passed along with 1,422 tests, 504 additional layout cases, two Python suites (111 and 237 tests), 61 portable screenshot predicates and four status-bar checks. The Android phone release built. On two Android 15 emulators, the first fix returned to the correct list but jumped during the outage. Remote `a7276d0b…` kept the exact visible rows and bounds through three foreground outages. Unavailable taps sent nothing. A later deliberate first-row tap resolved the correct synthetic entry in each of two folders with identical filenames. After outages of 7 and 25 seconds, the connection returned while both screens were off. After 104 seconds it returned on opening Remote. An earlier build lost the first 50 rows in that case. The revised build restored the same position, Back and Search. Keep the failure and the following automatic return separate in the [connection report](connection-reports.md).
+
+**Simulated sleep and ordinary Companion.** The 30-minute simulated deep idle test passed with rows 25–34 in place. Opening Remote sent only GET_STATE, applied in 125 ms. All three further radio returns passed with the ordinary virtual Companion after the silent catalog was removed.
+
+**Physical scope.** Read-only DX340 checks at 03:08 and 05:03 HKT found wired level 30, the existing Companion, both sources paused and the card mounted. No personal install, volume, approval or storage changes. The [physical checks](phone-reliability-runbook.md) remain separate. The [three hosted checks](continuous-verification.md) passed on `2c5300b` before this change. Verify each later revision independently.
+
 ## 23 December 2026 · Returning to a sleeping player
 
 [Saved player return and volume tests](test-results/2026-12-23-saved-player-return.md) · [Results by build](test-results/2026-12-23-saved-player-return.json)

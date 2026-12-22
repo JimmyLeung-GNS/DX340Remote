@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../test_support/apple_cover_capture.dart';
 import '../test_support/lyric_capture.dart';
+import '../test_support/music_capture.dart';
 
 import '../test_support/presentation_capture.dart' show presentationFor;
 
@@ -131,6 +132,9 @@ void main() {
         'songs-empty': 'library',
         'browsing-queue': 'queue',
         'browsing-library': 'library',
+        'music-partial': 'library',
+        'music-waiting': 'library',
+        'music-return': 'library',
         'browsing-expired': 'library',
         'handoff-ready': 'setup',
         'handoff-pending': 'setup',
@@ -161,6 +165,63 @@ void main() {
       }
     },
   );
+
+  for (final mode in ['music-partial', 'music-waiting', 'music-return']) {
+    testWidgets('iPhone $mode shows the expected Music controls', (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      t.view.physicalSize = const Size(402, 874);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final bridge = presentationFor(mode) as MusicCaptureBridge;
+      final r = Remote(bridge);
+      await t.pumpWidget(DX340App(remote: r));
+      final presentation = bridge.present(r);
+      await t.pump();
+      await t.pumpAndSettle();
+      await presentation;
+      await t.pumpAndSettle();
+      final partial = mode == 'music-partial';
+      final waiting = mode == 'music-waiting';
+      expect(r.waitingForFolder, waiting);
+      expect(r.partialMusicFolder, partial);
+      expect(r.canSearchFolder, mode == 'music-return');
+      expect(r.error, isNull);
+      expect(find.text('Harbor Sessions'), findsOneWidget);
+      expect(find.text('Preparing folder…'), findsNothing);
+      expect(
+        find.text('Internal storage · Music'),
+        mode == 'music-return' ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('Night Train.flac'),
+        partial ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('Amber Coast.flac'),
+        partial ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.text('Show entire folder'),
+        partial ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('Reconnecting…'),
+        waiting ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.bySemanticsLabel('Cancel connection'),
+        waiting ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.byTooltip('Search this folder'),
+        mode == 'music-return' ? findsOneWidget : findsNothing,
+      );
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
 
   testWidgets(
     'iPhone playlist fixture exposes both actions without search',

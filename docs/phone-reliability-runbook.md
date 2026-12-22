@@ -39,6 +39,34 @@ On Remote 78, start with Companion hidden and both players paused. Record the fu
 
 Tap the song once. Verify the expected title, position advance, paused other source, original volume and display wake marker. With Mango, check the original number and state marker through Pause. With Apple Music, verify the remaining songs and new numbering after the live update. A new list dismisses the search. Refresh is in the top bar on a loaded queue and remains a full-size button on an empty queue. Keep the original street accessory and the paired Windows receiver separate.
 
+### Keep a Music folder open through an interruption
+
+1. Start with a saved, approved phone and a sleeping player. Pick a direct Music folder with more than 25 entries. Scroll until the first and second pages meet. Record the visible file names and row positions, the current song, the output and the time of the last player screen wake.
+2. Try the original audio accessory in the separate route test above. A route change alone can leave the link up. Record whether the Bluetooth control link actually dropped. For a distinct loss test, take the phone out of range and back. Avoid waking the player or using Refresh to bring it back.
+3. During an automatic return, look for the same disabled rows and a reachable Cancel button. Check again at the final row. When the player is approved again, look for the same position, Back and Search. No song, folder read or volume change should be replayed. If the folder has changed or expired, expect a fresh library action instead.
+4. Search for a file from the first page. Tap it once and check the returned song, advancing position and other app state on the player. Repeat with the same filename in a sibling folder when available. Record which album actually played and any wake associated with choosing a file separately from browsing.
+5. After an ordinary cold launch, check whether only a later page remains. If so, tap **Show entire folder**. Expect one request for the beginning of that folder. If the page is missing instead, tap **Open Music folders** or the selected **Library** tab. Expect the root and no playback. A controller switch, a new Music grant or a new source must never revive old actions.
+6. In a separate run, press Home on the phone with the same folder open and let its screen sleep. Allow a long interruption, then return within range and reopen Remote. Keep the processes alive. Record whether the phone reconnected before opening it or on return. An expired attempt can show **Connect**. Do not count a manual connection as automatic. Check the same rows, Back and Search. Compare the [failure and following attempt](connection-reports.md) against the UI and action log.
+
+#### Compare Android rows privately
+
+Use a nested, fully loaded direct Music folder with only song rows in view. Use English and the same portrait orientation, display size and text scale throughout. Close any search or sheet first. Skip UI Automator if another accessibility service is active on the phone. Never run the dump on the player. For each observation save the Remote phone's UI Automator hierarchy locally as UTF-8 XML under an ignored directory such as `work/folder/`. For example, on a test phone where the dump is available, capture the baseline from the repository root in PowerShell. Set `$phone` to its verified ADB serial. Use a fresh file for each sample. These files can contain private names. Never attach them to a report.
+
+```powershell
+New-Item -ItemType Directory -Path work/folder -Force | Out-Null
+adb -s $phone exec-out uiautomator dump /dev/tty | Set-Content -Encoding utf8 work/folder/before.xml
+```
+
+Capture `retry.xml` during **Reconnecting** or **Waiting for player** and `after.xml` upon return. The comparison takes no device actions.
+
+```text
+python scripts/compare-music-folder.py work/folder/before.xml work/folder/after.xml --during work/folder/retry.xml
+```
+
+Repeat `--during` for additional observations or omit it for a before/after comparison when Remote was behind Home. The check compares the heading, row labels, order, bounds and controls. It reports counts without titles or paths. It rejects partial or ambiguous lists. Review unsupported layouts separately. A match applies only to the supplied frames. It cannot prove identical file IDs, continuous radio, absence of commands, or playback. Keep the phone reports and independent player checks.
+
+Keep virtual trials, physical route changes, actual link loss, an interrupted selection and hearing in separate records. The [23 December evidence](test-results/2026-12-23-music-return.md) describes the synthetic directory and its limitations.
+
 ### Find folders and files by name on the phone
 
 With Companion hidden and the DX340 asleep, start at **Player → Music folders**. Search the root for a missing name. On Android, close the keyboard and press Back once more. Expect the same directory. Filter by artist, tap one folder, filter by album, then find a file whose original row differs from its filtered position. Verify the original file name and bounds, the result count and the selected row. The directory and query must change independently. Check that the phone never sends the query or requests playback until a fresh tap. The DX340 wake marker should remain unchanged through browsing.

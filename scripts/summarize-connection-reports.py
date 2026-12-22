@@ -397,29 +397,34 @@ def request_problems(rows):
     return groups
 
 
-def link_changes(phases):
-    """Count a return only if the earlier connected phase was observed."""
+def link_changes(phases, *, following='connected'):
+    """Keep attempts after a failure distinct from returns on an existing link."""
     changes = []
     active = []
-    connected = False
     anchor = None
     recovery_phases = {'connecting', 'retrying', 'waiting'}
     for i, event in enumerate(phases):
         phase = event['phase']
-        if active or (connected and phase in recovery_phases):
-            active.append(event)
-            if phase not in recovery_phases or i == len(phases) - 1:
-                clocks = [anchor] + [p['atMs'] for p in active]
-                span = None
-                if phase == 'connected' and None not in clocks and clocks == sorted(clocks):
-                    # Exclude the unknown time spent connected before the first retry.
-                    span = clocks[-1] - clocks[1]
-                changes.append(dict(firstPhase=active[0]['phase'], finalPhase=phase,
-                                    retries=sum(p['phase'] == 'retrying' for p in active), phaseSpanMs=span))
-                active = []
-        connected = phase == 'connected'
-        if connected:
-            anchor = event['atMs']
+        if not active and i and phases[i - 1]['phase'] == following and phase in recovery_phases:
+            anchor = phases[i - 1]['atMs']
+        elif not active:
+            continue
+        active.append(event)
+        if phase in recovery_phases and i != len(phases) - 1:
+            continue
+        clocks = [anchor] + [p['atMs'] for p in active]
+        span = None
+        if phase == 'connected' and None not in clocks and clocks == sorted(clocks):
+            # Time before the first attempt is never part of the attempt.
+            span = clocks[-1] - clocks[1]
+        change = dict(firstPhase=active[0]['phase'], finalPhase=phase,
+                      retries=sum(p['phase'] == 'retrying' for p in active), phaseSpanMs=span)
+        if following == 'failed':
+            start = clocks[1]
+            gap = start - anchor if None not in (start, anchor) and start >= anchor else None
+            change.update(failedAtMs=anchor, startedAtMs=start, gapMs=gap)
+        changes.append(change)
+        active = []
     return changes
 
 
@@ -461,8 +466,9 @@ def recovery(after, before=None):
             trace['playback'] = [dict(event) for event in after['playback']]
     else:
         trace = since(before, after, timeline=True)['timeline']
-        if (before['authorized'] and before['connectionPhase'] == 'connected'
-                and before['connections'] and before['connections'][-1]['phase'] == 'connected'):
+        prior = 'connected' if before['authorized'] else 'failed'
+        if (before['connectionPhase'] == prior and before['connections']
+                and before['connections'][-1]['phase'] == prior):
             anchor = before['connections'][-1:]
     phases, rows = trace['connections'], trace['requests']
     playback = None
@@ -480,8 +486,10 @@ def recovery(after, before=None):
                 waits=observed_waits(phases, before['connections'][-1] if before and before['connections'] else None),
                 lastPhase=after['connectionPhase'] if after['connectionPhase'] in PHASES else 'other',
                 authorizedAtExport=after['authorized'], linkChanges=link_changes(anchor + phases),
+                attemptsAfterFailure=link_changes(anchor + phases, following='failed'),
                 requestProblems=request_problems(rows), physicalRecovery='NOT_ADJUDICATED',
                 scope='A wait ends at the next distinct reported phase. Its cause and timer are unknown. '
+                      'Attempts after failure are separate. The gap before a new attempt is excluded. '
                       'Request numbers follow registration order within the retained interval. '
                       'Same operation and source do not identify the same action. '
                       'Phase spans include time the player may be absent. No proof of radio continuity, '

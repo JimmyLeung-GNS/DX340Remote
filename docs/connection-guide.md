@@ -34,6 +34,12 @@ If the window expires, reopen phone setup on the player and retry **Connect** if
 
 **Music** opens the folders under Internal storage → Music. To reread the folder you’re in, tap the circular arrow **Reload folder** beside its title. This returns to the first row and keeps the Back button. Tap **Music** at the top to start from Internal storage → Music again. Neither action starts a song. **Apple Music** starts with the playlists downloaded on the player. Switch between them at the top of **Library**. The phone waits for the player to confirm the selected source. Companion remembers the music app you last chose from an approved phone. If Companion restarts, it tries that app first if it is still available. Choosing an app or reconnecting does not start a song.
 
+**If Bluetooth drops in a Music folder**, leave Remote on **Library**. During an automatic retry the checked songs stay in place and are temporarily unavailable. The × beside **Reconnecting** cancels the connection. Once the same folder returns, tap a song to play it. Remote clears the search and drops any tap made during the interruption.
+
+**If the phone was asleep**, open Remote first. It can reconnect when it opens even if it stopped trying in the background. If **Connect** stays on screen, tap it once. A manual connection starts fresh.
+
+**If the list starts halfway through a folder**, tap **Show entire folder**. Remote reads the first page of that same folder. Keep scrolling to load more songs. If the list is empty, tap **Open Music folders**. You can also tap **Library** again on an empty or expired Music page to return to the shared Music folder. None of these steps starts playback.
+
 **Go straight to local folders.** Tap **Player → Music folders**. Even from Apple Music, this opens the Music folder you granted to Companion without first waking Apple Music. Browsing keeps the display off. Choosing a file may wake the player to find it in Mango. If the shortcut is missing, check **Choose Music folder** below. On an older phone build, select **Mango Player** in **Music app** first, then open **Library**.
 
 If Mango opens on the album you last used, Companion 127 checks that folder first. Leave the DX340 alone while it finds the file. For a song already in **Queue**, use the search icon there to play it with the display off.

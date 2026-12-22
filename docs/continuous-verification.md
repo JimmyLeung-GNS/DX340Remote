@@ -1,5 +1,13 @@
 # Development verification on GitHub
 
+## 23 December 2026 · Music folder screenshots
+
+[Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51134370870), [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51134375151) and [Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51134379686) passed on [2c5300b](https://github.com/JimmyLeung-GNS/DX340Remote/commit/2c5300bc2ec3ca9c43ef3dcb2f06f63b3ac97df1). The downloaded archives matched their GitHub digests. Mac preparation ran 33 checks. That revision predates the Music return work.
+
+The debug presentation target now exercises three additional local Music states. The screenshot check requires the four tabs, the correct folder and specific filenames. It distinguishes a partial listing with **Show entire folder**, a disabled reconnecting list and a returned list with the storage label. The last scene starts with a different status so the first frame cannot stand in for the return. The sample bridge rejects real commands. The ordinary iPhone target and the physical signing procedure stay separate.
+
+Check all three runs on the exact new revision. If a workflow has no matching path on push, dispatch it against the same branch and verify its head SHA. Record any failed attempt before a retry.
+
 ## 23 December 2026 · The shared app's first simulator launch
 
 On [e104294](https://github.com/JimmyLeung-GNS/DX340Remote/commit/e10429444d8daf7abe538b0bc0aab1e38b14db18), [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51122025264) passed 1,337 Flutter tests, captured 34 screens and confirmed the simulator ActivityKit lifecycle and unsigned arm64 app with Live Lyrics. [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51122053024) passed 61 Swift tests with six screenshots. Each evidence ZIP matched the digest from GitHub.

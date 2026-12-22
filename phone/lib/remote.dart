@@ -1209,6 +1209,11 @@ class Remote extends ChangeNotifier {
     hasMangoCategories,
   );
   bool get musicPage => library['musicFolder'] == true;
+  bool get directMusic =>
+      state['source'] == mango &&
+      caps['browseMode'] == 'direct' &&
+      hasMusicFolder &&
+      can('canBrowse');
   bool get currentMusicReady => !musicPage || can('canPlayMusicFile');
   bool get canWake => can('canWakeForLibrary');
 
@@ -1481,7 +1486,13 @@ class Remote extends ChangeNotifier {
   String? listIssue;
   bool get locating => _finding != null;
   bool get appending => _reading != null;
-  bool get showingRun => _run != null;
+  // The display can keep its place while Bluetooth returns. All commands,
+  // searches and navigation still require the current, authorized _run.
+  bool get waitingForFolder =>
+      !authorized && _interruptedFolder != null && connectionPhase != 'failed';
+  _LibraryRun? get _displayRun =>
+      waitingForFolder ? _interruptedFolder!.run : _run;
+  bool get showingRun => _displayRun != null;
   int? get locatingIndex => _target;
   String get selectionProgress {
     final read = _reading;
@@ -1499,12 +1510,18 @@ class Remote extends ChangeNotifier {
 
   Object? get listIdentity => _run?.gesture;
   Object? get listLocation => _run?.location;
+  Object? get listScrollLocation => _displayRun?.scrollLocation;
   // A tap can start on an empty library. Keep it through ordinary state
   // updates, but discard it on a new browse or connection.
   Object _emptyLocation = Object();
   Object get sectionLocation => listLocation ?? _emptyLocation;
-  bool get listHasMore => _run?.hasMore ?? false;
-  List<Json> get libraryRows => _run?.rows ?? objects(library['items']);
+  // A cold launch can have only the last page. Its row count can never
+  // reach the full listing total by continuing at that page.
+  bool get partialMusicFolder =>
+      _run != null && musicPage && !_run!.assisted && !fromBeginning;
+  bool get listHasMore => !partialMusicFolder && _run?.hasMore == true;
+  bool get waitingForMore => waitingForFolder && _displayRun!.hasMore;
+  List<Json> get libraryRows => _displayRun?.rows ?? objects(library['items']);
   bool get automaticLibrary =>
       _foreground &&
       _tab == 1 &&
@@ -1525,7 +1542,7 @@ class Remote extends ChangeNotifier {
       !savingSection &&
       !busy &&
       !libraryLoading &&
-      _run!.hasMore &&
+      listHasMore &&
       can('canBrowse') &&
       (!assisted || assistedReady);
   bool get canExtendQueue => queueQuery.trim().isEmpty && _canAppendQueue;
@@ -1575,12 +1592,115 @@ class Remote extends ChangeNotifier {
     listIssue = null;
   }
 
+  // Only keep a completed Music listing in memory for an automatic return.
+  // A pending read, navigation, assisted page or playback never crosses over.
+  ({String player, _LibraryRun run, List<(String?, int)> parents})?
+  _interruptedFolder;
+
+  void _rememberFolder() {
+    _interruptedFolder = null;
+    if (_tab != 1 ||
+        busy ||
+        libraryLoading ||
+        !hasSavedPlayer ||
+        !resumeOnOpen ||
+        !directMusic ||
+        !canSearchFolder ||
+        _dispatchingConnection ||
+        !RegExp(r'^[0-9a-f]{32}$').hasMatch(_coverScope) ||
+        !_run!.matchesMusicPage(library, textValue(state['sourceEpoch']))) {
+      return;
+    }
+    // Never carry a Mango category, page number or assisted parent as Back.
+    for (final (folder, number) in _parents) {
+      if (number != 0 ||
+          (folder != null &&
+              folder != 'music:root' &&
+              !RegExp(r'^music:folder:.+$').hasMatch(folder))) {
+        return;
+      }
+    }
+    _interruptedFolder = (
+      player: _coverScope,
+      run: _run!,
+      parents: _parents.toList(),
+    );
+  }
+
+  void _checkFolderReturn(Json next) {
+    final saved = _interruptedFolder;
+    if (saved == null) return;
+    _interruptedFolder = null;
+    final run = saved.run;
+    if (_tab != 1 ||
+        busy ||
+        !resumeOnOpen ||
+        !hasSavedPlayer ||
+        _dispatchingConnection ||
+        controlRequestAvailable ||
+        run.scope != scope ||
+        _app(mango) == null ||
+        caps['canBrowse'] != true ||
+        caps['canBrowseMusicFolder'] != true ||
+        !run.matchesMusicPage(next, textValue(state['sourceEpoch']))) {
+      return;
+    }
+    if (!authorized) {
+      // A background retry can expire while the phone sleeps. Native resume
+      // can still reconnect to that saved player on open. Keep only the
+      // checked folder in memory. A failure must still show Connect, never
+      // a spurious active retry or Cancel button.
+      final dormant = !_foreground && connectionPhase == 'failed';
+      if (dormant ||
+          const {
+            'retrying',
+            'connecting',
+            'waiting',
+          }.contains(connectionPhase)) {
+        _interruptedFolder = saved;
+      }
+      return;
+    }
+    if (saved.player != _coverScope || !directMusic) return;
+    run.location = Object();
+    run.gesture = Object();
+    _run = run;
+    _parents.addAll(saved.parents);
+    _libraryIntent = false;
+  }
+
+  // Current native bridges attach the source and epoch to every completed
+  // folder. Never splice, reload or play a page against a different grant.
+  bool _wrongFolderBinding(Json next) {
+    if (next['musicFolder'] != true ||
+        !(next.containsKey('scopeSource') ||
+            next.containsKey('scopeEpoch') ||
+            _run?.frame.containsKey('scopeEpoch') == true)) {
+      return false;
+    }
+    final epoch = textValue(state['sourceEpoch']);
+    return !directMusic ||
+        epoch.isEmpty ||
+        next['uiAssisted'] == true ||
+        next['scopeSource'] != mango ||
+        next['scopeEpoch'] != epoch ||
+        next['revision'] != epoch;
+  }
+
   void _acceptLibrary(Json next) {
     final run = _run;
     final read = _reading;
     if (!authorized || _cancelling || (run != null && run.scope != scope)) {
       _clearList();
       library = next['loading'] == true ? {} : next;
+      return;
+    }
+    if (_wrongFolderBinding(next)) {
+      if (run != null) {
+        _expireList();
+      } else {
+        library = {...next, 'invalidated': true};
+      }
       return;
     }
     if (run != null) {
@@ -2847,19 +2967,22 @@ class Remote extends ChangeNotifier {
       final wasAuthorized = authorized;
       if (wasAuthorized && data['authorized'] == false) {
         _rememberInterruptedSection();
+        _rememberFolder();
       }
       final received = object(data['library']);
       state = object(data['state']);
       authorized = data['authorized'] == true;
-      // Progress belongs to the same attempt. Crossing the authorization
-      // boundary ends a held Cancel or Disconnect, even between two frames.
-      if (wasAuthorized != authorized) _connectionGesture = Object();
       liveLyricKey = authorized ? textValue(data['liveLyricKey']) : '';
       controlRequestAvailable =
           !authorized &&
           !_cancelling &&
           data['controlRequestAvailable'] == true;
       connectionSetup = object(data['connectionSetup']);
+      // Progress belongs to the same attempt. Retire a held Cancel, tab
+      // or Disconnect across an authorization or player change.
+      if (wasAuthorized != authorized || previousPlayer != _coverScope) {
+        _connectionGesture = Object();
+      }
       mutationPending = data['mutationPending'] == true;
       _volumeReadPending = data['volumeReadPending'] == true;
       _stateReadPending = data['stateReadPending'] == true;
@@ -2891,6 +3014,7 @@ class Remote extends ChangeNotifier {
       if (mutationPending) _navigation = null;
       if (reset) {
         _resetSection(received);
+        _parents.clear();
         _clearList();
         _finishQueueRead();
         _cancelQueueUpdate();
@@ -2916,6 +3040,7 @@ class Remote extends ChangeNotifier {
         nextLibrary['items'] = objects(nextLibrary['items'])
           ..forEach((row) => row.remove('thumb'));
       }
+      if (reset) _checkFolderReturn(nextLibrary);
       _acceptLibrary(nextLibrary);
       if (_folderQuery != null && !canSearchFolder) _clearFolderSearch();
       if (savingSection && (mutationPending || !_coverSection)) {
@@ -2982,11 +3107,6 @@ class Remote extends ChangeNotifier {
                             selection.revision))) {
         _selection = null;
       }
-      if (previousScope != scope ||
-          previousPlayer != _coverScope ||
-          (wasAuthorized && !authorized)) {
-        _parents.clear();
-      }
       _matchRowArt(textValue(data['stateSampleId']));
       final encoded = textValue(data['artworkBase64']);
       try {
@@ -3019,6 +3139,7 @@ class Remote extends ChangeNotifier {
   }
 
   void _retireConnection() {
+    _interruptedFolder = null;
     _forgetAppleStart();
     cancelLibrarySwitch();
     _clearQueueSearch();
@@ -3199,6 +3320,7 @@ class Remote extends ChangeNotifier {
       return;
     }
     _interruptedSection = null;
+    _interruptedFolder = null;
     final ticket = ++_connectionGeneration;
     final wasAuthorized = authorized;
     final initialPhase = connectionSetup['phase'];
@@ -3254,6 +3376,7 @@ class Remote extends ChangeNotifier {
       return;
     }
     _interruptedSection = null;
+    _interruptedFolder = null;
     final ticket = ++_connectionGeneration;
     _dispatchingConnection = true;
     notifyListeners();
@@ -3416,6 +3539,7 @@ class Remote extends ChangeNotifier {
   /// Sync navigation after restoration without replaying an action.
   void restoreTab(int index) {
     if (_tab == index || index < 0 || index > 3) return;
+    _interruptedFolder = null;
     _volumeGesture = Object();
     _clearQueueSearch();
     _clearFolderSearch();
@@ -3433,6 +3557,7 @@ class Remote extends ChangeNotifier {
   /// requires the player's explicit wake option and section support.
   Future<void> enterTab(int index) async {
     if (_tab != index) {
+      _interruptedFolder = null;
       _volumeGesture = Object();
       _clearQueueSearch();
       _clearFolderSearch();
@@ -3459,7 +3584,7 @@ class Remote extends ChangeNotifier {
         !libraryLoading) {
       await openSection(recoverySection);
     } else if (index == 1 &&
-        library.isEmpty &&
+        (library.isEmpty || (directMusic && libraryInvalidated)) &&
         !appleLibrary &&
         caps['browseMode'] == 'direct') {
       await _openingPage();
@@ -3900,6 +4025,7 @@ class Remote extends ChangeNotifier {
 
   @override
   void dispose() {
+    _interruptedFolder = null;
     _finishVolumeReceipt();
     _forgetAppleStart();
     dismissLyrics(notify: false);
