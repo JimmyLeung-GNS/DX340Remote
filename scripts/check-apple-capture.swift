@@ -26,16 +26,38 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
         // Do not strip arbitrary punctuation from actions, titles or tabs.
         let expand = lines.contains("show entire folder") || lines.contains("• show entire folder")
         let partial = expand && labels.contains("nighttrainflac")
-        let waiting = labels.contains("reconnecting")
+        // Vision sometimes reads the antenna as "((p))". Require the actual
+        // instruction as well. Neither a single icon nor connecting text can
+        // substitute for an interrupted folder with both rows intact.
+        let reconnecting = lines.contains {
+            ["reconnecting", "reconnecting…", "reconnecting...", "((p)) reconnecting..."].contains($0)
+        }
+        let instruction = lines.contains("choose a song once your player reconnects.")
+        let waiting = reconnecting || instruction
         let restored = labels.contains("internalstoragemusic")
         let content: Bool
         switch heading {
         case "music-partial": content = partial && !waiting && !first
-        case "music-waiting": content = first && waiting && !partial && !restored
+        case "music-waiting": content = first && reconnecting && instruction && !partial && !restored
         default: content = first && restored && !waiting && !partial
         }
         let titleCount = lines.filter { $0 == "harbor sessions" }.count
         return (tabs && titleCount == 1 && content, titleCount, tabs)
+    }
+    if heading == "apple-return" {
+        // The ordinary tabs also say Library. Only this empty recovery screen
+        // offers a fresh Albums read alongside three other destinations.
+        let titleCount = lines.filter { $0 == "library" }.count
+        let otherSections = ["playlists", "artists", "songs"].allSatisfy { name in
+            // Vision can include a musical icon or chevron beside a row.
+            lines.contains { line in
+                line == name || (line.count <= name.count + 4 &&
+                    line.filter(\.isLetter) == name)
+            }
+        }
+        let content = lines.contains("open albums") && lines.contains("other downloads") &&
+            otherSections && !lines.contains("play from start") && !lines.contains("shuffle")
+        return (tabs && titleCount == 2 && content, titleCount, tabs)
     }
     if heading == "lyrics-reader" {
         // This full-screen route replaces the tabs. Match two actual cues.
@@ -87,8 +109,19 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
     let partial = ["Harbor Sessions", "Night Train.flac", "Show entire folder"]
     let withIcon = ["Harbor Sessions", "Night Train.flac", "• Show entire folder"]
     let storage = ["Internal storage · Music"]
+    let instruction = ["Choose a song once your player reconnects."]
+    let waiting = ["Reconnecting…"] + instruction
+    let recovered = ["Library", "Open Albums", "Other downloads", "Playlists", "Artists", "Songs"]
     let cases: [(String, [String], String, Bool)] = [
         ("reader", ["Glass Harbor", "Paper boats", "City lights"], "lyrics-reader", true),
+        ("fresh album choice", recovered + tabs, "apple-return", true),
+        ("section icons", Array(recovered.prefix(3)) + ["• Playlists >", "Artists", "♪ Songs"] + tabs, "apple-return", true),
+        ("no songs action", Array(recovered.dropLast()) + tabs, "apple-return", false),
+        ("missing primary", recovered.filter { $0 != "Open Albums" } + tabs, "apple-return", false),
+        ("missing navigation title", Array(recovered.dropFirst()) + tabs, "apple-return", false),
+        ("only one section", ["Library", "Open Albums"] + tabs, "apple-return", false),
+        ("still in a playlist", recovered + ["Shuffle"] + tabs, "apple-return", false),
+        ("unavailable section", Array(recovered.dropLast()) + ["No Songs"] + tabs, "apple-return", false),
         ("partial folder", partial + tabs, "music-partial", true),
         ("folder icon joined to action", withIcon + tabs, "music-partial", true),
         ("different action", ["Harbor Sessions", "Night Train.flac", "• Show folder"] + tabs, "music-partial", false),
@@ -99,8 +132,14 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
         ("icon is not a returned folder", withIcon + storage + tabs, "music-return", false),
         ("partial without action", Array(partial.prefix(2)) + tabs, "music-partial", false),
         ("partial without last page", ["Harbor Sessions", "Show entire folder"] + tabs, "music-partial", false),
-        ("folder during retry", folder + ["Reconnecting…"] + tabs, "music-waiting", true),
-        ("waiting with different rows", partial + ["Reconnecting…"] + tabs, "music-waiting", false),
+        ("folder during retry", folder + waiting + tabs, "music-waiting", true),
+        ("antenna during retry", folder + ["((p)) Reconnecting..."] + instruction + tabs, "music-waiting", true),
+        ("retry without context", folder + ["((p)) Reconnecting..."] + tabs, "music-waiting", false),
+        ("instruction alone", folder + instruction + tabs, "music-waiting", false),
+        ("another status", folder + ["Still reconnecting..."] + instruction + tabs, "music-waiting", false),
+        ("antenna after return", folder + storage + ["((p)) Reconnecting..."] + tabs, "music-return", false),
+        ("instruction after return", folder + instruction + storage + tabs, "music-return", false),
+        ("waiting with different rows", partial + waiting + tabs, "music-waiting", false),
         ("waiting before loss", folder + storage + tabs, "music-waiting", false),
         ("folder restored", folder + storage + tabs, "music-return", true),
         ("folder still loading", folder + ["Preparing folder…"] + tabs, "music-return", false),

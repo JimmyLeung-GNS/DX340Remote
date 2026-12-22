@@ -128,6 +128,7 @@ void main() {
         'covers-seed': 'library',
         'covers-reopen': 'library',
         'playlist-actions': 'library',
+        'apple-return': 'library',
         'songs-result': 'library',
         'songs-empty': 'library',
         'browsing-queue': 'queue',
@@ -165,6 +166,29 @@ void main() {
       }
     },
   );
+
+  testWidgets('iPhone interrupted Apple library offers all four fresh reads', (
+    t,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    t.view.physicalSize = const Size(402, 874);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final r = Remote(presentationFor('apple-return'));
+    await t.pumpWidget(DX340App(remote: r));
+    await t.pumpAndSettle();
+    expect(r.error, isNull);
+    expect(r.libraryRows, isEmpty);
+    expect(find.text('Page expired. Reload Albums.'), findsOneWidget);
+    expect(find.text('Other downloads'), findsOneWidget);
+    expect(find.text('Open Albums').hitTestable(), findsOneWidget);
+    for (final name in ['Playlists', 'Artists', 'Songs']) {
+      expect(find.bySemanticsLabel('Open $name').hitTestable(), findsOneWidget);
+    }
+    await t.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
 
   for (final mode in ['music-partial', 'music-waiting', 'music-return']) {
     testWidgets('iPhone $mode shows the expected Music controls', (t) async {

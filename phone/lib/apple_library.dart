@@ -118,6 +118,107 @@ class _SaveCoversState extends State<SaveCovers> {
   }
 }
 
+const _sectionIcons = [
+  Icons.queue_music,
+  Icons.person_outline,
+  Icons.album_outlined,
+  Icons.music_note_outlined,
+];
+
+/// Alternate destinations are fresh section reads. Never recover an item
+/// identifier, a search query or a playback request from an expired page.
+class AppleDownloads extends StatelessWidget {
+  const AppleDownloads({
+    super.key,
+    required this.ios,
+    required this.section,
+    required this.action,
+  });
+  final bool ios;
+  final String section;
+  final VoidCallback? Function(String) action;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = PhoneInk(context);
+    final colors = Theme.of(context).colorScheme;
+    final accent = ios ? ink.accent : colors.primary;
+    final compact = MediaQuery.textScalerOf(context).scale(17) > 32;
+    final names = Remote.appleSections.where((name) => name != section);
+    Widget row(String name) {
+      final index = Remote.appleSections.indexOf(name);
+      final tap = action(name);
+      final body = ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              if (!compact) ...[
+                Icon(_sectionIcons[index], color: accent),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Text(
+                  name,
+                  style: TextStyle(
+                    color: ios ? ink.text : colors.onSurface,
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+              if (!compact)
+                Icon(
+                  ios ? CupertinoIcons.chevron_forward : Icons.chevron_right,
+                  size: ios ? 16 : 22,
+                  color: ios ? ink.secondary : colors.onSurfaceVariant,
+                ),
+            ],
+          ),
+        ),
+      );
+      return Semantics(
+        key: ValueKey(name),
+        button: true,
+        enabled: tap != null,
+        label: 'Open $name',
+        excludeSemantics: true,
+        onTap: tap,
+        child: ios
+            ? CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: tap,
+                child: body,
+              )
+            : InkWell(onTap: tap, child: body),
+      );
+    }
+
+    final list = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final name in names) ...[
+          if (name != names.first)
+            Divider(
+              height: 1,
+              indent: compact ? 14 : 50,
+              color: ios ? ink.line : colors.outlineVariant,
+            ),
+          row(name),
+        ],
+      ],
+    );
+    return ios
+        ? DecoratedBox(decoration: ink.surface(radius: 16), child: list)
+        : Material(
+            color: colors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: list,
+          );
+  }
+}
+
 /// Only opens a specific section in the player's Downloaded library. These
 /// buttons never start catalog searches or change the user's downloads.
 class AppleSections extends StatelessWidget {
@@ -136,12 +237,6 @@ class AppleSections extends StatelessWidget {
         final compact =
             box.maxWidth < 330 ||
             MediaQuery.textScalerOf(context).scale(14) > 16;
-        const icons = [
-          Icons.queue_music,
-          Icons.person_outline,
-          Icons.album_outlined,
-          Icons.music_note_outlined,
-        ];
         final location = remote.sectionLocation;
         Widget tab(int i) {
           final name = Remote.appleSections[i];
@@ -161,7 +256,7 @@ class AppleSections extends StatelessWidget {
               ? colors.onSurfaceVariant
               : Theme.of(context).disabledColor;
           final label = compact
-              ? Icon(icons[i], color: color, size: 23)
+              ? Icon(_sectionIcons[i], color: color, size: 23)
               : Text(
                   name,
                   maxLines: 1,

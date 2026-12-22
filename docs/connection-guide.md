@@ -80,7 +80,7 @@ If Apple Music briefly shows an empty playlist after a song starts, the phone ma
 
 **Changing your search.** If the phone is still finding a row, editing the text cancels the pending choice. Tap **Search downloads** to check the new text. For songs far back in a long list, this can be quicker than waiting for the player to scroll. If playback has already started, use **Pause**.
 
-**If Bluetooth drops while Library opens**, stay on Library. When Remote reconnects, tap the large button to open the section again. For example, **Open Songs** starts with all downloaded songs. Enter your search again if you still want it. The phone won’t repeat the previous search or start a song by itself. You can always pick a different section at the top.
+**If Bluetooth drops while Library opens**, stay on Library. When Remote reconnects, tap the large button to open the section again. For example, **Open Songs** starts with all downloaded songs. Enter your search again if you still want it. The phone won’t repeat the previous search or start a song by itself. If the tabs disappear, look under **Other downloads** to switch sections. For example, tap **Songs** to go there directly from an expired Albums screen. At large text sizes, tap the information icon to read the full message. If Apple Music asks for attention on the player, handle that notice before trying again.
 
 If the display went off in the middle of a request, try **Library** again. Unlock the player if it still asks you to. A secure lock or an Apple Music prompt requires attention on the player.
 

@@ -75,6 +75,12 @@ For a folder larger than one page, look for a name after the first 25 items. A s
 
 After a deliberate selection, verify Mango's title, advancing position, other-source pause and output. Compare the selected row during playback and after Pause. Closing search should restore the unfiltered directory. Check a fresh awake request separately from screen-off directory browsing. Repeat on iPhone when available.
 
+### Return to Apple Music after an interruption
+
+1. While browsing an album on an approved phone, record the output, song, queue and connection. Interrupt Bluetooth during a read and allow the saved player to return. Leave the original audio route trial separate.
+2. If rows remain, check the list has not shifted and old rows cannot start music. If the page is empty, check **Open Albums** is visible. Wait and check that no old selection, query or section request was repeated. After a routine expiry, tap **Songs** under **Other downloads** once. Check that the phone sends one fresh Songs request. A specific prompt takes priority. Use the info button if the message is too long.
+3. Verify the full immediately preceding queue, then deliberately choose an offline download outside it. Record the exact title, playback progression, output, volume, player screen state and any need to wake it. The [layout measurements](test-results/2026-12-23-apple-return.md) do not count as physical evidence.
+
 ### Select successive songs as Apple Music shortens its queue
 
 On Companion 125 and Remote 75, open a short downloaded playlist, use **Play from start** and pause. Record the complete public order and revision. With Wi-Fi off, no default route and the DX340 asleep, open Queue on the phone. Check the numbered rows against the playlist and the current marker against the paused song.

@@ -1052,6 +1052,15 @@ class Remote extends ChangeNotifier {
   final PlaybackProgress progress;
   StreamSubscription<dynamic>? _subscription;
   String status = 'Preparing Bluetooth remote…';
+  bool get routineStatus =>
+      status == 'Connected to player' ||
+      status.startsWith('Library loaded.') ||
+      status == 'Queue loaded.' ||
+      status == 'Library changed. Browse again or refresh Queue.' ||
+      status == 'Loading library…' ||
+      status == 'Player state refreshed.' ||
+      status == 'Volume updated.' ||
+      status == 'Playback state confirmed by source.';
   String? error;
   bool authorized = false;
   bool mutationPending = false;
@@ -1511,8 +1520,22 @@ class Remote extends ChangeNotifier {
   Object? get listIdentity => _run?.gesture;
   Object? get listLocation => _run?.location;
   Object? get listScrollLocation => _displayRun?.scrollLocation;
-  // A tap can start on an empty library. Keep it through ordinary state
-  // updates, but discard it on a new browse or connection.
+  // Empty pages have no row revision. A held tap must survive ordinary
+  // progress reports, but not a prompt, a permission change or a busy player.
+  // Compare each native event, even when two arrive before the next paint.
+  Object? get _emptyAppleTarget => appleLibrary && _run == null
+      ? (
+          recoverySection,
+          can('canBrowse'),
+          assistedReady,
+          canWake,
+          libraryInvalidated,
+          libraryLoading,
+          busy,
+          routineStatus ? '' : status,
+          error,
+        )
+      : null;
   Object _emptyLocation = Object();
   Object get sectionLocation => listLocation ?? _emptyLocation;
   // A cold launch can have only the last page. Its row count can never
@@ -2955,6 +2978,7 @@ class Remote extends ChangeNotifier {
       // while the native service is retiring the connection.
       if (_cancelling && data['authorized'] == true) return;
       final previousScope = scope;
+      final previousPage = _emptyAppleTarget;
       final previousPlayer = _coverScope;
       final previousOutput = state['outputRevision'];
       final previousApps = _appChoices;
@@ -3123,6 +3147,7 @@ class Remote extends ChangeNotifier {
         _playbackArt = null;
       }
       error = null;
+      if (previousPage != _emptyAppleTarget) _emptyLocation = Object();
       _checkLibrarySwitch();
       _checkAppleStart();
       _checkQueueChange();
@@ -3258,6 +3283,7 @@ class Remote extends ChangeNotifier {
       _finishVolumeReceipt();
     }
     if (_foreground && !value) {
+      _emptyLocation = Object();
       _clearQueueSearch();
       _clearFolderSearch();
       _transportGesture = Object();
@@ -3539,6 +3565,7 @@ class Remote extends ChangeNotifier {
   /// Sync navigation after restoration without replaying an action.
   void restoreTab(int index) {
     if (_tab == index || index < 0 || index > 3) return;
+    _emptyLocation = Object();
     _interruptedFolder = null;
     _volumeGesture = Object();
     _clearQueueSearch();
@@ -3557,6 +3584,7 @@ class Remote extends ChangeNotifier {
   /// requires the player's explicit wake option and section support.
   Future<void> enterTab(int index) async {
     if (_tab != index) {
+      _emptyLocation = Object();
       _interruptedFolder = null;
       _volumeGesture = Object();
       _clearQueueSearch();

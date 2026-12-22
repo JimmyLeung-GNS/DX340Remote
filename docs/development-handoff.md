@@ -1,5 +1,9 @@
 # Development handoff
 
+## 23 December 2026 · Returning to Apple Music
+
+Read [the Apple recovery results](test-results/2026-12-23-apple-return.md) before the Music folder record. If an expired list is empty, a fresh **Open Albums** or another downloaded section replaces the dead end. Live Apple rows keep their position. The new iPhone fixture is synthetic. Keep physical verification, [GitHub checks](continuous-verification.md) and the Windows UI results separate.
+
 ## 23 December 2026 · Keep an open Music folder in place
 
 [Music folder return](test-results/2026-12-23-music-return.md) · [Measurements by build](test-results/2026-12-23-music-return.json)

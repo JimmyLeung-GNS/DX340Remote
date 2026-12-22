@@ -25,7 +25,10 @@ RemoteBridge presentationFor(String mode) {
     'volume-high' => VolumeCaptureBridge(low: mode == 'volume-low'),
     'covers-seed' ||
     'covers-reopen' => AppleCoverCaptureBridge(reopen: mode == 'covers-reopen'),
-    'songs-result' || 'songs-empty' || 'playlist-actions' => _Tracks(mode),
+    'songs-result' ||
+    'songs-empty' ||
+    'playlist-actions' ||
+    'apple-return' => _Tracks(mode),
     'music-partial' ||
     'music-waiting' ||
     'music-return' => MusicCaptureBridge(mode),
@@ -66,6 +69,7 @@ class _Tracks implements RemoteBridge {
     if (method == 'captureTab') return 'library';
     if (method == 'resume') return null;
     if (method != 'snapshot') throw StateError('Presentation only.');
+    final expired = mode == 'apple-return';
     const caps = {
       'appleSections': true,
       'canWakeForLibrary': true,
@@ -78,50 +82,64 @@ class _Tracks implements RemoteBridge {
       'authorized': true,
       'status': 'Library loaded.',
       'sources': [
-        {'id': Remote.appleMusic, 'capabilities': caps},
+        if (expired)
+          {
+            'id': Remote.mango,
+            'installed': true,
+            'capabilities': {'canBrowseMusicFolder': true},
+          },
+        {
+          'id': Remote.appleMusic,
+          if (expired) 'installed': true,
+          'capabilities': caps,
+        },
       ],
       'state': {
         'source': Remote.appleMusic,
         'sourceEpoch': 'fixture',
         'capabilities': caps,
-        'title': 'Synthetic track',
-        'artist': 'Simulator only',
+        'title': expired ? 'Glass Harbor' : 'Synthetic track',
+        'artist': expired ? 'Studio sample' : 'Simulator only',
         'playing': false,
       },
-      'library': {
-        'title': playlist ? 'Evening Mix' : 'Songs',
-        'appleLayout': 'tracks',
-        if (playlist) ...{
-          'playlistPlayId': 'ui:fixture:play',
-          'playlistShuffleId': 'ui:fixture:shuffle',
-        } else ...{
-          'appleSection': 'Songs',
-          'appleSongSearch': true,
-          'appleSongQuery': empty ? 'Violet' : 'Silver',
-        },
-        'scopeSource': Remote.appleMusic,
-        'scopeEpoch': 'fixture',
-        'uiAssisted': true,
-        'continuous': true,
-        'page': 0,
-        'requestedParent': playlist ? 'ui:fixture:playlist' : 'ui:search-songs',
-        'parent': 'ui:current',
-        'backId': 'test-back',
-        'collectionId': 'test-songs',
-        'revision': 'test-result',
-        'items': [
-          if (!empty)
-            for (final song in ['Silver Moon', 'Silver Lake'])
-              {
-                'title': song,
-                'subtitle': 'Simulator only',
-                'id': 'fixture-$song',
-                'rowKey': 'key-$song',
-                'playable': true,
-                'browsable': false,
+      'library': expired
+          ? {'invalidated': true, 'appleSection': 'Albums', 'uiAssisted': true}
+          : {
+              'title': playlist ? 'Evening Mix' : 'Songs',
+              'appleLayout': 'tracks',
+              if (playlist) ...{
+                'playlistPlayId': 'ui:fixture:play',
+                'playlistShuffleId': 'ui:fixture:shuffle',
+              } else ...{
+                'appleSection': 'Songs',
+                'appleSongSearch': true,
+                'appleSongQuery': empty ? 'Violet' : 'Silver',
               },
-        ],
-      },
+              'scopeSource': Remote.appleMusic,
+              'scopeEpoch': 'fixture',
+              'uiAssisted': true,
+              'continuous': true,
+              'page': 0,
+              'requestedParent': playlist
+                  ? 'ui:fixture:playlist'
+                  : 'ui:search-songs',
+              'parent': 'ui:current',
+              'backId': 'test-back',
+              'collectionId': 'test-songs',
+              'revision': 'test-result',
+              'items': [
+                if (!empty)
+                  for (final song in ['Silver Moon', 'Silver Lake'])
+                    {
+                      'title': song,
+                      'subtitle': 'Simulator only',
+                      'id': 'fixture-$song',
+                      'rowKey': 'key-$song',
+                      'playable': true,
+                      'browsable': false,
+                    },
+              ],
+            },
     };
   }
 }

@@ -2471,17 +2471,7 @@ class _PhoneShellState extends State<PhoneShell>
     if (!remote.authorized) return '';
     final name = remote.sourceName;
     final source = name.isEmpty ? 'Player' : name;
-    final status = remote.status;
-    final routine =
-        status == 'Connected to player' ||
-        status.startsWith('Library loaded.') ||
-        status == 'Queue loaded.' ||
-        status == 'Library changed. Browse again or refresh Queue.' ||
-        status == 'Loading library…' ||
-        status == 'Player state refreshed.' ||
-        status == 'Volume updated.' ||
-        status == 'Playback state confirmed by source.';
-    if (!routine) return status;
+    if (!remote.routineStatus) return remote.status;
     if (remote.currentAppUnavailable) return 'Player connected';
     if (_tab.value == 1) {
       if (remote.libraryInvalidated || browseHint != null) return '';
@@ -2514,8 +2504,11 @@ class _PhoneShellState extends State<PhoneShell>
     return '$source · $playback';
   }
 
-  Widget statusContent() {
-    final compact = MediaQuery.textScalerOf(context).scale(16) > 28;
+  String _browsingMessage({bool compact = false}) {
+    if (remote.error case final error?) return error;
+    if (_tab.value == 1 && remote.locating) return remote.selectionProgress;
+    if (_tab.value == 1 && remote.listIssue != null) return remote.listIssue!;
+    if (remote.busy) return compact ? 'Working…' : 'Waiting for the player…';
     final expired =
         _tab.value == 1 && remote.authorized && remote.libraryInvalidated;
     final message = pageMessage;
@@ -2525,42 +2518,37 @@ class _PhoneShellState extends State<PhoneShell>
         expired &&
         (message.isEmpty ||
             message == 'Playback request sent.' ||
-            message == 'This page expired. Browse the library again.' ||
+            message == _pageExpired ||
             message == 'Waiting for source…');
-    // Keep one live announcement in the reserved space. Critical instructions
-    // replace routine tips while the player is responding or needs attention.
+    if (showRecovery) {
+      return compact ? 'Expired. Browse again.' : remote.libraryRecovery;
+    }
+    if (remote.assisted && !remote.assistedReady && browseHint != null) {
+      return browseHint!;
+    }
+    return message.isNotEmpty
+        ? message
+        : (browseHint ?? readOnlyQueueHint ?? '');
+  }
+
+  Widget statusContent() {
+    final compact = MediaQuery.textScalerOf(context).scale(16) > 28;
+    final message = _browsingMessage(compact: compact);
+    // Only one live announcement in the reserved space.
     return Semantics(
       liveRegion: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (remote.error case final error?)
-            Text(
-              error,
-              style: TextStyle(
-                color: apple
-                    ? ink.warning
-                    : Theme.of(context).colorScheme.error,
-              ),
-            )
-          else if (_tab.value == 1 && remote.locating)
-            Text(remote.selectionProgress)
-          else if (_tab.value == 1 && remote.listIssue != null)
-            Text(remote.listIssue!)
-          else if (remote.busy)
-            Text(compact ? 'Working…' : 'Waiting for the player…')
-          else if (showRecovery)
-            Text(compact ? 'Expired. Browse again.' : remote.libraryRecovery)
-          else if (remote.assisted &&
-              !remote.assistedReady &&
-              browseHint != null)
-            Text(browseHint!)
-          else if (message.isNotEmpty)
-            Text(message, style: Theme.of(context).textTheme.bodyMedium)
-          else if (browseHint ?? readOnlyQueueHint case final hint?)
-            Text(hint),
-        ],
-      ),
+      child: message.isEmpty
+          ? const SizedBox.shrink()
+          : Text(
+              message,
+              style: remote.error == null
+                  ? null
+                  : TextStyle(
+                      color: apple
+                          ? ink.warning
+                          : Theme.of(context).colorScheme.error,
+                    ),
+            ),
     );
   }
 
@@ -2581,6 +2569,10 @@ class _PhoneShellState extends State<PhoneShell>
         (remote.busy
             ? (compact ? 'Working…' : 'Waiting for the player…')
             : pageMessage);
+    return _readableStatus(height, 'Player', message);
+  }
+
+  Widget _readableStatus(double height, String page, String message) {
     final errorColor = apple
         ? ink.warning
         : Theme.of(context).colorScheme.error;
@@ -2598,6 +2590,10 @@ class _PhoneShellState extends State<PhoneShell>
             maxLines: 2,
           )..layout(maxWidth: bounds.maxWidth);
           final more = measure.didExceedMaxLines || measure.height > height;
+          final iconOnly =
+              page == 'Library' &&
+              (measure.preferredLineHeight > height ||
+                  bounds.maxWidth < measure.preferredLineHeight * 4 + 30);
           measure.dispose();
           final text = Semantics(
             liveRegion: true,
@@ -2614,20 +2610,31 @@ class _PhoneShellState extends State<PhoneShell>
               child: text,
             );
           }
+          final icon = Icon(
+            apple ? CupertinoIcons.info : Icons.info_outline,
+            size: 22,
+            color: iconOnly
+                ? (apple ? ink.accent : Theme.of(context).colorScheme.primary)
+                : null,
+          );
           return Tooltip(
-            message: 'Read player status',
+            message: 'Read ${page.toLowerCase()} status',
             child: InkWell(
-              onTap: () => showPlayerMessage('Player status', message),
-              child: Row(
-                children: [
-                  Expanded(child: text),
-                  const SizedBox(width: 8),
-                  Icon(
-                    apple ? CupertinoIcons.info : Icons.info_outline,
-                    size: 22,
-                  ),
-                ],
-              ),
+              onTap: () => showPlayerMessage('$page status', message),
+              child: iconOnly
+                  ? Semantics(
+                      liveRegion: true,
+                      label: message,
+                      button: true,
+                      child: Center(child: icon),
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: text),
+                        const SizedBox(width: 8),
+                        icon,
+                      ],
+                    ),
             ),
           );
         },
@@ -2755,6 +2762,92 @@ class _PhoneShellState extends State<PhoneShell>
     });
   }
 
+  // Only a missing list needs a replacement. Expired rows on an existing
+  // page must keep their positions until the owner requests another page.
+  bool get _needsAppleSection =>
+      _tab.value == 1 &&
+      remote.appleLibrary &&
+      !remote.showingRun &&
+      !remote.libraryLoading &&
+      remote.assistedReady &&
+      remote.can('canBrowse') &&
+      (remote.libraryInvalidated ||
+          (remote.library.isEmpty &&
+              (remote.canWake ||
+                  pageMessage.isNotEmpty ||
+                  remote.error != null)));
+
+  bool get _showAppleTabs =>
+      _tab.value == 1 &&
+      remote.appleLibrary &&
+      !remote.libraryInvalidated &&
+      remote.error == null &&
+      !remote.locating &&
+      remote.listIssue == null &&
+      remote.assistedReady &&
+      (pageMessage.isEmpty ||
+          remote.libraryLoading ||
+          pageMessage == 'Playback request sent.');
+
+  static const _listChanged =
+      'The list changed. Tap Library and choose the song again.';
+  static const _pageExpired = 'This page expired. Browse the library again.';
+
+  // Specific player prompts stay in charge. Only offer the other destinations
+  // when the normal tabs have been replaced by a routine expiry message.
+  bool get _otherDownloads =>
+      !_showAppleTabs &&
+      remote.canWake &&
+      remote.error == null &&
+      remote.listIssue == null &&
+      !remote.locating &&
+      const {'', _listChanged, _pageExpired}.contains(pageMessage);
+
+  Widget _openAppleSection() {
+    final section = remote.recoverySection;
+    final page = remote.sectionLocation;
+    final scope = remote.scope;
+    final others = _otherDownloads;
+    final gesture = remote.playbackGesture;
+    VoidCallback? open(String name) =>
+        perform(remote.action('canBrowse'), () async {
+          if (_needsAppleSection &&
+              remote.scope == scope &&
+              identical(page, remote.sectionLocation) &&
+              section == remote.recoverySection &&
+              (name == section || _otherDownloads)) {
+            await remote.openSection(name);
+          }
+        }, playback: true);
+
+    return ListView(
+      key: ValueKey((page, section)),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      children: [
+        // Keep the primary button above all explanatory copy at large type.
+        KeyedSubtree(
+          key: ObjectKey(gesture),
+          child: primaryAction('Open $section', open(section)),
+        ),
+        if (others) ...[
+          label(
+            MediaQuery.textScalerOf(context).scale(16) > 28
+                ? 'Browse'
+                : 'Other downloads',
+            heading: true,
+          ),
+          AppleDownloads(
+            key: ValueKey((gesture, section)),
+            ios: apple,
+            section: section,
+            action: open,
+          ),
+        ] else if (_showAppleTabs)
+          label('Choose a section above or reopen $section.'),
+      ],
+    );
+  }
+
   Widget musicList(Object location) {
     final tab = _tab.value;
     final isQueue = tab == 2;
@@ -2772,48 +2865,7 @@ class _PhoneShellState extends State<PhoneShell>
         footer: libraryFooter(),
       );
     }
-    // A reconnect can leave an empty library with working tabs but no
-    // warning. Offer a fresh read without opening the player on reconnect.
-    // In-place expiry keeps the existing run still under the user's finger.
-    bool needsSection() =>
-        remote.appleLibrary &&
-        !remote.showingRun &&
-        !remote.libraryLoading &&
-        remote.assistedReady &&
-        remote.can('canBrowse') &&
-        (remote.libraryInvalidated ||
-            (remote.library.isEmpty &&
-                (remote.canWake ||
-                    pageMessage.isNotEmpty ||
-                    remote.error != null)));
-    if (!isQueue && needsSection()) {
-      final section = remote.recoverySection;
-      final scope = remote.scope;
-      final page = remote.sectionLocation;
-      return ListView(
-        // Discard a gesture held across a reconnect, even when both
-        // connection snapshots arrive before the next frame.
-        key: ValueKey((page, section)),
-        padding: const EdgeInsets.all(20),
-        children: [
-          label('Open your downloaded music', heading: true),
-          label(
-            'Get a fresh list from the player. Your music keeps its place.',
-          ),
-          primaryAction(
-            'Open $section',
-            perform(remote.action('canBrowse'), () async {
-              if (remote.scope == scope &&
-                  identical(page, remote.sectionLocation) &&
-                  needsSection() &&
-                  remote.recoverySection == section) {
-                await remote.openSection(section);
-              }
-            }),
-          ),
-        ],
-      );
-    }
+    if (_needsAppleSection) return _openAppleSection();
     // Refresh and the full queue range describe the unfiltered queue.
     // Keep one count for matches so the first result stays in reach.
     final before = isQueue
@@ -2938,6 +2990,7 @@ class _PhoneShellState extends State<PhoneShell>
     // A failed read can leave the same rows on screen, disabled. Put the
     // way back where the tabs were. Keep specific player warnings intact.
     final expired = remote.libraryInvalidated && remote.showingRun;
+    final missing = _needsAppleSection;
     final onTap = perform(
       remote.action('canBrowse') &&
           remote.assistedReady &&
@@ -2946,15 +2999,28 @@ class _PhoneShellState extends State<PhoneShell>
         if (scope == remote.scope &&
             section == remote.recoverySection &&
             identical(location, remote.sectionLocation) &&
+            (!missing || _needsAppleSection) &&
             (!expired || remote.libraryInvalidated)) {
           await remote.openSection(section);
         }
       },
+      playback: true,
     );
     Widget status() => Row(
       children: [
-        Expanded(child: statusPanel(height)),
-        reloadButton(key, label, onTap),
+        Expanded(
+          child: missing
+              ? _readableStatus(
+                  height.clamp(48, double.infinity),
+                  'Library',
+                  _browsingMessage(),
+                )
+              : statusPanel(height),
+        ),
+        KeyedSubtree(
+          key: ObjectKey(remote.playbackGesture),
+          child: reloadButton(key, label, onTap),
+        ),
       ],
     );
     final canExplain =
@@ -2965,8 +3031,8 @@ class _PhoneShellState extends State<PhoneShell>
         !remote.locating &&
         const {
           '',
-          'The list changed. Tap Library and choose the song again.',
-          'This page expired. Browse the library again.',
+          _listChanged,
+          _pageExpired,
           'Playback request sent.',
           'Waiting for source…',
         }.contains(pageMessage);
@@ -3291,16 +3357,7 @@ class _PhoneShellState extends State<PhoneShell>
       // available space. The section icons fit beside the source switch.
       final inlineSections =
           compact && bounds.maxWidth >= (hasNowPlaying ? 386 : 338);
-      final showSections =
-          sections &&
-          !remote.libraryInvalidated &&
-          remote.error == null &&
-          !remote.locating &&
-          remote.listIssue == null &&
-          remote.assistedReady &&
-          (pageMessage.isEmpty ||
-              remote.libraryLoading ||
-              pageMessage == 'Playback request sent.');
+      final showSections = _showAppleTabs;
       const toolbarKey = ValueKey('library-browse-toolbar');
       return Column(
         children: [
@@ -3361,7 +3418,11 @@ class _PhoneShellState extends State<PhoneShell>
               ),
             ),
           ],
-          if (compact && sections && !inlineSections && bounds.maxHeight >= 174)
+          if (compact &&
+              sections &&
+              !inlineSections &&
+              bounds.maxHeight >= 174 &&
+              (showSections || !_needsAppleSection))
             SizedBox(
               height: 48,
               child: showSections

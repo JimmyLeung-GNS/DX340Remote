@@ -1,5 +1,11 @@
 # Implementation status
 
+## 23 December 2026 · Returning to Apple Music
+
+**Verified on Windows.** [Apple Music recovery](test-results/2026-12-23-apple-return.md) puts the main action first, offers other downloaded sections after an interrupted list and preserves a specific warning. Before and after tests found the primary button reachable without scrolling in 40/64 and 64/64 cases. Flutter analysis and 1,451 tests passed. A held request now expires even if a warning arrives and clears before the next frame.
+
+**Still open.** Check the [GitHub workflow history](continuous-verification.md) separately. Use a signed phone and the DX340 to test an interrupted read, the original accessory and a fresh offline selection. No new physical result is implied by a rendered screen.
+
 ## 23 December 2026 · Keep an open Music folder in place
 
 [Music folder return](test-results/2026-12-23-music-return.md) · [Measurements by build](test-results/2026-12-23-music-return.json)

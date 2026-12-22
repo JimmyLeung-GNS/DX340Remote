@@ -1,5 +1,9 @@
 # Pending task UX-01: app UI and logo design
 
+## 23 December 2026 · Other downloads
+
+The last Apple Music section gets the first button on an expired empty list. The remaining three move into full-width rows below it when the tabs have been displaced. At large text sizes, the reader can open the full status in a dialog. Unresolved player notices keep their own action. See the [layout and interruption checks](test-results/2026-12-23-apple-return.md).
+
 ## 23 December 2026 · Returning to Music
 
 The Music folder stays visible during an automatic Bluetooth retry. A reconnect message and a labeled Cancel control take the place of the source picker. Rows stay disabled until the phone recognizes the saved player and the same directory. The normal list keeps its place even when Cancel, Back or a track was held. Search terms and unfinished actions do not return.

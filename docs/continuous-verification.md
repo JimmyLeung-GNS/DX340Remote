@@ -1,5 +1,11 @@
 # Development verification on GitHub
 
+## 23 December 2026 · Reconnecting icon and Apple downloads
+
+[Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51175070238) passed on [8a1a1d3](https://github.com/JimmyLeung-GNS/DX340Remote/commit/8a1a1d3b1a4991e93b6a22a594f895abceb1c05f). [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51175070383) passed all 1,422 tests and accepted two partial folder frames, then failed at the waiting folder. Fourteen frames had the expected folder, two filenames, tabs and instruction. Vision read the antenna together with the heading as `((p)) Reconnecting...`. A launch frame had no usable content.
+
+The rule accepts that spelling with the exact waiting instruction and both files. Either waiting indicator disqualifies a restored folder. The new Apple download presentation separately requires the Library title, all four destinations, the group heading and navigation. On Windows, Swift parsed the complete script and ran 82 portable predicate cases and four status-bar cases. Replaying 46 logged readings across the first three affected archives classified 43 folder frames and rejected three incomplete frames, with 141 negative comparisons across the four modes. The local replay uses previously recognized text. It cannot run Vision.
+
 ## 23 December 2026 · Show entire folder recognition
 
 On [424dd08](https://github.com/JimmyLeung-GNS/DX340Remote/commit/424dd08cc93b468543141431865a7691741b6972) the [native check](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51169578844) passed. [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51169578771) passed analysis and 1,422 Flutter tests on Xcode 26.6, then failed the partial Music folder capture. All 15 recorded Vision readings included the folder, the expected file and the four tabs. Vision joined a leading icon to the button as `• Show entire folder`. [Staged Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51169677289) also failed at the same button. Both runs stopped before the two later folder captures and the device build.
