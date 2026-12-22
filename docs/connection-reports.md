@@ -65,6 +65,21 @@ The 21 December iPhone client records **retrying** directly when it drops a link
 
 For example, the retained December street report shows 27 Mango `SOURCE_NOT_READY` errors across requests 66–100, interleaved with eight successful state reads. It contains no observed connected-to-retry transition in that span. That helps distinguish an unavailable source from a lost link. It leaves the original headphone test open.
 
+### Check a long session across several exports
+
+Save reports at idle points, before another 256 requests, connection changes or playback changes can fill the phone’s history. Use a single running phone process and keep the files in time order. Save the first report early if you need the start of the session.
+
+```console
+python scripts/summarize-connection-reports.py --continuity first.json middle.json last.json
+```
+
+This mode counts the first retained history and each later addition once, including late write acknowledgements. It checks the boundaries for requests, connection phases and playback observations independently. A missing interval, an unfinished request, a model restart, a changed build or an ID used again after eviction stops the review. Files with identical histories are safe to repeat. No request ID, device name or series identifier appears in the result.
+
+* `earlierHistoryMissing` means the first export had already evicted entries. It cannot establish what happened before the retained window.
+* `ordered` counts only numbered requests from negotiated series. Legacy requests still count in the totals. A new authorization can start a new series. A forward jump is legal, so it cannot establish a lost command by itself. A number below the previous high point in the same series counts as `backwards`.
+* `appliedResults` counts successful applied replies. Compare it with `requests`, `outcomes` and the timing sample counts. Times include setup requests and use nearest-rank percentiles. Missing timestamps contribute no timing sample.
+* `observedPhases` counts journal rows. `playbackChanges` includes baseline observations and is null on older reports. Neither establishes continuous radio coverage. Use `--recovery` for a detailed look at an individual interval and keep the physical test record separate.
+
 ### Timing and operation counts
 
 Run `python scripts/summarize-connection-reports.py <first.json> <second.json>` with explicit export paths. The standard-library tool rejects mixed reported build/platform/OS environments, conflicting request identities/receipts, duplicate JSON keys and oversized/unexpected report fields. Separate Android model sessions require the explicit `--allow-multiple-sessions` option and an identical APK digest/OS environment. iPhone reports have app versions but no binary digest, so distinct iPhone model sessions remain separate even with this option; retain external source/build provenance. Reused development version numbers do not establish binary identity. Request IDs are deduplicated with their model instance, so process restarts do not collide. Repeated eviction counters use the maximum per session rather than being added on every export.

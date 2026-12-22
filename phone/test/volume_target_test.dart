@@ -144,6 +144,29 @@ void main() {
       },
     );
 
+    testWidgets(
+      '$platform keeps a long read-only level visible at large text',
+      (t) async {
+        t.platformDispatcher.textScaleFactorTestValue = 3.2;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        final (_, b) = await setup(t, _player(level: 65535, verified: false));
+        t.view.physicalSize = const Size(320, 568);
+        await t.pumpAndSettle();
+        await t.scrollUntilVisible(
+          find.text('65535'),
+          145,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.pumpAndSettle();
+        expect(find.text('65535').hitTestable(), findsOneWidget);
+        expect(find.text('Read only'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        expect(b.calls, isEmpty);
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
     for (final scale in [1.0, 2.2]) {
       testWidgets(
         '$platform $scale read-only help stays on the phone and updates the level',

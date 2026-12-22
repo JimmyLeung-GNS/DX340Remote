@@ -1,5 +1,15 @@
 # Development handoff
 
+## 23 December 2026 · Saved player return and Cancel
+
+[Saved player return and volume tests](test-results/2026-12-23-saved-player-return.md) · [Results by build](test-results/2026-12-23-saved-player-return.json)
+
+The new Android pair (`40be35f7…` Remote and `0a9d9070…` Companion) completed the virtual radio trials. The latest physical DX340 check still found Companion `0487c979…` connected, wired level 30 and both sources paused. No new personal install. Preserve the active phone, signing identity, volume and storage. Recheck GitHub and the actual devices first.
+
+Next, use the [physical runbook](phone-reliability-runbook.md) with the original audio accessory. Observe whether Remote returns and reads the current state while the DX340 stays asleep, before pressing Refresh or Play. When possible, collect idle exports before and after the change. Compare using [the report commands](connection-reports.md). Keep a missing reply, a failed selection and any subsequent successful retry as separate observations. Do not use a music command to test link health.
+
+On the Mac, verify the new Flutter UI and Live Lyrics extension with the existing personal profiles. [Install directly](iphone-without-app-store.md) without a store upload. Keep the simulator, emulated phone, physical iPhone, audibility, route changes and signed installation evidence separate. The physical volume check needs a dedicated trial. Continue from [the current matrix](compatibility-matrix.md).
+
 ## 22 December 2026 · Windows work after the transfer
 
 Start with [the latest report](test-results/2026-12-22-player-recovery.md) and its [build hashes and measurements](test-results/2026-12-22-player-recovery.json). The newer documentation commit `457f35a` was included without replacing any later work. The earlier pause ended when the owner asked to continue. Keep using `codex/source-recovery-checkpoint` and verify the current remote tip and workflow runs before drawing conclusions about CI.

@@ -24,6 +24,51 @@ class GattServiceReturnTest {
         assertTrue(tasks.isEmpty())
     }
 
+    @Test fun onlyAnUnresolvedChangeOnAnApprovedLinkNeedsASavedSearch() {
+        assertFalse(policy.awaitingReplacement)
+        policy.changed(false)
+        assertFalse(policy.awaitingReplacement)
+        policy.changed(true)
+        policy.changed(false) // successive events before the discovery callback
+        assertTrue(policy.awaitingReplacement)
+        assertTrue(missing())
+        policy.clear()
+        fire()
+        assertFalse(policy.awaitingReplacement)
+        assertEquals(0, discoveries)
+        assertEquals(0, failed)
+    }
+
+    @Test fun missingDiscoveryCallbackOnReplacementConsumesOneEarlyDeadline() {
+        policy.watchReplacement { failed++ }
+        assertEquals(3_000L, tasks.first().first)
+        val expire = tasks.first().second
+        fire()
+        expire()
+        assertEquals(1, failed)
+        assertFalse(policy.awaitingReplacement)
+    }
+
+    @Test fun progressOrCancellationRetiresTheEarlyDeadline() {
+        policy.watchReplacement { fail("already discovered or cancelled") }
+        policy.clear()
+        policy.watchReplacement { fail("new service event owns the discovery") }
+        policy.changed(false)
+        fire()
+        fire()
+        assertFalse(policy.awaitingReplacement)
+    }
+
+    @Test fun previousReplacementTimerCannotCloseANewConnection() {
+        policy.watchReplacement { fail("retired client") }
+        policy.clear()
+        policy.watchReplacement { failed++ }
+        fire()
+        assertEquals(0, failed)
+        fire()
+        assertEquals(1, failed)
+    }
+
     @Test fun twoProbesThenOrdinaryRecoveryWithoutResettingBudget() {
         policy.changed(true)
         assertTrue(missing())

@@ -28,6 +28,108 @@ def row(id='request-A', **changes):
     return value
 
 
+class HistoryTests(unittest.TestCase):
+    def finished(self, number, **changes):
+        return dict(row('dx1-' + 'a' * 32 + '-' + str(number), operation='GET_STATE',
+                        result='result', terminalApplied=True, finishedAfterMs=20), **changes)
+
+    def test_rolling_exports_count_each_request_once_and_keep_late_write_receipts(self):
+        a, b, c, d = (self.finished(i) for i in range(1, 5))
+        first = dict(report([a, b]), capacity=2)
+        second = dict(first, requests=[dict(b, writeAcknowledgedAfterMs=7), c], evictedRequests=1)
+        third = dict(second, requests=[c, d], evictedRequests=2)
+        result = reports.continuity([first, first, second, third])
+        self.assertEqual(result['requests'], 4)
+        self.assertEqual(result['appliedResults'], 4)
+        self.assertEqual(result['ordered'], dict(requests=4, series=1, jumps=0, backwards=0))
+        self.assertEqual(result['attWriteAcknowledged']['samples'], 1)
+        self.assertEqual(result['appliedReply']['samples'], 4)
+        self.assertFalse(result['earlierHistoryMissing'])
+        self.assertEqual(result['physicalRecovery'], 'NOT_ADJUDICATED')
+        for private in ['dx1-', 'session-A', 'fixture', 'a' * 32]:
+            self.assertNotIn(private, json.dumps(result))
+
+    def test_sequence_gaps_are_distinct_from_export_gaps_and_failures(self):
+        first = dict(report([self.finished(4), self.finished(6)]), capacity=2, evictedRequests=9)
+        later = dict(first, evictedRequests=11,
+                     requests=[self.finished(5), row('legacy', result='timeout')])
+        result = reports.continuity([first, later])
+        self.assertEqual(result['ordered'], dict(requests=3, series=1, jumps=1, backwards=1))
+        self.assertEqual(result['requests'], 4)
+        self.assertEqual(result['appliedResults'], 3)
+        self.assertEqual(result['outcomes'], {'result': 3, 'timeout': 1})
+        self.assertTrue(result['earlierHistoryMissing'])
+        with self.assertRaises(reports.ReportError):
+            reports.continuity([first, dict(later, evictedRequests=12)])
+
+    def test_history_rejects_a_reused_id_even_after_it_leaves_the_window(self):
+        one, two = self.finished(1), self.finished(2)
+        first = dict(report([one]), capacity=1)
+        middle = dict(first, requests=[two], evictedRequests=1)
+        last = dict(first, evictedRequests=2)
+        with self.assertRaises(reports.ReportError):
+            reports.continuity([first, middle, last])
+
+    def test_history_cannot_bridge_a_restart_or_a_missing_phase_or_playback_interval(self):
+        first = dict(report(), connections=[dict(phase='connected', atMs=1)], capacity=1,
+                     playback=[dict(atMs=2, restart=False, state='none', source='none', output='baseline')],
+                     evictedPlayback=0)
+        for changes in [dict(modelInstanceId='other'), dict(evictedConnections=2),
+                        dict(evictedPlayback=2), dict(capacity=3), dict(requests=[row()]),
+                        dict(app=dict(first['app'], baseApkSha256='b' * 64))]:
+            with self.subTest(changes=changes), self.assertRaises(reports.ReportError):
+                reports.continuity([first, dict(first, **changes)])
+        with self.assertRaises(reports.ReportError):
+            reports.continuity([first])
+        with self.assertRaises(reports.ReportError):
+            reports.continuity([dict(first, evictedConnections=1, connections=[]), first])
+
+    def test_history_treats_each_series_independently_and_hides_arbitrary_labels(self):
+        a = self.finished(1)
+        b = dict(a, id=a['id'].replace('a', 'b'))
+        first = dict(report([a]), connections=[dict(atMs=2, phase='private-name')])
+        last = dict(first, requests=[a, b, row('legacy', result='error', error='private-code'),
+                                    self.finished(2, terminalApplied=False)])
+        result = reports.continuity([first, last])
+        self.assertEqual(result['ordered'], dict(requests=3, series=2, jumps=0, backwards=0))
+        self.assertEqual(result['appliedResults'], 2)
+        self.assertEqual(result['observedPhases'], {'other': 1})
+        self.assertIsNone(result['playbackChanges'])
+        self.assertNotIn('private', json.dumps(result))
+
+    def test_history_rejects_malformed_reserved_numbers(self):
+        for n in ['0', '01', '2147483648', 'x', '-1']:
+            with self.subTest(n=n), self.assertRaises(reports.ReportError):
+                reports.continuity([report(), report([self.finished(n)])])
+
+    def test_release_limit_and_old_unordered_ids_remain_valid(self):
+        both = [self.finished(2147483647), row('normal-id', result='result', terminalApplied=True)]
+        result = reports.continuity([report(), report(both)])
+        self.assertEqual(result['ordered'], dict(requests=1, series=1, jumps=0, backwards=0))
+        self.assertEqual(result['requests'], 2)
+        self.assertEqual(result['appliedResults'], 2)
+        self.assertEqual(result['appliedReply']['samples'], 1)
+        self.assertEqual(result['attWriteAcknowledged']['samples'], 0)
+
+    def test_history_counts_each_retained_phase_and_player_change_once(self):
+        connected = dict(atMs=1, phase='connected')
+        changed = dict(atMs=3, phase='connecting')
+        a = dict(atMs=2, restart=False, state='paused', source='apple', output='baseline')
+        b = dict(a, atMs=4, output='changed')
+        first = dict(report(), connections=[connected], capacity=1, playback=[a], evictedPlayback=0)
+        last = dict(first, connections=[changed], evictedConnections=1, playback=[b], evictedPlayback=1)
+        result = reports.continuity([first, first, last, last])
+        self.assertEqual(result['playbackChanges'], 2)
+        self.assertEqual(result['observedPhases'], {'connected': 1, 'connecting': 1})
+        self.assertFalse(result['earlierHistoryMissing'])
+        with self.assertRaises(reports.ReportError):
+            reports.continuity([report(), first | {'capacity': 256}])
+        with self.assertRaises(reports.ReportError):
+            reports.continuity([last, first])
+        with self.assertRaises(reports.ReportError):
+            reports.continuity([dict(report(), evictedRequests=1), dict(report(), evictedRequests=1)])
+
+
 class ReportsTest(unittest.TestCase):
     def test_source_output_and_link_are_distinct_in_a_shared_native_fixture(self):
         path = Path(__file__).resolve().parents[2] / 'protocol/fixtures/request-journal.json'

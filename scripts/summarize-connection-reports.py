@@ -240,8 +240,8 @@ def interval_timeline(rows, phases):
     }
 
 
-def since(before, after, *, timeline=False):
-    """Summarize only requests begun after a complete, idle phone export."""
+def additions(before, after):
+    """Check an idle boundary and return only newly recorded rows."""
     validate(before)
     validate(after)
     require(before['modelInstanceId'] == after['modelInstanceId'],
@@ -273,6 +273,12 @@ def since(before, after, *, timeline=False):
     playback = suffix('playback', 'evictedPlayback', min(256, after['capacity']))
     earlier = {r['id'] for r in before['requests']}
     require(not any(r['id'] in earlier for r in rows), 'Reused request ID across exports')
+    return rows, phases, playback
+
+
+def since(before, after, *, timeline=False):
+    """Summarize only requests begun after a complete, idle phone export."""
+    rows, phases, playback = additions(before, after)
     value = summarize([dict(after, requests=rows, connections=phases)])
     value['inputReports'] = 2
     value['interval'] = {'baselineExcluded': True, 'newConnectionEvents': len(phases)}
@@ -281,6 +287,64 @@ def since(before, after, *, timeline=False):
         if 'playback' in after:
             value['timeline']['playback'] = [dict(event) for event in playback]
     return value
+
+
+def continuity(reports):
+    """Audit consecutive exports of one native model, without emitting identifiers."""
+    require(len(reports) >= 2, 'Supply two or more idle exports, oldest first')
+    first = reports[0]
+    validate(first)
+    rows = {}
+    phases = Counter()
+    playback_count = 0 if 'playback' in first else None
+    missing = any(first.get(key) for key in ('evictedRequests', 'evictedConnections', 'evictedPlayback'))
+    previous = None
+    for report in reports:
+        if previous is None:
+            new, events, playback = first['requests'], first['connections'], first.get('playback', [])
+        else:
+            new, events, playback = additions(previous, report)
+        require(all(r['result'] != 'pending' for r in report['requests']), 'Use idle exports only')
+        require(('playback' in report) == ('playback' in first), 'Playback history unavailable for part of the run')
+        for key, counter in [('requests', 'evictedRequests'), ('connections', 'evictedConnections')]:
+            require(not report[counter] or len(report[key]) == report['capacity'], 'Truncated history after eviction')
+        # Check across the whole run, including IDs no longer in either window.
+        require(not any(r['id'] in rows for r in new), 'Request ID reappeared after eviction')
+        # Overlapping entries may have gained a late write callback. Updating
+        # an existing entry retains its original registration order.
+        rows.update((r['id'], r) for r in report['requests'])
+        phases.update(e['phase'] if e['phase'] in PHASES else 'other' for e in events)
+        if playback_count is not None:
+            playback_count += len(playback)
+        previous = report
+
+    high = {}
+    ordered = jumps = backwards = 0
+    for request_id in rows:
+        if not request_id.startswith('dx1-'):
+            continue
+        match = re.fullmatch(r'(dx1-[0-9a-f]{32})-([1-9][0-9]{0,9})', request_id)
+        require(match and int(match[2]) <= 2147483647, 'Invalid ordered request ID')
+        series, number = match[1], int(match[2])
+        ordered += 1
+        if series in high:
+            if number > high[series] + 1:
+                jumps += 1
+            elif number <= high[series]:
+                backwards += 1
+        high[series] = max(number, high.get(series, 0))
+
+    applied = [r for r in rows.values() if r['result'] == 'result' and r['terminalApplied']]
+    return dict(inputReports=len(reports), earlierHistoryMissing=missing, requests=len(rows),
+                appliedResults=len(applied), outcomes=dict(Counter(r['result'] for r in rows.values())),
+                operations=dict(Counter(r['operation'] for r in rows.values())),
+                observedPhases=dict(phases), playbackChanges=playback_count,
+                ordered=dict(requests=ordered, series=len(high), jumps=jumps, backwards=backwards),
+                attWriteAcknowledged=distribution([r[WRITE_ACK] for r in rows.values() if r.get(WRITE_ACK) is not None]),
+                appliedReply=distribution([r['finishedAfterMs'] for r in applied if r['finishedAfterMs'] is not None]),
+                physicalRecovery='NOT_ADJUDICATED',
+                scope='Retained journal entries only. Ordered IDs may skip numbers. A jump alone does not prove '
+                      'a lost command. Timing starts at native registration. No proof of radio continuity or sound.')
 
 
 def read_report(path):
@@ -432,7 +496,12 @@ def main():
     parser.add_argument('--timeline', action='store_true', help='With --since, include ordered request and connection evidence without IDs')
     parser.add_argument('--recovery', action='store_true',
                         help='Review one report or --since interval for failed requests and connection changes')
+    parser.add_argument('--continuity', action='store_true',
+                        help='Check consecutive idle exports from a single model, oldest first')
     args = parser.parse_args()
+    if args.continuity and (args.recovery or args.timeline or args.since is not None
+                            or args.allow_multiple_sessions or len(args.reports) < 2):
+        parser.error('--continuity needs at least two reports, oldest first, without other options')
     if args.recovery and (args.timeline or len(args.reports) != 1 or args.allow_multiple_sessions):
         parser.error('--recovery needs one report, optionally with --since')
     if args.timeline and args.since is None:
@@ -440,16 +509,19 @@ def main():
     if args.since is not None and (len(args.reports) != 1 or args.allow_multiple_sessions):
         parser.error('--since requires a single later report from the same session')
     try:
-        if args.recovery:
+        if args.continuity:
+            result = continuity([read_report(p) for p in args.reports])
+        elif args.recovery:
             result = recovery(read_report(args.reports[0]), read_report(args.since) if args.since is not None else None)
         elif args.since is not None:
             result = since(read_report(args.since), read_report(args.reports[0]), timeline=args.timeline)
         else:
             result = summarize([read_report(p) for p in args.reports], args.allow_multiple_sessions)
     except (ReportError, OSError, json.JSONDecodeError, UnicodeDecodeError, TypeError, RecursionError, ValueError) as error:
-        if args.recovery:
-            parser.exit(2, 'Cannot review recovery. ' +
-                        (str(error) if isinstance(error, ReportError) else 'Check report paths and format.') + '\n')
+        if args.recovery or args.continuity:
+            review = 'continuity' if args.continuity else 'recovery'
+            reason = str(error) if isinstance(error, ReportError) else 'Check report paths and format.'
+            parser.exit(2, f'Cannot review {review}. {reason}\n')
         parser.exit(2, 'Cannot summarize reports: ' + str(error) + '\n')
     print(json.dumps(result, indent=2))
 

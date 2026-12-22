@@ -6,6 +6,54 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlayerLinkRecoveryTest {
+    @Test fun disconnectDuringApprovedServiceReplacementWaitsForTheSavedAdvertisementFirst() {
+        val recovery = PlayerLinkRecovery()
+        recovery.authorized()
+        assertFalse(recovery.probingReplacement)
+        assertEquals(Step.FIND_SAVED, recovery.afterLoss(true, serviceRemoved = true))
+        assertTrue(recovery.probingReplacement)
+        // A second event cannot start an extra search or extend the budget.
+        assertEquals(Step.FINAL, recovery.afterLoss(true, serviceRemoved = true))
+        assertFalse(recovery.probingReplacement)
+        assertEquals(Step.WAIT, recovery.afterLoss(true))
+        assertEquals(Step.LAST_DIRECT, recovery.afterLoss(true))
+        assertEquals(Step.STOP, recovery.afterLoss(true))
+        recovery.authorized()
+        assertEquals(Step.DIRECT, recovery.afterLoss(true))
+        assertFalse(recovery.probingReplacement)
+    }
+
+    @Test fun endingOrReplacingTheSessionCannotShortenTheNextDiscovery() {
+        val recovery = PlayerLinkRecovery()
+        for (end in listOf<() -> Unit>({ recovery.begin(false) }, { recovery.begin(true, resume = true) },
+                { recovery.authorized() }, { recovery.afterLoss(false) })) {
+            recovery.authorized()
+            assertEquals(Step.FIND_SAVED, recovery.afterLoss(true, serviceRemoved = true))
+            assertTrue(recovery.probingReplacement)
+            end()
+            assertFalse(recovery.probingReplacement)
+        }
+    }
+
+    @Test fun serviceEventsCannotTurnAnUnapprovedCancelledOrUnpairedLinkIntoARetry() {
+        val recovery = PlayerLinkRecovery()
+        recovery.begin(false)
+        assertEquals(Step.STOP, recovery.afterLoss(true, serviceRemoved = true))
+        recovery.authorized()
+        assertEquals(Step.STOP, recovery.afterLoss(false, serviceRemoved = true))
+        recovery.authorized()
+        recovery.begin(false)
+        assertEquals(Step.STOP, recovery.afterLoss(true, serviceRemoved = true))
+    }
+
+    @Test fun aManualConnectionNeverInheritsTheAutomaticServiceReturnBudget() {
+        val recovery = PlayerLinkRecovery()
+        recovery.begin(true)
+        assertEquals(Step.FIND_SAVED, recovery.afterLoss(true, serviceRemoved = true))
+        assertEquals(Step.FINAL, recovery.afterLoss(true, serviceRemoved = true))
+        assertEquals(Step.STOP, recovery.afterLoss(true, serviceRemoved = true))
+    }
+
     @Test fun freshSetupKeepsTimeToPairAndDoesNotRepeatSystemPrompts() {
         val recovery = PlayerLinkRecovery()
         recovery.begin(false)

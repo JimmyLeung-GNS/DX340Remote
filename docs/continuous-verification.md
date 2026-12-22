@@ -1,5 +1,17 @@
 # Development verification on GitHub
 
+## 23 December 2026 · Confirmed checkpoint after the capture correction
+
+All three workflows passed on [3d6a641](https://github.com/JimmyLeung-GNS/DX340Remote/commit/3d6a641c029ae3163f5faf28dded78f22c29a06a). The application sources at that commit match `b30e39a`. The subsequent [saved-player work](test-results/2026-12-23-saved-player-return.md) changes application code again. Look up all three runs for the new tip separately.
+
+| Run | Verified in its downloaded evidence |
+| --- | --- |
+| [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51098061104) | Clean analysis, 1,321 Flutter tests, 34 simulator captures including the volume slider, sample ActivityKit start, update and end, unsigned arm64 iPhone app and Live Lyrics extension |
+| [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51098061098) | 61 Swift tests and six simulator captures |
+| [Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51098115017) | 25 preparation checks, 61 Swift tests and 1,321 Flutter tests in the staged checkout |
+
+Each evidence ZIP matched its GitHub digest. The optional private iPhone transfer job was skipped. No physical Bluetooth, personal signing, player-level change or audibility result follows from CI.
+
 ## 22 December 2026 · Player scale and recovery
 
 The [shared phone workflow](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51051514851) passed on [07e798a](https://github.com/JimmyLeung-GNS/DX340Remote/commit/07e798a861691896ead6f5ea2e82cabc2ffee8a9). The downloaded archive matched its GitHub digest. It contains 1,279 Flutter tests, 33 simulator captures, a sample ActivityKit start, update and end, and an unsigned arm64 iPhone build with its Live Lyrics extension. Its player detail sample shows the earlier read-only value. The [next commit](https://github.com/JimmyLeung-GNS/DX340Remote/commit/457f35ae6cbda14dcd7ca057b5f6ce3b2e13c8b4) only records the results. See the [earlier failures](test-results/2026-12-22-player-volume.md) separately.

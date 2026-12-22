@@ -89,7 +89,7 @@ class WheelSetupTest {
     @Test fun optionalNameAndUnreadyStates() {
         assertEquals("Wired", volumeName("  Wired  ", "Other"))
         assertEquals("USB audio", volumeName("  ", "USB audio"))
-        assertEquals("DX340 output", volumeName("", ""))
+        assertEquals("Player output", volumeName("", ""))
         assertFalse(wheelSetup(null, null, null, false, "Start Companion").allowed)
         sample = start.copy(ready = false)
         assertEquals("Play music", screen().instruction)

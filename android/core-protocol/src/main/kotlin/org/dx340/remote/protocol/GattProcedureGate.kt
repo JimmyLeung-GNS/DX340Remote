@@ -7,6 +7,7 @@ class GattProcedureGate {
     private var current: Operation? = null
     private var invalidated = false
     val busy get() = current != null
+    val discovering get() = current == Operation.DISCOVER
     fun begin(operation: Operation): Boolean {
         if (busy) return false
         current = operation

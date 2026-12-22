@@ -1,10 +1,20 @@
 # Implementation status
 
+## 23 December 2026 · Returning to a sleeping player
+
+[Saved player return and volume tests](test-results/2026-12-23-saved-player-return.md) · [Results by build](test-results/2026-12-23-saved-player-return.json)
+
+**Current changes.** Android uses the saved player scan first after service removal followed by disconnection. It lets a stalled discovery release the old channel before retrying. Cancel stays in place across retries on Android and iOS. The volume heading and slider stay put even when the number gains a digit. Large increases identify the current output, level, scale and step count. The [connection report tool](connection-reports.md) can check a chain of idle exports.
+
+**Verified on Windows and virtual Android.** The latest pair passed 10/10 virtual player Bluetooth restarts, 2/2 phone restarts and 3/3 explicit returns after Cancel. Median advertising to approval was 1.48 seconds. One manual Connect needed 9.51 seconds after a missing discovery callback. Tests with a separate synthetic session covered stale outputs, a dropped volume reply and bilingual offline lyrics. The 2,070-read stress result belongs to the preceding build. Local suites passed 683 Android tests, 205 overlapping release executions, 1,337 Flutter tests, 55 portable Swift tests and 325 Python checks. The [previous GitHub runs](continuous-verification.md) passed on `3d6a641`. Check GitHub by commit for newer runs.
+
+**Open on personal devices.** The DX340 remained on `0487c979…` at wired level 30. Both sources were paused at the last read-only check. No updated physical phone or player installation. Keep the original accessory, unplugged continuous sleep, strict T01, travel, calls, battery, personal iPhone, Watch and other DAP checks separate. Follow the [handoff](development-handoff.md).
+
 ## 22 December 2026 · Development resumed on Windows
 
 **Current source.** [Connection recovery and player tests](test-results/2026-12-22-player-recovery.md) · [Measurements and APK hashes](test-results/2026-12-22-player-recovery.json). Includes the Mac's follow-up `457f35a`. After a missing reply, Android and iPhone check player state without replaying the command. The shared app now supports the volume slider inside Lyrics, retires stale controls during Disconnect and explains pairing requests in the notification shade. Companion checks for route changes and supports long sessions using bounded duplicate detection.
 
-**Verified locally.** The Android and phone build scripts passed, as did 861 Android unit tests, 1,321 Flutter tests, 55 portable Swift tests and the two Python suites. The current virtual Android pair completed 68 of 68 state reads with the player asleep. After 30 minutes of sampled virtual sleep on both devices, reopening Remote applied one new state read in 298 ms without waking the virtual player. Earlier runs covered mixed versions. Intentionally missing replies, layout checks, the simulation and physical evidence are reported separately.
+**Verified locally.** The Android and phone build scripts passed, as did 672 Android unit tests (corrected on 23 December to exclude old release results), 1,321 Flutter tests, 55 portable Swift tests and the two Python suites. The current virtual Android pair completed 68 of 68 state reads with the player asleep. After 30 minutes of sampled virtual sleep on both devices, reopening Remote applied one new state read in 298 ms without waking the virtual player. Earlier runs covered mixed versions. Intentionally missing replies, layout checks, the simulation and physical evidence are reported separately.
 
 **Physical status.** The DX340 still ran the earlier Companion `0487c979…`, with both sources paused and wired volume 30. No new install on the DX340, Pixel or iPhone. Continue with the [development handoff](development-handoff.md). Keep previous desk results separate from the original street accessory, unplugged sleep, strict cellular-off, travel, iPhone and Watch checks.
 

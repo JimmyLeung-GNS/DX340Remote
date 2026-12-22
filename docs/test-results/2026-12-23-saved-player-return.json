@@ -1,0 +1,391 @@
+{
+  "date": "2026-12-23",
+  "timezone": "Asia/Hong_Kong",
+  "previousVerifiedCommit": "3d6a641c029ae3163f5faf28dded78f22c29a06a",
+  "scope": "Local checks. Android 15 API 35 emulators, virtual Bluetooth with no audio. Physical observations only for the existing Android 13 DX340. No new hardware acceptance or audibility result.",
+  "physicalReadOnly": {
+    "lastCheckedHKT": "01:10",
+    "device": "DX340",
+    "android": 13,
+    "installedCompanionSha256": "0487c979d79116f17a78843e9512cd9db08fdc86db42aabf33a028ef3abe58c9",
+    "wiredLevel": 30,
+    "MangoPausedMs": 79253,
+    "AppleMusicPausedMs": 15601,
+    "cardMounted": true,
+    "serviceAndConnectionPresent": true,
+    "configurationMatched": true,
+    "appsInstalled": false
+  },
+  "windows": {
+    "android": {
+      "controller-core testDebugUnitTest": 16,
+      "core-protocol test": 141,
+      "host-app testDebugUnitTest": 224,
+      "host-app testReleaseUnitTest": 205,
+      "library-cache test": 7,
+      "source-adapters testDebugUnitTest": 295
+    },
+    "androidLintWarnings": {
+      "host-app debug": 42,
+      "host-app release": 40,
+      "remote-app debug": 6,
+      "ui-probe-app debug": 1,
+      "sharedPhone release": 5
+    },
+    "releaseTestsOverlapDebug": true,
+    "flutterTests": 1337,
+    "portableSwift": 55,
+    "swiftParsed": 17,
+    "python": [103, 222],
+    "layoutCases": 432,
+    "contrastEstimates": [29, 34]
+  },
+  "priorLongSession": {
+    "build": "3d6a641",
+    "approvedConnectionCount": 1,
+    "matchingAppliedStateReads": 2070,
+    "sinceColdLaunchRequests": 2072,
+    "overlappingReports": 13,
+    "evictedAtEnd": 1816,
+    "missingNumbers": 0,
+    "errors": 0,
+    "connectionChanges": 0,
+    "afterSleepStressUITaps": 2004,
+    "afterSleepStressReads": 2001,
+    "writeResponseMs": {
+      "samples": 2070,
+      "median": 33.0,
+      "p95": 51,
+      "max": 318
+    },
+    "decodedMs": {
+      "samples": 2070,
+      "median": 87.0,
+      "p95": 118,
+      "max": 1365
+    },
+    "scope": "From registration to native write completion or reply. State requests only. No playback, physical link, or audio measurement.",
+    "omittedExport": "rejected",
+    "helperRecountIncludingSetup": 2072
+  },
+  "simulatedBluetooth": {
+    "latestRun": "93-return",
+    "timing": "All times in ms. Each array follows its own radio in test order. State times follow the combined run. Approval uses two host events. Controls time starts after the Bluetooth flag returns and includes polling. One fresh series and one applied read per cycle. All listed cycles restored controls without a user retry. No music source.",
+    "runs": {
+      "78-recover": {
+        "run": "78-recover",
+        "apk": {
+          "controller": "f317f79bdbe9b037a6560c17c85904780d5aeb8c183ef714b3d7d564bfa2a9b8",
+          "host": "d1e52978d50a6ef773f85731b18f8fc6e1869ddfa32350e70be0dce10970ae2c"
+        },
+        "playerCycles": 2,
+        "phoneCycles": 2,
+        "osWaitAfterLoss": 1,
+        "matchedRelease": 0,
+        "playerOffObservedToEnableMs": [4656, 4641],
+        "advertiseToApprovedMs": [14999, 14998],
+        "medianMs": 14998.5,
+        "playerEnableObservedToControlsMs": [19579, 19734],
+        "phoneEnableObservedToControlsMs": [4453, 4157],
+        "stateReplyMs": [89, 78, 81, 94]
+      },
+      "79-return": {
+        "run": "79-return",
+        "apk": {
+          "controller": "b7b80ae8f7f299b43c5eccdd24016bdd854648d0148fad96fd4f1f483fee944e",
+          "host": "d1e52978d50a6ef773f85731b18f8fc6e1869ddfa32350e70be0dce10970ae2c"
+        },
+        "playerCycles": 4,
+        "phoneCycles": 1,
+        "osWaitAfterLoss": 2,
+        "matchedRelease": 0,
+        "playerOffObservedToEnableMs": [4750, 4703, 4766, 12625],
+        "advertiseToApprovedMs": [6384, 6406, 6767, 380],
+        "medianMs": 6395.0,
+        "playerEnableObservedToControlsMs": [11000, 10766, 10829, 4297],
+        "phoneEnableObservedToControlsMs": [4188],
+        "stateReplyMs": [79, 87, 82, 81, 77]
+      },
+      "80-return": {
+        "run": "80-return",
+        "apk": {
+          "controller": "e05c9ed59a3e682240f4bfdfb2f368c33027d7fca1b19d6f23299c87a389b077",
+          "host": "d1e52978d50a6ef773f85731b18f8fc6e1869ddfa32350e70be0dce10970ae2c"
+        },
+        "playerCycles": 2,
+        "phoneCycles": 0,
+        "osWaitAfterLoss": 2,
+        "matchedRelease": 0,
+        "playerOffObservedToEnableMs": [4719, 4734],
+        "advertiseToApprovedMs": [6827, 6696],
+        "medianMs": 6761.5,
+        "playerEnableObservedToControlsMs": [10890, 10906],
+        "phoneEnableObservedToControlsMs": [],
+        "stateReplyMs": [75, 111]
+      },
+      "81-return": {
+        "run": "81-return",
+        "apk": {
+          "controller": "b36dd48cd7bbe33013a8e94a64a5f6ebd5e8b1c95ee1b860d15172a0abcb8237",
+          "host": "d1e52978d50a6ef773f85731b18f8fc6e1869ddfa32350e70be0dce10970ae2c"
+        },
+        "playerCycles": 3,
+        "phoneCycles": 0,
+        "osWaitAfterLoss": 2,
+        "matchedRelease": 0,
+        "playerOffObservedToEnableMs": [4375, 4328, 4375],
+        "advertiseToApprovedMs": [8378, 8134, 8214],
+        "medianMs": 8214,
+        "playerEnableObservedToControlsMs": [12484, 12047, 13063],
+        "phoneEnableObservedToControlsMs": [],
+        "stateReplyMs": [74, 89, 77]
+      },
+      "82-return": {
+        "run": "82-return",
+        "apk": {
+          "controller": "c780c1ddd021faf942e4330902a1c879f6e9aff9edd53642cf0434cc3a51a941",
+          "host": "d1e52978d50a6ef773f85731b18f8fc6e1869ddfa32350e70be0dce10970ae2c"
+        },
+        "playerCycles": 10,
+        "phoneCycles": 1,
+        "osWaitAfterLoss": 8,
+        "matchedRelease": 0,
+        "playerOffObservedToEnableMs": [4766, 4766, 4750, 2312, 2781, 5172, 9203, 17188, 2328, 4719],
+        "advertiseToApprovedMs": [1403, 1695, 1732, 3119, 3586, 1420, 235, 204, 2874, 1811],
+        "medianMs": 1713.5,
+        "playerEnableObservedToControlsMs": [5625, 5844, 5734, 8234, 8000, 5579, 4359, 4359, 8875, 5594],
+        "phoneEnableObservedToControlsMs": [4203],
+        "stateReplyMs": [90, 84, 82, 88, 74, 75, 84, 82, 74, 77, 81]
+      },
+      "83-return": {
+        "run": "83-return",
+        "apk": {
+          "controller": "6eb39dde6704391805bc8ce429ebc94a01c746c64abac0c235d773e4571564c4",
+          "host": "d1e52978d50a6ef773f85731b18f8fc6e1869ddfa32350e70be0dce10970ae2c"
+        },
+        "playerCycles": 10,
+        "phoneCycles": 1,
+        "osWaitAfterLoss": 1,
+        "matchedRelease": 10,
+        "playerOffObservedToEnableMs": [4765, 4750, 4765, 2359, 2828, 5156, 9234, 17218, 2312, 4765],
+        "advertiseToApprovedMs": [1576, 1413, 1408, 373, 3289, 989, 218, 195, 2914, 1380],
+        "medianMs": 1394.0,
+        "playerEnableObservedToControlsMs": [5671, 5562, 5688, 15219, 7734, 5328, 4266, 4281, 8125, 5562],
+        "phoneEnableObservedToControlsMs": [4266],
+        "stateReplyMs": [84, 96, 87, 85, 79, 86, 80, 80, 83, 82, 82]
+      },
+      "84-test": {
+        "run": "84-test",
+        "apk": {
+          "controller": "6eb39dde6704391805bc8ce429ebc94a01c746c64abac0c235d773e4571564c4",
+          "host": "f76cfa6af1834286468eff433b65c1d6c479da4b8bb90f23fa58cf4da91d574b"
+        },
+        "playerCycles": 1,
+        "phoneCycles": 1,
+        "osWaitAfterLoss": 0,
+        "matchedRelease": 1,
+        "playerOffObservedToEnableMs": [4735],
+        "advertiseToApprovedMs": [1584],
+        "medianMs": 1584,
+        "playerEnableObservedToControlsMs": [5593],
+        "phoneEnableObservedToControlsMs": [4109],
+        "stateReplyMs": [86, 85]
+      },
+      "87-return": {
+        "run": "87-return",
+        "apk": {
+          "controller": "dd94c8f43a4d23c3e1cbada1e56100258472f69a78c5f88304aa94e145c6d0b4",
+          "host": "4bf357c093c9d36920d365cd8818264970577f12a86f7ec9fed577072895ffa7"
+        },
+        "playerCycles": 10,
+        "phoneCycles": 2,
+        "osWaitAfterLoss": 1,
+        "matchedRelease": 10,
+        "playerOffObservedToEnableMs": [4719, 4750, 4703, 2297, 2813, 5219, 9235, 17188, 2281, 4735],
+        "advertiseToApprovedMs": [1406, 1525, 1527, 3478, 3397, 905, 232, 212, 3395, 1433],
+        "medianMs": 1479.0,
+        "playerEnableObservedToControlsMs": [5578, 5531, 5563, 7906, 7703, 5297, 4219, 4250, 7922, 5469],
+        "phoneEnableObservedToControlsMs": [4125, 4156],
+        "stateReplyMs": [83, 82, 79, 89, 104, 95, 89, 91, 91, 80, 79, 78]
+      },
+      "93-return": {
+        "run": "93-return",
+        "apk": {
+          "controller": "40be35f72a7cfb8b60deea0d1bcdaab8945c99547b6db17a90e29e3d33837f84",
+          "host": "0a9d90701fe6e970ad48347d99335088cb63fa78e14eb54baabf97ffc819d053"
+        },
+        "playerCycles": 10,
+        "phoneCycles": 2,
+        "osWaitAfterLoss": 1,
+        "matchedRelease": 10,
+        "playerOffObservedToEnableMs": [4891, 4735, 4750, 2343, 2813, 5187, 9203, 17219, 2297, 4766],
+        "advertiseToApprovedMs": [1337, 1535, 1564, 2781, 3296, 981, 212, 202, 3409, 1416],
+        "medianMs": 1475.5,
+        "playerEnableObservedToControlsMs": [5500, 5453, 5422, 7719, 7922, 5250, 4187, 4281, 7906, 5406],
+        "phoneEnableObservedToControlsMs": [4391, 4110],
+        "stateReplyMs": [86, 76, 87, 90, 79, 84, 88, 90, 82, 95, 87, 88]
+      }
+    }
+  },
+  "simulatedCancel": {
+    "earlierFailure": {
+      "run": "84-interrupted",
+      "firstCancel": "missed during transition",
+      "secondCancelIdleAfterEnableMs": 14844,
+      "firstConnectFailedMs": 17382,
+      "secondConnectReturnedMs": 335
+    },
+    "evidence": "Arrays list trial values in order, except previousClientCloseDeadline, manualDiscoveryPause and matchedRelease which list one-based trial numbers. Trials were idle with no write until a single manual tap. The report windows below span the indicated radio and Cancel trials, excluding the baseline.",
+    "prior88": {
+      "offToCancelMs": [2829, 3828, 7359, 3047, 3031, 3110, 2985, 2625, 2688],
+      "cancelKeptIdleAfterEnableMs": [14844, 14875, 14860, 14844, 14844, 14859, 14844, 14875, 14906],
+      "previousClientCloseDeadline": [3, 9],
+      "manualDiscoveryPause": [9],
+      "matchedRelease": [9],
+      "manualPhaseSpanMs": [340, 365, 278, 338, 374, 420, 400, 396, 9555],
+      "manualObservedToScreenMs": [2922, 2938, 2922, 2937, 2953, 2953, 2937, 2922, 11656],
+      "appliedStateMs": [79, 81, 83, 79, 81, 82, 88, 86, 87]
+    },
+    "current94": {
+      "offToCancelMs": [2703, 3625, 5875],
+      "cancelKeptIdleAfterEnableMs": [14860, 14890, 14860],
+      "previousClientCloseDeadline": [1],
+      "manualDiscoveryPause": [1],
+      "matchedRelease": [1],
+      "manualPhaseSpanMs": [9505, 350, 382],
+      "manualObservedToScreenMs": [11578, 2906, 2891],
+      "appliedStateMs": [79, 88, 90]
+    },
+    "windows": {
+      "87-88": {
+        "exports": 22,
+        "addedRequests": 63,
+        "addedApplied": 63,
+        "returnAuthorizations": 21,
+        "preexistingRows": 3
+      },
+      "93-94": {
+        "exports": 16,
+        "addedRequests": 45,
+        "addedApplied": 45,
+        "returnAuthorizations": 15,
+        "preexistingRows": 12
+      }
+    }
+  },
+  "syntheticOutput": {
+    "fixtureSha256": "8cfe4ac2cf7f10ea5dc27c0b21914a4d9693c2766d2856637e4cdac36f59a947",
+    "scope": "Separate test app with fake ports and a paused media session. Injected OUTPUT_CHANGED and one intentionally omitted adjustment reply per run. A separate user action restored 5. The interval with the file picker and Lyrics contained one additional GET_STATE before the two explicit steps.",
+    "results": [
+      {
+        "run": ["89", "90"],
+        "remote": "dd94c8f43a4d23c3e1cbada1e56100258472f69a78c5f88304aa94e145c6d0b4",
+        "freshVolumePrompt": false,
+        "connectionsChanged": 0,
+        "reportedOutputChanges": 7,
+        "pendingRaisesRetired": [12, 13],
+        "withoutPort": "read only",
+        "lyrics": "offline bilingual LRC, simulated steps 5 to 4 to 5",
+        "calls": [
+          {
+            "operation": "ADJUST_VOLUME",
+            "result": "error",
+            "error": "OUTPUT_CHANGED",
+            "finishedAfterMs": 116
+          },
+          {
+            "operation": "ADJUST_VOLUME",
+            "result": "timeout",
+            "error": null,
+            "finishedAfterMs": 12016
+          },
+          {
+            "operation": "GET_STATE",
+            "result": "result",
+            "error": null,
+            "finishedAfterMs": 133
+          },
+          {
+            "operation": "ADJUST_VOLUME",
+            "result": "result",
+            "error": null,
+            "finishedAfterMs": 640
+          },
+          {
+            "operation": "GET_STATE",
+            "result": "result",
+            "error": null,
+            "finishedAfterMs": 143
+          },
+          {
+            "operation": "ADJUST_VOLUME",
+            "result": "result",
+            "error": null,
+            "finishedAfterMs": 658
+          },
+          {
+            "operation": "ADJUST_VOLUME",
+            "result": "result",
+            "error": null,
+            "finishedAfterMs": 651
+          }
+        ]
+      },
+      {
+        "run": ["91", "92"],
+        "remote": "40be35f72a7cfb8b60deea0d1bcdaab8945c99547b6db17a90e29e3d33837f84",
+        "freshVolumePrompt": true,
+        "connectionsChanged": 0,
+        "reportedOutputChanges": 7,
+        "pendingRaisesRetired": [12, 13],
+        "withoutPort": "read only",
+        "lyrics": "offline bilingual LRC, simulated steps 5 to 4 to 5",
+        "calls": [
+          {
+            "operation": "ADJUST_VOLUME",
+            "result": "error",
+            "error": "OUTPUT_CHANGED",
+            "finishedAfterMs": 116
+          },
+          {
+            "operation": "ADJUST_VOLUME",
+            "result": "timeout",
+            "error": null,
+            "finishedAfterMs": 12011
+          },
+          {
+            "operation": "GET_STATE",
+            "result": "result",
+            "error": null,
+            "finishedAfterMs": 113
+          },
+          {
+            "operation": "ADJUST_VOLUME",
+            "result": "result",
+            "error": null,
+            "finishedAfterMs": 633
+          },
+          {
+            "operation": "GET_STATE",
+            "result": "result",
+            "error": null,
+            "finishedAfterMs": 145
+          },
+          {
+            "operation": "ADJUST_VOLUME",
+            "result": "result",
+            "error": null,
+            "finishedAfterMs": 656
+          },
+          {
+            "operation": "ADJUST_VOLUME",
+            "result": "result",
+            "error": null,
+            "finishedAfterMs": 654
+          }
+        ]
+      }
+    ]
+  },
+  "physicalOpen": ["current phone and player software", "original Bluetooth audio accessory", "actual volume changes", "offline source playback", "unplugged continuous sleep", "calls, range, walking, bag, battery, strict cellular-off T01", "signed iPhone and locked lyrics", "other DAP, Watch"]
+}

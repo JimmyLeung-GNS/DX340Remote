@@ -11,6 +11,7 @@ import android.os.ParcelUuid
 import org.dx340.remote.protocol.Reassembler
 import org.dx340.remote.protocol.AcknowledgedWriteQueue
 import org.dx340.remote.protocol.LinkRetirement
+import org.dx340.remote.protocol.LinkRetirement.Pause
 import org.dx340.remote.protocol.PlayerLinkRecovery
 import org.dx340.remote.protocol.PlayerLinkRecovery.Step
 import org.dx340.remote.protocol.GattProcedureGate
@@ -92,6 +93,12 @@ class BleCentral(private val context: Context, private val status: (String) -> U
                     // Give a returning player its own setup budget, even if the
                     // controller found it at the end of the passive wait.
                     armSetupDeadline(g)
+                    if (recovery.probingReplacement) serviceReturn.watchReplacement {
+                        if (g === gatt && !established && desired == g.device) {
+                            android.util.Log.i("DX340RemoteClient", "GATT_REPLACEMENT_TIMEOUT: no discovery callback")
+                            fail("Player service is restarting.", pause = Pause.DISCOVERY)
+                        }
+                    }
                     discover(g)
                 }
             } else {
@@ -249,7 +256,7 @@ class BleCentral(private val context: Context, private val status: (String) -> U
         if (desired != device || gatt != null) return
         visibleWait = step == Step.VISIBLE_WAIT
         if (visibleWait && !remoteVisible) return fail("Open Remote to reconnect.")
-        if (retirement.awaitingWriteRelease) {
+        if (retirement.awaitingRelease) {
             showRetry()
         } else if (step == Step.WAIT || visibleWait) {
             phase(CentralPhase.WAITING)
@@ -281,10 +288,16 @@ class BleCentral(private val context: Context, private val status: (String) -> U
         val ticket = ++setupGeneration
         main.postDelayed({
             if (gatt == current && ticket == setupGeneration && !established) {
+                // A manual Connect after Cancel can still obtain the old ATT
+                // channel. Only a missing discovery callback on the saved
+                // link needs a release wait before using the next attempt.
+                val stalledDiscovery = recovery.saved && linkConnected && procedures.discovering &&
+                    desired == current.device
                 fail(if (!recovery.saved && linkConnected && !stillBonded(current.device))
                     "Setup timed out. Reopen phone setup in Companion, tap Connect, then check both devices for pairing notifications."
                     else "Connection timed out. Check phone control is enabled in Companion on your player, then tap Connect again.",
-                    unavailable = !linkConnected)
+                    unavailable = !linkConnected,
+                    pause = if (stalledDiscovery) Pause.DISCOVERY else Pause.NONE)
             }
         }, timeoutMs)
     }
@@ -315,13 +328,14 @@ class BleCentral(private val context: Context, private val status: (String) -> U
     }
 
     fun leLinkReleased(device: BluetoothDevice) {
+        val pause = retirement.pause
         if (retirement.linkReleased { it.device == device }) {
-            android.util.Log.i("DX340RemoteClient", "WRITE_TIMEOUT_LINK_RELEASED: matching LE disconnect")
+            android.util.Log.i("DX340RemoteClient", "${pause.name}_TIMEOUT_LINK_RELEASED: matching LE disconnect")
         }
     }
 
     private fun writeFailed() {
-        fail("Bluetooth write timed out; outcome unknown. Reconnecting without replay.", writeTimedOut = true)
+        fail("Bluetooth write timed out; outcome unknown. Reconnecting without replay.", pause = Pause.WRITE)
     }
 
     private fun pump() {
@@ -341,17 +355,18 @@ class BleCentral(private val context: Context, private val status: (String) -> U
     }
     private fun showRetry() {
         phase(CentralPhase.RETRYING)
-        status(if (retirement.awaitingWriteRelease)
+        status(if (retirement.awaitingRelease)
             "The player stopped responding. Remote will try again automatically. Music commands won’t repeat."
         else "Keep Bluetooth on. Music commands won’t repeat.")
     }
 
-    private fun fail(reason: String, alreadyDisconnected: Boolean = false, writeTimedOut: Boolean = false,
+    private fun fail(reason: String, alreadyDisconnected: Boolean = false, pause: Pause = Pause.NONE,
                      unavailable: Boolean = false) {
         val interrupted = interruptedSetup()
-        clearLink(alreadyDisconnected, writeTimedOut)
+        val serviceRemoved = alreadyDisconnected && serviceReturn.awaitingReplacement
+        clearLink(alreadyDisconnected, pause)
         val device = desired
-        val step = recovery.afterLoss(device != null && stillBonded(device), remoteVisible, unavailable)
+        val step = recovery.afterLoss(device != null && stillBonded(device), remoteVisible, unavailable, serviceRemoved)
         if (device == null || step == Step.STOP) {
             desired = null
             phase(CentralPhase.FAILED)
@@ -392,7 +407,7 @@ class BleCentral(private val context: Context, private val status: (String) -> U
     fun disconnect() {
         pauseReconnection(); clearLink(); phase(CentralPhase.IDLE)
     }
-    private fun clearLink(alreadyDisconnected: Boolean = false, writeTimedOut: Boolean = false) {
+    private fun clearLink(alreadyDisconnected: Boolean = false, pause: Pause = Pause.NONE) {
         visibleWait = false
         approvedLink = false; serviceReturn.clear()
         val old = gatt; gatt = null; rx = null; tx = null; established = false; linkConnected = false
@@ -403,8 +418,8 @@ class BleCentral(private val context: Context, private val status: (String) -> U
             else retirement.retire(old, { old.disconnect() }, { reason ->
                 runCatching { old.close() }
                 android.util.Log.i("DX340RemoteClient", "GATT_RETIRED:$reason")
-                if (writeTimedOut) android.util.Log.i("DX340RemoteClient", "WRITE_TIMEOUT_PAUSE_MS:${LinkRetirement.WRITE_TIMEOUT_QUIET_MS}")
-            }, writeTimedOut = writeTimedOut)
+                if (pause != Pause.NONE) android.util.Log.i("DX340RemoteClient", "${pause.name}_TIMEOUT_PAUSE_MS:${pause.maxMs}")
+            }, pause)
         }
         lost()
     }

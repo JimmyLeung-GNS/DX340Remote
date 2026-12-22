@@ -330,6 +330,27 @@ class _PhoneShellState extends State<PhoneShell>
       ? 'Connect to ${remote.savedPlayerName}'
       : 'Connect';
 
+  // Native retries update one screen. Keep its gesture recognizer alive
+  // and put changing status text below Cancel, even for long player names.
+  String get _connectionScreen => switch (remote.connectionPhase) {
+    'connecting' || 'retrying' || 'waiting' => 'connecting',
+    final phase => phase,
+  };
+
+  Widget _endConnectionButton() {
+    final screen = _connectionScreen;
+    final gesture = remote.connectionGesture;
+    return KeyedSubtree(
+      key: ObjectKey(gesture),
+      child: action(remote.authorized ? 'Disconnect' : 'Cancel connection', () {
+        if (screen == _connectionScreen &&
+            identical(gesture, remote.connectionGesture)) {
+          unawaited(remote.cancelConnection());
+        }
+      }),
+    );
+  }
+
   Widget recovery(String purpose) {
     final phase = remote.connectionPhase;
     if (const {
@@ -345,20 +366,12 @@ class _PhoneShellState extends State<PhoneShell>
       );
     }
     final direct = remote.hasSavedPlayer && {'idle', 'failed'}.contains(phase);
-    final waiting = {
-      'connecting',
-      'retrying',
-      'waiting',
-      'preparing',
-      'switching',
-    }.contains(phase);
-    final heading = switch (phase) {
+    final waiting = remote.connectionInProgress;
+    final heading = switch (_connectionScreen) {
       'bluetoothOff' => 'Bluetooth is off',
       'unsupported' => 'Bluetooth unavailable',
       'switching' => 'Switching control…',
       'moved' => 'Control moved to another device',
-      'retrying' => 'Reconnecting to ${remote.savedPlayerName}…',
-      'waiting' => 'Waiting for ${remote.savedPlayerName}',
       'connecting' => 'Connecting…',
       'preparing' => 'Preparing Bluetooth…',
       'failed' => 'Connection interrupted',
@@ -378,7 +391,7 @@ class _PhoneShellState extends State<PhoneShell>
         const SizedBox(height: 8),
         if (waiting) ...[
           const LinearProgressIndicator(),
-          action('Cancel connection', perform(true, remote.cancelConnection)),
+          _endConnectionButton(),
         ] else if (direct || phase == 'moved')
           primaryAction(
             connectLabel,
@@ -391,6 +404,7 @@ class _PhoneShellState extends State<PhoneShell>
           )
         else if (phase != 'unsupported' && !(phase == 'bluetoothOff' && apple))
           action('Open Setup', setup, icon: Icons.bluetooth),
+        if (phase == 'waiting') label('Waiting for ${remote.savedPlayerName}'),
         label(
           remote.error ??
               switch (phase) {
@@ -759,8 +773,8 @@ class _PhoneShellState extends State<PhoneShell>
 
   void explainVolume() => showPlayerMessage(
     'Set up phone volume',
-    'Playback works without volume setup. On an updated DX340, drag the slider or tap − or + on Player.\n\n'
-        'If you see Read only, open the selected music app on the DX340 and pause any other music. Check that its output has adjustable volume.\n\n'
+    'Playback works without volume setup. Drag the slider or tap − or + on Player. In Lyrics, tap the speaker.\n\n'
+        'If you see Read only, open the selected music app on your player and pause any other music. Check that its output has adjustable volume.\n\n'
         'Companion → Phone volume shows the output and any optional limits. Older versions may require setting a range there.',
   );
 
@@ -954,44 +968,25 @@ class _PhoneShellState extends State<PhoneShell>
     final values = <Widget>[
       ConstrainedBox(
         constraints: BoxConstraints(minHeight: apple ? 44 : 52),
-        child: Row(
-          children: [
-            if (verified && remote.canRefreshVolume)
-              RefreshVolume(remote)
-            else
-              Icon(
-                apple
-                    ? CupertinoIcons.speaker_2_fill
-                    : Icons.volume_up_outlined,
-                color: apple ? ink.accent : null,
-              ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                verified && remote.canRefreshVolume
-                    ? 'Last volume'
-                    : verified && remote.checkingVolume
-                    ? 'Checking volume…'
-                    : 'Volume',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            if (!verified && level is int && inlineHelp) ...[
-              readOnlyVolume(),
-              const SizedBox(width: 12),
-            ],
-            if (level is int)
-              Text(
-                '$level',
-                style: TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.w700,
-                  color: apple ? ink.text : null,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+        child: VolumeHeading(
+          level: level is int ? level : null,
+          color: apple ? ink.text : null,
+          heading: verified && remote.canRefreshVolume
+              ? 'Last volume'
+              : verified && remote.checkingVolume
+              ? 'Checking volume…'
+              : 'Volume',
+          help: !verified && level is int && inlineHelp
+              ? readOnlyVolume()
+              : null,
+          leading: verified && remote.canRefreshVolume
+              ? RefreshVolume(remote)
+              : Icon(
+                  apple
+                      ? CupertinoIcons.speaker_2_fill
+                      : Icons.volume_up_outlined,
+                  color: apple ? ink.accent : null,
                 ),
-                semanticsLabel: 'Volume $level',
-              ),
-          ],
         ),
       ),
       if (verified) ...[
@@ -2110,12 +2105,11 @@ class _PhoneShellState extends State<PhoneShell>
   List<Widget> setupView() {
     final phase = remote.connectionPhase;
     final waiting = remote.connectionInProgress;
-    final heading = switch (phase) {
+    final connecting = _connectionScreen == 'connecting';
+    final heading = switch (_connectionScreen) {
       'connected' => 'Connected to ${remote.savedPlayerName}',
       'searching' => 'Finding your player…',
       'connecting' => 'Connecting to your player…',
-      'retrying' => 'Reconnecting to ${remote.savedPlayerName}…',
-      'waiting' => 'Waiting for ${remote.savedPlayerName}',
       'preparing' => 'Preparing Bluetooth…',
       'approval' => 'Approve this phone on your player',
       'choosing' => 'Choose your player',
@@ -2128,51 +2122,52 @@ class _PhoneShellState extends State<PhoneShell>
       'failed' => 'Connection needs another try',
       _ => 'Connect your player',
     };
+    final detail = label(switch (phase) {
+      'connected' =>
+        remote.resumeOnOpen
+            ? 'Press Back in Companion to leave phone control on. Open Remote to reconnect, even with the player screen off.'
+            : 'Ready to control music. Audio stays on your player.',
+      'searching' =>
+        'Looking nearby for players running Companion. This takes about 10 seconds.',
+      'connecting' =>
+        remote.hasSavedPlayer && remote.resumeOnOpen
+            ? 'Checking your saved connection. You can leave the player screen off.'
+            : apple
+            ? 'Check the pairing prompt on your iPhone. Swipe down on the player for a Bluetooth request. Confirm only matching codes.'
+            : 'Swipe down on both devices for the Bluetooth pairing request. Confirm only matching codes.',
+      'retrying' =>
+        'Keep the player nearby. If phone control stopped, reopen Companion. Music commands won’t repeat.',
+      'waiting' => remote.status,
+      'unsupported' =>
+        'Use a phone with Bluetooth Low Energy to control your player.',
+      'preparing' => 'Allow the system permission request if it appears.',
+      'approval' =>
+        'In Companion, check Phone request and tap Approve. If it expired, reopen setup. Remote finishes automatically.',
+      'choosing' =>
+        'Select your player. The last characters identify devices with the same name.',
+      'bluetoothOff' => bluetoothHelp,
+      'permission' =>
+        apple
+            ? 'Bluetooth access connects directly to your player. Allow it in Settings, then tap Connect.'
+            : remote.hasSavedPlayer
+            ? 'Tap Connect and allow Nearby Devices access when prompted.'
+            : 'Start phone setup in Companion on your player. Tap Connect here and allow Nearby Devices access.',
+      'busy' => 'The other remote will disconnect. Music keeps playing.',
+      'switching' => 'Waiting for your player to confirm.',
+      'moved' => movedHelp,
+      'failed' => remote.status,
+      _ =>
+        remote.hasSavedPlayer
+            ? 'Keep Bluetooth on. Companion can run in the background.'
+            : 'In Companion on your player, tap Set up first phone or Set up a new phone. Then connect here.',
+    });
     final introduction = <Widget>[
       Semantics(
         liveRegion: true,
         header: true,
         child: apple ? ConnectionTitle(heading) : label(heading, heading: true),
       ),
-      label(switch (phase) {
-        'connected' =>
-          remote.resumeOnOpen
-              ? 'Press Back in Companion to leave phone control on. Open Remote to reconnect, even with the player screen off.'
-              : 'Ready to control music. Audio stays on your player.',
-        'searching' =>
-          'Looking nearby for players running Companion. This takes about 10 seconds.',
-        'connecting' =>
-          remote.hasSavedPlayer && remote.resumeOnOpen
-              ? 'Checking your saved connection. You can leave the player screen off.'
-              : apple
-              ? 'Check the pairing prompt on your iPhone. Swipe down on the player for a Bluetooth request. Confirm only matching codes.'
-              : 'Swipe down on both devices for the Bluetooth pairing request. Confirm only matching codes.',
-        'retrying' =>
-          'Keep the player nearby. If phone control stopped, reopen Companion. Music commands won’t repeat.',
-        'waiting' => remote.status,
-        'unsupported' =>
-          'Use a phone with Bluetooth Low Energy to control your player.',
-        'preparing' => 'Allow the system permission request if it appears.',
-        'approval' =>
-          'In Companion, check Phone request and tap Approve. If it expired, reopen setup. Remote finishes automatically.',
-        'choosing' =>
-          'Select your player. The last characters identify devices with the same name.',
-        'bluetoothOff' => bluetoothHelp,
-        'permission' =>
-          apple
-              ? 'Bluetooth access connects directly to your player. Allow it in Settings, then tap Connect.'
-              : remote.hasSavedPlayer
-              ? 'Tap Connect and allow Nearby Devices access when prompted.'
-              : 'Start phone setup in Companion on your player. Tap Connect here and allow Nearby Devices access.',
-        'busy' => 'The other remote will disconnect. Music keeps playing.',
-        'switching' => 'Waiting for your player to confirm.',
-        'moved' => movedHelp,
-        'failed' => remote.status,
-        _ =>
-          remote.hasSavedPlayer
-              ? 'Keep Bluetooth on. Companion can run in the background.'
-              : 'In Companion on your player, tap Set up first phone or Set up a new phone. Then connect here.',
-      }),
+      if (!connecting) detail,
     ];
     return [
       if (apple) ...[
@@ -2183,7 +2178,7 @@ class _PhoneShellState extends State<PhoneShell>
         ),
       ] else
         ...introduction,
-      if (remote.error != null) label(remote.error!),
+      if (!connecting && remote.error != null) label(remote.error!),
       if (phase == 'choosing' || phase == 'searching')
         for (final device in remote.devices)
           KeyedSubtree(
@@ -2201,21 +2196,26 @@ class _PhoneShellState extends State<PhoneShell>
           padding: EdgeInsets.symmetric(vertical: 12),
           child: Center(child: CircularProgressIndicator.adaptive()),
         ),
-        action('Cancel connection', perform(true, remote.cancelConnection)),
+        _endConnectionButton(),
+      ],
+      if (connecting) ...[
+        if (phase == 'waiting') label('Waiting for ${remote.savedPlayerName}'),
+        detail,
+        if (remote.error != null) label(remote.error!),
       ],
       if (remote.controlRequestAvailable) ...[
         primaryAction(
           'Take control on this phone',
           perform(remote.canRequestControl, remote.requestControl),
         ),
-        action('Cancel connection', perform(true, remote.cancelConnection)),
+        _endConnectionButton(),
       ],
       if (phase == 'choosing') ...[
         action(
           'Search again',
           perform(true, () => remote.connectPlayer(apple: apple, choose: true)),
         ),
-        action('Cancel connection', perform(true, remote.cancelConnection)),
+        _endConnectionButton(),
       ],
       if (!waiting &&
           !(phase == 'permission' && apple) &&
@@ -2243,7 +2243,7 @@ class _PhoneShellState extends State<PhoneShell>
       if (phase == 'connected') ...[
         primaryAction('Open Player', () => selectTab(0)),
         if (apple) const SizedBox(height: 8),
-        action('Disconnect', perform(true, remote.cancelConnection)),
+        _endConnectionButton(),
         label('Disconnect stops automatic reconnection. Music keeps playing.'),
       ],
       if (!waiting && phase != 'busy') ...[
@@ -3312,14 +3312,14 @@ class _PhoneShellState extends State<PhoneShell>
           remote.queueRevision,
           remote.queueOffset,
         ),
-        3 => ('setup', remote.connectionPhase),
+        3 => ('setup', _connectionScreen),
         _ => ('tab', _tab.value, remote.authorized),
       };
-      // Reset a deep scroll when an offer, permission prompt or retry replaces
+      // Reset a deep scroll when an offer, permission prompt or failure replaces
       // the current screen. A reconnect must never hide its action offscreen.
       final position = remote.authorized || _tab.value == 3
           ? scrollContext
-          : ('connection', _tab.value, remote.connectionPhase);
+          : ('connection', _tab.value, _connectionScreen);
       final content = browsing
           ? musicList(position)
           : ListView(

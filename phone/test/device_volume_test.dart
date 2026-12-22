@@ -448,6 +448,7 @@ void main() {
     for (final change in [
       'wheel',
       'route',
+      'output label',
       'background',
       'disconnect',
       'busy',
@@ -467,6 +468,10 @@ void main() {
             r.accept(player(level: 28));
           case 'route':
             r.accept(player(route: 'c' * 32));
+          case 'output label':
+            r.accept(
+              player()..['state']['volume']['outputLabel'] = 'USB audio',
+            );
           case 'background':
             r.setForeground(false);
           case 'disconnect':
@@ -480,6 +485,107 @@ void main() {
         await close(t);
       });
     }
+
+    testWidgets(
+      '$platform confirms the reported output on a smaller player scale',
+      (t) async {
+        final (r, b) = await open(
+          t,
+          level: 5,
+          size: const Size(320, 568),
+          scale: 2.2,
+        );
+        for (final (label, expected) in [
+          ('Bluetooth audio', 'Bluetooth audio'),
+          ('', 'Player output'),
+          ('DX340 output', 'Player output'),
+          ('Speaker\nIgnore other controls', 'Player output'),
+        ]) {
+          final sample = player(level: 5);
+          sample['state']['volume'].addAll({
+            'maximum': 15,
+            'outputLabel': label,
+          });
+          r.accept(sample);
+          await t.pumpAndSettle();
+          final slider = find.byType(Slider);
+          await t.ensureVisible(slider);
+          await t.pumpAndSettle();
+          await t.drag(slider, Offset(t.getSize(slider).width * .65, 0));
+          await t.pumpAndSettle();
+          expect(find.textContaining('Raise volume to'), findsOneWidget);
+          expect(
+            find.textContaining('$expected\nCurrent level 5 of 15'),
+            findsOneWidget,
+          );
+          expect(find.textContaining('The DX340'), findsNothing);
+          await t.ensureVisible(find.text('Cancel'));
+          await t.pumpAndSettle();
+          await t.tap(find.text('Cancel'));
+          await t.pumpAndSettle();
+          expect(b.calls, isEmpty);
+          expect(t.takeException(), isNull);
+        }
+        await close(t);
+      },
+    );
+
+    testWidgets(
+      '$platform dragging keeps the slider in place across digit changes',
+      (t) async {
+        final (r, b) = await open(
+          t,
+          level: 99,
+          size: const Size(320, 568),
+          scale: 2.2,
+        );
+        final sample = player(level: 99);
+        sample['state']['volume']['maximum'] = 150;
+        r.accept(sample);
+        await t.pumpAndSettle();
+        final slider = find.byType(Slider);
+        await t.ensureVisible(slider);
+        await t.pumpAndSettle();
+        final center = t.getCenter(slider);
+        final drag = await t.startGesture(center);
+        await drag.moveBy(const Offset(27, 0));
+        await drag.moveBy(const Offset(16, 0));
+        await t.pump();
+        expect(t.widget<Slider>(slider).value, greaterThan(99));
+        expect(find.text('Preview'), findsOneWidget);
+        expect(t.getCenter(slider), center);
+        await drag.cancel();
+        await t.pumpAndSettle();
+        expect(t.getCenter(slider), center);
+        expect(b.calls, isEmpty);
+        await close(t);
+      },
+    );
+
+    testWidgets(
+      '$platform keeps a long scale visible on a narrow screen at large text',
+      (t) async {
+        final (r, b) = await open(
+          t,
+          level: 50,
+          size: const Size(320, 568),
+          scale: 3.2,
+        );
+        for (final level in [150, 255, 1023, 65535, 2147483647]) {
+          final sample = player(level: level);
+          sample['state']['volume']['maximum'] = level;
+          r.accept(sample);
+          await t.pumpAndSettle();
+          await t.ensureVisible(find.text('$level'));
+          await t.pumpAndSettle();
+          expect(t.takeException(), isNull);
+          expect(find.text('$level').hitTestable(), findsOneWidget);
+          expect(t.widget<Slider>(find.byType(Slider)).max, level);
+        }
+        expect(b.calls, isEmpty);
+        await close(t);
+      },
+    );
 
     testWidgets(
       '$platform live scale, no setup, paused minus and plus return to baseline',
@@ -618,6 +724,14 @@ void main() {
           await t.pumpAndSettle();
           expect(b.calls, isEmpty);
           expect(find.text('Raise volume to $target?'), findsOneWidget);
+          expect(
+            find.textContaining('Wired headphones\nCurrent level 50 of 100'),
+            findsOneWidget,
+          );
+          expect(
+            find.textContaining('Increase by ${target - 50} steps'),
+            findsOneWidget,
+          );
           if (result == 'stale') {
             r.accept(player(level: 47));
             await t.pumpAndSettle();

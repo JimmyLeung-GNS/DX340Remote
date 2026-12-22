@@ -10,14 +10,18 @@ class LinkRetirement<T : Any>(private val schedule: (Long, () -> Unit) -> (() ->
         // The tested Pixel usually released the unclaimed link after ~4.1s.
         // Use a bounded fallback if no matching link-down event is available.
         const val WRITE_TIMEOUT_QUIET_MS = 7_500L
+        const val DISCOVERY_TIMEOUT_QUIET_MS = 4_500L
     }
-    private class Entry<T>(val token: T, val close: (String) -> Unit, val writeTimedOut: Boolean) { var cancel: (() -> Unit)? = null }
+    enum class Pause(val maxMs: Long) {
+        NONE(0L), WRITE(WRITE_TIMEOUT_QUIET_MS), DISCOVERY(DISCOVERY_TIMEOUT_QUIET_MS)
+    }
+    private class Entry<T>(val token: T, val close: (String) -> Unit, val pause: Pause) { var cancel: (() -> Unit)? = null }
     private var retiring: Entry<T>? = null
     private var waiting: (() -> Unit)? = null
     private var quiet: Entry<T>? = null
 
-    val awaitingWriteRelease: Boolean
-        get() = quiet != null || retiring?.writeTimedOut == true
+    val pause: Pause get() = (quiet ?: retiring)?.pause ?: Pause.NONE
+    val awaitingRelease: Boolean get() = pause != Pause.NONE
 
     fun contains(token: T) = retiring?.token === token
     fun whenIdle(action: () -> Unit) {
@@ -25,9 +29,9 @@ class LinkRetirement<T : Any>(private val schedule: (Long, () -> Unit) -> (() ->
         drain()
     }
     fun cancelWaiting() { waiting = null }
-    fun retire(token: T, disconnect: () -> Unit, close: (String) -> Unit, writeTimedOut: Boolean = false) {
+    fun retire(token: T, disconnect: () -> Unit, close: (String) -> Unit, pause: Pause = Pause.NONE) {
         check(retiring == null && quiet == null) { "Previous link must retire before replacement" }
-        val entry = Entry(token, close, writeTimedOut); retiring = entry
+        val entry = Entry(token, close, pause); retiring = entry
         val cancel = schedule(TIMEOUT_MS) { finish(entry, "deadline") }
         if (retiring === entry) entry.cancel = cancel else cancel()
         if (retiring === entry) {
@@ -60,7 +64,7 @@ class LinkRetirement<T : Any>(private val schedule: (Long, () -> Unit) -> (() ->
         // Invalidate first: cancellation or a late callback cannot retire a replacement.
         retiring = null
         entry.cancel?.invoke(); entry.cancel = null
-        if (!entry.writeTimedOut) {
+        if (entry.pause == Pause.NONE) {
             try { entry.close(reason) } finally { drain() }
             return
         }
@@ -68,7 +72,7 @@ class LinkRetirement<T : Any>(private val schedule: (Long, () -> Unit) -> (() ->
         // close even if disconnect() needed its entire callback deadline.
         quiet = entry
         try { entry.close(reason) } finally {
-            val cancel = schedule(WRITE_TIMEOUT_QUIET_MS) { resumeAfterClose(entry) }
+            val cancel = schedule(entry.pause.maxMs) { resumeAfterClose(entry) }
             if (quiet === entry) entry.cancel = cancel else cancel()
         }
     }

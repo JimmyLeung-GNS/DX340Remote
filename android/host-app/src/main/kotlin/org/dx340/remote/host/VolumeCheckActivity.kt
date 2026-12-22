@@ -31,7 +31,7 @@ class VolumeCheckActivity : Activity() {
     private lateinit var rename: LinearLayout
     private lateinit var sources: List<Button>
     private var expanded = false
-    private var suggestion = "DX340 output"
+    private var suggestion = "Player output"
     private var suggestedFor: String? = null
     private var wasReady = false
     private var displayed: VolumeSample? = null
@@ -100,7 +100,7 @@ class VolumeCheckActivity : Activity() {
         output = EditText(this).apply {
             id = View.generateViewId()
             nameLabel.labelFor = id
-            hint = "DX340 output"
+            hint = "Player output"
             minHeight = dp(48)
             setSingleLine()
             filters = arrayOf(InputFilter.LengthFilter(80))

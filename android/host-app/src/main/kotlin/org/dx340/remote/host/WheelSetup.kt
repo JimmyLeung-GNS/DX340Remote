@@ -58,4 +58,4 @@ internal fun wheelSetup(
 }
 
 internal fun volumeName(typed: String, suggested: String): String =
-    typed.trim().ifEmpty { suggested.trim().ifEmpty { "DX340 output" } }
+    typed.trim().ifEmpty { suggested.trim().ifEmpty { "Player output" } }

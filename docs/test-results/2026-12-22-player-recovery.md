@@ -62,7 +62,7 @@ The virtual player was asleep during the reads. Each report passed `scripts/summ
 
 | Check | Result |
 | --- | --- |
-| `scripts/build-android.ps1` | **Passed.** 861 unit tests, including 130 protocol, 16 controller, 7 cache, 295 source and 413 host. No failures or skips. Debug lint had 42 Companion, 6 native Remote and 1 UI probe warnings, zero errors. |
+| `scripts/build-android.ps1` | **Passed.** 672 unit tests, including 130 protocol, 16 controller, 7 cache, 295 source and 224 host. No failures or skips. Debug lint had 42 Companion, 6 native Remote and 1 UI probe warnings, zero errors. |
 | Flutter 3.41.4, `flutter test --no-pub --reporter expanded --concurrency=4` in `phone/` | **Passed.** 1,321 tests. After an initial UI test missed a button behind the tab bar, the connection help was shortened and the test required a tappable button. The bridge interruption, delayed Disconnect and missing first event regressions failed before their fixes. |
 | `scripts/build-phone.ps1 -WithoutTests` after the full suite | **Passed.** Locked packages, analysis, release APK and lint. Five warnings and zero errors. The signed development APK is for local testing. The checksum script tests passed. |
 | `scripts/test-swift-protocol.ps1` and local Swift checks | **Passed on Windows.** 55 portable tests. 27 shared delivery decisions, 17 negotiation vectors, 10,000 ordered operations in Kotlin and Swift and checks for late and duplicate replies. The portable capture predicates passed 42 readiness and 4 status-bar cases. Syntax checks cannot test CoreBluetooth or Apple Vision. |
@@ -77,6 +77,8 @@ The virtual player was asleep during the reads. Each report passed `scripts/summ
 * **Passed in a local timing comparison.** The Dart lyric reader model and Swift Live Lyrics timeline agreed on 26,400 synthetic positions across 80 bilingual documents. Cases covered cue boundaries, paused and moving positions, offsets, blank cues and song endings. No iPhone or Bluetooth clock was involved.
 * **Passed in the JVM benchmark.** `:library-cache:metadataBenchmark` with 10,000 in-memory tracks and 400 pages measured 1.0233 ms for the first cached page and 10.672 ms for the first uncached page. The largest encoded page was 5,014 bytes. This measures LibraryIndex alone. It excludes phone rendering, the production browser cache, source scans, radio and player response times.
 * **Hosted checks.** Keep [the first screenshot failure and its correction](../continuous-verification.md) separate from application behavior. The correction changes the verification script only.
+
+**Count correction on 23 December.** The original total of 861 included 189 old Companion release test results dated 20 December. The Windows build script did not request that task. The corrected count above covers only the targets in the recorded build. The [subsequent report](2026-12-23-saved-player-return.md) counts a fresh release run separately.
 
 ## Next physical checks
 

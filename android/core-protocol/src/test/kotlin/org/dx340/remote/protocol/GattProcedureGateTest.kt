@@ -6,6 +6,25 @@ import org.dx340.remote.protocol.GattProcedureGate.Operation.*
 import org.dx340.remote.protocol.GattProcedureGate.Completion.*
 
 class GattProcedureGateTest {
+    @Test fun missingDiscoveryCallbackIsDistinctFromEveryOtherSetupTimeout() {
+        val gate = GattProcedureGate()
+        assertFalse(gate.discovering)
+        for (operation in listOf(MTU, SUBSCRIBE, WRITE)) {
+            assertTrue(gate.begin(operation))
+            assertFalse(gate.changed())
+            assertFalse(gate.discovering)
+            assertEquals(REDISCOVER, gate.complete(operation))
+            assertFalse(gate.discovering)
+            assertTrue(gate.begin(DISCOVER))
+            assertEquals(IGNORED, gate.complete(operation))
+            assertTrue(gate.discovering)
+            assertEquals(CONTINUE, gate.complete(DISCOVER))
+            assertFalse(gate.discovering)
+        }
+        gate.begin(DISCOVER); gate.clear()
+        assertFalse(gate.discovering)
+    }
+
     @Test fun initialDiscoveryChangeDrainsOldCallbackBeforeFreshDiscovery() {
         val gate = GattProcedureGate()
         assertTrue(gate.begin(DISCOVER)); assertFalse(gate.changed()); assertFalse(gate.changed())

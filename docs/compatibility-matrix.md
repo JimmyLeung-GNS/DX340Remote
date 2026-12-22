@@ -1,5 +1,18 @@
 # Compatibility and acceptance matrix
 
+## 23 December 2026 · Current Windows builds
+
+[Saved player return and volume tests](test-results/2026-12-23-saved-player-return.md) · [Results by build](test-results/2026-12-23-saved-player-return.json)
+
+| Scope | Verified | Still open |
+| --- | --- | --- |
+| Android Remote and Companion, API 35 emulators | Player radio 10/10, phone radio 2/2, explicit return after Cancel 3/3. Player stayed asleep. | Physical accessory changes, range, strict offline and unplugged sleep. |
+| Android Remote against a test-only player | Output changes dismissed pending increases in Player and Lyrics. One lost reply led to one read. Bilingual LRC remained visible. | Real level changes, wheel, DAC, audio route and physical source playback. |
+| Shared Android and iPhone interface | Stable retry and volume gestures in Flutter tests. Large text and compact layouts exercised. | Personal signed iPhone, Live Lyrics while locked, device accessibility review. |
+| Previous build `3d6a641` | 2,070 applied reads in one approved virtual session, including one after sleep. Three hosted checks passed. | Keep this result attached to its build. Recheck each new revision separately. |
+
+Earlier desk trials and physical gate status remain below.
+
 ## 22 December 2026 · Saved connections and player volume
 
 [Android 15 emulator trials and physical inventory](test-results/2026-12-22-player-recovery.md) · [Sanitized measurements by build](test-results/2026-12-22-player-recovery.json)

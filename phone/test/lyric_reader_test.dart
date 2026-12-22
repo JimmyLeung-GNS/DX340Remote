@@ -241,6 +241,10 @@ void main() {
           await drag.up();
           await t.pumpAndSettle();
           expect(find.textContaining('Raise volume to'), findsOneWidget);
+          expect(
+            find.textContaining('Wired headphones\nCurrent level 30 of 100'),
+            findsOneWidget,
+          );
           switch (change) {
             case 'song':
               r.accept(_lyricsPlayer(title: 'Next song'));

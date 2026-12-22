@@ -1063,6 +1063,8 @@ class Remote extends ChangeNotifier {
   Json connectionSetup = {};
   bool _dispatchingConnection = false;
   int _connectionGeneration = 0;
+  Object _connectionGesture = Object();
+  Object get connectionGesture => _connectionGesture;
   int _nativeEvents = 0;
   String get connectionPhase {
     if (authorized) return 'connected';
@@ -2556,6 +2558,15 @@ class Remote extends ChangeNotifier {
   }
 
   Json get volume => object(state['volume']);
+  // Sliders use the reported route category. Optional range controls
+  // separately support custom names. Keep those out of confirmations.
+  String get outputCategory => switch (volume['outputLabel']) {
+    'Wired headphones' => 'Wired headphones',
+    'Bluetooth audio' => 'Bluetooth audio',
+    'USB audio' => 'USB audio',
+    'Speaker' => 'Speaker',
+    _ => 'Player output',
+  };
   // Bind a press or drag to the original level, range and output.
   // A fresh snapshot cannot grant an old gesture permission on a new output.
   Object _volumeGesture = Object();
@@ -2630,6 +2641,7 @@ class Remote extends ChangeNotifier {
     volume['verifiedMinimum'],
     volume['verifiedMaximum'],
     volume['levelToken'],
+    volume['outputLabel'],
     volume['minimum'],
     volume['maximum'],
   );
@@ -2839,6 +2851,9 @@ class Remote extends ChangeNotifier {
       final received = object(data['library']);
       state = object(data['state']);
       authorized = data['authorized'] == true;
+      // Progress belongs to the same attempt. Crossing the authorization
+      // boundary ends a held Cancel or Disconnect, even between two frames.
+      if (wasAuthorized != authorized) _connectionGesture = Object();
       liveLyricKey = authorized ? textValue(data['liveLyricKey']) : '';
       controlRequestAvailable =
           !authorized &&
@@ -3022,6 +3037,7 @@ class Remote extends ChangeNotifier {
     liveLyricKey = '';
     controlRequestAvailable = false;
     _connectionGeneration++;
+    _connectionGesture = Object();
     _dispatchingConnection = false;
     _dispatchingControl = false;
     progress.invalidate();

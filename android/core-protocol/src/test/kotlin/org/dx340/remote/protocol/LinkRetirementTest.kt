@@ -46,26 +46,62 @@ class LinkRetirementTest {
         state.retire(link, {}, {}); state.whenIdle { events += "obsolete" }; state.whenIdle { events += "latest" }
         state.disconnected(link); assertEquals(listOf("latest"), events)
     }
+    @Test fun stalledReplacementWaitsOnlyForItsOwnReleasedLink() {
+        val timer = Timer()
+        val state = LinkRetirement<Any>(timer::schedule)
+        val old = Any()
+        var closed = false
+        var opened = 0
+        state.retire(old, {}, { closed = true }, pause = LinkRetirement.Pause.DISCOVERY)
+        assertEquals(LinkRetirement.Pause.DISCOVERY, state.pause)
+        assertFalse(state.linkReleased { true })
+        state.disconnected(old)
+        state.whenIdle { opened++ }
+        assertTrue(closed)
+        assertEquals(0, opened)
+        assertFalse(state.linkReleased { it !== old })
+        assertTrue(state.linkReleased { it === old })
+        assertEquals(LinkRetirement.Pause.NONE, state.pause)
+        timer.tasks.forEach { it() }
+        assertEquals(1, opened)
+    }
+
+    @Test fun missingReleaseAfterDiscoveryHasABoundAndHonorsCancellation() {
+        for (cancel in listOf(true, false)) {
+            val timer = Timer()
+            val state = LinkRetirement<Any>(timer::schedule)
+            var opened = 0
+            state.retire(Any(), {}, {}, pause = LinkRetirement.Pause.DISCOVERY)
+            timer.tasks[0]()
+            assertEquals(listOf(2_000L, 4_500L), timer.delays)
+            state.whenIdle { opened++ }
+            if (cancel) state.cancelWaiting()
+            timer.tasks[1]()
+            assertEquals(if (cancel) 0 else 1, opened)
+            assertFalse(state.awaitingRelease)
+        }
+    }
+
     @Test fun timedOutWriteClosesPromptlyButWaitsBeforeReopening() {
         val timer = Timer()
         val state = LinkRetirement<Any>(timer::schedule)
         val link = Any()
         val events = mutableListOf<String>()
-        assertFalse(state.awaitingWriteRelease)
-        state.retire(link, {}, { events += "close:$it" }, writeTimedOut = true)
-        assertTrue(state.awaitingWriteRelease)
+        assertFalse(state.awaitingRelease)
+        state.retire(link, {}, { events += "close:$it" }, pause = LinkRetirement.Pause.WRITE)
+        assertTrue(state.awaitingRelease)
         state.whenIdle { events += "connect" }
         assertEquals(listOf(2_000L), timer.delays)
         assertTrue(state.disconnected(link))
         assertEquals(listOf("close:disconnected"), events)
         assertFalse(state.contains(link))
-        assertTrue(state.awaitingWriteRelease)
+        assertTrue(state.awaitingRelease)
         assertFalse(state.disconnected(link))
         assertEquals(listOf(2_000L, 7_500L), timer.delays)
         timer.tasks[0]()
         assertEquals(1, events.size)
         timer.tasks[1]()
-        assertFalse(state.awaitingWriteRelease)
+        assertFalse(state.awaitingRelease)
         timer.tasks[1]()
         assertEquals(listOf("close:disconnected", "connect"), events)
     }
@@ -75,7 +111,7 @@ class LinkRetirementTest {
         val state = LinkRetirement<Any>(timer::schedule)
         val link = Any()
         val events = mutableListOf<String>()
-        state.retire(link, {}, { events += it }, writeTimedOut = true)
+        state.retire(link, {}, { events += it }, pause = LinkRetirement.Pause.WRITE)
         timer.tasks[0]()
         state.whenIdle { events += "cancelled" }
         assertEquals(listOf("deadline"), events)
@@ -92,7 +128,7 @@ class LinkRetirementTest {
         val events = mutableListOf<String>()
         repeat(2) { index ->
             val link = Any()
-            state.retire(link, {}, {}, writeTimedOut = true)
+            state.retire(link, {}, {}, pause = LinkRetirement.Pause.WRITE)
             assertTrue(state.disconnected(link))
             state.whenIdle { events += "obsolete" }
             state.whenIdle { events += "connect$index" }
@@ -108,12 +144,12 @@ class LinkRetirementTest {
         val state = LinkRetirement<Any>(timer::schedule)
         val events = mutableListOf<String>()
         val first = Any()
-        state.retire(first, {}, { events += "closed" }, writeTimedOut = true)
+        state.retire(first, {}, { events += "closed" }, pause = LinkRetirement.Pause.WRITE)
         state.disconnected(first)
         timer.tasks[1]()
         val second = Any()
         state.retire(second, {}, { events += "second" })
-        assertFalse(state.awaitingWriteRelease)
+        assertFalse(state.awaitingRelease)
         state.whenIdle { events += "return" }
         assertTrue(state.disconnected(second))
         assertEquals(listOf("closed", "second", "return"), events)
@@ -126,7 +162,7 @@ class LinkRetirementTest {
         val old = Any()
         val other = Any()
         val events = mutableListOf<String>()
-        state.retire(old, {}, { events += "close" }, writeTimedOut = true)
+        state.retire(old, {}, { events += "close" }, pause = LinkRetirement.Pause.WRITE)
         state.whenIdle { events += "connect" }
         assertFalse(state.linkReleased { it === old })
         state.disconnected(old)
@@ -134,7 +170,7 @@ class LinkRetirementTest {
         assertEquals(listOf("close"), events)
         assertTrue(state.linkReleased { it === old })
         assertTrue(1 in timer.cancelled)
-        assertFalse(state.awaitingWriteRelease)
+        assertFalse(state.awaitingRelease)
         assertFalse(state.linkReleased { true })
         timer.tasks[1]()
         assertEquals(listOf("close", "connect"), events)
@@ -144,7 +180,7 @@ class LinkRetirementTest {
         val timer = Timer()
         val state = LinkRetirement<Any>(timer::schedule)
         val old = Any()
-        state.retire(old, {}, {}, writeTimedOut = true)
+        state.retire(old, {}, {}, pause = LinkRetirement.Pause.WRITE)
         state.disconnected(old)
         state.whenIdle { fail("automatic connection was cancelled") }
         state.cancelWaiting()

@@ -21,6 +21,121 @@ class RefreshVolume extends StatelessWidget {
   );
 }
 
+/// Reserve room for the full scale so the slider never moves during a drag.
+/// Stack the number under the label before reducing any requested text size.
+class VolumeHeading extends StatelessWidget {
+  const VolumeHeading({
+    required this.heading,
+    required this.level,
+    required this.leading,
+    this.maximum,
+    this.color,
+    this.help,
+    super.key,
+  });
+
+  final String heading;
+  final int? level;
+  final int? maximum;
+  final Widget leading;
+  final Color? color;
+  final Widget? help;
+
+  @override
+  Widget build(BuildContext context) {
+    final labelStyle = Theme.of(context).textTheme.titleMedium?.copyWith(
+      color: Theme.of(context).platform == TargetPlatform.iOS
+          ? PhoneInk(context).text
+          : null,
+    );
+    final title = Text(heading, style: labelStyle);
+    final scaler = MediaQuery.textScalerOf(context);
+    final canPreview =
+        maximum != null && (heading == 'Volume' || heading == 'Preview');
+    final number = Text(
+      '$level',
+      semanticsLabel: heading == 'Preview'
+          ? 'Volume preview $level'
+          : '$heading $level',
+      maxLines: 1,
+      style: TextStyle(
+        fontSize: 25,
+        fontWeight: FontWeight.w700,
+        color: color,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+    final label = Row(
+      children: [
+        leading,
+        const SizedBox(width: 10),
+        Expanded(
+          child: ExcludeSemantics(
+            excluding: level != null,
+            child: canPreview
+                ? SizedBox(
+                    height: scaler.scale(16) * 1.5,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: title,
+                    ),
+                  )
+                : title,
+          ),
+        ),
+        ?help,
+      ],
+    );
+    if (level == null) return label;
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final digits = (maximum ?? level).toString().length;
+        // Measure one tabular number for this scale. Changing from 99 to
+        // 100 must not squeeze the heading or move the active thumb.
+        final measure = TextPainter(
+          text: TextSpan(
+            text: '0' * digits,
+            style: DefaultTextStyle.of(context).style.merge(number.style),
+          ),
+          textScaler: scaler,
+          textDirection: Directionality.of(context),
+        )..layout();
+        final numberWidth = measure.width.ceilToDouble();
+        final numberHeight = measure.height.ceilToDouble();
+        measure.dispose();
+        final needed =
+            58 + scaler.scale(16) * 5 + (help == null ? 0 : 124) + numberWidth;
+        final value = SizedBox(
+          width: numberWidth,
+          height: numberHeight,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerEnd,
+            child: number,
+          ),
+        );
+        if (bounds.maxWidth < needed) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              label,
+              Align(alignment: AlignmentDirectional.centerEnd, child: value),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: label),
+            const SizedBox(width: 8),
+            value,
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// The number is a level in the player's own units. A drag previews locally
 /// and sends just one command on release. A track tap never changes volume.
 class PlayerVolume extends StatefulWidget {
@@ -54,10 +169,10 @@ class _PlayerVolumeState extends State<PlayerVolume> {
 
   Future<bool> confirm(int from, int to) async {
     final title = Text('Raise volume to $to?');
-    final detail = Text(
-      'The DX340 is at $from. This will raise it by ${to - from} steps.',
-    );
     final remote = widget.remote;
+    final detail = Text(
+      '${remote.outputCategory}\nCurrent level $from of ${widget.value.maximum}\nIncrease by ${to - from} steps',
+    );
     final gesture = widget.gesture;
     final navigator = Navigator.of(context, rootNavigator: true);
     late final Route<bool> route;
@@ -103,6 +218,7 @@ class _PlayerVolumeState extends State<PlayerVolume> {
             context: context,
             builder: (_) => AlertDialog(
               title: title,
+              scrollable: true,
               content: detail,
               actions: [
                 TextButton(
@@ -183,14 +299,14 @@ class _PlayerVolumeState extends State<PlayerVolume> {
     final secondary = apple
         ? ink.secondary
         : theme.colorScheme.onSurfaceVariant;
-    final label = textValue(widget.remote.volume['outputLabel']);
+    final label = widget.remote.outputCategory;
     final level = preview ?? volume.level;
     final heading = widget.remote.canRefreshVolume
         ? 'Last volume'
         : widget.remote.checkingVolume
         ? 'Checking volume…'
         : preview != null
-        ? 'Volume preview'
+        ? 'Preview'
         : 'Volume';
     Widget step(int delta) {
       final target = volume.level + delta;
@@ -261,39 +377,20 @@ class _PlayerVolumeState extends State<PlayerVolume> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            if (widget.remote.canRefreshVolume)
-              RefreshVolume(widget.remote)
-            else
-              Icon(
-                apple
-                    ? CupertinoIcons.speaker_2_fill
-                    : Icons.volume_up_outlined,
-                color: primary,
-                size: 21,
-              ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                heading,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: apple ? ink.text : null,
+        VolumeHeading(
+          heading: heading,
+          level: level,
+          maximum: volume.maximum,
+          color: preview != null ? primary : (apple ? ink.text : null),
+          leading: widget.remote.canRefreshVolume
+              ? RefreshVolume(widget.remote)
+              : Icon(
+                  apple
+                      ? CupertinoIcons.speaker_2_fill
+                      : Icons.volume_up_outlined,
+                  color: primary,
+                  size: 21,
                 ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '$level',
-              semanticsLabel: '$heading $level',
-              style: TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.w700,
-                color: preview != null ? primary : (apple ? ink.text : null),
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
         ),
         const SizedBox(height: 8),
         LayoutBuilder(
@@ -318,14 +415,13 @@ class _PlayerVolumeState extends State<PlayerVolume> {
             );
           },
         ),
-        if (label.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 3),
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
-            ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 3),
+          child: Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
           ),
+        ),
       ],
     );
   }

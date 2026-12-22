@@ -4,11 +4,13 @@ package org.dx340.remote.protocol
 class PlayerLinkRecovery {
     enum class Step { DIRECT, FIND_SAVED, FINAL, WAIT, LAST_DIRECT, VISIBLE_WAIT, STOP }
     var saved = false; private set
+    var probingReplacement = false; private set
     private var canWait = false
     private var next = Step.STOP
     val setupTimeoutMs get() = if (saved) 8_000L else 30_000L
 
     fun begin(approvedBond: Boolean, resume: Boolean = false) {
+        probingReplacement = false
         saved = approvedBond
         canWait = approvedBond && resume
         next = if (saved) Step.FIND_SAVED else Step.STOP
@@ -16,6 +18,7 @@ class PlayerLinkRecovery {
 
     /** A CCC write or service discovery alone must not reset the budget. */
     fun authorized() {
+        probingReplacement = false
         saved = true
         canWait = true
         next = Step.DIRECT
@@ -23,8 +26,14 @@ class PlayerLinkRecovery {
 
     /** One final availability request is only for a missing peripheral while
      * the approved Remote is in use. Never extend discovery or a handshake. */
-    fun afterLoss(stillBonded: Boolean, visible: Boolean = false, unavailable: Boolean = false): Step {
+    fun afterLoss(stillBonded: Boolean, visible: Boolean = false, unavailable: Boolean = false,
+                  serviceRemoved: Boolean = false): Step {
         if (!saved || !stillBonded) next = Step.STOP
+        // A player powering down can remove its service just before losing
+        // the link. An immediate connect can reclaim a stale ATT channel.
+        // Spend the existing exact-player scan first, without adding retries.
+        probingReplacement = serviceRemoved && next == Step.DIRECT
+        if (probingReplacement) next = Step.FIND_SAVED
         val step = if (next == Step.VISIBLE_WAIT && (!visible || !unavailable)) Step.STOP else next
         next = when (step) {
             Step.DIRECT -> Step.FIND_SAVED

@@ -106,7 +106,7 @@ class AndroidOutputVolume(context: Context, handler: Handler, sourceKey: () -> S
                     else if (control.check != null) "Finish setting the range in Companion."
                     else if (!sample.ready) "Play only the selected app through the player’s own output to adjust volume."
                     else "In Companion, open Phone volume to set a range for this output.")
-        }.getOrElse { JSONObject().put("verified", false).put("reason", "Output volume is unavailable. Open the DX340 companion.") }
+        }.getOrElse { JSONObject().put("verified", false).put("reason", "Output volume is unavailable. Open Companion on your player.") }
     }
     fun close() {
         closed = true
@@ -122,5 +122,5 @@ internal fun volumeOutputLabel(type: Int?): String = when (type) {
     AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET,
     AudioDeviceInfo.TYPE_BLE_SPEAKER -> "Bluetooth audio"
     AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Speaker"
-    else -> "DX340 output"
+    else -> "Player output"
 }

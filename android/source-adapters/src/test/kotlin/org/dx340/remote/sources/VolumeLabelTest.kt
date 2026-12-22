@@ -12,7 +12,7 @@ class VolumeLabelTest {
         assertEquals("Bluetooth audio", volumeOutputLabel(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP))
         assertEquals("Speaker", volumeOutputLabel(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER))
         for (type in listOf(null, -1, AudioDeviceInfo.TYPE_UNKNOWN, AudioDeviceInfo.TYPE_BUS)) {
-            assertEquals("DX340 output", volumeOutputLabel(type))
+            assertEquals("Player output", volumeOutputLabel(type))
         }
     }
 }

@@ -13,6 +13,21 @@ class GattServiceReturn(
     private var attempts = 0
     private var ticket = 0L
 
+    /** Only the gap from an approved Service Changed to a usable discovery. */
+    val awaitingReplacement get() = started != null
+
+    /** A scan can still find the outgoing radio while the player is restarting.
+     * Only the first new client gets this probe. Discovery completion, a fresh
+     * Service Changed or cancellation retires it without changing setup time. */
+    fun watchReplacement(expired: () -> Unit) {
+        val pending = ++ticket
+        schedule(LIMIT_MS) {
+            if (ticket != pending) return@schedule
+            ticket++
+            expired()
+        }
+    }
+
     /** A fresh Service Changed supersedes a pending timer, even during setup. */
     fun changed(wasAuthorized: Boolean) {
         ticket++

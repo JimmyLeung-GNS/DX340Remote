@@ -150,6 +150,101 @@ void main() {
     }
 
     testWidgets(
+      '$platform Cancel stays under a finger through the saved connection cycle on every tab',
+      (tester) async {
+        final bridge = ConnectionBridge();
+        final remote = Remote(bridge);
+        await launch(tester, remote);
+        const player = 'My long portable music player name in the other room';
+        for (final tab in ['Player', 'Library', 'Queue', 'Setup']) {
+          remote.accept(setupSnapshot('idle'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(tab).last);
+          await tester.pumpAndSettle();
+          bridge.calls.clear();
+          Future<void> phase(String name) async {
+            remote.accept(
+              setupSnapshot(name)
+                ..['connectionSetup']['savedName'] = player
+                ..['connectionSetup']['resumeOnOpen'] = true
+                ..['status'] =
+                    'Keep Remote open. Bluetooth can take a few moments to find your saved player. If Companion stopped, reopen it once.',
+            );
+            await tester.pump(const Duration(milliseconds: 60));
+          }
+
+          await phase('connecting');
+          final cancel = find.text('Cancel connection');
+          await tester.ensureVisible(cancel);
+          await tester.pump();
+          final center = tester.getCenter(cancel);
+          final press = await tester.startGesture(center);
+          for (final step in ['retrying', 'waiting', 'connecting']) {
+            await phase(step);
+            expect(tester.getCenter(cancel), center, reason: '$tab / $step');
+          }
+          await press.up();
+          await tester.pump(const Duration(milliseconds: 350));
+          expect(bridge.calls, ['disconnect'], reason: tab);
+          expect(remote.connectionPhase, 'idle');
+          expect(remote.resumeOnOpen, isFalse);
+        }
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform releasing a stale Cancel cannot disconnect a newly approved link',
+      (tester) async {
+        final bridge = ConnectionBridge();
+        final remote = Remote(bridge);
+        await launch(tester, remote);
+        remote.accept(setupSnapshot('waiting'));
+        await tester.pump();
+        bridge.calls.clear();
+        final press = await tester.startGesture(
+          tester.getCenter(find.text('Cancel connection')),
+        );
+        remote.accept(setupSnapshot('connected'));
+        // Release before Flutter replaces the old button on the next frame.
+        await press.up();
+        await tester.pumpAndSettle();
+        expect(bridge.calls, isEmpty);
+        expect(remote.authorized, isTrue);
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      '$platform Disconnect cannot land on a replacement link between frames',
+      (tester) async {
+        final bridge = ConnectionBridge();
+        final remote = Remote(bridge);
+        await launch(tester, remote);
+        remote.accept(setupSnapshot('connected'));
+        await tester.tap(find.text('Setup').last);
+        await tester.pumpAndSettle();
+        bridge.calls.clear();
+        final press = await tester.startGesture(
+          tester.getCenter(find.text('Disconnect')),
+        );
+        remote.accept(setupSnapshot('retrying'));
+        remote.accept(setupSnapshot('connected'));
+        await press.up();
+        await tester.pumpAndSettle();
+        expect(bridge.calls, isEmpty);
+        expect(remote.authorized, isTrue);
+        await tester.tap(find.text('Disconnect'));
+        await tester.pumpAndSettle();
+        expect(bridge.calls, ['disconnect']);
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
       '$platform waiting hides stale controls and Cancel stops the connection once',
       (tester) async {
         final bridge = ConnectionBridge();
