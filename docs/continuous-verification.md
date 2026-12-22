@@ -1,5 +1,11 @@
 # Development verification on GitHub
 
+## 23 December 2026 · Show entire folder recognition
+
+On [424dd08](https://github.com/JimmyLeung-GNS/DX340Remote/commit/424dd08cc93b468543141431865a7691741b6972) the [native check](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51169578844) passed. [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51169578771) passed analysis and 1,422 Flutter tests on Xcode 26.6, then failed the partial Music folder capture. All 15 recorded Vision readings included the folder, the expected file and the four tabs. Vision joined a leading icon to the button as `• Show entire folder`. [Staged Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51169677289) also failed at the same button. Both runs stopped before the two later folder captures and the device build.
+
+The matcher accepts this one extra spelling. On Windows, the full Swift file parsed and the portable part passed 68 content cases and four status bar checks. Replaying the 15 recorded readings accepted the partial view every time and rejected both other states each time. Only a fresh hosted run can establish that the complete simulator sequence passes.
+
 ## 23 December 2026 · Music folder screenshots
 
 [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51134370870), [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51134375151) and [Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51134379686) passed on [2c5300b](https://github.com/JimmyLeung-GNS/DX340Remote/commit/2c5300bc2ec3ca9c43ef3dcb2f06f63b3ac97df1). The downloaded archives matched their GitHub digests. Mac preparation ran 33 checks. That revision predates the Music return work.

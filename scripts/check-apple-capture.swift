@@ -22,7 +22,10 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
         // reconnecting ellipsis. Titles, actions and tab labels stay exact.
         let labels = lines.map { $0.filter(\.isLetter) }
         let first = labels.contains("ambercoastflac") && labels.contains("bluehazewav")
-        let partial = lines.contains("show entire folder") && labels.contains("nighttrainflac")
+        // Vision can join the leading folder icon to this button as a bullet.
+        // Do not strip arbitrary punctuation from actions, titles or tabs.
+        let expand = lines.contains("show entire folder") || lines.contains("• show entire folder")
+        let partial = expand && labels.contains("nighttrainflac")
         let waiting = labels.contains("reconnecting")
         let restored = labels.contains("internalstoragemusic")
         let content: Bool
@@ -82,10 +85,18 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
     let tabs = ["Player", "Library", "Queue", "Setup"]
     let folder = ["Harbor Sessions", "Amber Coast.flac", "Blue Haze.wav"]
     let partial = ["Harbor Sessions", "Night Train.flac", "Show entire folder"]
+    let withIcon = ["Harbor Sessions", "Night Train.flac", "• Show entire folder"]
     let storage = ["Internal storage · Music"]
     let cases: [(String, [String], String, Bool)] = [
         ("reader", ["Glass Harbor", "Paper boats", "City lights"], "lyrics-reader", true),
         ("partial folder", partial + tabs, "music-partial", true),
+        ("folder icon joined to action", withIcon + tabs, "music-partial", true),
+        ("different action", ["Harbor Sessions", "Night Train.flac", "• Show folder"] + tabs, "music-partial", false),
+        ("unexpected action prefix", ["Harbor Sessions", "Night Train.flac", "? Show entire folder"] + tabs, "music-partial", false),
+        ("icon without matching file", ["Harbor Sessions", "• Show entire folder"] + tabs, "music-partial", false),
+        ("icon with incomplete navigation", withIcon + Array(tabs.dropLast()), "music-partial", false),
+        ("icon while waiting", withIcon + ["Reconnecting…"] + tabs, "music-partial", false),
+        ("icon is not a returned folder", withIcon + storage + tabs, "music-return", false),
         ("partial without action", Array(partial.prefix(2)) + tabs, "music-partial", false),
         ("partial without last page", ["Harbor Sessions", "Show entire folder"] + tabs, "music-partial", false),
         ("folder during retry", folder + ["Reconnecting…"] + tabs, "music-waiting", true),
