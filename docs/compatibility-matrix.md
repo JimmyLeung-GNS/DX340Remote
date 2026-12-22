@@ -7,6 +7,7 @@
 | Scope | Verified | Still open |
 | --- | --- | --- |
 | Android Remote and Companion, API 35 emulators | Player radio 10/10, phone radio 2/2, explicit return after Cancel 3/3. Player stayed asleep. | Physical accessory changes, range, strict offline and unplugged sleep. |
+| Background return, same virtual pair | 61 samples over 30 minutes. 10 cold and 10 warm returns. Recovered while asleep after three shorter outages. After a 104 s outage, opening Remote restored control. One launch after Android stopped Companion also worked with Bluetooth off at startup. | Vendor process management, actual phone and player, street audio accessory, continuous unplugged sleep. |
 | Android Remote against a test-only player | Output changes dismissed pending increases in Player and Lyrics. One lost reply led to one read. Bilingual LRC remained visible. | Real level changes, wheel, DAC, audio route and physical source playback. |
 | Shared Android and iPhone interface | Stable retry and volume gestures in Flutter tests. Large text and compact layouts exercised. | Personal signed iPhone, Live Lyrics while locked, device accessibility review. |
 | Previous build `3d6a641` | 2,070 applied reads in one approved virtual session, including one after sleep. Three hosted checks passed. | Keep this result attached to its build. Recheck each new revision separately. |

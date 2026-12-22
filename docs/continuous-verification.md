@@ -1,5 +1,15 @@
 # Development verification on GitHub
 
+## 23 December 2026 · The shared app's first simulator launch
+
+On [e104294](https://github.com/JimmyLeung-GNS/DX340Remote/commit/e10429444d8daf7abe538b0bc0aab1e38b14db18), [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51122025264) passed 1,337 Flutter tests, captured 34 screens and confirmed the simulator ActivityKit lifecycle and unsigned arm64 app with Live Lyrics. [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51122053024) passed 61 Swift tests with six screenshots. Each evidence ZIP matched the digest from GitHub.
+
+**Failed first attempt.** [Mac preparation, attempt 1](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51122060013/attempts/1) passed analysis, the 1,337 Flutter tests and the simulator build. Its initial Player capture remained black except for the system status bar. Vision reported only the time in 15 consecutive frames. The originally launched Runner PID was still present at the end. The cause of the missing first screen was not established. [Attempt 2](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51122060013/attempts/2) passed on the same commit, before the script change. The downloaded archive matched its digest and contained 25 preparation checks, 61 Swift tests, 1,337 Flutter tests, six native and 34 shared captures, a successful simulated ActivityKit lifecycle and the restored ordinary app. It recorded no physical BLE or audio test.
+
+The shared simulator script now allows one identical launch of the initial Player screen after six consecutive status-bar-only frames. The script checks that the expected process is still running, preserves the sixth frame separately, records the retry and requires a different PID on relaunch. It checks the running PID after the two expected frames. A partial screen, a wrong tab, an empty observation or a prior ready frame prevents the relaunch. The original 15-attempt limit and two ready frames one second apart still apply. Other tabs, stateful fixtures, the native report probe and ordinary-app restoration do not get this retry. A failed screenshot also stops restoration verification instead of reusing a previous PNG.
+
+**Local tests.** `sh -n scripts/build-phone-ios.sh` and eight POSIX shell simulations in `scripts/test_mac_iphone_shared_capture.py` passed. These tests include a second blank launch, a single late match, process replacement, failure to relaunch and the conditional restore path. Keep the app launch, physical iPhone and BLE results separate.
+
 ## 23 December 2026 · Confirmed checkpoint after the capture correction
 
 All three workflows passed on [3d6a641](https://github.com/JimmyLeung-GNS/DX340Remote/commit/3d6a641c029ae3163f5faf28dded78f22c29a06a). The application sources at that commit match `b30e39a`. The subsequent [saved-player work](test-results/2026-12-23-saved-player-return.md) changes application code again. Look up all three runs for the new tip separately.

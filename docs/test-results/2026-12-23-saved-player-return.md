@@ -4,7 +4,7 @@ Windows, Hong Kong time. [Measurements by Android build](2026-12-23-saved-player
 
 **Verified on two Android 15 emulators.** With Companion in the background and the virtual player asleep, Remote returned without a tap after all ten player and both phone Bluetooth restarts on the latest pair. Cancel stayed in place as the app retried. The shared phone interface now shows the current output, scale and size of a proposed large increase. A pending adjustment is dropped when the output changes.
 
-**Open on physical devices.** A read-only ADB check at 01:10 HKT found the Android 13 DX340 on its previous Companion (`0487c979…`), with an active connection and wired level 30. Mango 4.1.37 was paused at 79,253 ms and Apple Music 7.1.0 at 15,601 ms. The card was mounted. Sampled settings, approvals and access matched the earlier inventory. Bluetooth and Wi-Fi were on. There was no physical Android phone in ADB. No app, source, volume, controller or storage change was made on personal devices. The previous SD Card selection was seen in Apple Music on the Mac run. This check did not open the app or inspect downloaded songs.
+**Open on physical devices.** Read-only ADB checks at 01:10 and 02:08 HKT found the Android 13 DX340 on its previous Companion (`0487c979…`), with an active connection and wired level 30. Mango 4.1.37 was paused at 79,253 ms and Apple Music 7.1.0 at 15,601 ms. The card was mounted. Sampled settings, approvals and access matched the earlier inventory. Bluetooth and Wi-Fi were on. There was no physical Android phone in ADB. No app, source, volume, controller or storage change was made on personal devices. The previous SD Card selection was seen in Apple Music on the Mac run. This check did not open the app or inspect downloaded songs.
 
 ## Why reconnecting could take so long
 
@@ -27,6 +27,42 @@ Two isolated x86_64 API 35 emulators ran the ordinary installed apps. Wi-Fi was 
 Run 93 used Remote `40be35f7…` and Companion `0a9d9070…`. The first three player trials used the same nominal delay as the baseline. Their controller approval times were 1,337, 1,535 and 1,564 ms. The longer outage used the OS wait once. All ten player trials released the pending retry on a matching disconnect. The two phone restarts took 4,391 and 4,110 ms to show the controls. The twelve fresh state reads took 76–95 ms from registration to reply. These are different clocks. Screen timing includes polling and UI extraction, while approval timing uses two events on the player. The small earlier sample and different outage lengths do not predict street performance.
 
 The JSON keeps the intermediate APKs separate. Runs 79–81 tried the saved scan, a fresh scan variant and a fixed delay. The delay made the short outages slower. With only the early discovery check, run 82 entered the OS wait on eight of ten player outages. Adding the release check in run 83 reduced that to one. Its slowest observed return to controls still took 15,219 ms. Run 84 repeated one outage on each side before the Cancel test below.
+
+## Background, relaunch and explicit stop on the same app builds
+
+**Verified in simulation on the applications at [e104294](https://github.com/JimmyLeung-GNS/DX340Remote/commit/e10429444d8daf7abe538b0bc0aab1e38b14db18).** Runs 95–105 used the run 93 APKs, with Remote on one Android 15 emulator and Companion on the other. Both had Wi-Fi off and virtual Bluetooth on. There was no playable source. The checks never changed a physical player.
+
+| Trial | Result | Evidence limit |
+| --- | --- | --- |
+| Both displays asleep, phone behind Home | 61 observations over 1,800.313 seconds. The largest gap was 30.281 seconds. Android wake and sleep counters, processes, foreground services and virtual connection counts remained stable. Reopening Remote sent only GET_STATE. Write completion took 56 ms and the applied reply took 128 ms. No connection or playback event appeared. | Sampled virtual background behavior only. The player's display remained off through the phone return. |
+| Android Task Manager stopped Remote, then one cold launch | 10/10 authorized on the first attempt, 1,281–1,578 ms, median 1,375 ms. HELLO and AUTHORIZE only. Phone PID and report instance changed each round. | Time from starting Remote to observing the virtual player's authorization. One preliminary observer failed when checking for a deliberately stopped phone PID. It was excluded before the ten complete rounds. |
+| Remote behind Home, then one warm return | 10/10 issued only GET_STATE. Automatic write observed at 375–453 ms, median 406 ms. Applied reply from registration took 85–143 ms, median 122 ms. | No radio or process change. Arrival of visible controls also checked separately with UI Automator. |
+| Explicit Disconnect, stop and reopen Remote | No writes, foreground connection service or authorization for 11,235 ms after reopening. One manual Connect reached authorization in 437 ms. A deliberate read applied in 101 ms. | Disconnect preserved the saved player and suppressed automatic return. |
+| Android Task Manager stopped Companion, then one reopen | Old controls disappeared. After launching Companion, the service returned in 2,047 ms and the existing phone was authorized in 3,187 ms. Back closed the player window. After putting it to sleep, a deliberate read applied in 98 ms. | This trial deliberately woke the virtual player to launch the stopped app. Home, a firmware Recents swipe, Settings force-stop and Companion’s own Stop button are different cases. |
+
+The repeated-launch observer used the event and exchange checks in [verify-saved-player-return.py](../../scripts/verify-saved-player-return.py) with separate emulator-only UI assertions. It did not invoke that script’s physical media checks. During the repeated phone launches the player had no visible app window. The Android process and power markers on the player stayed unchanged. There was no connection troubleshooting, source command or volume change between cold and warm launches.
+
+### Bluetooth was unavailable for longer than a minute
+
+In runs 99 and 100 the first one-minute wait survived a trip to Home and back. Remote later changed its instructions for the longer wait. Cancel kept the same bounds. There was no write while the radio was off.
+
+* **Remote stayed open.** The virtual player was offline for 118.562 seconds. After advertising returned, the player recorded approval 214 ms later. The controls were observed 4,609 ms after the Bluetooth enabled flag. A deliberate read applied in 91 ms.
+* **Remote left the foreground during the extra wait.** The attempt ended and the connection service stopped. The virtual player was offline for 118.141 seconds. There was no write in the 6,172 ms between enabling the radio and reopening Remote. One launch produced approval in 797 ms. A deliberate read applied in 75 ms.
+
+### Bluetooth went away while both displays were asleep
+
+In runs 101–104 Remote was behind Home before the player radio went off. Times below are measured from the observed off flag to the enable request. Android wake and sleep markers on both devices and both process IDs stayed unchanged until the phone was deliberately woken. The player stayed asleep even after Remote came back.
+
+| Run | Radio off | Before waking the phone | On opening Remote |
+| --- | --- | --- | --- |
+| 102 | 7.250 s | Authorized 266 ms after advertising | One automatic state read applied in 94 ms |
+| 101 | 25.047 s | Authorized 184 ms after advertising | One automatic state read applied in 107 ms |
+| 103 | 50.438 s | Authorized 220 ms after advertising | One automatic state read applied in 113 ms |
+| 104 | 104.390 s | Background attempts exhausted. No writes in the 13.313 s after Bluetooth returned and before waking the phone. | One automatic HELLO and AUTHORIZE restored the controls. No manual Connect, separate read or player wake. |
+
+**Stopped Companion with Bluetooth off on reopen.** In run 105 the Android Task Manager equivalent stopped the virtual player app. Bluetooth was then disabled. Opening Companion once restored its service in 1,969 ms. The screen said “Phone control will resume when Bluetooth is on.” Back closed the window. After putting the virtual player back to sleep and enabling Bluetooth, authorization was observed in 1,344 ms. The phone sent only HELLO and AUTHORIZE before a deliberate state read, applied in 77 ms.
+
+Across nine consecutive exports from runs 97–105, the phone journal contained 26 applied replies across nine handshakes and eight state reads. The journals retained the failed connection phases in runs 100 and 104. Each subsequent return was a new attempt. No playback, source, volume or approval change was requested. These are radio interruptions in a virtual environment. Attaching and releasing the original street headphones still needs its own trial.
 
 ## Cancel, explicit return and a missing callback
 
@@ -66,7 +102,13 @@ The new [continuity review](../connection-reports.md) counted 2,072 requests inc
 | `python -X utf8 -B -m unittest discover` with `-p 'test_*.py'` and `-s scripts` or `-s scripts/tests` | 103 and 222 tests passed, including eight new continuity cases. |
 | Additional local Flutter fixtures | 437 checks passed, including 432 layouts across both platforms and up to 3.2× text. Reviewed slider samples 0–100, nine timed cues and reader panels. The two 60-screen sets had zero label or target-size warnings. Flutter estimated low contrast in the same 29 and 34 navigation label regions as the earlier run. These warnings and physical accessibility review remain open. |
 
-**Hosted checks have separate evidence.** [All three runs on the preceding GitHub revision](../continuous-verification.md) passed after the simulator capture correction. For subsequent revisions check the full commit and the results for that branch. An unsigned iPhone build, a simulator Live Activity or a picture of controls cannot verify physical installation, audio or BLE.
+**Hosted checks have separate evidence.** All three [GitHub workflows](../continuous-verification.md) passed on `e104294`. Mac preparation needed a second run. Preserve the first launch failure, and verify the new simulator script on its own revision. An unsigned iPhone build, simulator Live Activity or picture of controls cannot verify physical installation, audio or BLE.
+
+### Follow-up checks on the same app code
+
+* **Lyrics.** The Dart reader and Swift Live Lyrics model agreed at 48,000 positions in 120 synthetic bilingual LRC documents, including different speeds, delayed samples, pauses and track ends. The comparison covered current, translated and next lines. It ran on Windows. The earlier 26,400 comparisons used a separate input set. Neither proves Lock Screen timing on a phone.
+* **Readability.** A second pass sampled the rendered text bands in all 63 flagged navigation label regions. Estimated contrast was 6.36–9.61 to 1. This narrower measurement does not dismiss the Flutter estimates or replace a physical readability and screen reader review.
+* **Simulator launch checks.** After adding eight cases for the shared app’s first launch, both Python suites passed again with 111 and 222 tests. See [the first Mac attempt and follow-up](../continuous-verification.md).
 
 ## Next physical checks
 

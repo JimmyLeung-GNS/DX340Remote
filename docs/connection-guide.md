@@ -12,7 +12,8 @@ Once phone control is ready, press **Home** or **Back**, or choose **Keep runnin
 | Companion says **Bluetooth needs a restart** | Reopen Companion once after a temporary failure. If the message remains, tap **Restart phone control** and then Connect on the phone. |
 | Remote shows **Reconnecting** | Give it a moment. Remote retries by itself. If you cancel, tap **Connect** when you want control again. |
 | Remote shows **Waiting for DX340** | On Android, returning from Home keeps the first one-minute wait running. If Remote asks you to keep it open for up to three more minutes, stay in the app. Leaving during that extra wait ends it. Open Remote to try again. |
-| The player stopped the app | Reopen Companion once. It restores enabled phone control, including when Bluetooth is still off. If the phone stopped waiting, reopen Remote or tap **Connect to DX340**. |
+| Remote was in the background when the connection broke | Open Remote first. If its background wait ended, opening it starts a fresh attempt. Leave the player asleep unless Companion actually stopped. |
+| The player stopped the app | Reopen Companion once. If it says **Phone control will resume when Bluetooth is on**, you can press Back. Turn Bluetooth on and open Remote on the phone. If you previously chose Disconnect, tap **Connect**. |
 | You chose **Disconnect** or **Cancel connection** on the phone | Tap the saved player’s **Connect** button to start again. Your approval is retained. |
 | You chose **Stop phone control** in the player notification or **Stop Bluetooth remote** in Advanced | Choose **Enable phone control** on the player. Stopping is remembered across launches. |
 | The player rebooted | Open Companion once. For future restarts there is an optional **Resume phone control after restarting the player** checkbox under **Manage permissions and startup**. Its boot behavior depends on firmware and still needs physical testing. |

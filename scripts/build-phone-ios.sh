@@ -41,17 +41,40 @@ xcrun simctl install "$simulator" phone/build/ios/iphonesimulator/Runner.app
 capture() {
     heading=$1
     path=$2
+    # Only the ordinary first launch opts in. A fixture may already have
+    # changed local state, so never replay a fixture or the restore probe.
+    original_pid=${3:-}
+    status_only=1
     attempt=0
     while [ "$attempt" -lt 15 ]; do
-        xcrun simctl io "$simulator" screenshot "$path"
+        # This function is also used under "if !", where set -e is inactive.
+        xcrun simctl io "$simulator" screenshot "$path" || return 1
         if work/check-flutter-capture "$path" "$heading" >> artifacts/flutter-capture-readiness.txt 2>&1; then
+            status_only=0
             # Launch animation can still fade a readable first frame. Keep the
             # final image only after a second ready frame one second later.
             sleep 1
-            xcrun simctl io "$simulator" screenshot "$path"
-            if work/check-flutter-capture "$path" "$heading" >> artifacts/flutter-capture-readiness.txt 2>&1; then return; fi
+            xcrun simctl io "$simulator" screenshot "$path" || return 1
+            if work/check-flutter-capture "$path" "$heading" >> artifacts/flutter-capture-readiness.txt 2>&1; then
+                if [ -n "$original_pid" ]; then player_process_alive "$original_pid" || return 1; fi
+                return 0
+            fi
+        elif [ "$?" -ne 3 ]; then
+            status_only=0
         fi
-        attempt=$((attempt + 1)); sleep 1
+        attempt=$((attempt + 1))
+        if [ -n "$original_pid" ] && [ "$attempt" -eq 6 ] && [ "$status_only" -eq 1 ]; then
+            # The simulator can show just the clock while the same Runner
+            # is still alive. Keep the evidence and the original attempt cap.
+            player_process_alive "$original_pid" || return 1
+            cp "$path" "artifacts/initial-${path##*/}" || return 1
+            printf 'Retrying status-bar-only launch for %s\n' "$path" >> artifacts/flutter-capture-readiness.txt
+            xcrun simctl terminate "$simulator" org.dx340.remote.ios || return 1
+            launch_ordinary_tab player || return 1
+            [ "$launched_pid" != "$original_pid" ] || return 1
+            original_pid=$launched_pid
+        fi
+        sleep 1
     done
     # Keep the last failed image. Limit diagnostics to the target app and
     # the capture itself. Do not publish unrelated simulator process details.
@@ -62,14 +85,32 @@ capture() {
     } >> artifacts/flutter-capture-readiness.txt
     return 1
 }
+player_process_alive() {
+    xcrun simctl spawn "$simulator" launchctl list |
+        awk -v pid="$1" '$1 == pid && $3 ~ /^UIKitApplication:org[.]dx340[.]remote[.]ios\[/ { found = 1 } END { exit !found }' ||
+        { printf '%s\n' 'The original simulator process is missing or changed.' >&2; return 1; }
+}
+launch_ordinary_tab() {
+    launched=$(xcrun simctl launch "$simulator" org.dx340.remote.ios "--capture-tab=$1" 2>> artifacts/flutter-simulator-launch.txt) || return 1
+    printf '%s\n' "$launched" >> artifacts/flutter-simulator-launch.txt
+    case "$launched" in "org.dx340.remote.ios: "*) ;; *) return 1 ;; esac
+    launched_pid=${launched#org.dx340.remote.ios: }
+    case "$launched_pid" in ''|0|*[!0-9]*) return 1 ;; esac
+}
+capture_ordinary_tab() {
+    launch_ordinary_tab "$1" || return 1
+    if [ "$1" = player ]; then
+        capture DX340 artifacts/flutter-player-light.png "$launched_pid"
+    else
+        capture "$1" "artifacts/flutter-$1-light.png"
+    fi
+}
 xcrun simctl ui "$simulator" appearance light
 
 xcrun simctl ui "$simulator" content_size large
 for tab in player library queue setup; do
     xcrun simctl terminate "$simulator" org.dx340.remote.ios 2>/dev/null || true
-    xcrun simctl launch "$simulator" org.dx340.remote.ios "--capture-tab=$tab" >> artifacts/flutter-simulator-launch.txt 2>&1
-    heading=$tab; if [ "$tab" = player ]; then heading=DX340; fi
-    capture "$heading" "artifacts/flutter-$tab-light.png"
+    capture_ordinary_tab "$tab"
 done
 xcrun simctl terminate "$simulator" org.dx340.remote.ios
 xcrun simctl ui "$simulator" appearance dark

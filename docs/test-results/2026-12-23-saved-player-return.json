@@ -4,7 +4,8 @@
   "previousVerifiedCommit": "3d6a641c029ae3163f5faf28dded78f22c29a06a",
   "scope": "Local checks. Android 15 API 35 emulators, virtual Bluetooth with no audio. Physical observations only for the existing Android 13 DX340. No new hardware acceptance or audibility result.",
   "physicalReadOnly": {
-    "lastCheckedHKT": "01:10",
+    "lastCheckedHKT": "02:08",
+    "earlierCheckHKT": "01:10",
     "device": "DX340",
     "android": 13,
     "installedCompanionSha256": "0487c979d79116f17a78843e9512cd9db08fdc86db42aabf33a028ef3abe58c9",
@@ -387,5 +388,439 @@
       }
     ]
   },
-  "physicalOpen": ["current phone and player software", "original Bluetooth audio accessory", "actual volume changes", "offline source playback", "unplugged continuous sleep", "calls, range, walking, bag, battery, strict cellular-off T01", "signed iPhone and locked lyrics", "other DAP, Watch"]
+  "physicalOpen": ["current phone and player software", "original Bluetooth audio accessory", "actual volume changes", "offline source playback", "unplugged continuous sleep", "calls, range, walking, bag, battery, strict cellular-off T01", "signed iPhone and locked lyrics", "other DAP, Watch"],
+  "additionalChecks": {
+    "appSource": "e10429444d8daf7abe538b0bc0aab1e38b14db18",
+    "virtualBackground": {
+      "installationSHA256": {
+        "controller": "40be35f72a7cfb8b60deea0d1bcdaab8945c99547b6db17a90e29e3d33837f84",
+        "host": "0a9d90701fe6e970ad48347d99335088cb63fa78e14eb54baabf97ffc819d053"
+      },
+      "device": "Two Android 15 emulators with virtual Bluetooth, no supported music app or physical audio",
+      "beganUTC": "2026-12-22T17:20:17Z",
+      "endedUTC": "2026-12-22T17:50:18Z",
+      "firstThroughLastSeconds": 1800.313,
+      "samples": 61,
+      "largestIntervalSeconds": 30.281,
+      "unchanged": [
+        "sleep and wake markers",
+        "process IDs",
+        "both foreground services present",
+        "player GATT registration and connection counts",
+        "Bluetooth on, Wi-Fi off"
+      ],
+      "newConnectionEvents": 0,
+      "newPlaybackEvents": 0,
+      "newCommands": [
+        "GET_STATE"
+      ],
+      "stateAppliedMs": 128,
+      "writeResponseMs": 56,
+      "hostAsleepAfterResume": true,
+      "limits": "Sampled virtual devices. No battery, air-interface continuity, physical sleep, playback or audibility proof."
+    },
+    "virtualLaunches": {
+      "scope": "API 35 virtual pair. Companion window closed and host asleep. Each round stopped the phone app via Android Task Manager, reopened it and then returned via Home. Each cold launch used a separate phone model. No source app or music playback.",
+      "cold": {
+        "samples": 10,
+        "firstAttempt": 10,
+        "event": "First observed authorization on the virtual player",
+        "observedMs": {
+          "samples": 10,
+          "median": 1375.0,
+          "minimum": 1281,
+          "maximum": 1578
+        },
+        "screenObservedMs": {
+          "samples": 10,
+          "median": 4773.0,
+          "minimum": 4594,
+          "maximum": 5000
+        },
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ]
+      },
+      "warm": {
+        "samples": 10,
+        "firstAttempt": 10,
+        "event": "First observed automatic state write on the virtual phone",
+        "observedMs": {
+          "samples": 10,
+          "median": 406.0,
+          "minimum": 375,
+          "maximum": 453
+        },
+        "screenObservedMs": {
+          "samples": 10,
+          "median": 3757.5,
+          "minimum": 3672,
+          "maximum": 3844
+        },
+        "writes": [
+          "GET_STATE"
+        ]
+      },
+      "decodedWarmReplyMs": {
+        "samples": 10,
+        "median": 122.0,
+        "minimum": 85,
+        "maximum": 143
+      },
+      "explicitDisconnect": {
+        "trial": "97-stop",
+        "mode": "Explicit Disconnect, stop phone app, reopen, manual Connect",
+        "idleObservationMs": 11235,
+        "writesWhileIdle": [],
+        "serviceWhileIdle": false,
+        "operationsOnDisconnect": [],
+        "manualTapCount": 1,
+        "manualApprovalObservedMs": 437,
+        "playerSleptThroughout": true,
+        "writes": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "recoverySteps": 0,
+        "firstAttempt": true,
+        "appliedReadMs": 101
+      },
+      "companionReopened": {
+        "trial": "98-reopen",
+        "mode": "Android Task Manager Stop on virtual Companion, then reopen once, Back and sleep",
+        "serviceAbsent": true,
+        "oldControlsAbsent": true,
+        "phoneProcessStayed": true,
+        "delayBeforeReopenMs": 8594,
+        "serviceObservedMs": 2047,
+        "automaticApprovalObservedMs": 3187,
+        "phoneWritesBeforeRefresh": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "recoverySteps": [
+          "DIRECT",
+          "FIND_SAVED"
+        ],
+        "phases": [
+          "connecting",
+          "retrying",
+          "connecting",
+          "retrying",
+          "connecting",
+          "connected"
+        ],
+        "backClosedWindow": true,
+        "playerAsleepAfterBackAndSleep": true,
+        "appliedReadMs": 98
+      }
+    },
+    "virtualLongInterruptions": [
+      {
+        "run": "99-late",
+        "playerOffToEnableRequestMs": 118562,
+        "firstWaitSurvivedHome": true,
+        "cancelBoundsUnchanged": true,
+        "attempts": [
+          "FIND_SAVED",
+          "FINAL",
+          "WAIT",
+          "LAST_DIRECT",
+          "VISIBLE_WAIT"
+        ],
+        "extraWaitLeftForHome": false,
+        "noCommandsWhileOff": true,
+        "advertisingToApprovedMs": 214,
+        "radioEnabledToAuthObservationMs": 1422,
+        "radioEnabledToControlsObservationMs": 4609,
+        "commandsBeforeRefresh": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "manualReadAppliedMs": 91,
+        "phases": [
+          "connecting",
+          "retrying",
+          "connecting",
+          "retrying",
+          "waiting",
+          "retrying",
+          "connecting",
+          "retrying",
+          "waiting",
+          "connecting",
+          "connected"
+        ],
+        "sameProcessesWhilePlayerSlept": true
+      },
+      {
+        "run": "100-home",
+        "playerOffToEnableRequestMs": 118141,
+        "firstWaitSurvivedHome": true,
+        "cancelBoundsUnchanged": true,
+        "attempts": [
+          "FIND_SAVED",
+          "FINAL",
+          "WAIT",
+          "LAST_DIRECT",
+          "VISIBLE_WAIT"
+        ],
+        "extraWaitLeftForHome": true,
+        "noCommandsWhileOff": true,
+        "advertisingToApprovedMs": 6135,
+        "radioEnabledToAuthObservationMs": 6969,
+        "radioEnabledToControlsObservationMs": 10141,
+        "commandsBeforeRefresh": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "manualReadAppliedMs": 75,
+        "phases": [
+          "connecting",
+          "retrying",
+          "connecting",
+          "retrying",
+          "waiting",
+          "retrying",
+          "connecting",
+          "retrying",
+          "waiting",
+          "failed",
+          "connecting",
+          "connected"
+        ],
+        "sameProcessesWhilePlayerSlept": true,
+        "idleAfterRadioOnBeforeReopenMs": 6172,
+        "reopenToAuthObservationMs": 797
+      }
+    ],
+    "virtualOutagesBehindHome": [
+      {
+        "run": "101-asleep",
+        "bothAsleepSamples": 9,
+        "bothProcessesStayed": true,
+        "playerStayedAsleep": true,
+        "offToEnableRequestMs": 25047,
+        "enabledToPhoneWakeMs": 4547,
+        "approvedWhileBothAsleep": true,
+        "attemptsBeforeWake": [
+          "FIND_SAVED",
+          "FINAL",
+          "WAIT"
+        ],
+        "advertisingToApprovalWhileAsleepMs": 184,
+        "writesBeforeWake": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "operationsAfterWake": [
+          "GET_STATE"
+        ],
+        "allAppliedReplyMs": [
+          34,
+          140,
+          107
+        ],
+        "phases": [
+          "connecting",
+          "retrying",
+          "connecting",
+          "retrying",
+          "waiting",
+          "connecting",
+          "connected"
+        ],
+        "playback": [
+          "none"
+        ]
+      },
+      {
+        "run": "102-asleep",
+        "bothAsleepSamples": 4,
+        "bothProcessesStayed": true,
+        "playerStayedAsleep": true,
+        "offToEnableRequestMs": 7250,
+        "enabledToPhoneWakeMs": 4609,
+        "approvedWhileBothAsleep": true,
+        "attemptsBeforeWake": [
+          "FIND_SAVED",
+          "FINAL"
+        ],
+        "advertisingToApprovalWhileAsleepMs": 266,
+        "writesBeforeWake": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "operationsAfterWake": [
+          "GET_STATE"
+        ],
+        "allAppliedReplyMs": [
+          65,
+          187,
+          94
+        ],
+        "phases": [
+          "connecting",
+          "retrying",
+          "connecting",
+          "retrying",
+          "connecting",
+          "connected"
+        ],
+        "playback": [
+          "none"
+        ]
+      },
+      {
+        "run": "103-asleep",
+        "bothAsleepSamples": 16,
+        "bothProcessesStayed": true,
+        "playerStayedAsleep": true,
+        "offToEnableRequestMs": 50438,
+        "enabledToPhoneWakeMs": 4547,
+        "approvedWhileBothAsleep": true,
+        "attemptsBeforeWake": [
+          "FIND_SAVED",
+          "FINAL",
+          "WAIT"
+        ],
+        "advertisingToApprovalWhileAsleepMs": 220,
+        "writesBeforeWake": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "operationsAfterWake": [
+          "GET_STATE"
+        ],
+        "allAppliedReplyMs": [
+          50,
+          184,
+          113
+        ],
+        "phases": [
+          "connecting",
+          "retrying",
+          "connecting",
+          "retrying",
+          "waiting",
+          "connecting",
+          "connected"
+        ],
+        "playback": [
+          "none"
+        ]
+      },
+      {
+        "run": "104-asleep",
+        "bothAsleepSamples": 40,
+        "bothProcessesStayed": true,
+        "playerStayedAsleep": true,
+        "offToEnableRequestMs": 104390,
+        "enabledToPhoneWakeMs": 13313,
+        "approvedWhileBothAsleep": false,
+        "attemptsBeforeWake": [
+          "FIND_SAVED",
+          "FINAL",
+          "WAIT",
+          "LAST_DIRECT"
+        ],
+        "advertisingToApprovalWhileAsleepMs": null,
+        "writesBeforeWake": [],
+        "operationsAfterWake": [
+          "HELLO",
+          "AUTHORIZE"
+        ],
+        "allAppliedReplyMs": [
+          59,
+          192
+        ],
+        "phases": [
+          "connecting",
+          "retrying",
+          "connecting",
+          "retrying",
+          "waiting",
+          "retrying",
+          "connecting",
+          "failed",
+          "connecting",
+          "connected"
+        ],
+        "playback": [
+          "none"
+        ]
+      }
+    ],
+    "stoppedPlayerReopenedWithRadioOff": {
+      "run": "105-reopen-off",
+      "stoppedMs": 359,
+      "offMs": 594,
+      "reopenMs": 4234,
+      "restoredMs": 6203,
+      "readyBehindSleepMs": 14688,
+      "steps": [
+        "FIND_SAVED",
+        "FINAL"
+      ],
+      "enableRequestMs": 14781,
+      "enabledMs": 15047,
+      "approvedMs": 16391,
+      "controlsMs": 20172,
+      "beforeManual": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "phases": [
+        "connecting",
+        "retrying",
+        "connecting",
+        "connected"
+      ],
+      "ops": [
+        "HELLO",
+        "AUTHORIZE",
+        "GET_STATE"
+      ],
+      "applied": [
+        58,
+        179,
+        77
+      ],
+      "hostSleptOnReturn": true,
+      "newHostProcess": true,
+      "samePhoneProcess": true,
+      "advertisementToApprovedMs": 248
+    },
+    "distinctReportsFromOnePhoneProcess": 9,
+    "linkedRequestsIncludingSetup": 26,
+    "localLyricsTiming": {
+      "documents": 120,
+      "positions": 48000,
+      "mismatches": 0,
+      "paused": 3769,
+      "finished": 2894,
+      "translated": 8159,
+      "silent": 5226,
+      "scope": "Synthetic positions and speeds including delayed samples, foreground loss and stale playback checks in Dart. Compared current, translated and next lines plus pause and end state with Swift on Windows. No iOS runtime or physical display."
+    },
+    "labelRegionSamples": {
+      "a11y91": {
+        "regions": 29,
+        "min": 6.36,
+        "max": 8.88,
+        "low": 0
+      },
+      "cjk91": {
+        "regions": 34,
+        "min": 6.36,
+        "max": 9.61,
+        "low": 0
+      }
+    },
+    "python": [
+      111,
+      222
+    ]
+  }
 }

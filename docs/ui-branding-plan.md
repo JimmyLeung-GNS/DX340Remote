@@ -1,5 +1,11 @@
 # Pending task UX-01: app UI and logo design
 
+## 23 December 2026 · Keeping controls steady
+
+**Cancel connection** stays in one place during a retry or wait. An old press cannot disconnect the newly authorized player. Player and Lyrics reserve space for the largest number on the volume scale. Large increases show which output is active, the current and requested levels and how many steps the change will take. These controls use the scale reported by the player.
+
+The [latest layout and playback control tests](test-results/2026-12-23-saved-player-return.md) include large text, compact phones, a change of output while a confirmation is open, and a missing reply. VoiceOver, physical screen readability, real output changes and iPhone Lock Screen delivery remain open.
+
 ## 22 December 2026 · Player, lyrics and first setup
 
 The shared player keeps the reported number visible during an interrupted adjustment and offers a read-only refresh when necessary. In the lyrics reader, the speaker reveals the same guarded slider while keeping the current line visible. Compact landscape layouts keep the full controls on Player. First setup points to Android pairing notifications. The saved connection keeps its shorter instructions. An unavailable app no longer looks connected or shows controls for a cached song.
