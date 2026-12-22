@@ -22,15 +22,15 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
         let cues = ["paper boats", "city lights", "before dawn", "river stones"].filter { lines.contains($0) }
         return (lines.contains("glass harbor") && cues.count >= 2, cues.count, tabs)
     }
-    if heading == "volume-player" {
-        let controls = lines.filter { $0 == "volume" || $0 == "<)) volume" }
-        return (tabs && !controls.isEmpty && lines.contains("wired headphones") && lines.contains("30"), controls.count, tabs)
-    }
-    if heading == "player-detail" {
-        // In both iPhone runs Vision grouped the blue speaker glyph with
-        // the label. Keep the rest of the observation and song names exact.
-        let controls = lines.filter { $0 == "volume" || $0 == "<)) volume" }
-        return (tabs && lines.contains("glass harbor") && lines.contains("studio sample") && !controls.isEmpty, controls.count, tabs)
+    if heading == "volume-player" || heading == "player-detail" {
+        // Vision can group the blue speaker with the label. Allow only
+        // spellings seen in the simulator. "Last volume" is a stale state.
+        let labels = ["volume", "<)) volume", "()) volume"]
+        let controls = lines.filter { labels.contains($0) }
+        let expected = heading == "volume-player"
+            ? lines.contains("wired headphones") && lines.contains("30")
+            : lines.contains("glass harbor") && lines.contains("studio sample")
+        return (tabs && !controls.isEmpty && expected, controls.count, tabs)
     }
     // The new collection screen shows Playlists in the title bar and
     // Library only in the tab bar. Require its unique fixture row as well.
@@ -69,12 +69,19 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
         ("one cue only", ["Glass Harbor", "City lights"], "lyrics-reader", false),
         ("player scale", ["Volume", "30", "Wired headphones"] + tabs, "volume-player", true),
         ("player scale with speaker", ["<)) Volume", "30", "Wired headphones"] + tabs, "volume-player", true),
+        ("slider speaker from Vision", ["()) Volume", "30", "Wired headphones"] + tabs, "volume-player", true),
+        ("slider with a stale reading", ["()) Last volume", "30", "Wired headphones"] + tabs, "volume-player", false),
+        ("slider with a different label", ["Any volume", "30", "Wired headphones"] + tabs, "volume-player", false),
+        ("slider without a number", ["()) Volume", "0:30 / 3:21", "Wired headphones"] + tabs, "volume-player", false),
+        ("slider with a different output", ["()) Volume", "30", "Speaker"] + tabs, "volume-player", false),
+        ("slider without Setup", ["()) Volume", "30", "Wired headphones", "Player", "Library", "Queue"], "volume-player", false),
         ("different output", ["Volume", "30", "Speaker"] + tabs, "volume-player", false),
         ("wrong level", ["Volume", "36", "Wired headphones"] + tabs, "volume-player", false),
         ("missing control", ["30", "Wired headphones"] + tabs, "volume-player", false),
         ("missing navigation", ["Volume", "30", "Wired headphones"], "volume-player", false),
         ("player detail", ["Glass Harbor", "Studio Sample", "Volume"] + tabs, "player-detail", true),
         ("player speaker icon", ["Glass Harbor", "Studio Sample", "<)) Volume"] + tabs, "player-detail", true),
+        ("alternate speaker icon", ["Glass Harbor", "Studio Sample", "()) Volume"] + tabs, "player-detail", true),
         ("unrelated volume label", ["Glass Harbor", "Studio Sample", "No Volume"] + tabs, "player-detail", false),
         ("speaker without track", ["Studio Sample", "<)) Volume"] + tabs, "player-detail", false),
         ("speaker without artist", ["Glass Harbor", "<)) Volume"] + tabs, "player-detail", false),

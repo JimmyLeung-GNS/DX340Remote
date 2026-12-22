@@ -4,7 +4,7 @@ The owner resumed development after the [Mac transfer](2026-12-22-player-volume.
 
 ## Physical equipment
 
-**Verified by read-only inspection.** The DX340 was available again on this Windows PC. At 12:21, 13:17, 14:19 and 15:01 the player ran Android 13 with Companion 0.1.0 (1), APK `0487c979d79116f17a78843e9512cd9db08fdc86db42aabf33a028ef3abe58c9`. This is the build from the Mac. Wired media level stayed at 30. Mango Player 4.1.37 was paused at 79,253 ms and Apple Music 7.1.0 at 15,601 ms. The service and GATT connection were present. The card was mounted. The sampled controller and source preferences, notification and accessibility access and mount inventory matched. No test changed playback, volume, controller access, apps, settings or storage on this player.
+**Verified by read-only inspection.** The DX340 was available again on this Windows PC. At 12:21, 13:17, 14:19, 15:01 and 15:35 the player ran Android 13 with Companion 0.1.0 (1), APK `0487c979d79116f17a78843e9512cd9db08fdc86db42aabf33a028ef3abe58c9`. This is the build from the Mac. Wired media level stayed at 30. Mango Player 4.1.37 was paused at 79,253 ms and Apple Music 7.1.0 at 15,601 ms. The service and GATT connection were present. The card was mounted. The sampled controller and source preferences, notification and accessibility access and mount inventory matched. No test changed playback, volume, controller access, apps, settings or storage on this player.
 
 **Previous evidence only.** The Mac recorded SD Card in Apple Music's own UI at 11:43. The Windows checks did not open Apple Music or verify its downloads. The last recorded personal iPhone 15 Pro installation was the shared 0.2.0 (2) app and extension from `20e57be` on iOS 27.4. The Pixel 9a last had Remote 84. See [the earlier Android checks](2026-12-22-lyrics-volume.md) for Remote 85.
 
@@ -40,9 +40,11 @@ The virtual player was asleep during the reads. Each report passed `scripts/summ
 * **Verified on 06366c38 / d1e52978.** Updating in place retained approval. Disconnect persisted through a cold phone launch. No write was submitted in the eight-second observation. One deliberate Connect tap restored control with the virtual player still asleep. Exchanging builds in both directions required no repeat pairing.
 * **Verified on f317f79b / d1e52978.** The in-place Remote update kept the saved player. Disconnect survived a cold launch. The phone submitted no write during the nine-second observation. A single Connect tap sent HELLO and AUTHORIZE without new pairing. All 68 subsequent state reads applied while the virtual player slept.
 
-### Background and return, runs 68–69
+### Background and return, runs 68–69 and 75–76
 
 **Passed in simulation on 06366c38 / d1e52978.** With the virtual player already asleep, the phone exported an idle baseline and went Home. Both displays then slept. The host monotonic clock measured 1,800.02 seconds over 61 samples, 30 seconds apart. Rounded wall-clock time on Windows went from 14:32:43 to 15:02:41. Both Android sleep and wake counters, process IDs and foreground services stayed unchanged. The virtual GATT server reported a connection at every sample. On waking only the virtual phone and reopening Remote, the player stayed asleep. The comparison against the baseline had no connection phase changes and one new request, GET_STATE, applied in 118 ms. No playback, selection or volume command appeared. This is a sampled emulator result with a virtual radio. It cannot close the unplugged physical gate or establish a real battery drain.
+
+**Passed in simulation on the final Remote and Companion, f317f79b / d1e52978.** The 61 samples spanned 1800.05 seconds between the first and last checks. Another check after the 30-minute mark and before waking the phone confirmed the same sleep and wake counters, virtual GATT connection, foreground services and processes. The baseline from run 74 and the report after the phone returned show zero connection transitions. The single new request was the next GET_STATE in the same series, applied in 298 ms. The virtual player remained asleep. No volume or playback command occurred.
 
 ## Intentional faults and local gestures
 
@@ -68,6 +70,13 @@ The virtual player was asleep during the reads. Each report passed `scripts/summ
 | Additional local layout exercises | **Passed with contrast warnings.** 432 cases across both platforms, compact, landscape, tablet and up to 3.2× text. Two separate 60-capture sets had no tap-size or label warning. The first font fixture lacked CJK glyphs. The Microsoft JhengHei repeat showed the bilingual cues. Flutter estimated low contrast on 29 and 34 label regions respectively. Sampling the most contrasting repeated text color against the dominant background in those regions gave 6.36–8.88 and 6.36–9.61 to 1. These samples cannot certify device accessibility. |
 
 **Supplementary Flutter rendering.** The lyrics controls and file, search, timing and Live Lyrics panels were checked at eight layouts each. All nine sample cues were checked just before, at and just after the timestamp, including a silent section. The volume fixture rendered the reported values 0 through 100 and matched each displayed number to the slider. These checks used test data and a local Windows font. They cannot establish that the player applies every requested value.
+
+## Additional Windows checks on the application source at b30e39a
+
+* **Verified by read-only inspection at 15:21 UTC.** `scripts/android-player-inventory.py` queried Mango and Apple Music separately over USB. Both apps matched the versions recognized by the adapters. Each exposed one framework media browser service. Apple Music advertised selection by media ID and queue item. Mango advertised toggle, next and previous. These declarations alone cannot establish that a service accepts this client or plays the requested item.
+* **Passed in a local timing comparison.** The Dart lyric reader model and Swift Live Lyrics timeline agreed on 26,400 synthetic positions across 80 bilingual documents. Cases covered cue boundaries, paused and moving positions, offsets, blank cues and song endings. No iPhone or Bluetooth clock was involved.
+* **Passed in the JVM benchmark.** `:library-cache:metadataBenchmark` with 10,000 in-memory tracks and 400 pages measured 1.0233 ms for the first cached page and 10.672 ms for the first uncached page. The largest encoded page was 5,014 bytes. This measures LibraryIndex alone. It excludes phone rendering, the production browser cache, source scans, radio and player response times.
+* **Hosted checks.** Keep [the first screenshot failure and its correction](../continuous-verification.md) separate from application behavior. The correction changes the verification script only.
 
 ## Next physical checks
 

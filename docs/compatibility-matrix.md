@@ -7,7 +7,7 @@
 | Scope | Result | What remains |
 | --- | --- | --- |
 | New Remote with Companion 128, Remote 85 with new Companion | **Verified in emulators** with saved approvals and legacy IDs in both directions | Phone and DAP radio behavior |
-| Updated pair | **Verified in emulators** across the 32-entry history limit, including deliberate Disconnect and a saved return | Bluetooth audio accessory, sleep, bag, range, walk, battery, calls and T01 |
+| Updated pair | **Verified in emulators** across the 32-entry history limit, including deliberate Disconnect, a saved return and 30 minutes of sampled virtual sleep | Bluetooth audio accessory, sleep, bag, range, walk, battery, calls and T01 |
 | Volume and lyrics | **Verified in automated tests** for gesture retirement, missing replies, bilingual lyrics and compact controls | Physical phone buttons, slider, hardware wheel, headphones, new output and active source |
 | Installed DX340 | **Verified read only** at wired 30 with the earlier Companion | New builds have no physical result here |
 | iPhone 15 Pro | **Previous direct installation only** | Personal update with Live Lyrics, BLE, recovery and background behavior |

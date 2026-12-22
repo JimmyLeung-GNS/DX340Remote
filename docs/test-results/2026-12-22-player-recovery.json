@@ -235,6 +235,29 @@
         "AUTHORIZE"
       ],
       "virtualPlayerAsleep": true
+    },
+    "currentBackground": {
+      "run": "75-76",
+      "phone": "current",
+      "host": "current",
+      "startUtc": "2026-12-22T15:06:38Z",
+      "endUtc": "2026-12-22T15:36:38Z",
+      "recheckedBeforeWakeUtc": "2026-12-22T15:36:45Z",
+      "samples": 61,
+      "monotonicSpanSeconds": 1800.05,
+      "sampledSleepAndWakeStampsUnchanged": true,
+      "processesAndForegroundServicesUnchanged": true,
+      "virtualGattConnectionObservedEverySample": true,
+      "connectionEvents": 0,
+      "returnRequests": [
+        {
+          "operation": "GET_STATE",
+          "result": "result",
+          "terminalApplied": true,
+          "finishedAfterMs": 298
+        }
+      ],
+      "unpluggedPhysicalGate": "NOT TESTED"
     }
   }
 }
