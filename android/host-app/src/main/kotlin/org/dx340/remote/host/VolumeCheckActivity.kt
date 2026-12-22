@@ -2,16 +2,20 @@ package org.dx340.remote.host
 
 import android.app.Activity
 import android.os.Bundle
+import android.text.InputFilter
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.widget.*
 import org.dx340.remote.sources.VolumeSample
 
-/** The wheel flow only observes the two levels the listener chooses. Nothing is saved to disk. */
+/** The two wheel confirmations only observe levels. No setup data is written to disk. */
 class VolumeCheckActivity : Activity() {
     private lateinit var body: LinearLayout
     private lateinit var summary: TextView
+    private lateinit var step: TextView
+    private lateinit var level: TextView
+    private lateinit var range: TextView
     private lateinit var guide: TextView
     private lateinit var message: TextView
     private lateinit var output: EditText
@@ -22,25 +26,33 @@ class VolumeCheckActivity : Activity() {
     private lateinit var returnStep: Button
     private lateinit var heardUp: Button
     private lateinit var cancel: Button
+    private lateinit var more: Button
+    private lateinit var options: LinearLayout
+    private lateinit var rename: LinearLayout
     private lateinit var sources: List<Button>
+    private var expanded = false
+    private var suggestion = "DX340 output"
+    private var suggestedFor: String? = null
+    private var wasReady = false
     private var displayed: VolumeSample? = null
     private var displayedCheck = ""
     private val control get() = HostService.instance?.sources?.outputVolume?.control
     private val poll = object : Runnable {
         override fun run() {
-            // Some players report wheel moves without a media-session callback.
+            // Wheel turns can arrive without a media-session callback.
             if (control?.check == null || control?.check?.phase == "wheel") refresh()
-            body.postDelayed(this, 600)
+            body.postDelayed(this, 500)
         }
     }
 
+    private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         title = "Phone volume"
-        val margin = (20 * resources.displayMetrics.density).toInt()
+        expanded = savedInstanceState?.getBoolean("expanded") == true
         body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(margin, margin, margin, margin)
+            setPadding(dp(20), dp(16), dp(20), dp(24))
         }
         setContentView(ScrollView(this).apply {
             addView(body)
@@ -51,63 +63,118 @@ class VolumeCheckActivity : Activity() {
             }
         })
         text("Phone volume", 28f).setAccessibilityHeading(true)
-        summary = text("", 22f)
+        summary = text("", 16f)
+        step = text("", 20f).apply {
+            setPadding(0, dp(20), 0, dp(4))
+            setAccessibilityHeading(true)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        level = text("", 32f).apply { fontFeatureSettings = "tnum" }
+        range = text("", 18f).apply { fontFeatureSettings = "tnum" }
         guide = text("")
-        output = EditText(this).apply {
-            hint = "Output name, e.g. AMP15 wired"
-            setSingleLine()
-            setText(savedInstanceState?.getString("outputLabel") ?: "")
+        ceiling = button("Use current volume as maximum", guardLevel = true, primary = true) {
+            run {
+                control?.chooseCeiling(outputName(), current())
+                expanded = false
+            }
         }
-        body.addView(output)
-        ceiling = button("Use current level as maximum", guardLevel = true) {
-            run { control?.chooseCeiling(output.text.toString(), current()) }
-        }
-        enable = button("Confirm range", guardLevel = true) {
+        enable = button("Enable phone control", guardLevel = true, primary = true) {
             run { control?.confirmWheelRange(displayedCheck, current().current) }
         }
         message = text("").apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         heardDown = button("I heard the quieter step") { run { control?.confirmDown(displayedCheck) } }
         returnStep = button("Return to starting volume") { run { control?.returnStep(displayedCheck, ::complete) } }
         heardUp = button("I heard the return · enable this range") { run { control?.confirmReturn(displayedCheck) } }
-        cancel = button("Clear range") {
-            run { control?.reset(); message.text = "Range cleared. The level stays where you left it." }
+        cancel = button("Cancel setup") {
+            run {
+                val current = control ?: error("VOLUME_SOURCE_NOT_READY")
+                val pending = current.check?.takeIf { it.id == displayedCheck } ?: error("EXPIRED_VOLUME_CHECK")
+                if (pending.phase == "wheel") current.cancelWheelCheck(pending.id) else current.reset()
+                message.setText(R.string.volume_setup_cancelled)
+            }
         }
-        button("Refresh level") { refresh() }
-        button("Back to Companion") { finish() }
-        text("Use one music app at a time", 20f).setAccessibilityHeading(true)
+        more = button("More options") { expanded = !expanded; refresh() }
+        options = group()
+        rename = group(options)
+        val nameLabel = text("Output name (optional)", 16f, rename)
+        output = EditText(this).apply {
+            id = View.generateViewId()
+            nameLabel.labelFor = id
+            hint = "DX340 output"
+            minHeight = dp(48)
+            setSingleLine()
+            filters = arrayOf(InputFilter.LengthFilter(80))
+            setText(savedInstanceState?.getString("outputLabel").orEmpty())
+        }
+        rename.addView(output)
+        button("Refresh level", parent = options) { refresh() }
         sources = listOf("Mango Player" to "com.ibasso.music", "Apple Music" to "com.apple.android.music").map { (name, pkg) ->
-            button("Choose $name") { run { HostService.instance?.sources?.select(pkg) } }
+            button("Choose $name", parent = options) { run { HostService.instance?.sources?.select(pkg) } }
         }
-        text("An output change or service restart clears the range. Check it again after changing headphones, amp or gain. Some switches aren’t detected.")
-        begin = button("Alternative · test one step quieter", guardLevel = true) {
-            run { control?.begin(output.text.toString(), current(), ::complete) }
+        begin = button("Alternative · test one step quieter", guardLevel = true, parent = options) {
+            run {
+                control?.begin(outputName(), current(), ::complete)
+                expanded = false
+            }
         }
+        button("Use normal volume · clear all limits", parent = options) {
+            run {
+                control?.reset()
+                message.setText(R.string.volume_ranges_cleared)
+                expanded = false
+            }
+        }
+        button("Back to Companion") { finish() }
+        text("Check the level after changing headphones, amp or gain. Optional limits apply until the output changes or Companion restarts.", 15f)
         refresh()
     }
+
+    private fun outputName() = volumeName(output.text.toString(), suggestion)
     private fun current() = displayed ?: error("VOLUME_SOURCE_NOT_READY")
-    private fun text(value: String, size: Float = 17f) = TextView(this).apply {
-        text = value; textSize = size; setPadding(0, 10, 0, 10)
-    }.also { body.addView(it) }
-    private fun button(value: String, guardLevel: Boolean = false, action: () -> Unit): Button =
-        Button(this).apply {
-        // The wheel may move while a finger is down. A refreshed label is not
-        // consent to accept a different maximum, minimum or test level.
+    private fun group(parent: LinearLayout = body) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+    }.also { parent.addView(it, LinearLayout.LayoutParams(-1, -2)) }
+    private fun text(value: String, size: Float = 17f, parent: LinearLayout = body) = TextView(this).apply {
+        text = value; textSize = size; setPadding(0, dp(4), 0, dp(8))
+    }.also { parent.addView(it) }
+
+    private fun button(value: String, guardLevel: Boolean = false, primary: Boolean = false,
+                       parent: LinearLayout = body, action: () -> Unit): Button {
+        // Observe the level at touch-down, leaving click dispatch (including accessibility)
+        // to the platform Button. OutputVolume also re-reads the level at confirmation.
         var atTouch: Pair<VolumeSample?, String>? = null
-        text = value; isAllCaps = false; minHeight = (50 * resources.displayMetrics.density).toInt()
-        if (guardLevel) setOnTouchListener { _, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> atTouch = displayed to displayedCheck
-                MotionEvent.ACTION_CANCEL -> atTouch = null
+        val button = if (!guardLevel) Button(this) else object : Button(
+            this@VolumeCheckActivity, null,
+            if (primary) 0 else android.R.attr.buttonStyle,
+            if (primary) android.R.style.Widget_Material_Button_Colored else 0
+        ) {
+            override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> atTouch = displayed to displayedCheck
+                    MotionEvent.ACTION_CANCEL -> atTouch = null
+                }
+                val handled = super.dispatchTouchEvent(event)
+                if (event.actionMasked == MotionEvent.ACTION_UP) {
+                    // A release outside the button may not produce a click.
+                    val released = atTouch
+                    post { if (atTouch === released) atTouch = null }
+                }
+                return handled
             }
-            false
         }
-        setOnClickListener {
+        button.text = value
+        button.isAllCaps = false
+        button.minHeight = dp(52)
+        button.setOnClickListener {
             val captured = atTouch
             atTouch = null
             if (captured != null && captured != (displayed to displayedCheck)) complete("STALE_VOLUME")
             else action()
         }
-    }.also { body.addView(it) }
+        parent.addView(button)
+        return button
+    }
+
     private fun run(action: () -> Unit) {
         try { message.text = ""; action(); refresh() }
         catch (e: Exception) { complete(e.message ?: "VOLUME_NOT_OBSERVED") }
@@ -115,60 +182,82 @@ class VolumeCheckActivity : Activity() {
     private fun complete(error: String?) {
         message.text = when (error) {
             null -> "Player level updated. Confirm only what you heard."
-            "OUTPUT_LABEL_REQUIRED" -> "Name this output first."
             "STALE_VOLUME", "VOLUME_PROFILE_CHANGED" -> "The output or level changed. Check it before continuing."
-            else -> "Check interrupted. Refresh the level. No automatic adjustment was sent."
+            else -> "Check interrupted. Check the level before trying again."
         }
         refresh()
     }
+    private fun View.show(visible: Boolean) {
+        visibility = if (visible) View.VISIBLE else View.GONE
+    }
+    private fun TextView.display(value: String) {
+        if (text.toString() != value) text = value
+    }
+
     private fun refresh() {
         val registry = HostService.instance?.sources
-        val sample = runCatching { control?.sample() }.getOrNull()
-        val data = registry?.outputVolume?.state(sample)
-        val check = control?.check
-        val busy = control?.busy == true
-        val proof = sample?.let { control?.proof(it) }
-        displayed = sample; displayedCheck = check?.id ?: ""
-        val name = if (registry?.selected == "com.ibasso.music") "Mango Player" else "Apple Music"
-        val level = sample?.current
-        val high = check?.sample?.current
-        val ready = !busy && sample?.ready == true
-        summary.text = if (registry == null) "Start phone control in Companion." else
-            "$name · ${level ?: "—"}" + if (proof != null) "\n${proof.label} · ${proof.low}–${proof.high}" else ""
-        guide.text = when {
-            busy -> "Checking the new level…"
-            check?.phase == "wheel" -> "Maximum $high. Turn the wheel down to the quietest level you want to use. Confirm only after hearing both levels. Your phone will change one step per tap."
-            check?.phase == "down" -> "Did the one-step decrease sound quieter?"
-            check?.phase == "return" -> "Return only to the level at the start of this check."
-            check?.phase == "up" -> "Did you hear the return to the initial level?"
-            proof != null -> "Use Volume down and Volume up on the phone while playing. Clear the range to choose new limits."
-            !ready -> data?.optString("reason") ?: "Play the selected app first."
-            else -> "1. Use the wheel to choose a comfortable maximum. Name the output and confirm this level. The phone will never request a higher level."
-        }
-        if (check != null && output.text.toString() != check.label) output.setText(check.label)
+        val volume = registry?.outputVolume
+        val active = volume?.control
+        val sample = runCatching { active?.sample() }.getOrNull()
+        val check = active?.check
+        val busy = active?.busy == true
+        val proof = sample?.let { active?.proof(it) }
         val initial = check == null && proof == null
-        sources.forEach { it.isEnabled = initial && !busy && registry != null }
-        output.visibility = if (initial) View.VISIBLE else View.GONE
-        output.isEnabled = initial && !busy
-        ceiling.visibility = if (initial) View.VISIBLE else View.GONE
-        ceiling.isEnabled = ready && sample.current > sample.minimum
-        ceiling.text = if (level == null) "Use current level as maximum" else "Use $level as maximum"
-        enable.visibility = if (check?.phase == "wheel") View.VISIBLE else View.GONE
-        enable.isEnabled = ready && check != null && sample.key == check.sample.key &&
-            sample.current in sample.minimum until check.sample.current
-        enable.text = if (enable.isEnabled) "I heard both · enable $level–$high" else "Turn the wheel down"
-        begin.visibility = ceiling.visibility
-        begin.isEnabled = ceiling.isEnabled
-        heardDown.visibility = if (check?.phase == "down") View.VISIBLE else View.GONE
-        returnStep.visibility = if (check?.phase == "return") View.VISIBLE else View.GONE
-        heardUp.visibility = if (check?.phase == "up") View.VISIBLE else View.GONE
-        cancel.text = if (check == null) "Clear all volume ranges" else "Cancel and clear ranges"
-        listOf(heardDown, returnStep, heardUp, cancel).forEach { it.isEnabled = !busy && registry != null }
+        val ready = sample?.ready == true
+        val name = if (registry?.selected == "com.ibasso.music") "Mango Player" else "Apple Music"
+        val unavailable = when {
+            registry == null -> "Start phone control in Companion."
+            sample == null -> "Volume is unavailable. Check the player output."
+            else -> "Play a song in $name. Pause other music apps and use an adjustable output."
+        }
+        if (sample != null && volume != null && (suggestedFor != sample.key || ready && !wasReady)) {
+            val replace = (suggestedFor != null && suggestedFor != sample.key) ||
+                output.text.isBlank() || output.text.toString() == suggestion
+            suggestion = volume.suggestedLabel()
+            if (replace) output.setText(suggestion)
+            suggestedFor = sample.key
+        }
+        wasReady = ready
+        val state = if (initial && !expanded && !busy) {
+            val direct = sample?.let { active?.levelToken(it) } != null
+            if (direct) WheelSetup("Ready for phone control",
+                "On your phone, drag the volume slider or tap − or +. You can also use the wheel.")
+            else WheelSetup("Volume unavailable", unavailable)
+        } else wheelSetup(sample, check, proof, busy, unavailable)
+        displayed = sample
+        displayedCheck = check?.id.orEmpty()
+        summary.display(if (registry == null) "Companion is off" else "$name · ${check?.label ?: proof?.label ?: outputName()}")
+        step.display(state.title)
+        level.show(sample != null)
+        level.display("Volume ${sample?.current ?: "—"}")
+        range.show(state.range != null)
+        range.display(state.range.orEmpty())
+        guide.display(state.instruction)
+        ceiling.show(initial && state.action != null)
+        enable.show(check?.phase == "wheel" && state.action != null)
+        ceiling.isEnabled = initial && state.allowed
+        enable.isEnabled = check?.phase == "wheel" && state.allowed
+        if (initial) state.action?.let { ceiling.display(it) }
+        heardDown.show(!busy && check?.phase == "down")
+        returnStep.show(!busy && check?.phase == "return")
+        heardUp.show(!busy && check?.phase == "up")
+        cancel.show(check != null)
+        cancel.isEnabled = !busy
+        cancel.display(if (check?.phase == "wheel") "Cancel setup" else "Cancel and clear ranges")
+        more.show(check == null && !busy)
+        more.display(if (expanded) "Hide options" else "Optional volume limits and sources")
+        options.show(check == null && expanded && !busy)
+        rename.show(initial)
+        sources.forEach { it.show(initial && registry != null) }
+        begin.show(initial)
+        begin.isEnabled = initial && state.allowed
+        message.show(message.text.isNotEmpty())
     }
+
     override fun onResume() {
         super.onResume()
         HostService.instance?.observer = { runOnUiThread { refresh() } }
-        refresh(); body.postDelayed(poll, 600)
+        refresh(); body.postDelayed(poll, 500)
     }
     override fun onPause() {
         body.removeCallbacks(poll)
@@ -176,7 +265,8 @@ class VolumeCheckActivity : Activity() {
         super.onPause()
     }
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putString("outputLabel", output.text.toString())
+        outState.putBoolean("expanded", expanded)
+        if (outputName() != suggestion) outState.putString("outputLabel", output.text.toString())
         super.onSaveInstanceState(outState)
     }
 }

@@ -170,15 +170,9 @@ For the native/assisted capability-boundary component test, prefer the debug rec
 
 ## Local output-volume verification
 
-The shared Flutter phone Player has volume buttons, enabled only for a locally confirmed pair of levels in the current companion session. The older native reference phone screens do not yet expose these buttons. Phone Bluetooth operation remains a separate acceptance test.
+With the updated Companion and shared phone app, open **Player**. Verify that the [volume slider and step buttons](connection-guide.md#control-the-player-volume) show the current DX340 level without a setup prompt or a write on connect. Start with a low, comfortable wheel setting on the intended output and only one active local music app.
 
-1. Connect your usual headphones/output and choose a comfortable low level with the DX340 wheel. Play the intended source in Mango or Apple Music; leave the other source paused.
-2. In DX340 Companion, start Bluetooth remote, then tap **Verify output volume on this DX340**. Choose the matching source. Source selection alone does not start music.
-3. Enter the amp/output configuration, for example **AMP15 phone out**. Tap **Test one step quieter**. Confirm **I heard the quieter step** only if you heard it.
-4. Tap **Return to starting volume**, then **I heard the return · enable this range** only if you heard that return. Only the starting level and one step below are enabled; this does not verify the entire hardware range.
-5. On an authorized phone, refresh Player. At either boundary only the inward step is enabled. Restarting/stopping the companion, losing source-session access or an output-device callback clears the check. A wheel value outside the confirmed band disables it. Recheck separately for the other source and after changing amp/output/headphones/gain, since Android cannot identify every physical configuration.
-
-**Clear verification / cancel check** leaves the current volume unchanged. Interrupted commands do not automatically retry or restore volume. Use the DX340 wheel when manual adjustment is needed. Each human observation and API readback must be recorded separately; successful BLE delivery is not an acoustic result.
+For a small check, decrease the level by one, compare the player and phone readings, then tap **+** once to return to the original level. Wait for each readback. Try dragging the thumb down while paused. A failed command should never be retried automatically. Record device readings separately from listener observations. The optional listening check in Companion is for users who prefer a temporary local range.
 
 ## Optional Apple Music browsing
 

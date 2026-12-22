@@ -20,7 +20,8 @@ internal class PlaybackOutput {
 
     /** v1 clients without the optional echo are still checked throughout local preparation. */
     fun matches(op: String, args: JSONObject): Boolean {
-        if (op == "PLAY_ADJACENT" || (op == "PLAY_QUEUE_ITEM" && args.has("mode"))) {
+        if (op == "PLAY_ADJACENT" || (op == "PLAY_QUEUE_ITEM" && args.has("mode")) ||
+            (op == "ADJUST_VOLUME" && args.has("targetVolume"))) {
             return args.opt("outputRevision") == revision
         }
         if (!args.has("outputRevision")) return true

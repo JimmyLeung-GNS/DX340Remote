@@ -629,14 +629,26 @@ class HostService : Service() {
                             result(JSONObject().put("outcome", "dispatched").put("observation", "Await source state; audible completion is not confirmed"))
                         }
                         "ADJUST_VOLUME" -> {
+                            val target = args.has("targetVolume")
+                            val keys = if (target) setOf("targetVolume", "expectedVolume", "levelToken",
+                                "outputRevision", "confirmIncrease") else setOf("delta", "expectedVolume", "profileId")
+                            require(args.keys().asSequence().all { it in keys }) { "INVALID_ARGUMENT" }
                             respond("ACCEPTED")
-                            sources.outputVolume.control.adjust(args.opt("delta"), args.opt("expectedVolume"), args.optString("profileId"), {
-                                authorization.isCurrent(requestLease) && authenticated == device && approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED
-                            }) { error ->
+                            val allowed = {
+                                authorization.isCurrent(requestLease) && authenticated == device &&
+                                    approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED &&
+                                    sources.matchesOutput(op, args)
+                            }
+                            val finish: (String?) -> Unit = { error ->
                                 val data = if (error == null) JSONObject().put("outcome", "observed") else JSONObject().put("code", error)
                                 val value = respond(if (error == null) "RESULT" else "ERROR", data.put("state", sources.state()))
                                 ledger.finish(id, value); releaseGate()
                             }
+                            val volume = sources.outputVolume.control
+                            if (target) volume.setLevel(args.opt("targetVolume"), args.opt("expectedVolume"),
+                                args.opt("levelToken"), args.opt("confirmIncrease"), allowed, finish)
+                            else volume.adjust(args.opt("delta"), args.opt("expectedVolume"),
+                                args.optString("profileId"), allowed, finish)
                         }
                         else -> error("UNSUPPORTED_CAPABILITY")
                     }

@@ -1,6 +1,12 @@
 # Development handoff
 
-## 22 December 2026 · Phone volume, lyrics and iPhone screens
+## 22 December 2026, 19:44 HKT · Move to another device
+
+The owner paused development for transfer. Use `codex/source-recovery-checkpoint` on `JimmyLeung-GNS/DX340Remote` and compare its tip with the outgoing SHA. The [newest physical evidence, hashes and resume steps](test-results/2026-12-22-player-volume.md) supersede the older Companion 128 inventory below. The Android update is already installed and reconnected. The iPhone still uses the earlier 0.2.0 (2) release. The slider and −/+ now need phone validation, a matching-team direct install and a physical test.
+
+Preserve the approved pairing, player level and source apps. Apple Music's own Downloads screen still selected SD Card. Keep credentials and signing material private. The source on GitHub contains neither the signed Android package nor Apple's device provisioning files. The Mac's separate offline transfer package includes a source bundle, manifest, verification script and the already installed signed Companion. No private key is needed to use this source or to verify the APK.
+
+## Earlier on 22 December 2026 · Phone volume, lyrics and iPhone screens
 
 **Remote 85 is built and tested locally.** The [slow file provider check](test-results/2026-12-22-lyrics-volume.md#slow-file-provider-on-remote-85) covers returning twice during a lyrics import. The fix from `d6c1e2eb72f896a88c9bcb40a0a7bbd5ddffba02` passed 1,254 Flutter tests and an offline Android emulator check. The Pixel was no longer visible over USB. No update to 85 was installed. Recheck the phone and signer on return.
 

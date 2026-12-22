@@ -58,15 +58,17 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         { manager.addOnActiveSessionsChangedListener(sessionsChanged, listener, main) },
         { manager.removeOnActiveSessionsChangedListener(sessionsChanged) }, ::loseSessionAccess)
     val outputVolume = AndroidOutputVolume(context, main, { selected + "|" + epoch(selected) + "|" + version(selected) },
-        ::volumeReady, changed, ::routeChanged)
-    private fun volumeReady(): Boolean {
-        val target = controllers[selected] ?: return false
-        if (closed || accessError != null || target.playbackState?.state != PlaybackState.STATE_PLAYING ||
-            target.playbackInfo?.playbackType != MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL) return false
+        ::volumeSourceState, changed, ::routeChanged)
+    private fun volumeSourceState(): Int? {
+        val target = controllers[selected] ?: return null
+        if (closed || accessError != null ||
+            target.playbackInfo?.playbackType != MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL) return null
         return runCatching {
-            val sessions = manager.getActiveSessions(listener)
-            volumeSessionReady(sessions.map { (it.sessionToken == target.sessionToken) to it.playbackState?.state })
-        }.getOrDefault(false)
+            val sessions = manager.getActiveSessions(listener).map {
+                (it.sessionToken == target.sessionToken) to it.playbackState?.state
+            }
+            if (volumeSessionReady(sessions, allowPaused = true)) sessions.single { it.first }.second else null
+        }.getOrNull()
     }
     private var selectionGeneration = 0L
     private val output = PlaybackOutput()
@@ -334,7 +336,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     private fun usingUi(pkg: String) = pkg == PACKAGES[1] && uiLibrary?.enabled == true && !nativeLibrary(pkg)
     private fun supports(pkg: String, flag: Long) = ((controllers[pkg]?.playbackState?.actions ?: 0L) and flag) != 0L
     private fun sourceName(pkg: String) = if (pkg == PACKAGES.first()) "Mango Player" else "Apple Music"
-    fun capabilities(pkg: String): JSONObject = if (!available(pkg)) {
+    fun capabilities(pkg: String, volume: JSONObject? = null): JSONObject = if (!available(pkg)) {
         apps[pkg].unavailableCapabilities(sourceName(pkg))
     } else JSONObject().apply {
         val sessionReady = !closed && accessError == null
@@ -381,7 +383,11 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         put("browseMode", if (usingUi(pkg)) "ui-assisted" else "direct")
         put("canBrowseFolders", pkg == PACKAGES[0] && mangoUiLibrary?.ready == true)
         if (pkg == PACKAGES[0] && mangoUiLibrary?.enabled == true) put("uiBrowseReason", mangoUiLibrary.explanation)
-        put("canSearch", false); put("canAdjustVolume", pkg == selected && outputVolume.state().optBoolean("verified")); put("canResume", false); put("canColdLaunch", false)
+        put("canSearch", false)
+        put("canAdjustVolume", pkg == selected && (volume ?: outputVolume.state()).let {
+            it.optBoolean("verified") || it.has("levelToken")
+        })
+        put("canResume", false); put("canColdLaunch", false)
         put("canShuffle", false); put("canRepeat", false)
         put("reason", if (usingUi(pkg)) uiLibrary?.explanation else "Actions reflect advertised/observed source APIs; physical acceptance remains separate.")
         if (!storage.active) {
@@ -437,7 +443,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             p?.lastPositionUpdateTime ?: 0, android.os.SystemClock.elapsedRealtime())
         val track = currentAppleTrack()
         val artKey = artwork.remember(selected, m?.getBitmap("android.media.metadata.ART") ?: m?.getBitmap("android.media.metadata.ALBUM_ART") ?: m?.description?.iconBitmap)
-        val caps = capabilities(selected)
+        val volume = outputVolume.state()
+        val caps = capabilities(selected, volume)
         val steps = if (selected == PACKAGES.first() && c != null && p != null && MangoAdjacent.eligible(p.state)) {
             adjacentSteps(c, p, m, caps)
         } else {
@@ -474,7 +481,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             .put("duration", duration).put("position", progress.position).put("playbackSpeed", progress.speed)
             .put("playing", p?.state == PlaybackState.STATE_PLAYING)
             .put("playbackState", p?.state ?: 0).put("capabilities", caps)
-            .put("outputRevision", output.revision).put("volume", outputVolume.state())
+            .put("outputRevision", output.revision).put("volume", volume)
             .put("accessError", accessError ?: JSONObject.NULL)
     }
     fun select(pkg: String) {

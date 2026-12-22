@@ -1,0 +1,4 @@
+<resources>
+    <string name="volume_setup_cancelled">Setup cancelled. The level stays where you left it.</string>
+    <string name="volume_ranges_cleared">Ranges cleared. The volume hasn’t changed.</string>
+</resources>

@@ -12,6 +12,7 @@ import 'lyric_lookup.dart';
 part 'continuous_library.dart';
 
 typedef Json = Map<String, dynamic>;
+typedef DeviceVolume = ({int level, int minimum, int maximum, String token});
 Json object(dynamic value) =>
     value is Map ? Map<String, dynamic>.from(value) : {};
 List<Json> objects(dynamic value) =>
@@ -2554,7 +2555,7 @@ class Remote extends ChangeNotifier {
   }
 
   Json get volume => object(state['volume']);
-  // Keep the level and locally confirmed range from the start of the tap.
+  // Bind a press or drag to the original level, range and output.
   // A fresh snapshot cannot grant an old gesture permission on a new output.
   Object _volumeGesture = Object();
   Object get volumeGesture => _volumeGesture;
@@ -2565,7 +2566,65 @@ class Remote extends ChangeNotifier {
     volume['current'],
     volume['verifiedMinimum'],
     volume['verifiedMaximum'],
+    volume['levelToken'],
+    volume['minimum'],
+    volume['maximum'],
   );
+
+  DeviceVolume? get deviceVolume {
+    final data = volume;
+    final level = data['current'],
+        low = data['minimum'],
+        high = data['maximum'];
+    final token = data['levelToken'], output = state['outputRevision'];
+    if (!can('canAdjustVolume') ||
+        data['verified'] != false ||
+        level is! int ||
+        low is! int ||
+        high is! int ||
+        low < 0 ||
+        high > 0x7fffffff ||
+        high <= low ||
+        level < low ||
+        level > high ||
+        token is! String ||
+        token.trim().isEmpty ||
+        token.length > 64 ||
+        output is! String ||
+        !RegExp(r'^[0-9a-f]{32}$').hasMatch(output)) {
+      return null;
+    }
+    return (level: level, minimum: low, maximum: high, token: token);
+  }
+
+  bool get canSetLevel =>
+      _foreground &&
+      _tab == 0 &&
+      action('canAdjustVolume') &&
+      deviceVolume != null;
+
+  Future<bool> setVolumeLevel(
+    int target, {
+    required Object gesture,
+    bool confirmIncrease = false,
+  }) async {
+    final value = deviceVolume;
+    if (value == null ||
+        !canSetLevel ||
+        !identical(gesture, _volumeGesture) ||
+        target < value.minimum ||
+        target > value.maximum ||
+        target == value.level ||
+        (target - value.level > 5 && !confirmIncrease)) {
+      return false;
+    }
+    return command('ADJUST_VOLUME', {
+      'targetVolume': target,
+      'expectedVolume': value.level,
+      'levelToken': value.token,
+      if (confirmIncrease) 'confirmIncrease': true,
+    }, 'canAdjustVolume');
+  }
 
   bool volumeStepAvailable(int delta) {
     if (!action('canAdjustVolume') ||
@@ -3158,6 +3217,7 @@ class Remote extends ChangeNotifier {
       _ => null,
     };
     final bindOutput = switch (type) {
+      'ADJUST_VOLUME' => args.containsKey('targetVolume'),
       'SET_PLAYING' => args['playing'] != false,
       'PLAY_ITEM' ||
       'PLAY_QUEUE_ITEM' ||
@@ -3231,6 +3291,7 @@ class Remote extends ChangeNotifier {
   /// Sync navigation after restoration without replaying an action.
   void restoreTab(int index) {
     if (_tab == index || index < 0 || index > 3) return;
+    _volumeGesture = Object();
     _clearQueueSearch();
     _clearFolderSearch();
     _cancelQueueUpdate();
@@ -3247,6 +3308,7 @@ class Remote extends ChangeNotifier {
   /// requires the player's explicit wake option and section support.
   Future<void> enterTab(int index) async {
     if (_tab != index) {
+      _volumeGesture = Object();
       _clearQueueSearch();
       _clearFolderSearch();
       _cancelQueueUpdate();

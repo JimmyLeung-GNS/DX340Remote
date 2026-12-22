@@ -1,5 +1,7 @@
 # Mac/iPhone test commands
 
+**22 December 2026, 19:44 HKT.** Read the [current transfer](test-results/2026-12-22-player-volume.md) before the historical commands below. Use the existing team for a direct in-place update. The player is already updated. Retain the ordinary app and its Live Lyrics extension.
+
 For personal installation, start with [Use DX340 Remote on your own iPhone](iphone-without-app-store.md). It covers the Windows transfer and local signing path, renewal, the Xcode route and first connection. No App Store submission is required. For the staged Mac procedure, [start at inventory](#1-inventory-before-choosing-a-device). See [current results](status.md) for the tested builds and remaining physical checks.
 
 ## Earlier checkpoints

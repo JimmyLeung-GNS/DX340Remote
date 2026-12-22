@@ -1,18 +1,21 @@
 package org.dx340.remote.sources
 
 import android.content.Context
+import android.database.ContentObserver
+import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Handler
+import android.provider.Settings
 import org.json.JSONObject
 
 /** An idle Bluetooth error session can remain on the DX340 after a receiver disconnects. */
-internal fun volumeSessionReady(sessions: List<Pair<Boolean, Int?>>): Boolean =
+internal fun volumeSessionReady(sessions: List<Pair<Boolean, Int?>>, allowPaused: Boolean = false): Boolean =
     sessions.count { it.first } == 1 && sessions.all { (target, state) ->
-        if (target) state == PlaybackState.STATE_PLAYING
+        if (target) state == PlaybackState.STATE_PLAYING || (allowPaused && state == PlaybackState.STATE_PAUSED)
         else when (state) {
             PlaybackState.STATE_PAUSED, PlaybackState.STATE_STOPPED,
             PlaybackState.STATE_NONE, PlaybackState.STATE_ERROR -> true
@@ -20,15 +23,31 @@ internal fun volumeSessionReady(sessions: List<Pair<Boolean, Int?>>): Boolean =
         }
     }
 
-/** Public STREAM_MUSIC API only; output labels are explicitly confirmed by a listener. */
+/** Public STREAM_MUSIC levels. Only optional local listening checks require active playback. */
 class AndroidOutputVolume(context: Context, handler: Handler, sourceKey: () -> String,
-    sourceReady: () -> Boolean, changed: () -> Unit, private val routeChanged: () -> Unit) {
+    sourceState: () -> Int?, changed: () -> Unit, private val routeChanged: () -> Unit) {
     private val audio = context.getSystemService(AudioManager::class.java)
+    private val resolver = context.contentResolver
+
+    /** A friendly hint only. Android predicts a media route, not the amp, gain or headphone identity.
+     * Never use this label as the range key or send a device name/address to the phone. */
+    fun suggestedLabel(): String {
+        val type = if (Build.VERSION.SDK_INT >= 33) runCatching {
+            val music = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+            audio.getAudioDevicesForAttributes(music).singleOrNull()?.type
+        }.getOrNull() else null
+        return volumeOutputLabel(type)
+    }
     val control = OutputVolume({
         val inventory = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { "${it.id}:${it.type}:${it.address}" }.sorted().joinToString("|")
+        val source = sourceState()
+        val playing = source == PlaybackState.STATE_PLAYING && audio.isMusicActive
+        val variable = !audio.isVolumeFixed
         VolumeSample(sourceKey() + "|" + Build.FINGERPRINT + "|" + inventory,
             audio.getStreamVolume(AudioManager.STREAM_MUSIC), audio.getStreamMinVolume(AudioManager.STREAM_MUSIC),
-            audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), !audio.isVolumeFixed && audio.isMusicActive && sourceReady())
+            audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), variable && playing,
+            variable && (playing || source == PlaybackState.STATE_PAUSED))
     }, { value -> audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0) },
         { delay, task -> handler.postDelayed(task, delay) }, changed)
     private val devices = object : AudioDeviceCallback() {
@@ -39,19 +58,53 @@ class AndroidOutputVolume(context: Context, handler: Handler, sourceKey: () -> S
             if (devices.any { it.isSink }) routeChanged()
         }
     }
-    init { audio.registerAudioDeviceCallback(devices, handler) }
+    // Some DX340 wheel changes do not produce a MediaController callback. Observe the
+    // public settings notification without reading any settings or polling a sleeping player.
+    private var lastLevel = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+    private var closed = false
+    private val levels = object : ContentObserver(handler) {
+        override fun onChange(selfChange: Boolean) {
+            if (closed) return
+            val level = runCatching { audio.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrNull() ?: return
+            if (level == lastLevel) return
+            lastLevel = level
+            if (!control.busy) changed()
+        }
+    }
+    init {
+        audio.registerAudioDeviceCallback(devices, handler)
+        runCatching { resolver.registerContentObserver(Settings.System.CONTENT_URI, true, levels) }
+    }
     fun state(observed: VolumeSample? = null): JSONObject {
         return runCatching {
-            val sample = observed ?: control.sample(); val proof = control.proof(sample)
+            val sample = observed ?: control.sample()
+            val proof = control.proof(sample)
+            val id = control.levelToken(sample)
             JSONObject().put("current", sample.current).put("minimum", sample.minimum).put("maximum", sample.maximum)
+                .putOpt("levelToken", id)
                 .put("verified", proof != null).put("profileId", proof?.id ?: JSONObject.NULL)
                 .put("verifiedMinimum", proof?.low ?: JSONObject.NULL).put("verifiedMaximum", proof?.high ?: JSONObject.NULL)
-                .put("outputLabel", proof?.label ?: JSONObject.NULL)
-                .put("reason", if (proof != null) "Use the confirmed range for this output."
+                .put("outputLabel", proof?.label ?: if (id != null) suggestedLabel() else JSONObject.NULL)
+                .put("reason", if (id != null) "Player volume"
+                    else if (proof != null) "Use the confirmed range for this output."
                     else if (control.check != null) "Finish setting the range in Companion."
                     else if (!sample.ready) "Play only the selected app through the player’s own output to adjust volume."
                     else "In Companion, open Phone volume to set a range for this output.")
         }.getOrElse { JSONObject().put("verified", false).put("reason", "Output volume is unavailable. Open the DX340 companion.") }
     }
-    fun close() { audio.unregisterAudioDeviceCallback(devices); control.close() }
+    fun close() {
+        closed = true
+        runCatching { resolver.unregisterContentObserver(levels) }
+        audio.unregisterAudioDeviceCallback(devices)
+        control.close()
+    }
+}
+
+internal fun volumeOutputLabel(type: Int?): String = when (type) {
+    AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Wired headphones"
+    AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_ACCESSORY -> "USB audio"
+    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET,
+    AudioDeviceInfo.TYPE_BLE_SPEAKER -> "Bluetooth audio"
+    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Speaker"
+    else -> "DX340 output"
 }

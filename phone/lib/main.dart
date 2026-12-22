@@ -9,6 +9,7 @@ import 'ios_style.dart';
 import 'elapsed_time.dart';
 import 'lyrics_sheet.dart';
 import 'playback_shortcut.dart';
+import 'player_volume.dart';
 
 export 'elapsed_time.dart' show ElapsedTime, time;
 
@@ -758,11 +759,9 @@ class _PhoneShellState extends State<PhoneShell>
 
   void explainVolume() => showPlayerMessage(
     'Set up phone volume',
-    'Playback works without volume setup. This number is the level on your player.\n\n'
-        '1. Play music in one app. On your player, open Companion → Phone volume.\n\n'
-        '2. Use the wheel to choose a comfortable maximum. Name your output and confirm.\n\n'
-        '3. Turn the wheel down to your minimum and confirm both levels. Return here to adjust one step at a time.\n\n'
-        'Check again after changing headphones, amp or gain, or restarting Companion.',
+    'Playback works without volume setup. On an updated DX340, drag the slider or tap − or + on Player.\n\n'
+        'If you see Read only, open the selected music app on the DX340 and pause any other music. Check that its output has adjustable volume.\n\n'
+        'Companion → Phone volume shows the output and any optional limits. Older versions may require setting a range there.',
   );
 
   Widget readOnlyVolume() {
@@ -927,6 +926,18 @@ class _PhoneShellState extends State<PhoneShell>
     required bool inlineHelp,
     required Object volumeGesture,
   }) {
+    final device = remote.deviceVolume;
+    if (device != null) {
+      final control = PlayerVolume(
+        key: ObjectKey(volumeGesture),
+        remote: remote,
+        value: device,
+        gesture: volumeGesture,
+      );
+      return [
+        group([control]),
+      ];
+    }
     final values = <Widget>[
       ConstrainedBox(
         constraints: BoxConstraints(minHeight: apple ? 44 : 52),
@@ -2266,6 +2277,7 @@ class _PhoneShellState extends State<PhoneShell>
         if (_tab.value == 3 &&
             remote.authorized &&
             remote.volume['current'] is int &&
+            remote.deviceVolume == null &&
             remote.volume['verified'] != true)
           action(
             'Set up phone volume',

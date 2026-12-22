@@ -136,14 +136,15 @@ If the output changes mid-tap, Remote can cancel the selection. A source may alr
 
 ### Control the player volume
 
-**Read only** shows the actual device level. Playback works without setting a range. Tap the label or **Setup → Set up phone volume** for the steps. Keep using the player’s wheel if the output has fixed volume or the app cannot identify one active source.
+Open **Player** in DX340 Remote. The number beside **Volume** is the DX340’s current level. With both apps updated, no setup is needed.
 
-1. Play a single song in the selected app. On the player, open Companion → **Phone volume**. Check the app and output, and enter a name you recognize.
-2. Use the wheel to choose a comfortable upper limit. Tap **Use … as maximum**. This records the level without changing it.
-3. Turn the wheel down to the lowest level you want to use. Check both numbers and confirm the range on the player. The current level stays where you set it.
-4. On **Player** in Remote, tap **Volume down** or **Volume up** for one player step. Wait for the returned number. A paused source, a changed output, an out-of-range level or a stale tap can disable the buttons.
+* **Drag the slider thumb** to preview a level. Release to change the player once. Tapping elsewhere on the track leaves it alone.
+* **Tap − or +** for one step. Wait for the player to return the new level. Increases of more than five steps require confirmation.
+* **Use the wheel** whenever you prefer. Connecting or reconnecting does not set a level.
 
-Use **Clear all volume ranges** in Companion to withdraw access. An output change detected by Android or a Companion service restart clears the ranges. Recheck the range after changing headphones, amplifier or gain, including changes Android may miss. Levels are specific to each output. The alternative **test one step quieter** changes the volume and asks you to confirm what you heard.
+The slider works with a local playing or paused session. If you see **Read only**, open the selected music app on the DX340, pause other music apps, and check that the output is adjustable. A stale drag is discarded if the wheel, connection or output changes. Check the level again after changing headphones, amplifier or gain.
+
+**Optional limits** are available in **Companion → Phone volume → Optional volume limits and sources**. With one song playing, choose the maximum with the wheel and tap **Use … as maximum**. Turn down to the minimum, listen to both levels and tap **Enable phone control**. This changes the phone to step buttons inside that range. To return to the slider, choose **Use normal volume · clear all limits**. These temporary limits clear if Android detects an output change or Companion restarts. Older versions may require a local range before showing volume controls.
 
 ### If playback or browsing stops
 

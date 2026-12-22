@@ -1,5 +1,7 @@
 # Continue on the next Windows PC
 
+**22 December 2026, 19:44 HKT.** Start with [the latest device switch](test-results/2026-12-22-player-volume.md) and the verified `codex/source-recovery-checkpoint` revision. The DX340 already has the full-scale Companion. Windows can validate the shared phone source. A Mac with the existing team profiles is needed for the iPhone install.
+
 **20 December 2026 update.** Use [the latest handoff](continue-with-another-ai.md), [status](status.md) and [device state](test-results/2026-12-19-apple-library.md#transfer-state-on-20-december). The older records below are historical. The same Windows PC can continue without transferring keys. For another build machine, keep the original Android signing identity private. No AI chat needs a key.
 
 ## Earlier transfers

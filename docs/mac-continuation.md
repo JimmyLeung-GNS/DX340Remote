@@ -1,5 +1,7 @@
 # Mac build and iPhone validation
 
+**22 December 2026, 19:44 HKT.** Resume from [the device switch](test-results/2026-12-22-player-volume.md). Companion already serves the full player scale. The pending install is the shared Flutter phone app. Check the pushed phone verification result, local build inputs, paired device and existing team profiles before a direct update.
+
 30 October2026: the primary development checkout is moving to another Windows PC. Read device-continuation.md for the GitHub/portable source checkpoint, signing-key boundary and exact new-session prompt. The Mac remains the Xcode/signing/physical-iPhone execution host.
 
 For a new checkout, use the published handoff branch and compare HEAD with the outgoing prompt:
