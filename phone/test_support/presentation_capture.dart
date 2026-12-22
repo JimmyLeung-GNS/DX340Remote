@@ -17,7 +17,9 @@ RemoteBridge presentationFor(String mode) {
     throw StateError('Synthetic captures require a debug build.');
   }
   return switch (mode) {
-    'player-detail' || 'lyrics-reader' => LyricCaptureBridge(),
+    'player-detail' => LyricCaptureBridge(),
+    'volume-player' ||
+    'lyrics-reader' => LyricCaptureBridge(playerVolume: true),
     'volume-low' ||
     'volume-high' => VolumeCaptureBridge(low: mode == 'volume-low'),
     'covers-seed' ||
@@ -134,5 +136,7 @@ Future<void> main() async {
   if (bridge is AppleCoverCaptureBridge) await bridge.prepare(remote);
   runApp(DX340App(remote: remote));
   if (mode == 'lyrics-reader') await openLyricFixture(remote);
-  if (bridge is VolumeCaptureBridge) await showVolumeControls();
+  if (bridge is VolumeCaptureBridge || mode == 'volume-player') {
+    await showVolumeControls();
+  }
 }

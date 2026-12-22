@@ -79,6 +79,7 @@ class VolumeCaptureBridge implements RemoteBridge {
       'bridgeVersion': 1,
       'status': 'Synthetic volume UI · no Bluetooth connection',
       'authorized': true,
+      'stateSampleId': 'range-fixture',
       'mutationPending': false,
       'state': {
         'source': 'synthetic-mango',

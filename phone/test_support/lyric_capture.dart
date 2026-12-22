@@ -5,6 +5,9 @@ import 'package:dx340_phone/remote.dart';
 import 'package:flutter/cupertino.dart';
 
 class LyricCaptureBridge implements RemoteBridge {
+  LyricCaptureBridge({this.playerVolume = false});
+  final bool playerVolume;
+
   @override
   Stream<dynamic> get events => const Stream.empty();
 
@@ -24,6 +27,7 @@ class LyricCaptureBridge implements RemoteBridge {
       'canNext': true,
       'canPrevious': true,
       'canSeek': true,
+      if (playerVolume) 'canAdjustVolume': true,
     };
     final apple = {
       'canBrowse': true,
@@ -72,7 +76,17 @@ class LyricCaptureBridge implements RemoteBridge {
         'playbackState': 2,
         'playing': false,
         'playbackSpeed': 0,
-        'volume': {'verified': false, 'current': 36},
+        if (playerVolume) 'outputRevision': 'b' * 32,
+        'volume': playerVolume
+            ? {
+                'verified': false,
+                'current': 30,
+                'minimum': 0,
+                'maximum': 100,
+                'levelToken': 'player-fixture',
+                'outputLabel': 'Wired headphones',
+              }
+            : {'verified': false, 'current': 36},
       },
     };
   }

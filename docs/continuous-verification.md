@@ -1,5 +1,13 @@
 # Development verification on GitHub
 
+## 22 December 2026 · Player scale and recovery
+
+The [shared phone workflow](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51051514851) passed on [07e798a](https://github.com/JimmyLeung-GNS/DX340Remote/commit/07e798a861691896ead6f5ea2e82cabc2ffee8a9). The downloaded archive matched its GitHub digest. It contains 1,279 Flutter tests, 33 simulator captures, a sample ActivityKit start, update and end, and an unsigned arm64 iPhone build with its Live Lyrics extension. Its player detail sample shows the earlier read-only value. The [next commit](https://github.com/JimmyLeung-GNS/DX340Remote/commit/457f35ae6cbda14dcd7ca057b5f6ce3b2e13c8b4) only records the results. See the [earlier failures](test-results/2026-12-22-player-volume.md) separately.
+
+The [Windows follow-up](test-results/2026-12-22-player-recovery.md) adds a separate `volume-player` layout to the hosted capture list. Check the exact checkpoint SHA for all three runs. Verify the new capture shows 30, Wired headphones, the volume controls and the four tabs. The simulator cannot verify the owner's personal signing, physical Bluetooth or an actual DX340 volume change.
+
+**Previous main branch** at [20e57be](https://github.com/JimmyLeung-GNS/DX340Remote/commit/20e57be672f43c900c3547639eb4c567ca7e0a59) passed [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/50987068034), [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/50987068285) and [Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/50987067946). Those runs predate the player-scale changes.
+
 ## 22 December 2026 · Live Lyrics and volume
 
 **Passed at [a6e393a](https://github.com/JimmyLeung-GNS/DX340Remote/commit/a6e393a10bae6d8ae8997d09b21394881a2f524b).** [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/50905519369) passed 1,244 Flutter tests and checked the unsigned arm64 iPhone build with LyricsLive 0.2.0 (2). The optional private transfer job was skipped. [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/50905542424) passed 57 Swift tests, 36 capture checks and four status bar cases. [Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/50905548520) passed 25 checks and repeated both suites. The two shared runs each captured 33 screens and verified the sample Live Activity started, updated and ended. All three evidence archives matched their GitHub digests. This run predates the repeated interruption fix in Remote 85.

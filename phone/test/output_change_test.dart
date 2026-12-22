@@ -80,15 +80,33 @@ void main() {
       expect(bridge.calls.removeLast().$2['args'], {
         'source': Remote.appleMusic,
       });
-      for (final op in [
-        'GET_STATE',
-        'GET_QUEUE',
-        'ADJUST_VOLUME',
-        'SET_PLAYING',
-      ]) {
+      for (final op in ['GET_STATE', 'GET_QUEUE', 'SET_PLAYING']) {
         await r.command(op, {'playing': false});
         expect(bridge.calls.removeLast().$2['args'], {'playing': false});
       }
+      // A limited range uses its own proof. A stale frame cannot authorize
+      // even a single step. Exercise a real request with the current sample.
+      final range = _on(snapshot(caps: {'canAdjustVolume': true}), _changed);
+      range['state']['volume'] = {
+        'verified': true,
+        'profileId': 'current-range',
+        'current': 30,
+        'verifiedMinimum': 28,
+        'verifiedMaximum': 32,
+      };
+      r.accept(range);
+      await r.adjustVolume(-1);
+      expect(bridge.calls, isEmpty);
+      r.accept({...range, 'stateSampleId': 'volume-read'});
+      await r.adjustVolume(-1);
+      expect(bridge.calls.removeLast().$2, {
+        'type': 'ADJUST_VOLUME',
+        'args': {
+          'delta': -1,
+          'expectedVolume': 30,
+          'profileId': 'current-range',
+        },
+      });
       r.accept(snapshot());
       await r.command('NEXT');
       expect(bridge.calls.single.$2['args'], isEmpty);

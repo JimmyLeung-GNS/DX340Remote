@@ -11,6 +11,7 @@ import CryptoKit
 final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate, @preconcurrency CBPeripheralDelegate {
     private static let dispatchedStatus = "Playback request sent."
     private static let refreshTimeoutStatus = "Player update timed out. Refresh again."
+    private static let lostReplyStatus = "No reply. Checking the player without repeating the action…"
     private static let mangoStoppedStatus = "Mango stopped. Try Local folders or refresh Mango’s music index."
     private(set) var mangoStopped = false
     var status = "Find your DX340 to connect directly over Bluetooth."
@@ -48,6 +49,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private var recovery = PlayerLinkRecovery()
     private var linkSetup = PlayerLinkSetup()
     private var stateCheck = PlayerStateCheck()
+    private var actionCheck = PlayerActionCheck()
+    private var requestSequence = RequestSequence()
+    var volumeReadPending: Bool { actionCheck.waitingForLevel }
+    var stateReadPending: Bool { stateCheck.waiting }
     private var retryTask: Task<Void, Never>?
     private var savedScan: UUID?
     private var quickSearch = false
@@ -80,7 +85,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     private var writeTimeout: Task<Void, Never>?
     private var pending: [String: String] = [:]
-    private let mutations: Set<String> = ["SET_PLAYING", "NEXT", "PREVIOUS", "PLAY_ADJACENT", "SEEK", "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME"]
+    private let mutations = PlayerActionCheck.mutations
     var mutationPending: Bool { pending.values.contains { mutations.contains($0) } }
     private struct BrowseLocation { let source: String; let epoch: String; let parent: String? }
     private var browseLocations: [String: BrowseLocation] = [:]
@@ -278,7 +283,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         clockRequests.removeAll()
         for request in unfinished.values { request.ready(nil) }
         if library["loading"] as? Bool == true { library = [:] }
-        stateCheck.clear()
+        stateCheck.clear(); actionCheck.clear(); requestSequence.clear(); stateSampleId = ""
         rx = nil; tx = nil; writes.clear(); pending = [:]; browseLocations = [:]; queueLocations = [:]
         activeBrowseId = nil; activeQueueId = nil; hostEpoch = ""; assembler.clear()
     }
@@ -437,8 +442,15 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     func refreshOnForeground() {
         if expireSetupIfNeeded() || resumeSavedPlayer() { return }
-        guard let p = peripheral, p.state == .connected, rx != nil, tx?.isNotifying == true else { return }
-        if authorized && !pending.values.contains("GET_STATE") { send("GET_STATE") }
+        guard authorized, let p = peripheral, wantsConnection, resumeOnOpen,
+              approvedID == p.identifier else { return }
+        guard p.state == .connected, rx != nil, tx?.isNotifying == true else {
+            // A subscription can disappear while iOS has us suspended.
+            recover(p, reason: "Player updates stopped. Reconnect to refresh.")
+            return
+        }
+        actionCheck.requireLevel()
+        if !stateCheck.waiting { send("GET_STATE") }
     }
     func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
         guard peripheral === self.peripheral, peripheral.state == .connected, !servicesInvalidated,
@@ -581,7 +593,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if type == "GET_STATE", stateCheck.waiting { return }
         guard pending.count < 8 else { status = "Wait for pending replies."; return }
         guard !mutations.contains(type) || !mutationPending else { status = "Wait for the current playback action to finish."; return }
-        let id = UUID().uuidString
+        if type == "ADJUST_VOLUME" && volumeReadPending { status = "Checking player volume…"; return }
+        let id = requestSequence.next(bootstrap: bootstrap)
         var payload = args
         if type == "PLAY_ITEM", assistedReady, library["uiAssisted"] as? Bool == true,
            AssistedPageUse.tracks(source: state["source"] as? String ?? "", item: args["item"] as? String ?? "",
@@ -596,6 +609,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             guard writes.pendingCount + frames.count <= 12000 else { journal.finish(id: id, reason: "send_failed"); status = "Too many queued messages."; return }
             if type == "BROWSE" || mutations.contains(type) { mangoStopped = false }
             serial &+= 1; pending[id] = type
+            actionCheck.begin(id, operation: type)
             if type == "GET_STATE" { stateCheck.begin(id) }
             if type == "PLAY_ITEM" {
                 // A folder, playlist or album choice can replace the entire queue.
@@ -637,10 +651,21 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 }
                 retireAssistedPage(id); browseLocations[id] = nil; queueLocations[id] = nil
                 if id == activeBrowseId { library = [:] }
-                status = "Reply timed out; outcome unknown. Refresh before retrying."
+                switch actionCheck.expired(id, approvedLink: authorized && wantsConnection && resumeOnOpen &&
+                                           p === peripheral && approvedID == p.identifier, readPending: stateCheck.waiting) {
+                case .reconnect:
+                    // Clear any unsent frames with the old connection.
+                    recover(p, reason: "Bluetooth write interrupted. Check the player before trying again.")
+                case .read:
+                    status = Self.lostReplyStatus
+                    send("GET_STATE")
+                case .none:
+                    status = stateCheck.waiting ? Self.lostReplyStatus : "No reply. Check the player before trying again."
+                }
             }
         } catch {
             pending[id] = nil
+            actionCheck.finish(id)
             stateCheck.clear(id)
             journal.finish(id: id, reason: "send_failed")
             if bootstrap { recover(p, reason: "Connection interrupted. Connect again."); return }
@@ -668,6 +693,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             if let id = writes.acknowledge() {
                 journal.writeAcknowledged(id: id)
                 stateCheck.acknowledge(id)
+                actionCheck.delivered(id)
             }
             pump()
         }
@@ -762,6 +788,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             status = HostReplyGate.changedMessage; return
         }
         if type != "ACCEPTED" { stateCheck.clear(id) }
+        if type == "ACCEPTED" { actionCheck.delivered(id) } else { actionCheck.finish(id) }
         stateCheck.heardFromPlayer(stateUpdated: type == "STATE_CHANGED" || data["state"] is [String: Any])
         journal.reply(id: id, type: type, outcome: data["outcome"] as? String ?? "", error: data["code"] as? String ?? "")
         let queueLocation = queueLocations[id]
@@ -819,6 +846,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 status = errorMessage(code); journal.markTerminalApplied(id: id); return
             case .granted:
                 authorized = true; cancelSetupDeadline(); cancelApprovalCheck()
+                requestSequence.install(data["requestSeries"] as? String, position: data["requestCursor"] as? String)
                 rememberApprovedPlayer(); connectionPhase = "connected"
                 wantsConnection = true; status = "Connected to player"
             }
@@ -840,6 +868,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             mangoStopped = code == "MANGO_PLAYBACK_STOPPED" && operation == "PLAY_ITEM" &&
                 state["source"] as? String == "com.ibasso.music" && [1, 7].contains(state["playbackState"] as? Int ?? 0)
             status = errorMessage(code, operation: operation)
+            if operation == "ADJUST_VOLUME" && volumeReadPending { send("GET_STATE") }
             journal.markTerminalApplied(id: id); return
         }
         if type == "ACCEPTED" { status = "Waiting for source…"; return }
@@ -847,7 +876,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if let new = data["state"] as? [String: Any] { applyState(new, notifyLibraryChange: !["AUTHORIZE", "REQUEST_CONTROL"].contains(operation ?? "")) }
         if type == "STATE_CHANGED" { applyState(data) }
         if type == "RESULT", operation == "GET_STATE", data["state"] is [String: Any],
-           status == Self.dispatchedStatus || status == Self.refreshTimeoutStatus {
+           status == Self.dispatchedStatus || status == Self.refreshTimeoutStatus || status == Self.lostReplyStatus {
             // This confirms a state refresh, not that the earlier command took effect.
             status = "Player state refreshed."
         }
@@ -890,7 +919,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             status = Self.dispatchedStatus
             send("GET_STATE")
         }
-        if data["outcome"] as? String == "observed" { status = "Playback state confirmed by source." }
+        if operation == "ADJUST_VOLUME" {
+            if volumeReadPending { send("GET_STATE") }
+            else if data["outcome"] as? String == "observed" { status = "Volume updated." }
+        } else if data["outcome"] as? String == "observed" { status = "Playback state confirmed by source." }
         let cachedLibrary: [String: Any] = (library["loading"] as? Bool == true || library["uiAssisted"] as? Bool == true) ? [:] : library
         if let snapshot = try? JSONSerialization.data(withJSONObject: ["state": state, "sources": sources, "library": cachedLibrary]), snapshot.count <= 262144 { try? snapshot.write(to: snapshotURL(), options: .atomic) }
         journal.markTerminalApplied(id: id)
@@ -930,6 +962,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         retireCoveredPage()
         playbackArt.select(new["artworkKey"] as? String)
         stateReceivedAt = ContinuousClock.now
+        actionCheck.observedState()
         stateSampleId = UUID().uuidString
         onLyricStateChanged?()
     }
@@ -941,10 +974,13 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private func errorMessage(_ code: String, operation: String? = nil) -> String {
         switch code {
         case "CONTROLLER_BUSY": return "Another approved controller has control. Open Setup to take control on this phone."
+        case "REQUEST_EXPIRED", "REQUEST_ID_REUSED": return "This action has expired. Check the player before trying again."
+        case "STALE_REQUEST_SERIES": return "This connection changed. Connect again to check the current player."
         case "STALE_CONTROL", "CONTROL_REQUEST_USED": return "Control changed. Connect again to check who has control."
-        case "STALE_VOLUME": return "Volume changed on DX340. Refresh before choosing another step."
+        case "STALE_VOLUME": return "Volume changed on the player. Check the new level before adjusting."
         case "VOLUME_AT_BOUNDARY": return "This is the edge of the locally confirmed range. Recheck volume on DX340 to use another range."
-        case "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY": return "Play the selected source and verify its output volume in the DX340 companion."
+        case "VOLUME_PROFILE_CHANGED": return "The audio output changed. Check the new level before adjusting."
+        case "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY": return "Check the selected output and volume limits in Companion."
         case "UI_PERMISSION_REQUIRED": return "On DX340, enable the selected player's optional browsing service in Accessibility settings."
         case "UI_SCREEN_UNLOCK_REQUIRED":
             return operation == "BROWSE" && canReopenAppleLibrary
@@ -965,7 +1001,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         case "MANGO_PLAYBACK_STOPPED": return Self.mangoStoppedStatus
         case "MISSING_SOURCE": return "This music app is unavailable. Check the player or choose another app."
         case "SOURCE_NOT_READY": return "Choose a song in Library to start playback on the player."
-        case "OUTPUT_CHANGED": return "Audio output changed. Check the track before pressing Play."
+        case "OUTPUT_CHANGED": return operation == "ADJUST_VOLUME"
+            ? "The audio output changed. Check the new level before adjusting."
+            : "Audio output changed. Check the track before pressing Play."
         case "STALE_SOURCE": return "The player changed. Check the current track before trying again."
         case "OTHER_SOURCE_PLAYING": return "Pause the other music app first."
         case "MANGO_PLAYBACK_UNCONFIRMED": return "Mango didn’t confirm this track. Check what’s playing."

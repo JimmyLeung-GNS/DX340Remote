@@ -1,0 +1,240 @@
+{
+  "date": "2026-12-22",
+  "device": {
+    "scope": "physical player, read only",
+    "model": "DX340",
+    "android": 13,
+    "installedCompanionSha256": "0487c979d79116f17a78843e9512cd9db08fdc86db42aabf33a028ef3abe58c9",
+    "wiredLevel": 30,
+    "mangoPausedMs": 79253,
+    "appleMusicPausedMs": 15601,
+    "cardMounted": true,
+    "phoneTest": "NOT TESTED",
+    "audio": "NOT TESTED"
+  },
+  "lab": {
+    "scope": "Android 15 API 35 emulators, simulated Bluetooth, no audio. Version names reused. Hashes below identify these local builds.",
+    "apkSha256": {
+      "previous": {
+        "remote": "f5bf7e34569479cce6e11198cebdc4d8ad79794f92e5e7cbbb4ea90b8bfc1eb2",
+        "companion": "77e08be402a4619955d0b7f0fff5a40b6b07e63085095c501716d3ce4472eb98"
+      },
+      "before-pairing-ui": {
+        "remote": "f2baa5429fdb44b71ed2940d7579a78abecd08b1f933ba42a99cbf6770e723ba",
+        "companion": "83653d862f9b84a2a8c360e817b501b30083730997eb4520e6be1499a3ab7745"
+      },
+      "pre-reset": {
+        "remote": "06366c38678121ef54da3b6b13ac01d3fe48bb82f981e4d5e77e5da369d759cf",
+        "companion": "d1e52978d50a6ef773f85731b18f8fc6e1869ddfa32350e70be0dce10970ae2c"
+      },
+      "current": {
+        "remote": "f317f79bdbe9b037a6560c17c85904780d5aeb8c183ef714b3d7d564bfa2a9b8",
+        "companion": "d1e52978d50a6ef773f85731b18f8fc6e1869ddfa32350e70be0dce10970ae2c"
+      }
+    },
+    "measurement": "Native request registration to decoded reply, milliseconds. Reads only. No tap or audio timing.",
+    "reads": [
+      {
+        "run": "20",
+        "phone": "before-pairing-ui",
+        "host": "before-pairing-ui",
+        "requests": 44,
+        "operation": "GET_STATE",
+        "matchedAndApplied": 44,
+        "connectionChangesDuringReads": 0,
+        "ids": "ordered",
+        "completionMs": {
+          "min": 74,
+          "median": 87.0,
+          "p95NearestRank": 97,
+          "max": 97
+        }
+      },
+      {
+        "run": "60",
+        "phone": "pre-reset",
+        "host": "pre-reset",
+        "requests": 52,
+        "operation": "GET_STATE",
+        "matchedAndApplied": 52,
+        "connectionChangesDuringReads": 0,
+        "ids": "ordered",
+        "completionMs": {
+          "min": 73,
+          "median": 84.0,
+          "p95NearestRank": 93,
+          "max": 94
+        }
+      },
+      {
+        "run": "65",
+        "phone": "previous",
+        "host": "pre-reset",
+        "requests": 4,
+        "operation": "GET_STATE",
+        "matchedAndApplied": 4,
+        "connectionChangesDuringReads": 0,
+        "ids": "legacy UUID",
+        "completionMs": {
+          "min": 86,
+          "median": 87.5,
+          "p95NearestRank": 95,
+          "max": 95
+        }
+      },
+      {
+        "run": "66",
+        "phone": "pre-reset",
+        "host": "previous",
+        "requests": 3,
+        "operation": "GET_STATE",
+        "matchedAndApplied": 3,
+        "connectionChangesDuringReads": 0,
+        "ids": "legacy UUID",
+        "completionMs": {
+          "min": 80,
+          "median": 86,
+          "p95NearestRank": 90,
+          "max": 90
+        }
+      },
+      {
+        "run": "67",
+        "phone": "pre-reset",
+        "host": "pre-reset",
+        "requests": 3,
+        "operation": "GET_STATE",
+        "matchedAndApplied": 3,
+        "connectionChangesDuringReads": 0,
+        "ids": "ordered",
+        "completionMs": {
+          "min": 80,
+          "median": 83,
+          "p95NearestRank": 87,
+          "max": 87
+        }
+      },
+      {
+        "run": "74",
+        "phone": "current",
+        "host": "current",
+        "requests": 68,
+        "operation": "GET_STATE",
+        "matchedAndApplied": 68,
+        "connectionChangesDuringReads": 0,
+        "ids": "ordered",
+        "completionMs": {
+          "min": 73,
+          "median": 83.5,
+          "p95NearestRank": 98,
+          "max": 115
+        }
+      }
+    ],
+    "injectedLoss": {
+      "phone": "before-pairing-ui",
+      "host": "isolated synthetic fault fixture",
+      "scope": "Three intentional drops in one approved connection. The first two led to state reads. The third state read also timed out and the phone reauthorized. No replay.",
+      "events": [
+        {
+          "operation": "ADJUST_VOLUME",
+          "writeAcknowledgedAfterMs": 35,
+          "accepted": true,
+          "finishedAfterMs": 12007,
+          "result": "timeout",
+          "terminalApplied": false
+        },
+        {
+          "operation": "GET_STATE",
+          "writeAcknowledgedAfterMs": 35,
+          "accepted": false,
+          "finishedAfterMs": 132,
+          "result": "result",
+          "terminalApplied": true
+        },
+        {
+          "operation": "NEXT",
+          "writeAcknowledgedAfterMs": 38,
+          "accepted": false,
+          "finishedAfterMs": 12007,
+          "result": "timeout",
+          "terminalApplied": false
+        },
+        {
+          "operation": "GET_STATE",
+          "writeAcknowledgedAfterMs": 30,
+          "accepted": false,
+          "finishedAfterMs": 118,
+          "result": "result",
+          "terminalApplied": true
+        },
+        {
+          "operation": "ADJUST_VOLUME",
+          "writeAcknowledgedAfterMs": 34,
+          "accepted": false,
+          "finishedAfterMs": 12004,
+          "result": "timeout",
+          "terminalApplied": false
+        },
+        {
+          "operation": "GET_STATE",
+          "writeAcknowledgedAfterMs": 36,
+          "accepted": false,
+          "finishedAfterMs": 12003,
+          "result": "timeout",
+          "terminalApplied": false
+        },
+        {
+          "operation": "HELLO",
+          "writeAcknowledgedAfterMs": 30,
+          "accepted": false,
+          "finishedAfterMs": 33,
+          "result": "result",
+          "terminalApplied": true
+        },
+        {
+          "operation": "AUTHORIZE",
+          "writeAcknowledgedAfterMs": 29,
+          "accepted": false,
+          "finishedAfterMs": 202,
+          "result": "result",
+          "terminalApplied": true
+        }
+      ]
+    },
+    "background": {
+      "run": "68-69",
+      "phone": "pre-reset",
+      "host": "pre-reset",
+      "startUtc": "2026-12-22T14:32:43Z",
+      "endUtc": "2026-12-22T15:02:41Z",
+      "samples": 61,
+      "monotonicSpanSeconds": 1800.02,
+      "sampledSleepAndWakeStampsUnchanged": true,
+      "processesAndForegroundServicesUnchanged": true,
+      "virtualGattConnectionObservedEverySample": true,
+      "connectionEvents": 0,
+      "returnRequests": [
+        {
+          "operation": "GET_STATE",
+          "result": "result",
+          "terminalApplied": true,
+          "finishedAfterMs": 118
+        }
+      ],
+      "unpluggedPhysicalGate": "NOT TESTED"
+    },
+    "explicitDisconnect": {
+      "run": "71-73",
+      "phone": "current",
+      "host": "current",
+      "coldLaunchObservedForSeconds": 9,
+      "writesBeforeConnectTap": 0,
+      "afterTap": [
+        "HELLO",
+        "AUTHORIZE"
+      ],
+      "virtualPlayerAsleep": true
+    }
+  }
+}

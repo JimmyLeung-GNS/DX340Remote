@@ -57,6 +57,7 @@ void main() {
           mutation: mutation,
           caps: {'canAdjustVolume': true},
         );
+        data['stateSampleId'] = 'sample';
         data['state']['volume'] = {
           'current': 35,
           'verified': true,
@@ -96,6 +97,7 @@ void main() {
       final bridge = FakeBridge()..pending = Completer();
       final remote = Remote(bridge);
       final data = snapshot(caps: {'canAdjustVolume': true});
+      data['stateSampleId'] = 'sample';
       data['state']['volume'] = {
         'current': 35,
         'verified': true,

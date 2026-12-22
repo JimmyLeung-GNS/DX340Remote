@@ -107,6 +107,23 @@ class DeviceLevelTest {
         assertTrue(writes.isEmpty())
     }
 
+    @Test fun lostRouteInformationDoesNotBypassAnOptionalBand() {
+        sample = sample.copy(ready = true)
+        volume.chooseCeiling("wired", sample)
+        sample = sample.copy(current = 26)
+        volume.confirmWheelRange(volume.check!!.id, 26)
+        val proof = volume.proof(sample)!!
+        sample = sample.copy(ready = false, adjustable = false)
+        assertNull(volume.proof(sample))
+        assertNull(volume.levelToken(sample))
+        volume.adjust(1, 26, proof.id, { true }, results::add)
+        assertEquals("VOLUME_VERIFICATION_REQUIRED", results.last())
+        sample = sample.copy(ready = true, adjustable = true)
+        assertEquals(proof, volume.proof(sample))
+        assertNull(volume.levelToken(sample))
+        assertTrue(writes.isEmpty())
+    }
+
     @Test fun unexpectedReadbackNeverCompensatesOrRepeatsTheRequest() {
         val first = token()
         send(28)

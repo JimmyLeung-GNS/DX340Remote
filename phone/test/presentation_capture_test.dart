@@ -6,6 +6,7 @@ import 'package:dx340_phone/main.dart';
 import 'package:dx340_phone/remote.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show Slider;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -78,6 +79,7 @@ void main() {
       await opened;
       await t.pumpAndSettle();
       expect(find.text('紙船').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Show volume').hitTestable(), findsOneWidget);
       expect(
         t.widget<Text>(find.byKey(const ValueKey('lyric-current'))).data,
         'Paper boats',
@@ -88,11 +90,37 @@ void main() {
     },
   );
 
+  testWidgets(
+    'iPhone volume capture shows the player scale with both step buttons',
+    (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      t.view.physicalSize = const Size(402, 874);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final r = Remote(presentationFor('volume-player'));
+      await t.pumpWidget(DX340App(remote: r));
+      await t.pumpAndSettle();
+      final label = find.text('Wired headphones');
+      await t.ensureVisible(label);
+      await t.pumpAndSettle();
+      expect(label.hitTestable(), findsOneWidget);
+      final slider = t.widget<Slider>(find.byType(Slider));
+      expect([slider.min, slider.value, slider.max], [0, 30, 100]);
+      expect(slider.onChanged, isNotNull);
+      expect(find.byTooltip('Volume down').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Volume up').hitTestable(), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
+
   test(
     'simulator presentations resolve to isolated read-only bridges',
     () async {
       const modes = {
         'player-detail': 'player',
+        'volume-player': 'player',
         'lyrics-reader': 'player',
         'volume-low': 'player',
         'volume-high': 'player',

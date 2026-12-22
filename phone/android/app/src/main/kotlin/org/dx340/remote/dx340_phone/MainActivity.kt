@@ -38,6 +38,7 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
             model?.observer = ::emit
             connectionService?.onRadioReady = resumeSaved
             model?.remoteVisibilityChanged(visible)
+            if (visible && model?.authorized == true) model?.refreshOnForeground()
             resumeSaved()
             emit()
         }
@@ -89,6 +90,11 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
                             result.error("PICK_FAILED", "Could not open Files.", null)
                         }
                     }
+                    return@setMethodCallHandler
+                }
+                // The first frame may resume before the service finishes binding.
+                if (call.method == "resume" && model == null) {
+                    result.success(null)
                     return@setMethodCallHandler
                 }
                 val remote = model ?: error("Bluetooth service is starting. Try again in a moment.")
@@ -155,7 +161,13 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
                         val type = call.argument<String>("type") ?: error("Missing command.")
                         require(type in operations) { "Unsupported bridge command." }
                         val args = call.argument<Map<String, Any?>>("args") ?: emptyMap()
+                        if (type == "ADJUST_VOLUME") {
+                            check(visible && !remote.volumeReadPending && !remote.mutationPending) {
+                                "Check the player volume before adjusting."
+                            }
+                        }
                         remote.send(type, JSONObject(args))
+                        if (type == "ADJUST_VOLUME") check(remote.mutationPending) { remote.status }
                     }
                     else -> { result.notImplemented(); return@setMethodCallHandler }
                 }
@@ -229,6 +241,8 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
         }
         return JSONObject().put("bridgeVersion", 1).put("status", remote?.status ?: "Preparing Bluetooth remote…")
             .put("authorized", remote?.authorized ?: false).put("mutationPending", remote?.mutationPending ?: false)
+            .put("volumeReadPending", remote?.volumeReadPending ?: false)
+            .put("stateReadPending", remote?.stateReadPending ?: false)
             .put("controlRequestAvailable", remote?.canRequestControl ?: false)
             .put("connectionSetup", remote?.connectionSetup ?: JSONObject().put("phase", "preparing"))
             .put("mangoStopped", remote?.mangoStopped ?: false)

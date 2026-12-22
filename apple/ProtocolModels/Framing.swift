@@ -161,6 +161,69 @@ public struct PlayerStateCheck {
     }
 }
 
+/// Optional ordered ids are used only after the approved player offers a series.
+public struct RequestSequence {
+    private var series: String?
+    private var cursor: Int32 = 0
+    public init() {}
+    public mutating func install(_ value: String?, position: String?) {
+        guard let value, value.utf8.count == 36, value.hasPrefix("dx1-"),
+              value.utf8.dropFirst(4).allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
+              let position, let base = Int32(position), base >= 0, String(base) == position else {
+            clear()
+            return
+        }
+        cursor = series == value ? max(cursor, base) : base
+        series = value
+    }
+    public mutating func next(bootstrap: Bool) -> String {
+        guard !bootstrap, let series, cursor < Int32.max else { return UUID().uuidString }
+        cursor += 1
+        return "\(series)-\(cursor)"
+    }
+    public mutating func clear() { self = Self() }
+}
+
+/// Only request ids and delivery evidence. Neither a write nor ACCEPTED proves playback.
+public struct PlayerActionCheck {
+    public enum Next: String { case none, read, reconnect }
+    public static let mutations: Set<String> = ["SET_PLAYING", "NEXT", "PREVIOUS", "PLAY_ADJACENT", "SEEK",
+                                               "SELECT_SOURCE", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "ADJUST_VOLUME"]
+    private var delivery: [String: Bool] = [:]
+    private var volumeID: String?
+    public private(set) var waitingForLevel = false
+    public init() {}
+
+    public mutating func begin(_ id: String, operation: String) {
+        guard !id.isEmpty, delivery[id] == nil,
+              Self.mutations.contains(operation) || operation == "BROWSE" || operation == "GET_QUEUE" else { return }
+        delivery[id] = false
+        if operation == "ADJUST_VOLUME" {
+            volumeID = id
+            waitingForLevel = true
+        }
+    }
+    public mutating func delivered(_ id: String) {
+        if delivery[id] != nil { delivery[id] = true }
+    }
+    public mutating func finish(_ id: String) {
+        delivery[id] = nil
+        if volumeID == id { volumeID = nil }
+    }
+    public mutating func requireLevel() { waitingForLevel = true }
+    public mutating func observedState() {
+        if volumeID == nil { waitingForLevel = false }
+    }
+    public mutating func expired(_ id: String, approvedLink: Bool, readPending: Bool) -> Next {
+        guard let delivered = delivery[id] else { return .none }
+        finish(id)
+        guard approvedLink else { return .none }
+        if !delivered { return .reconnect }
+        return readPending ? .none : .read
+    }
+    public mutating func clear() { self = Self() }
+}
+
 public struct PlayerChoice: Equatable {
     public let target: String?
     public let choose: Bool
@@ -638,7 +701,7 @@ public final class RequestJournal {
         default: return "other"
         }
     }
-    private static let errors: Set<String> = ["AUTHORIZATION_DENIED", "LOCAL_APPROVAL_REQUIRED", "CONTROLLER_BUSY", "STALE_HOST", "STALE_CONTROL", "CONTROL_REQUEST_USED", "STALE_SOURCE", "SOURCE_UNAVAILABLE", "SOURCE_NOT_READY", "SOURCE_BUSY", "UNSUPPORTED", "UNSUPPORTED_CAPABILITY", "MISSING_SOURCE", "SOURCE_TIMEOUT", "OTHER_SOURCE_PLAYING", "STALE_LIBRARY", "EXPIRED_ITEM", "STALE_QUEUE", "STALE_ARTWORK", "INVALID_REQUEST", "BAD_REQUEST", "MALFORMED_REQUEST", "PROTOCOL_MISMATCH", "STALE_VOLUME", "VOLUME_AT_BOUNDARY", "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY", "UI_PERMISSION_REQUIRED", "UI_SCREEN_UNLOCK_REQUIRED", "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_UNEXPECTED_SCREEN", "UI_STORAGE_CONTEXT_REQUIRED", "UI_VERSION_UNVERIFIED", "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED", "UI_MODE_DISABLED", "UI_BUSY", "APPLE_SESSION_STARTED", "APPLE_SELECTION_UNCONFIRMED", "UI_PLAYER_COVERED", "APPLE_REGION_NOTICE", "OUTPUT_CHANGED", "MANGO_PLAYBACK_STOPPED", "MANGO_PLAYBACK_UNCONFIRMED", "LYRICS_UNAVAILABLE", "MUSIC_FOLDER_UNAVAILABLE", "RESPONSE_TOO_LARGE"]
+    private static let errors: Set<String> = ["AUTHORIZATION_DENIED", "LOCAL_APPROVAL_REQUIRED", "CONTROLLER_BUSY", "STALE_HOST", "STALE_CONTROL", "STALE_REQUEST_SERIES", "REQUEST_EXPIRED", "REQUEST_ID_REUSED", "SESSION_LIMIT", "VOLUME_CONFIRMATION_REQUIRED", "VOLUME_NOT_OBSERVED", "INVALID_VOLUME_STEP", "CONTROL_REQUEST_USED", "STALE_SOURCE", "SOURCE_UNAVAILABLE", "SOURCE_NOT_READY", "SOURCE_BUSY", "UNSUPPORTED", "UNSUPPORTED_CAPABILITY", "MISSING_SOURCE", "SOURCE_TIMEOUT", "OTHER_SOURCE_PLAYING", "STALE_LIBRARY", "EXPIRED_ITEM", "STALE_QUEUE", "STALE_ARTWORK", "INVALID_REQUEST", "BAD_REQUEST", "MALFORMED_REQUEST", "PROTOCOL_MISMATCH", "STALE_VOLUME", "VOLUME_AT_BOUNDARY", "VOLUME_PROFILE_CHANGED", "VOLUME_VERIFICATION_REQUIRED", "VOLUME_SOURCE_NOT_READY", "UI_PERMISSION_REQUIRED", "UI_SCREEN_UNLOCK_REQUIRED", "UI_FOREGROUND_REQUIRED", "UI_SETUP_REQUIRED", "UI_UNEXPECTED_SCREEN", "UI_STORAGE_CONTEXT_REQUIRED", "UI_VERSION_UNVERIFIED", "UI_ACTIVE_PAGE_UNVERIFIED", "UI_TREE_CHANGED", "UI_ACTION_TIMEOUT", "UI_ACTION_INTERRUPTED", "UI_MODE_DISABLED", "UI_BUSY", "APPLE_SESSION_STARTED", "APPLE_SELECTION_UNCONFIRMED", "UI_PLAYER_COVERED", "APPLE_REGION_NOTICE", "OUTPUT_CHANGED", "MANGO_PLAYBACK_STOPPED", "MANGO_PLAYBACK_UNCONFIRMED", "LYRICS_UNAVAILABLE", "MUSIC_FOLDER_UNAVAILABLE", "RESPONSE_TOO_LARGE"]
     private static let phases: Set<String> = ["idle", "preparing", "searching", "choosing", "connecting", "retrying", "waiting", "approval", "busy", "switching", "moved", "connected", "permission", "bluetoothOff", "unsupported", "failed"]
     private static let endings: Set<String> = ["timeout", "send_failed", "connection_lost", "session_reset"]
 }

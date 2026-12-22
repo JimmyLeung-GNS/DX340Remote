@@ -55,6 +55,7 @@ class ReportsTest(unittest.TestCase):
 
     def test_known_source_errors_survive_export_while_unsupported_text_stays_private(self):
         for code in ('UNSUPPORTED_CAPABILITY', 'MISSING_SOURCE', 'SOURCE_TIMEOUT', 'OTHER_SOURCE_PLAYING',
+                     'STALE_REQUEST_SERIES', 'REQUEST_EXPIRED', 'REQUEST_ID_REUSED', 'SESSION_LIMIT',
                      'not a known category'):
             failed = row('x', result='error', error=code, terminalApplied=True)
             expected = 'OTHER' if code.startswith('not ') else code

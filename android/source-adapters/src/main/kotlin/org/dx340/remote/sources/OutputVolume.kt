@@ -4,7 +4,7 @@ import java.util.UUID
 
 /** A fresh public-API observation. key binds source session, app/build and output inventory. */
 data class VolumeSample(val key: String, val current: Int, val minimum: Int, val maximum: Int,
-                        val ready: Boolean, val adjustable: Boolean = false)
+                        val ready: Boolean, val adjustable: Boolean = false, val outputType: Int? = null)
 data class VolumeProof(val key: String, val id: String, val label: String, val low: Int, val high: Int,
                        val minimum: Int, val maximum: Int)
 data class VolumeCheck(val id: String, val sample: VolumeSample, val label: String, val phase: String)
@@ -38,6 +38,9 @@ class OutputVolume(private val read: () -> VolumeSample, private val write: (Int
         return device?.id
     }
     private fun clear() { proofs.clear(); device = null; check = null }
+    // Already inside a state read. Its caller schedules the new observation,
+    // so do not invoke changed() recursively from here.
+    internal fun invalidateOutput() = clear()
     fun reset() { clear(); changed() }
     fun close() { closed = true; clear() }
     private fun fresh(expected: VolumeSample, allowed: () -> Boolean, direct: String? = null): VolumeSample {

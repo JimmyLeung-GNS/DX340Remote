@@ -11,6 +11,17 @@ class PhoneControlScreenTest {
         PhoneControlScreen.resolve(permission, on, approved, running, restoring, failed, advertising,
             connected, pending, joining, seconds, retrying)
 
+    @Test fun firstSetupExplainsHiddenSystemPromptsWithoutChangingSavedReconnect() {
+        for (screen in listOf(view(approved = false, seconds = 45), view(approved = true, seconds = 20),
+            view(approved = false, joining = true))) {
+            assertTrue(screen.hint.contains("Swipe down"))
+            assertTrue(screen.hint.contains("matching codes"))
+            assertNull(screen.request)
+        }
+        assertFalse(view(joining = true).hint.contains("Swipe down"))
+        assertFalse(view(pending = true, seconds = 12).hint.contains("Swipe down"))
+    }
+
     @Test fun leavingTheWindowWorksForSavedControlWithAndWithoutAPhonePresent() {
         assertTrue(view().canLeaveRunning)
         assertTrue(view(connected = true).canLeaveRunning)

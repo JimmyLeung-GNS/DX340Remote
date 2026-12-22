@@ -5,10 +5,22 @@ import 'package:dx340_phone/player_volume.dart';
 import 'package:dx340_phone/remote.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'remote_test.dart' show FakeBridge, snapshot;
 
 final output = 'a' * 32;
+int _sample = 0;
+
+class RefusedVolume extends FakeBridge {
+  @override
+  Future<dynamic> call(String method, [Json args = const {}]) async {
+    await super.call(method, args);
+    if (args['type'] == 'ADJUST_VOLUME') {
+      throw PlatformException(code: 'VOLUME_UNAVAILABLE');
+    }
+  }
+}
 
 Json player({
   int level = 30,
@@ -23,6 +35,7 @@ Json player({
     mutation: busy,
     caps: {'canAdjustVolume': true, 'canPlay': true, 'canPause': true},
   );
+  data['stateSampleId'] = 'sample-${++_sample}';
   data['state'].addAll({
     'outputRevision': route ?? output,
     'playing': playing,
@@ -51,6 +64,77 @@ Json command(int from, int target, {bool confirmed = false}) => {
 };
 
 void main() {
+  test(
+    'a refused volume method checks the player once without replay',
+    () async {
+      final bridge = RefusedVolume();
+      final r = Remote(bridge)
+        ..accept(player()..['stateSampleId'] = 'original');
+      addTearDown(r.dispose);
+      expect(await r.setVolumeLevel(28, gesture: r.volumeGesture), isFalse);
+      expect(bridge.calls.map((c) => c.$2['type']), [
+        'ADJUST_VOLUME',
+        'GET_STATE',
+      ]);
+      r.accept(player()..['stateSampleId'] = 'original');
+      expect(r.canSetLevel, isFalse);
+      expect(r.canRefreshVolume, isTrue);
+      r.accept(player());
+      expect(r.canSetLevel, isTrue);
+      expect(r.canRefreshVolume, isFalse);
+      expect(bridge.calls, hasLength(2));
+    },
+  );
+
+  test(
+    'an interrupted bridge cannot restore the last volume from cache',
+    () async {
+      final bridge = FakeBridge();
+      final r = Remote(bridge);
+      addTearDown(r.dispose);
+      final cached = player();
+      r.accept(cached);
+      final original = r.volumeGesture;
+      r.accept('{invalid');
+      expect(r.authorized, isFalse);
+      expect(r.canRefreshVolume, isFalse);
+      r.accept(cached);
+      expect(r.canSetLevel, isFalse);
+      expect(r.canRefreshVolume, isTrue);
+      expect(await r.setVolumeLevel(29, gesture: r.volumeGesture), isFalse);
+      await r.refreshVolume();
+      expect(bridge.calls.single.$2['type'], 'GET_STATE');
+      r.accept(player(level: 25));
+      expect(r.canSetLevel, isTrue);
+      expect(await r.setVolumeLevel(29, gesture: original), isFalse);
+      expect(bridge.calls, hasLength(1));
+    },
+  );
+
+  test(
+    'a missing sample or lost grant cannot rearm the cached level',
+    () async {
+      final r = Remote(FakeBridge());
+      addTearDown(r.dispose);
+      for (final lost in [
+        player(authorized: false),
+        player()..remove('stateSampleId'),
+        player()..['stateSampleId'] = '  ',
+      ]) {
+        final before = player();
+        r.accept(before);
+        expect(r.canSetLevel, isTrue);
+        r.accept(lost);
+        expect(r.canSetLevel, isFalse);
+        r.accept(before);
+        expect(r.canSetLevel, isFalse);
+        expect(r.canRefreshVolume, isTrue);
+        r.accept(player());
+        expect(r.canSetLevel, isTrue);
+      }
+    },
+  );
+
   test(
     'only a current, valid, explicitly adjustable player can set a level',
     () async {
@@ -204,6 +288,199 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     }
 
+    testWidgets('$platform returning waits for a new player sample', (t) async {
+      final (r, b) = await open(t);
+      r.accept(player()..['stateSampleId'] = 'old');
+      r.setForeground(false);
+      r.accept(player()..['stateSampleId'] = 'while-asleep');
+      r.setForeground(true);
+      // A cover or library callback can repeat the last background reading.
+      r.accept(player()..['stateSampleId'] = 'while-asleep');
+      await t.pumpAndSettle();
+      expect(r.canSetLevel, isFalse);
+      expect(t.widget<Slider>(find.byType(Slider)).onChanged, isNull);
+      await t.tap(find.byTooltip('Volume up'));
+      expect(b.calls, isEmpty);
+      r.accept(player(level: 27)..['stateSampleId'] = 'fresh');
+      await t.pumpAndSettle();
+      expect(t.widget<Slider>(find.byType(Slider)).value, 27);
+      await t.tap(find.byTooltip('Volume up'));
+      expect(b.calls.single.$2, command(27, 28));
+      await close(t);
+    });
+
+    testWidgets('$platform a transport receipt cannot confirm the level', (
+      t,
+    ) async {
+      final (r, b) = await open(t);
+      r.accept(player()..['stateSampleId'] = 'first');
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Volume down'));
+      await t.pumpAndSettle();
+      // Method-channel success may arrive before the first pending event.
+      await t.tap(find.byTooltip('Volume down'));
+      await t.pump();
+      expect(b.calls, hasLength(1));
+      r.accept(player(busy: true)..['stateSampleId'] = 'first');
+      r.accept(player()..['stateSampleId'] = 'first');
+      await t.pumpAndSettle();
+      expect(r.canSetLevel, isFalse);
+      r.accept(player(level: 29)..['stateSampleId'] = 'second');
+      await t.pumpAndSettle();
+      expect(r.canSetLevel, isTrue);
+      expect(b.calls.single.$2, command(30, 29));
+      await close(t);
+    });
+
+    testWidgets(
+      '$platform missing native events leave a read-only recovery after the deadline',
+      (t) async {
+        final (r, b) = await open(t);
+        await t.tap(find.byTooltip('Volume down'));
+        await t.pumpAndSettle();
+        expect(find.text('Checking volume…'), findsOneWidget);
+        expect(r.canRefreshVolume, isFalse);
+        await t.pump(const Duration(seconds: 13));
+        await t.pumpAndSettle();
+        expect(r.canSetLevel, isFalse);
+        expect(find.text('Last volume'), findsOneWidget);
+        expect(b.calls.single.$2, command(30, 29));
+        await r.refreshVolume();
+        expect(b.calls.map((c) => c.$2['type']), [
+          'ADJUST_VOLUME',
+          'GET_STATE',
+        ]);
+        expect(r.canSetLevel, isFalse);
+        r.accept(player(level: 29));
+        await t.pumpAndSettle();
+        expect(r.canSetLevel, isTrue);
+        await close(t);
+      },
+    );
+
+    testWidgets(
+      '$platform interrupted volume offers a read only after the timeout',
+      (t) async {
+        final (r, b) = await open(t);
+        await t.tap(find.byTooltip('Volume down'));
+        final pending = player()
+          ..['volumeReadPending'] = true
+          ..['stateReadPending'] = true;
+        r.accept(pending);
+        await t.pumpAndSettle();
+        expect(find.byTooltip('Refresh volume'), findsNothing);
+        expect(r.canSetLevel, isFalse);
+        expect(find.text('Checking volume…'), findsOneWidget);
+        r.accept({...pending, 'stateReadPending': false});
+        await t.pumpAndSettle();
+        expect(find.text('Last volume'), findsOneWidget);
+        await t.ensureVisible(find.byTooltip('Refresh volume'));
+        await t.pumpAndSettle();
+        await t.tap(find.byTooltip('Refresh volume'));
+        await t.pumpAndSettle();
+        expect(r.canSetLevel, isFalse);
+        expect(b.calls.map((c) => c.$2['type']), [
+          'ADJUST_VOLUME',
+          'GET_STATE',
+        ]);
+        r.accept(player(level: 29));
+        await t.pumpAndSettle();
+        expect(find.byTooltip('Refresh volume'), findsNothing);
+        expect(r.canSetLevel, isTrue);
+        expect(t.widget<Slider>(find.byType(Slider)).value, 29);
+        await close(t);
+      },
+    );
+
+    testWidgets(
+      '$platform a cached return can refresh without a volume write',
+      (t) async {
+        final (r, b) = await open(t);
+        final reading = player();
+        r.accept(reading);
+        r.setForeground(false);
+        r.setForeground(true);
+        r.accept({...reading, 'stateReadPending': true});
+        await t.pumpAndSettle();
+        expect(find.byTooltip('Refresh volume'), findsNothing);
+        r.accept(reading);
+        await t.pumpAndSettle();
+        expect(find.text('Last volume'), findsOneWidget);
+        await t.ensureVisible(find.byTooltip('Refresh volume'));
+        await t.pumpAndSettle();
+        await t.tap(find.byTooltip('Refresh volume'));
+        await t.pumpAndSettle();
+        expect(b.calls.single.$2['type'], 'GET_STATE');
+        expect(r.canSetLevel, isFalse);
+        r.accept(player(level: 28));
+        await t.pumpAndSettle();
+        expect(find.byTooltip('Refresh volume'), findsNothing);
+        expect(r.canSetLevel, isTrue);
+        await close(t);
+      },
+    );
+
+    testWidgets('$platform a stale volume dialog leaves any newer sheet open', (
+      t,
+    ) async {
+      final (r, b) = await open(t);
+      final slider = find.byType(Slider);
+      final context = t.element(slider);
+      await t.drag(slider, const Offset(65, 0));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Raise volume to'), findsOneWidget);
+      final overlay = showDialog<void>(
+        context: context,
+        builder: (_) => const AlertDialog(title: Text('Other dialog')),
+      );
+      await t.pumpAndSettle();
+      r.accept(player(route: 'e' * 32));
+      await t.pumpAndSettle();
+      expect(find.text('Other dialog'), findsOneWidget);
+      Navigator.of(t.element(find.text('Other dialog'))).pop();
+      await overlay;
+      await t.pumpAndSettle();
+      expect(find.textContaining('Raise volume to'), findsNothing);
+      expect(b.calls, isEmpty);
+      await close(t);
+    });
+
+    for (final change in [
+      'wheel',
+      'route',
+      'background',
+      'disconnect',
+      'busy',
+    ]) {
+      testWidgets('$platform $change retires the open volume confirmation', (
+        t,
+      ) async {
+        final (r, b) = await open(t);
+        final drag = await t.startGesture(t.getCenter(find.byType(Slider)));
+        await drag.moveBy(const Offset(35, 0));
+        await drag.moveBy(const Offset(30, 0));
+        await drag.up();
+        await t.pumpAndSettle();
+        expect(find.textContaining('Raise volume to'), findsOneWidget);
+        switch (change) {
+          case 'wheel':
+            r.accept(player(level: 28));
+          case 'route':
+            r.accept(player(route: 'c' * 32));
+          case 'background':
+            r.setForeground(false);
+          case 'disconnect':
+            r.accept(player(authorized: false));
+          case 'busy':
+            r.accept(player(busy: true));
+        }
+        await t.pumpAndSettle();
+        expect(find.textContaining('Raise volume to'), findsNothing);
+        expect(b.calls, isEmpty);
+        await close(t);
+      });
+    }
+
     testWidgets(
       '$platform live scale, no setup, paused minus and plus return to baseline',
       (t) async {
@@ -344,11 +621,13 @@ void main() {
           if (result == 'stale') {
             r.accept(player(level: 47));
             await t.pumpAndSettle();
+            expect(find.text('Set to $target'), findsNothing);
+          } else {
+            await t.tap(
+              find.text(result == 'cancel' ? 'Cancel' : 'Set to $target'),
+            );
+            await t.pumpAndSettle();
           }
-          await t.tap(
-            find.text(result == 'cancel' ? 'Cancel' : 'Set to $target'),
-          );
-          await t.pumpAndSettle();
           if (result == 'accept') {
             expect(b.calls.single.$2, command(50, target, confirmed: true));
           } else {

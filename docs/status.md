@@ -1,5 +1,13 @@
 # Implementation status
 
+## 22 December 2026 · Development resumed on Windows
+
+**Current source.** [Connection recovery and player tests](test-results/2026-12-22-player-recovery.md) · [Measurements and APK hashes](test-results/2026-12-22-player-recovery.json). Includes the Mac's follow-up `457f35a`. After a missing reply, Android and iPhone check player state without replaying the command. The shared app now supports the volume slider inside Lyrics, retires stale controls during Disconnect and explains pairing requests in the notification shade. Companion checks for route changes and supports long sessions using bounded duplicate detection.
+
+**Verified locally.** The Android and phone build scripts passed, as did 861 Android unit tests, 1,321 Flutter tests, 55 portable Swift tests and the two Python suites. The current virtual Android pair completed 68 of 68 state reads with the player asleep. Earlier runs covered mixed versions and a 30-minute background check on phone build `06366c38`. Reopening that build applied one state read in 118 ms. Intentionally missing replies, layout checks, the simulation and physical evidence are reported separately.
+
+**Physical status.** The DX340 still ran the earlier Companion `0487c979…`, with both sources paused and wired volume 30. No new install on the DX340, Pixel or iPhone. Continue with the [development handoff](development-handoff.md). Keep previous desk results separate from the original street accessory, unplugged sleep, strict cellular-off, travel, iPhone and Watch checks.
+
 ## 22 December 2026, 19:44 HKT · Device switch
 
 **Paused for transfer.** [Player volume and device evidence](test-results/2026-12-22-player-volume.md) takes precedence for this install. The owner chose a normal slider with − and +, with no required wheel setup. The DX340 now has the updated Companion, APK hash starting with `0487c979`. All 512 Android unit tests passed. Reconnection kept wired volume 30, and the iPhone received the full 0–100 scale while paused. The phone still runs the previous direct build from `20e57be`.

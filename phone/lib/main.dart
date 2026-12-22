@@ -831,12 +831,25 @@ class _PhoneShellState extends State<PhoneShell>
           ...setupView()
         else
           recovery('control playback'),
-        if (remote.hasSavedPlayer && title.isNotEmpty) ...[
+        if (remote.hasSavedPlayer &&
+            title.trim().isNotEmpty &&
+            title.trim() != 'No active track' &&
+            !remote.currentAppUnavailable) ...[
           const SizedBox(height: 20),
           const Divider(),
           label('Last track · offline'),
           trackSummary(title, artist, album),
         ],
+      ];
+    }
+    if (remote.currentAppUnavailable) {
+      // Bluetooth can be ready before the selected music app is available.
+      // A cached title, controls or output must not imply a working session.
+      return [
+        playerStatus(statusHeight),
+        if (remote.availableSources.isNotEmpty)
+          label('Choose a music app below to start controlling it.'),
+        sourceControls(),
       ];
     }
     return [
@@ -943,14 +956,23 @@ class _PhoneShellState extends State<PhoneShell>
         constraints: BoxConstraints(minHeight: apple ? 44 : 52),
         child: Row(
           children: [
-            Icon(
-              apple ? CupertinoIcons.speaker_2_fill : Icons.volume_up_outlined,
-              color: apple ? ink.accent : null,
-            ),
+            if (verified && remote.canRefreshVolume)
+              RefreshVolume(remote)
+            else
+              Icon(
+                apple
+                    ? CupertinoIcons.speaker_2_fill
+                    : Icons.volume_up_outlined,
+                color: apple ? ink.accent : null,
+              ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Volume',
+                verified && remote.canRefreshVolume
+                    ? 'Last volume'
+                    : verified && remote.checkingVolume
+                    ? 'Checking volume…'
+                    : 'Volume',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
@@ -2122,7 +2144,9 @@ class _PhoneShellState extends State<PhoneShell>
         'connecting' =>
           remote.hasSavedPlayer && remote.resumeOnOpen
               ? 'Checking your saved connection. You can leave the player screen off.'
-              : 'Keep Bluetooth and phone control on. Check for a pairing request on both devices.',
+              : apple
+              ? 'Check the pairing prompt on your iPhone. Swipe down on the player for a Bluetooth request. Confirm only matching codes.'
+              : 'Swipe down on both devices for the Bluetooth pairing request. Confirm only matching codes.',
         'retrying' =>
           'Keep the player nearby. If phone control stopped, reopen Companion. Music commands won’t repeat.',
         'waiting' => remote.status,
@@ -2251,7 +2275,7 @@ class _PhoneShellState extends State<PhoneShell>
               ),
             ),
           label(
-            'For a new phone, open phone setup in Companion. Confirm matching Bluetooth codes, then approve the phone on the player.',
+            'New phone? Open setup in Companion. Swipe down on Android for pairing. Match the codes, then approve in Companion.',
           ),
           action(
             remote.exportingDiagnostics
@@ -2355,8 +2379,10 @@ class _PhoneShellState extends State<PhoneShell>
         status == 'Library changed. Browse again or refresh Queue.' ||
         status == 'Loading library…' ||
         status == 'Player state refreshed.' ||
+        status == 'Volume updated.' ||
         status == 'Playback state confirmed by source.';
     if (!routine) return status;
+    if (remote.currentAppUnavailable) return 'Player connected';
     if (_tab.value == 1) {
       if (remote.libraryInvalidated || browseHint != null) return '';
       if (remote.appending) return 'Loading more…';

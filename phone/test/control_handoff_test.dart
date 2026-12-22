@@ -90,6 +90,45 @@ void main() {
     remote.dispose();
   });
 
+  test('Disconnect cannot rearm commands before a new native grant', () async {
+    final bridge = FakeBridge()..pending = Completer();
+    final remote = Remote(bridge);
+    addTearDown(remote.dispose);
+    final connected = setupSnapshot('connected');
+    connected['connectionSetup']['resumeOnOpen'] = true;
+    remote.accept(connected);
+    final request = remote.cancelConnection();
+    // The bridge may deliver a queued connected snapshot during cleanup.
+    remote.accept(connected);
+    bridge.pending!.complete();
+    await request;
+    expect(remote.authorized, isFalse);
+    expect(remote.connectionPhase, 'idle');
+    expect(remote.hasSavedPlayer, isTrue);
+    expect(remote.resumeOnOpen, isFalse);
+    expect(await remote.command('SET_PLAYING', {'playing': true}), isFalse);
+    expect(bridge.calls.single.$1, 'disconnect');
+    remote.accept(setupSnapshot('connected'));
+    expect(remote.authorized, isTrue);
+  });
+
+  test(
+    'an unconfirmed disconnect is visible and keeps commands disabled',
+    () async {
+      final bridge = FakeBridge()..pending = Completer();
+      final remote = Remote(bridge)..accept(setupSnapshot('connected'));
+      addTearDown(remote.dispose);
+      final request = remote.cancelConnection();
+      bridge.pending!.completeError(StateError('no bridge'));
+      await request;
+      expect(remote.authorized, isFalse);
+      expect(remote.connectionPhase, 'failed');
+      expect(remote.error, contains('confirm disconnection'));
+      expect(remote.action('canPlay'), isFalse);
+      expect(bridge.calls.single.$1, 'disconnect');
+    },
+  );
+
   test(
     'a failed dispatch leaves an escape from switching without retry',
     () async {

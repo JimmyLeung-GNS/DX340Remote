@@ -214,6 +214,7 @@ class Remote extends ChangeNotifier {
       _lyricRequest == null;
   void dismissLyrics({bool notify = true}) {
     if (_lyricRequest == null) return;
+    _volumeGesture = Object();
     _resumePicker();
     _filePicker = null;
     lyricLookup.cancel();
@@ -2559,6 +2560,68 @@ class Remote extends ChangeNotifier {
   // A fresh snapshot cannot grant an old gesture permission on a new output.
   Object _volumeGesture = Object();
   Object get volumeGesture => _volumeGesture;
+  // Only a player state advances this id. A successful method call, a
+  // library event or the end of a busy indication can repeat an old level.
+  String _volumeSample = '';
+  String? _waitingForLevelAfter;
+  bool _volumeReadPending = false;
+  bool _stateReadPending = false;
+  bool _refreshingVolume = false;
+  // The method response can arrive before the first native status event.
+  Timer? _volumeReceipt;
+
+  void _finishVolumeReceipt() {
+    _volumeReceipt?.cancel();
+    _volumeReceipt = null;
+  }
+
+  // A bridge error or a repeated foreground snapshot can leave the local
+  // sample stale even if native code has already stopped waiting.
+  bool get _needsVolumeRead =>
+      !_disposed &&
+      _foreground &&
+      _tab == 0 &&
+      authorized &&
+      !busy &&
+      _volumeReceipt == null &&
+      !_stateReadPending &&
+      checkingVolume;
+  bool get canRefreshVolume => !_refreshingVolume && _needsVolumeRead;
+
+  Future<void> refreshVolume() async {
+    if (!canRefreshVolume) return;
+    _refreshingVolume = true;
+    notifyListeners();
+    try {
+      if (_needsVolumeRead) await command('GET_STATE');
+    } finally {
+      _refreshingVolume = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  bool get checkingVolume =>
+      _volumeReadPending ||
+      _volumeSample.isEmpty ||
+      _waitingForLevelAfter != null;
+  bool get _volumeReady =>
+      !_disposed && _foreground && _tab == 0 && !checkingVolume;
+
+  void _acceptVolumeSample(String sample) {
+    _finishVolumeReceipt();
+    if ((!authorized || sample.trim().isEmpty) && _volumeSample.isNotEmpty) {
+      _waitingForLevelAfter = _volumeSample;
+    }
+    _volumeSample = authorized && sample.trim().isNotEmpty ? sample : '';
+    if (_volumeSample.isEmpty ||
+        !_foreground ||
+        mutationPending ||
+        _volumeReadPending) {
+      return;
+    }
+    if (_volumeSample != _waitingForLevelAfter) _waitingForLevelAfter = null;
+  }
+
   Object get _volumeTarget => (
     can('canAdjustVolume'),
     volume['verified'],
@@ -2598,10 +2661,7 @@ class Remote extends ChangeNotifier {
   }
 
   bool get canSetLevel =>
-      _foreground &&
-      _tab == 0 &&
-      action('canAdjustVolume') &&
-      deviceVolume != null;
+      _volumeReady && action('canAdjustVolume') && deviceVolume != null;
 
   Future<bool> setVolumeLevel(
     int target, {
@@ -2627,7 +2687,8 @@ class Remote extends ChangeNotifier {
   }
 
   bool volumeStepAvailable(int delta) {
-    if (!action('canAdjustVolume') ||
+    if (!_volumeReady ||
+        !action('canAdjustVolume') ||
         volume['verified'] != true ||
         !{-1, 1}.contains(delta) ||
         textValue(volume['profileId']).isEmpty) {
@@ -2758,6 +2819,9 @@ class Remote extends ChangeNotifier {
           data['status'] is! String) {
         throw const FormatException('Incompatible native bridge');
       }
+      // A queued snapshot from before Disconnect cannot grant control
+      // while the native service is retiring the connection.
+      if (_cancelling && data['authorized'] == true) return;
       final previousScope = scope;
       final previousPlayer = _coverScope;
       final previousOutput = state['outputRevision'];
@@ -2765,6 +2829,7 @@ class Remote extends ChangeNotifier {
       final previousTarget = _transportTarget;
       final previousSong = _lyricIdentity;
       final previousVolume = _volumeTarget;
+      final couldAdjust = _volumeReady && !mutationPending;
       final previousQueue = _queueTarget;
       final previousRows = queue;
       final wasAuthorized = authorized;
@@ -2781,6 +2846,9 @@ class Remote extends ChangeNotifier {
           data['controlRequestAvailable'] == true;
       connectionSetup = object(data['connectionSetup']);
       mutationPending = data['mutationPending'] == true;
+      _volumeReadPending = data['volumeReadPending'] == true;
+      _stateReadPending = data['stateReadPending'] == true;
+      _acceptVolumeSample(textValue(data['stateSampleId']));
       status = data['status'];
       sources = objects(data['sources']);
       devices = objects(data['devices']);
@@ -2794,6 +2862,8 @@ class Remote extends ChangeNotifier {
         _transportGesture = Object();
       }
       if (reset ||
+          couldAdjust != (_volumeReady && !mutationPending) ||
+          previousSong != _lyricIdentity ||
           previousOutput != state['outputRevision'] ||
           previousVolume != _volumeTarget) {
         _volumeGesture = Object();
@@ -2933,10 +3003,8 @@ class Remote extends ChangeNotifier {
     }
   }
 
-  void _bridgeFailed(Object issue) {
-    if (_disposed) return;
+  void _retireConnection() {
     _forgetAppleStart();
-    _nativeEvents++;
     cancelLibrarySwitch();
     _clearQueueSearch();
     _clearList();
@@ -2945,17 +3013,29 @@ class Remote extends ChangeNotifier {
     _libraryIntent = _queueIntent = false;
     dismissLyrics(notify: false);
     authorized = false;
+    _acceptVolumeSample('');
+    _volumeReadPending = _stateReadPending = false;
+    _volumeGesture = Object();
+    _transportGesture = Object();
+    _queueGesture = Object();
+    _retirePlaybackGestures();
     liveLyricKey = '';
     controlRequestAvailable = false;
     _connectionGeneration++;
     _dispatchingConnection = false;
     _dispatchingControl = false;
-    connectionSetup = {...connectionSetup, 'phase': 'failed'};
     progress.invalidate();
     mutationPending = false;
     _selection = null;
     _nativeQueueLoading = false;
     _parents.clear();
+  }
+
+  void _bridgeFailed(Object issue) {
+    if (_disposed) return;
+    _nativeEvents++;
+    _retireConnection();
+    connectionSetup = {...connectionSetup, 'phase': 'failed'};
     error = issue is PlatformException
         ? issue.message
         : 'Connection data could not be read. Reopen the remote.';
@@ -3034,6 +3114,12 @@ class Remote extends ChangeNotifier {
   }
 
   void setForeground(bool value) {
+    if (!_foreground && value && _volumeSample.isNotEmpty) {
+      // Native resume asks for GET_STATE. Cached background samples must
+      // not arm the slider, even if the route and level look unchanged.
+      _waitingForLevelAfter = _volumeSample;
+      _finishVolumeReceipt();
+    }
     if (_foreground && !value) {
       _clearQueueSearch();
       _clearFolderSearch();
@@ -3167,23 +3253,20 @@ class Remote extends ChangeNotifier {
 
   Future<void> cancelConnection() async {
     if (_disposed || _cancelling) return;
-    _forgetAppleStart();
-    _connectionGeneration++;
-    _dispatchingConnection = false;
-    _dispatchingControl = false;
-    cancelLibrarySwitch();
-    _clearQueueSearch();
-    _clearList();
-    _finishQueueRead();
-    _cancelQueueUpdate();
-    _libraryIntent = _queueIntent = false;
     _cancelling = true;
-    _selection = null;
-    controlRequestAvailable = false;
-    connectionSetup = {...connectionSetup, 'phase': 'idle'};
+    _nativeEvents++;
+    _retireConnection();
+    connectionSetup = {
+      ...connectionSetup,
+      'phase': 'idle',
+      'resumeOnOpen': false,
+    };
     notifyListeners();
     try {
-      await invoke('disconnect');
+      if (!await invoke('disconnect') && !_disposed) {
+        connectionSetup = {...connectionSetup, 'phase': 'failed'};
+        error = 'Could not confirm disconnection. Check the player connection.';
+      }
     } finally {
       _cancelling = false;
       if (!_disposed) notifyListeners();
@@ -3207,6 +3290,7 @@ class Remote extends ChangeNotifier {
     }
     final mutation = !{'GET_STATE', 'GET_QUEUE'}.contains(type);
     if (mutation && busy) return false;
+    if (type == 'ADJUST_VOLUME' && !_volumeReady) return false;
     final queueToken = type == 'PLAY_QUEUE_ITEM' ? _queueGesture : null;
     final transport = switch (type) {
       'SET_PLAYING' ||
@@ -3269,12 +3353,37 @@ class Remote extends ChangeNotifier {
       if (queueToken != null && !identical(queueToken, _queueGesture)) {
         return false;
       }
-      if (volumeToken != null &&
-          (!_foreground || !identical(volumeToken, _volumeGesture))) {
-        return false;
-      }
       if (bindOutput && !identical(output, _playbackGesture)) return false;
-      return await invoke('send', {'type': type, 'args': args});
+      if (volumeToken != null) {
+        if (!_volumeReady ||
+            mutationPending ||
+            !identical(volumeToken, _volumeGesture)) {
+          return false;
+        }
+        _waitingForLevelAfter = _volumeSample;
+        // A lost bridge event must not leave the lyrics reader stuck.
+        // After the native action deadline, offer a manual read only.
+        _volumeReceipt = Timer(const Duration(seconds: 13), () {
+          _volumeReceipt = null;
+          if (!_disposed) notifyListeners();
+        });
+        _volumeGesture = Object();
+      }
+      final sent = await invoke('send', {'type': type, 'args': args});
+      if (!sent &&
+          volumeToken != null &&
+          !_disposed &&
+          _foreground &&
+          authorized &&
+          !_cancelling &&
+          !mutationPending &&
+          _waitingForLevelAfter != null) {
+        // A rejected method call may have no corresponding native reply.
+        // Ask only for the current state. Never resubmit a level.
+        _finishVolumeReceipt();
+        await command('GET_STATE');
+      }
+      return sent;
     } finally {
       if (mutation) {
         _dispatchingMutation = false;
@@ -3775,6 +3884,7 @@ class Remote extends ChangeNotifier {
 
   @override
   void dispose() {
+    _finishVolumeReceipt();
     _forgetAppleStart();
     dismissLyrics(notify: false);
     cancelLibrarySwitch();

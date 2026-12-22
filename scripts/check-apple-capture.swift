@@ -22,6 +22,10 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
         let cues = ["paper boats", "city lights", "before dawn", "river stones"].filter { lines.contains($0) }
         return (lines.contains("glass harbor") && cues.count >= 2, cues.count, tabs)
     }
+    if heading == "volume-player" {
+        let controls = lines.filter { $0 == "volume" || $0 == "<)) volume" }
+        return (tabs && !controls.isEmpty && lines.contains("wired headphones") && lines.contains("30"), controls.count, tabs)
+    }
     if heading == "player-detail" {
         // In both iPhone runs Vision grouped the blue speaker glyph with
         // the label. Keep the rest of the observation and song names exact.
@@ -63,6 +67,12 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
         ("reader", ["Glass Harbor", "Paper boats", "City lights"], "lyrics-reader", true),
         ("wrong reader", ["Wrong", "Paper boats", "City lights"], "lyrics-reader", false),
         ("one cue only", ["Glass Harbor", "City lights"], "lyrics-reader", false),
+        ("player scale", ["Volume", "30", "Wired headphones"] + tabs, "volume-player", true),
+        ("player scale with speaker", ["<)) Volume", "30", "Wired headphones"] + tabs, "volume-player", true),
+        ("different output", ["Volume", "30", "Speaker"] + tabs, "volume-player", false),
+        ("wrong level", ["Volume", "36", "Wired headphones"] + tabs, "volume-player", false),
+        ("missing control", ["30", "Wired headphones"] + tabs, "volume-player", false),
+        ("missing navigation", ["Volume", "30", "Wired headphones"], "volume-player", false),
         ("player detail", ["Glass Harbor", "Studio Sample", "Volume"] + tabs, "player-detail", true),
         ("player speaker icon", ["Glass Harbor", "Studio Sample", "<)) Volume"] + tabs, "player-detail", true),
         ("unrelated volume label", ["Glass Harbor", "Studio Sample", "No Volume"] + tabs, "player-detail", false),

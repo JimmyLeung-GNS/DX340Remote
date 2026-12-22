@@ -131,6 +131,53 @@ void main() {
       r.dispose();
     },
   );
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets(
+      '$platform a connected player never presents a missing app as playing',
+      (t) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final b = FakeBridge();
+        final remote = Remote(b);
+        await t.pumpWidget(DX340App(remote: remote));
+        await t.pumpAndSettle();
+        b.calls.clear();
+        for (final installed in [
+          <String>{},
+          {a},
+        ]) {
+          final data = player(m, installed)
+            ..['status'] = 'Player state refreshed.';
+          data['state'].addAll({
+            'title': 'Old Mango song',
+            'playing': true,
+            'playbackState': 3,
+            'accessError': 'NOTIFICATION_ACCESS_REQUIRED',
+            'volume': {'current': 5},
+          });
+          remote.accept(data);
+          await t.pumpAndSettle();
+          expect(find.text('Player connected'), findsOneWidget);
+          expect(find.textContaining('Mango Player ·'), findsNothing);
+          expect(find.text('Old Mango song'), findsNothing);
+          expect(find.byTooltip('About read-only volume'), findsNothing);
+          expect(find.textContaining('Notification access'), findsNothing);
+          expect(
+            find.text(
+              installed.isEmpty
+                  ? 'No supported music app is enabled.'
+                  : 'Choose a music app below to start controlling it.',
+            ),
+            findsOneWidget,
+          );
+          expect(b.calls, isEmpty);
+        }
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+  }
+
   test(
     'removal and reinstallation retire a held shortcut even on the same app',
     () {

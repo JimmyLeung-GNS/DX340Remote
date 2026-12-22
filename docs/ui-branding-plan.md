@@ -1,5 +1,11 @@
 # Pending task UX-01: app UI and logo design
 
+## 22 December 2026 · Player, lyrics and first setup
+
+The shared player keeps the reported number visible during an interrupted adjustment and offers a read-only refresh when necessary. In the lyrics reader, the speaker reveals the same guarded slider while keeping the current line visible. Compact landscape layouts keep the full controls on Player. First setup points to Android pairing notifications. The saved connection keeps its shorter instructions. An unavailable app no longer looks connected or shows controls for a cached song.
+
+The [latest evidence](test-results/2026-12-22-player-recovery.md) separates the phone fixture, two virtual Android devices and the installed DX340. The Apple simulator suite includes separate captures for the direct slider, both limits, the read-only case and the bilingual reader.
+
 ## 22 December 2026 · iPhone and shared lyrics
 
 The shared iPhone layout uses native tab glyphs, light and dark surfaces, a setup illustration, a compact player with artwork, clearer library and queue rows, and separate controls for volume and lyrics. In the full-screen reader, timed lines follow playback until a manual scroll. Follow returns to the current cue. Rotating the display preserves this choice. Versions opens the last results while the song’s reader is in the foreground. Connection headings account for large text and a short playlist title can stay in the navigation bar alone. The phone can keep a chosen copy offline. Lock Screen display is a separate per-song choice for timed phone lyrics. Verify the [synthetic and device results](test-results/2026-12-22-lyrics-volume.md) separately. Personal iPhone use remains open.

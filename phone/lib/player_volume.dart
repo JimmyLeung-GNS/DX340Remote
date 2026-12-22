@@ -4,6 +4,23 @@ import 'package:flutter/material.dart';
 import 'ios_style.dart';
 import 'remote.dart';
 
+/// Only a fresh state can re-enable a volume control after an uncertain change.
+class RefreshVolume extends StatelessWidget {
+  const RefreshVolume(this.remote, {super.key});
+  final Remote remote;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Refresh volume',
+    onPressed: remote.refreshVolume,
+    icon: Icon(
+      Theme.of(context).platform == TargetPlatform.iOS
+          ? CupertinoIcons.refresh
+          : Icons.refresh,
+    ),
+  );
+}
+
 /// The number is a level in the player's own units. A drag previews locally
 /// and sends just one command on release. A track tap never changes volume.
 class PlayerVolume extends StatefulWidget {
@@ -23,7 +40,6 @@ class PlayerVolume extends StatefulWidget {
 
 class _PlayerVolumeState extends State<PlayerVolume> {
   int? preview;
-  int? pending;
   int drag = 0;
   bool adjusting = false;
   bool confirming = false;
@@ -41,46 +57,72 @@ class _PlayerVolumeState extends State<PlayerVolume> {
     final detail = Text(
       'The DX340 is at $from. This will raise it by ${to - from} steps.',
     );
-    if (apple) {
-      return await showCupertinoDialog<bool>(
+    final remote = widget.remote;
+    final gesture = widget.gesture;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    late final Route<bool> route;
+    var retired = false;
+    void finish(bool accepted) {
+      if (!retired && route.isCurrent) navigator.pop(accepted);
+    }
+
+    // Retire only this dialog. A later sheet or another Navigator route
+    // might be above it when the player changes output or the phone sleeps.
+    void checkTarget() {
+      if (retired ||
+          (remote.canSetLevel && identical(gesture, remote.volumeGesture))) {
+        return;
+      }
+      retired = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route.isActive) route.navigator?.removeRoute(route, false);
+      });
+    }
+
+    route = apple
+        ? CupertinoDialogRoute<bool>(
             context: context,
-            builder: (context) => CupertinoAlertDialog(
+            builder: (_) => CupertinoAlertDialog(
               title: title,
               content: detail,
               actions: [
                 CupertinoDialogAction(
                   isDefaultAction: true,
-                  onPressed: () => Navigator.pop(context, false),
+                  onPressed: () => finish(false),
                   child: const Text('Cancel'),
                 ),
                 CupertinoDialogAction(
                   isDestructiveAction: true,
-                  onPressed: () => Navigator.pop(context, true),
+                  onPressed: () => finish(true),
                   child: Text('Set to $to'),
                 ),
               ],
             ),
-          ) ??
-          false;
+          )
+        : DialogRoute<bool>(
+            context: context,
+            builder: (_) => AlertDialog(
+              title: title,
+              content: detail,
+              actions: [
+                TextButton(
+                  onPressed: () => finish(false),
+                  child: const Text('Cancel'),
+                ),
+                TextButton(
+                  onPressed: () => finish(true),
+                  child: Text('Set to $to'),
+                ),
+              ],
+            ),
+          );
+    remote.addListener(checkTarget);
+    try {
+      final accepted = await navigator.push<bool>(route);
+      return accepted == true && !retired;
+    } finally {
+      remote.removeListener(checkTarget);
     }
-    return await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: title,
-            content: detail,
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text('Set to $to'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
   }
 
   Future<void> apply(int target) async {
@@ -103,13 +145,11 @@ class _PlayerVolumeState extends State<PlayerVolume> {
         return;
       }
     }
-    setState(() => pending = target);
     await widget.remote.setVolumeLevel(
       target,
       gesture: gesture,
       confirmIncrease: largeIncrease,
     );
-    if (mounted && !widget.remote.busy) setState(() => pending = null);
   }
 
   Future<void> release(double level) async {
@@ -131,7 +171,6 @@ class _PlayerVolumeState extends State<PlayerVolume> {
       adjusting = false;
       preview = null;
     }
-    if (!widget.remote.busy) pending = null;
   }
 
   @override
@@ -145,8 +184,14 @@ class _PlayerVolumeState extends State<PlayerVolume> {
         ? ink.secondary
         : theme.colorScheme.onSurfaceVariant;
     final label = textValue(widget.remote.volume['outputLabel']);
-    final level =
-        preview ?? (widget.remote.busy ? pending : null) ?? volume.level;
+    final level = preview ?? volume.level;
+    final heading = widget.remote.canRefreshVolume
+        ? 'Last volume'
+        : widget.remote.checkingVolume
+        ? 'Checking volume…'
+        : preview != null
+        ? 'Volume preview'
+        : 'Volume';
     Widget step(int delta) {
       final target = volume.level + delta;
       final available =
@@ -218,15 +263,20 @@ class _PlayerVolumeState extends State<PlayerVolume> {
       children: [
         Row(
           children: [
-            Icon(
-              apple ? CupertinoIcons.speaker_2_fill : Icons.volume_up_outlined,
-              color: primary,
-              size: 21,
-            ),
+            if (widget.remote.canRefreshVolume)
+              RefreshVolume(widget.remote)
+            else
+              Icon(
+                apple
+                    ? CupertinoIcons.speaker_2_fill
+                    : Icons.volume_up_outlined,
+                color: primary,
+                size: 21,
+              ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Volume',
+                heading,
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: apple ? ink.text : null,
                 ),
@@ -235,7 +285,7 @@ class _PlayerVolumeState extends State<PlayerVolume> {
             const SizedBox(width: 8),
             Text(
               '$level',
-              semanticsLabel: 'Volume $level',
+              semanticsLabel: '$heading $level',
               style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.w700,

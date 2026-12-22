@@ -2,6 +2,89 @@ import XCTest
 @testable import DXProtocol
 
 final class FramingTests: XCTestCase {
+    func testNegotiatedRequestSequenceAndFallback() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("protocol/fixtures/request-sequence.json"))
+        let rows = try JSONSerialization.jsonObject(with: data) as! [[String: Any]]
+        for row in rows {
+            var sequence = RequestSequence()
+            sequence.install(row["series"] as? String, position: row["cursor"] as? String)
+            XCTAssertNotNil(UUID(uuidString: sequence.next(bootstrap: true)))
+            let id = sequence.next(bootstrap: false)
+            if row["legacy"] as? Bool == true {
+                XCTAssertNotNil(UUID(uuidString: id), row["name"] as! String)
+            } else {
+                XCTAssertEqual(id, (row["series"] as! String) + "-" + String(row["next"] as! Int))
+            }
+            sequence.clear()
+            XCTAssertNotNil(UUID(uuidString: sequence.next(bootstrap: false)))
+        }
+    }
+
+    func testReauthorizationCannotRewindARequestSeries() {
+        let series = "dx1-" + String(repeating: "a", count: 32)
+        var phone = RequestSequence()
+        phone.install(series, position: "0")
+        for i in 1...10000 {
+            if i == 3000 { phone.install(series, position: "0") }
+            XCTAssertEqual(phone.next(bootstrap: false), "\(series)-\(i)")
+        }
+        phone.install(series, position: "12000")
+        XCTAssertEqual(phone.next(bootstrap: false), "\(series)-12001")
+        let fresh = "dx1-" + String(repeating: "b", count: 32)
+        phone.install(fresh, position: "0")
+        XCTAssertEqual(phone.next(bootstrap: false), "\(fresh)-1")
+    }
+
+    func testSharedDeliveryAndTimeoutDecisions() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("protocol/fixtures/player-action-check.json"))
+        for row in try JSONSerialization.jsonObject(with: data) as! [[String: Any]] {
+            var check = PlayerActionCheck()
+            check.begin("action", operation: row["op"] as! String)
+            switch row["event"] as? String {
+            case "ack", "accepted": check.delivered("action")
+            case "wrong-id": check.delivered("previous")
+            case "finished": check.finish("action")
+            case "cleared": check.clear()
+            default: break
+            }
+            let result = check.expired("action", approvedLink: row["cancel"] as? Bool != true,
+                                       readPending: row["readPending"] as? Bool == true)
+            XCTAssertEqual(result.rawValue, row["next"] as! String, row["name"] as! String)
+            check.delivered("action")
+            XCTAssertEqual(check.expired("action", approvedLink: true, readPending: false), .none)
+        }
+    }
+
+    func testDelayedReplyOrEarlierStateCannotRearmVolume() {
+        var check = PlayerActionCheck()
+        check.requireLevel()
+        XCTAssertTrue(check.waitingForLevel)
+        check.observedState()
+        XCTAssertFalse(check.waitingForLevel)
+        check.begin("first", operation: "ADJUST_VOLUME")
+        check.delivered("first")
+        check.observedState()
+        XCTAssertTrue(check.waitingForLevel)
+        XCTAssertEqual(check.expired("first", approvedLink: true, readPending: false), .read)
+        XCTAssertTrue(check.waitingForLevel)
+        check.observedState()
+        XCTAssertFalse(check.waitingForLevel)
+        check.begin("next", operation: "ADJUST_VOLUME")
+        check.finish("first")
+        check.observedState()
+        XCTAssertTrue(check.waitingForLevel)
+        check.finish("next")
+        XCTAssertTrue(check.waitingForLevel)
+        check.observedState()
+        XCTAssertFalse(check.waitingForLevel)
+        check.begin("lost", operation: "ADJUST_VOLUME")
+        check.clear()
+        XCTAssertFalse(check.waitingForLevel)
+        XCTAssertEqual(check.expired("lost", approvedLink: true, readPending: false), .none)
+    }
+
     func testStateRefreshOnlyRecoversSilentApprovedIdleLinks() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("protocol/fixtures/player-state-check.json"))) as! [[String: Any]]

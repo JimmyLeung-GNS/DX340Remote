@@ -11,6 +11,7 @@ import 'lyric_sources.dart';
 import 'lyric_store.dart';
 import 'lyrics.dart';
 import 'playback_shortcut.dart';
+import 'player_volume.dart';
 import 'remote.dart';
 
 /// No restorable route or text in native snapshots. One user tap scopes both
@@ -119,6 +120,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   LyricDocument? get doc => _translated ?? _chosen?.document ?? _apple;
   Json? _received;
   bool _translation = true;
+  bool _volumeOpen = false;
   bool _busy = false;
   Object? _translationRequest;
   void _cancelTranslation() {
@@ -150,6 +152,7 @@ class _LyricsPageState extends State<_LyricsPage> {
 
   void _receive() {
     final reply = r.lyrics;
+    if (!current || r.deviceVolume == null) _volumeOpen = false;
     if (!current) {
       widget.lookup.cancel();
       _cancelTranslation();
@@ -193,6 +196,7 @@ class _LyricsPageState extends State<_LyricsPage> {
     FocusScope.of(context).unfocus();
     setState(() {
       _panel = panel;
+      _volumeOpen = false;
       _notice = '';
     });
   }
@@ -774,6 +778,9 @@ class _LyricsPageState extends State<_LyricsPage> {
     final short = screen.height - MediaQuery.viewInsetsOf(context).bottom < 340;
     final art = active ? r.artwork : null;
     final reading = _panel == _Panel.reader;
+    final volume = reading && active && !short ? r.deviceVolume : null;
+    final volumeGesture = r.volumeGesture;
+    final adjusting = volume != null && _volumeOpen;
     final dark = ThemeData.dark(useMaterial3: true);
     final content = SafeArea(
       child: Center(
@@ -792,7 +799,8 @@ class _LyricsPageState extends State<_LyricsPage> {
                         () => _open(_Panel.reader),
                       )
                     else if (active &&
-                        screen.width >= (large ? 390 : 320) &&
+                        screen.width >=
+                            (large ? 390 : 320) + (volume == null ? 0 : 58) &&
                         !short) ...[
                       Cover(art, size: 46),
                       const SizedBox(width: 12),
@@ -824,6 +832,19 @@ class _LyricsPageState extends State<_LyricsPage> {
                         ],
                       ),
                     ),
+                    if (volume != null)
+                      _button(
+                        adjusting
+                            ? CupertinoIcons.chevron_down_circle_fill
+                            : widget.ios
+                            ? CupertinoIcons.speaker_2_fill
+                            : Icons.volume_up_outlined,
+                        adjusting ? 'Hide volume' : 'Show volume',
+                        () {
+                          if (!current || r.deviceVolume == null) return;
+                          setState(() => _volumeOpen = !adjusting);
+                        },
+                      ),
                     if (active && reading)
                       PlaybackShortcut(
                         remote: r,
@@ -873,7 +894,22 @@ class _LyricsPageState extends State<_LyricsPage> {
                         _Panel.reader => _reader(short),
                       },
               ),
-              if (reading && active && !short && doc != null) ...[
+              if (adjusting) ...[
+                const Divider(height: 1, color: Colors.white24),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: screen.height * .42),
+                  child: SingleChildScrollView(
+                    primary: false,
+                    padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
+                    child: PlayerVolume(
+                      key: ObjectKey(volumeGesture),
+                      remote: r,
+                      value: volume,
+                      gesture: volumeGesture,
+                    ),
+                  ),
+                ),
+              ] else if (reading && active && !short && doc != null) ...[
                 if (!large &&
                     screen.width >= 300 &&
                     screen.height >= 500 &&
@@ -952,7 +988,7 @@ class _LyricsPageState extends State<_LyricsPage> {
       ),
     );
     return PopScope(
-      canPop: reading,
+      canPop: reading && !adjusting,
       onPopInvokedWithResult: (popped, _) {
         if (!popped && current) _open(_Panel.reader);
       },

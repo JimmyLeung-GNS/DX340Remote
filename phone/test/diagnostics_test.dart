@@ -102,7 +102,10 @@ void main() {
         expect(find.text(label), findsNothing);
         await tester.tap(find.text('Connection help'));
         await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(find.text(label), 160);
+        // A lazily built row can already exist behind the bottom tab bar.
+        await tester.scrollUntilVisible(find.text(label).hitTestable(), 160);
+        await tester.pumpAndSettle();
+        expect(find.text(label).hitTestable(), findsOneWidget);
         await tester.tap(find.text(label));
         await tester.pump();
         expect(

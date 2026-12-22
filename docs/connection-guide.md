@@ -24,7 +24,7 @@ None of these steps needs a new pairing window for an approved, bonded phone. Re
 1. Open Companion and enable Bluetooth. If needed, open **Manage permissions and startup** to grant playback access. Disconnect any current controller before adding a new phone.
 2. Choose **Set up first phone**. If a controller is already approved, choose **Enable phone control** if shown, then **Set up a new phone**.
 3. On the phone, open Remote and tap **Connect** from Player or Setup. Allow Bluetooth or Nearby Devices access. Choose the intended player if a list appears.
-4. Confirm matching system codes on both devices if prompted. Check the notification shade for an Android pairing request.
+4. If you see **Connecting** but no Bluetooth prompt, swipe down on the player and on any Android phone. Open **Pairing request** in the notifications. On iPhone, check the system prompt. Confirm only matching codes. Contacts and call history are unnecessary.
 5. In Companion, find **Phone request**. Check the identity and tap **Approve** for that phone. Remote checks the approval automatically. Player opens the controls directly. If you started on Setup, choose **Open Player**.
 
 If the window expires, reopen phone setup on the player and retry **Connect** if needed. A system bond and Companion approval are separate. For iPhone, see [personal installation without the App Store](iphone-without-app-store.md).
@@ -141,6 +141,8 @@ Open **Player** in DX340 Remote. The number beside **Volume** is the DX340’s c
 * **Drag the slider thumb** to preview a level. Release to change the player once. Tapping elsewhere on the track leaves it alone.
 * **Tap − or +** for one step. Wait for the player to return the new level. Increases of more than five steps require confirmation.
 * **Use the wheel** whenever you prefer. Connecting or reconnecting does not set a level.
+* **Keep reading lyrics** by tapping the speaker at the top of the reader. It shows the same slider when the current player supports it and there is room. Tap **Hide volume** to return to the lyrics controls.
+* **Checking volume…** keeps the controls unavailable while Remote waits for a fresh reading. If you see **Last volume**, tap the refresh icon beside the number. This requests the current level without changing it.
 
 The slider works with a local playing or paused session. If you see **Read only**, open the selected music app on the DX340, pause other music apps, and check that the output is adjustable. A stale drag is discarded if the wheel, connection or output changes. Check the level again after changing headphones, amplifier or gain.
 
@@ -148,7 +150,9 @@ The slider works with a local playing or paused session. If you see **Read only*
 
 ### If playback or browsing stops
 
-If a song request was interrupted, check Player before trying again. You can save a report under **Setup → Connection help** without reconnecting or starting a song.
+If a song request was interrupted, check Player before trying again. Remote can refresh the state or reconnect to a saved player. It leaves any retry of a song or volume change to you. You can save a report under **Setup → Connection help** without reconnecting or starting a song.
+
+**Player connected** with no music controls means the selected music app is unavailable. Choose an available app below the message. If the list is empty, enable Mango Player or Apple Music on the player and tap **Refresh player**. Bluetooth pairing can stay in place.
 
 If Mango shows a title but stops, its music index may point to an old file. When offered, use **Open local folders** and select the actual file once. If a page expires, browse again. A second track with the same title can be a different queue entry. Check Player first if you see a selection warning.
 

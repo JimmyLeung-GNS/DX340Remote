@@ -15,6 +15,7 @@ import android.content.pm.PackageManager
 import android.os.*
 import org.dx340.remote.ble.BlePeripheral
 import org.dx340.remote.protocol.CommandLedger
+import org.dx340.remote.protocol.RequestSequence
 import org.dx340.remote.protocol.RoutingPolicy
 import org.dx340.remote.protocol.JsonEnvelopeGuard
 import org.dx340.remote.protocol.MutationGate
@@ -354,6 +355,14 @@ class HostService : Service() {
         }
     }
     private val pushState = Runnable { authenticated?.let { reply(it, JSONObject(), "STATE_CHANGED", sources.state()) } }
+    private fun grantState(lease: AuthorizationSession.Lease): JSONObject {
+        val ordered = authorization.ordered(lease)
+        return JSONObject().put("authorized", true).put("state", sources.state())
+            .put("sources", sources.sources(includeProbe = false))
+            .put("requestSeries", ordered.series).put("requestCursor", ordered.cursor.toString())
+    }
+    private fun legacyLedger(controller: String): CommandLedger =
+        ledgers.getOrPut(controller) { require(ledgers.size < 8) { "SESSION_LIMIT" }; CommandLedger() }
     private fun receive(device: BluetoothDevice, bytes: ByteArray) {
         var request = JSONObject()
         var ledger: CommandLedger? = null
@@ -390,13 +399,12 @@ class HostService : Service() {
                 ble.pairingUntil = 0
                 ble.setControlling(device, true)
                 record("CONTROLLER_CONNECTED: approved controller; playback unchanged")
-                respond("RESULT", JSONObject().put("authorized", true).put("state", sources.state()).put("sources", sources.sources(includeProbe = false))); return
+                respond("RESULT", grantState(requestLease)); return
             }
             if (op == "REQUEST_CONTROL") {
                 require(approved.contains(device.address)) { "LOCAL_APPROVAL_REQUIRED" }
                 require(request.getString("hostEpoch") == epoch) { "STALE_HOST" }
-                if (!ledgers.containsKey(device.address)) { require(ledgers.size < 8) { "SESSION_LIMIT" }; ledgers[device.address] = CommandLedger() }
-                ledger = ledgers.getValue(device.address)
+                ledger = legacyLedger(device.address)
                 ledger.begin(id, text)?.let { previous ->
                     val grant = controlGrants[device.address]?.get(id)
                     when {
@@ -418,7 +426,7 @@ class HostService : Service() {
                 // then submit the new owner's grant ahead of the old link's notice.
                 val displaced = previous?.takeUnless { it == device }
                 if (displaced != null) ble.setControlling(displaced, false)
-                val value = respond("RESULT", JSONObject().put("authorized", true).put("state", sources.state()).put("sources", sources.sources(includeProbe = false)))
+                val value = respond("RESULT", grantState(grant))
                 ledger.finish(id, value)
                 if (displaced != null) ble.notifyDisplaced(displaced) {
                     if (authorization.current(displaced.address) == null) {
@@ -431,8 +439,8 @@ class HostService : Service() {
             requestLease = authorization.current(device.address)
             require(requestLease != null && authenticated == device && approved.contains(device.address)) { "AUTHORIZATION_DENIED" }
             require(request.getString("hostEpoch") == epoch) { "STALE_HOST" }
-            if (!ledgers.containsKey(device.address)) { require(ledgers.size < 8) { "SESSION_LIMIT" }; ledgers[device.address] = CommandLedger() }
-            ledger = ledgers.getValue(device.address)
+            ledger = if (id.startsWith(RequestSequence.PREFIX)) authorization.ordered(requestLease)
+                else legacyLedger(device.address)
             ledger.begin(id, text)?.let { previous ->
                 if (previous == "PENDING") respond("ACCEPTED", JSONObject().put("outcome", "pending")) else ble.send(device, previous.toByteArray(), ReplyPriority.forOperation(op))
                 return

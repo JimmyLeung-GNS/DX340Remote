@@ -1,5 +1,11 @@
 # Source and BLE capability findings
 
+## 22 December 2026 · Saved phone and current output
+
+The [Windows recovery checks](test-results/2026-12-22-player-recovery.md) used ordinary Android applications on virtual devices and a separate synthetic source for intentionally missing replies. Both versions of the shared phone can connect to a supported Companion without a music session. A connection does not imply that Mango or Apple Music is present. The updated phone explains a missing app and only offers available alternatives.
+
+On Android 13 and later, Companion rechecks the predicted media route before an output-sensitive request, even if no device was added or removed. A missing route reading prevents volume changes. Android 12 uses connected outputs. No extra music app, DAP model or hardware gain control has been verified.
+
 ## 19–20 December 2026 · Opening and playing Apple Music downloads
 
 Apple Music 7.1.0 (1635) on this DX340 can open Downloaded from an approved Pixel with the player asleep, including after Android has stopped Apple Music. The optional adapter needs browsing and wake access. It uses visible Apple Music controls and can turn on the player display. Music remains in Apple Music. [Measured trials and exceptions](test-results/2026-12-19-apple-library.md) cover Playlists, Artists, Albums and Songs, loaded collections, interrupted screens, returning through Queue and a second Bluetooth device.

@@ -1,5 +1,17 @@
 # Compatibility and acceptance matrix
 
+## 22 December 2026 · Saved connections and player volume
+
+[Android 15 emulator trials and physical inventory](test-results/2026-12-22-player-recovery.md) · [Sanitized measurements by build](test-results/2026-12-22-player-recovery.json)
+
+| Scope | Result | What remains |
+| --- | --- | --- |
+| New Remote with Companion 128, Remote 85 with new Companion | **Verified in emulators** with saved approvals and legacy IDs in both directions | Phone and DAP radio behavior |
+| Updated pair | **Verified in emulators** across the 32-entry history limit, including deliberate Disconnect and a saved return | Bluetooth audio accessory, sleep, bag, range, walk, battery, calls and T01 |
+| Volume and lyrics | **Verified in automated tests** for gesture retirement, missing replies, bilingual lyrics and compact controls | Physical phone buttons, slider, hardware wheel, headphones, new output and active source |
+| Installed DX340 | **Verified read only** at wired 30 with the earlier Companion | New builds have no physical result here |
+| iPhone 15 Pro | **Previous direct installation only** | Personal update with Live Lyrics, BLE, recovery and background behavior |
+
 ## 21 December 2026 · Audio output and Mango queue position
 
 [Companion 127 / Remote 78](test-results/2026-12-21-output-recovery.md) · [Recorded outcomes by build](test-results/2026-12-21-output-recovery.json)

@@ -118,6 +118,8 @@ Selecting a source changes the control target. When starting another source, fir
 
 ### December 2026 implementation and remaining gates
 
+22 December · [Lost replies and player controls](test-results/2026-12-22-player-recovery.md). Validate a fresh authorization after restarting Companion, a missing terminal reply, an interrupted volume adjustment and a same-inventory output switch. Check for one deliberate write and no replay across a reconnect. Keep virtual BLE, unit tests and physical acceptance separate.
+
 21 December · [Output recovery trials](test-results/2026-12-21-output-recovery.md). Compare the actual audio route, GATT connection and source session independently. The approved phone can remain connected while Mango resets to Stopped. Confirm fresh output and queue identity before a new action. On 121/70, previous and next each recovered the exact neighboring song after a separate Windows receiver disconnect with the player asleep. Recheck on the original street accessory. Never turn an output callback into an automatic Play or replay an uncertain action.
 
 Prioritize uninterrupted control when audio outputs change, followed by direct Music directories and low-interaction downloaded Apple Music. [Measured results](test-results/2026-12-17-street-library.md) cover these paths on the Pixel and DX340. The [second Bluetooth audio device and sleep checks](test-results/2026-12-17-bluetooth-output.md) use a Windows A2DP receiver. The [later trials](test-results/2026-12-17-saved-covers.md) cover Apple Music on a second audio device, an in-place update, saved source recovery and preview reuse. The original street accessory and physical iPhone remain separate tests. A successful GET_STATE alone cannot clear a playback failure.

@@ -1,0 +1,19 @@
+[
+  {"name":"old player", "legacy":true},
+  {"name":"first state", "series":"dx1-0123456789abcdef0123456789abcdef", "cursor":"0", "next":1},
+  {"name":"past original capacity", "series":"dx1-0123456789abcdef0123456789abcdef", "cursor":"2048", "next":2049},
+  {"name":"upper bound", "series":"dx1-0123456789abcdef0123456789abcdef", "cursor":"2147483646", "next":2147483647},
+  {"name":"exhausted series", "series":"dx1-0123456789abcdef0123456789abcdef", "cursor":"2147483647", "legacy":true},
+  {"name":"too large", "series":"dx1-0123456789abcdef0123456789abcdef", "cursor":"2147483648", "legacy":true},
+  {"name":"missing cursor", "series":"dx1-0123456789abcdef0123456789abcdef", "legacy":true},
+  {"name":"incomplete", "series":"dx1-0123456789abcdef", "cursor":"2", "legacy":true},
+  {"name":"unknown version", "series":"dx2-0123456789abcdef0123456789abcdef", "cursor":"0", "legacy":true},
+  {"name":"wrong case", "series":"dx1-0123456789abcdef0123456789abcdeF", "cursor":"0", "legacy":true},
+  {"name":"negative", "series":"dx1-0123456789abcdef0123456789abcdef", "cursor":"-1", "legacy":true},
+  {"name":"leading zero", "series":"dx1-0123456789abcdef0123456789abcdef", "cursor":"01", "legacy":true},
+  {"name":"leading plus", "series":"dx1-0123456789abcdef0123456789abcdef", "cursor":"+1", "legacy":true},
+  {"name":"float", "series":"dx1-0123456789abcdef0123456789abcdef", "cursor":"3.0", "legacy":true},
+  {"name":"non-ASCII number", "series":"dx1-0123456789abcdef0123456789abcdef", "cursor":"１２", "legacy":true},
+  {"name":"multiline", "series":"dx1-0123456789abcdef0123456789abcdef\n", "cursor":"0", "legacy":true},
+  {"name":"number instead of string", "series":"dx1-0123456789abcdef0123456789abcdef", "cursor":2, "legacy":true}
+]

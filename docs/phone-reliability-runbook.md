@@ -2,6 +2,16 @@
 
 When a player stops responding, export the phone report before restarting either app. Use the [recovery summary](connection-reports.md#did-the-link-drop-or-did-a-source-stop-responding) to separate link changes from repeated source errors. Use the [unplugged procedure](unplugged-observation.md) for a battery-powered hold. A USB-powered run goes in a separate record.
 
+### Returning to the saved player
+
+1. Record the installed builds and current controller. With an approved phone, press Home on Companion and let the player sleep. Open Remote. Look for the saved name and a current source reading. A connected player can have no supported app enabled. In that case record connection and app availability separately.
+2. Save an idle baseline in **Setup → Connection help**. Close Remote to the background, leave the player asleep and reopen Remote. Save another report. Compare the two exports from the same session. Opening Remote may request fresh state. It must not play, skip, seek, choose a source or adjust volume on its own.
+3. To test an explicit stop, tap **Disconnect**, leave the phone app and reopen it. Check that it remembers the player and waits for **Connect**. Tap it once. This test does not forget the player, revoke the controller or require another pairing.
+4. If a command loses its reply, retain the timeout. A state read or a new authorization can establish what is on the player now. Check actual effects independently and look for any unexpected second action. Do not retry a selection, skip or adjustment automatically.
+5. Check **Player** and the speaker inside **Lyrics**. After returning from Home, **Checking volume…** should resolve to the observed number. If **Last volume** remains, the refresh control asks for state only. Record that manual intervention. Compare the number with the player, leaving the original volume untouched.
+
+Keep [virtual tests and timed-out actions](test-results/2026-12-22-player-recovery.md) separate from physical acceptance. Run an intentional volume change only as part of the dedicated level test.
+
 ### Original Bluetooth accessory
 
 With both sources paused, note the current output and level. Keep the same approved Remote process and save a baseline under **Setup → Connection help**. Put the player to sleep. Connect the actual accessory and check the route, current level and link before any playback action. Record one deliberate Play and Pause on the intended output. Disconnect while paused and allow the original intended wired output to return. Check the output and level again. Open Remote and use one fresh Play, Restart or checked queue selection according to the live state. Avoid Refresh unless it is required. Record the first attempt, then any recovery separately. Save a second report before closing the app. Repeat for the other source.

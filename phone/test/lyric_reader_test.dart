@@ -84,6 +84,26 @@ class _MemoryStore extends LyricStore {
   }
 }
 
+Json _lyricsPlayer({
+  int level = 30,
+  String route = 'a',
+  String title = 'Test recording',
+}) {
+  final data = _state(title: title);
+  data['stateSampleId'] = 'sample-$route-$level-$title';
+  data['state']['capabilities']['canAdjustVolume'] = true;
+  data['state']['outputRevision'] = route * 32;
+  data['state']['volume'] = {
+    'verified': false,
+    'current': level,
+    'minimum': 0,
+    'maximum': 100,
+    'levelToken': 'test-output',
+    'outputLabel': 'Wired headphones',
+  };
+  return data;
+}
+
 class _Bridge extends FakeBridge {
   Completer<dynamic>? translate;
   bool allowActivity = true;
@@ -171,6 +191,101 @@ Future<(Remote, _Bridge, _MemoryStore)> _mount(
 
 void main() {
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets(
+      '$platform adjusts volume without reopening or saving the lyrics',
+      (t) async {
+        final (r, b, store) = await _mount(t, platform, text: _bilingual);
+        expect(find.byTooltip('Show volume'), findsNothing);
+        final reader = r.lyricSession;
+        r.accept(_lyricsPlayer());
+        await t.pumpAndSettle();
+        await _tap(t, find.byTooltip('Show volume'));
+        expect(find.text('First cue').hitTestable(), findsOneWidget);
+        expect(find.byType(Slider), findsOneWidget);
+        await _tap(t, find.byTooltip('Volume down'));
+        expect(b.calls.single.$2, {
+          'type': 'ADJUST_VOLUME',
+          'args': {
+            'expectedVolume': 30,
+            'targetVolume': 29,
+            'levelToken': 'test-output',
+            'outputRevision': 'a' * 32,
+          },
+        });
+        expect(find.text('Checking volume…'), findsOneWidget);
+        expect(t.widget<Slider>(find.byType(Slider)).value, 30);
+        r.accept(_lyricsPlayer(level: 29));
+        await t.pumpAndSettle();
+        expect(t.widget<Slider>(find.byType(Slider)).value, 29);
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+        expect(find.byType(Slider), findsNothing);
+        expect(find.text('First cue').hitTestable(), findsOneWidget);
+        expect(r.lyricSession, same(reader));
+        expect(store.writes, 0);
+        expect(b.calls, hasLength(1));
+      },
+    );
+
+    for (final change in ['song', 'output', 'background']) {
+      testWidgets(
+        '$platform an open Lyrics volume increase expires on $change',
+        (t) async {
+          final (r, b, _) = await _mount(t, platform, text: _bilingual);
+          r.accept(_lyricsPlayer());
+          await t.pumpAndSettle();
+          await _tap(t, find.byTooltip('Show volume'));
+          final drag = await t.startGesture(t.getCenter(find.byType(Slider)));
+          await drag.moveBy(const Offset(35, 0));
+          await drag.moveBy(const Offset(28, 0));
+          await drag.up();
+          await t.pumpAndSettle();
+          expect(find.textContaining('Raise volume to'), findsOneWidget);
+          switch (change) {
+            case 'song':
+              r.accept(_lyricsPlayer(title: 'Next song'));
+            case 'output':
+              r.accept(_lyricsPlayer(route: 'b'));
+            case 'background':
+              r.setForeground(false);
+          }
+          await t.pumpAndSettle();
+          expect(find.textContaining('Raise volume to'), findsNothing);
+          expect(find.byTooltip('Close lyrics'), findsOneWidget);
+          if (change == 'output') {
+            expect(find.text('First cue').hitTestable(), findsOneWidget);
+            await _tap(t, find.byTooltip('Hide volume'));
+          } else {
+            expect(find.byType(Slider), findsNothing);
+          }
+          expect(b.calls, isEmpty);
+        },
+      );
+    }
+    testWidgets(
+      '$platform volume in Lyrics adapts to a narrow screen and large text',
+      (t) async {
+        final (r, b, _) = await _mount(
+          t,
+          platform,
+          text: _bilingual,
+          size: const Size(320, 568),
+          scale: 2.2,
+        );
+        r.accept(_lyricsPlayer());
+        await t.pumpAndSettle();
+        await _tap(t, find.byTooltip('Show volume'));
+        expect(find.byType(Slider), findsOneWidget);
+        await _tap(t, find.byTooltip('Hide volume'));
+        t.view.physicalSize = const Size(844, 390);
+        await t.pumpAndSettle();
+        await _tap(t, find.byTooltip('Show volume'));
+        expect(find.byType(Slider), findsOneWidget);
+        expect(t.takeException(), isNull);
+        expect(b.calls, isEmpty);
+      },
+    );
+
     testWidgets(
       '$platform keeps the current cue visible when the reader reflows',
       (t) async {

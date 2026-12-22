@@ -37,6 +37,8 @@ import UniformTypeIdentifiers
             "bridgeVersion": 1, "status": remote.status, "authorized": remote.authorized,
             "liveLyricKey": live.activeKey,
             "mutationPending": remote.mutationPending, "state": remote.state,
+            "volumeReadPending": remote.volumeReadPending,
+            "stateReadPending": remote.stateReadPending,
             "controlRequestAvailable": remote.canRequestControl,
             "connectionSetup": remote.connectionSetup, "mangoStopped": remote.mangoStopped,
             "stateSampleId": remote.stateSampleId, "stateAgeMs": remote.stateAgeMs as Any? ?? NSNull(),
@@ -252,7 +254,16 @@ import UniformTypeIdentifiers
             guard let type = args["type"] as? String, operations.contains(type) else {
                 result(FlutterError(code: "BAD_COMMAND", message: "Unsupported bridge command.", details: nil)); return
             }
+            if type == "ADJUST_VOLUME",
+               UIApplication.shared.applicationState != .active || remote.volumeReadPending || remote.mutationPending {
+                result(FlutterError(code: "VOLUME_BUSY", message: "Check the player volume before adjusting.", details: nil))
+                return
+            }
             remote.send(type, args: args["args"] as? [String: Any] ?? [:])
+            if type == "ADJUST_VOLUME", !remote.mutationPending {
+                result(FlutterError(code: "VOLUME_UNAVAILABLE", message: remote.status, details: nil))
+                return
+            }
         default: result(FlutterMethodNotImplemented); return
         }
         result(nil)

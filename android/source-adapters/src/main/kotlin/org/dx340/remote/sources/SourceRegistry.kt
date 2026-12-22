@@ -109,7 +109,10 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         return true
     }
     fun available(pkg: String) = apps[pkg].available
-    fun matchesOutput(op: String, args: JSONObject) = output.matches(op, args)
+    fun matchesOutput(op: String, args: JSONObject): Boolean {
+        if (args.has("outputRevision") || op == "ADJUST_VOLUME") outputVolume.observeRoute()
+        return output.matches(op, args)
+    }
     private var rebinds = 0
     private var retiredMangoToken: android.media.session.MediaSession.Token? = null
     private var lastPlayCheck = JSONObject()

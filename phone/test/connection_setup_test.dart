@@ -214,6 +214,20 @@ void main() {
         expect(bridge.calls, ['permissions', 'connectPlayer', 'connect']);
         remote.accept(
           snapshot(authorized: false)
+            ..['connectionSetup'] = {'phase': 'connecting'},
+        );
+        await tester.pump();
+        expect(
+          find.textContaining(
+            platform == TargetPlatform.iOS
+                ? 'Swipe down on the player'
+                : 'Swipe down on both devices',
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('only matching codes'), findsOneWidget);
+        remote.accept(
+          snapshot(authorized: false)
             ..['connectionSetup'] = {'phase': 'approval'},
         );
         await tester.pump();
@@ -230,6 +244,25 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       },
     );
+
+    testWidgets('$platform offline preview requires a real track', (t) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final r = Remote(ConnectionBridge());
+      await t.pumpWidget(DX340App(remote: r));
+      await t.pumpAndSettle();
+      for (final title in ['No active track', '  ', 'Saved song']) {
+        r.accept(setupSnapshot('idle')..['state']['title'] = title);
+        await t.pumpAndSettle();
+        expect(
+          find.text('Last track · offline'),
+          title == 'Saved song' ? findsOneWidget : findsNothing,
+        );
+        expect(find.text('No active track'), findsNothing);
+      }
+      await t.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    });
 
     testWidgets('$platform Setup shows only the relevant connection step', (
       tester,

@@ -12,6 +12,7 @@ Json _player({
   bool verified = true,
 }) {
   final data = snapshot(caps: {'canAdjustVolume': verified, 'canPlay': true});
+  data['stateSampleId'] = 'initial';
   data['state'].addAll({
     'outputRevision': output * 32,
     'volume': <String, dynamic>{
@@ -97,6 +98,13 @@ void main() {
           await t.pumpAndSettle();
           expect(b.calls, hasLength(change == 'same' ? 1 : 0));
           b.calls.clear();
+          if (change == 'Home' || change == 'same') {
+            await t.tap(button);
+            await t.pumpAndSettle();
+            expect(b.calls, isEmpty);
+            r.accept(_player()..['stateSampleId'] = 'refreshed');
+            await t.pumpAndSettle();
+          }
           await t.tap(button);
           await t.pumpAndSettle();
           expect(b.calls.single.$2, {

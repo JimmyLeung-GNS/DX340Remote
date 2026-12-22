@@ -29,33 +29,48 @@ class AndroidOutputVolume(context: Context, handler: Handler, sourceKey: () -> S
     private val audio = context.getSystemService(AudioManager::class.java)
     private val resolver = context.contentResolver
 
-    /** A friendly hint only. Android predicts a media route, not the amp, gain or headphone identity.
-     * Never use this label as the range key or send a device name/address to the phone. */
-    fun suggestedLabel(): String {
-        val type = if (Build.VERSION.SDK_INT >= 33) runCatching {
-            val music = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
-            audio.getAudioDevicesForAttributes(music).singleOrNull()?.type
+    private val music = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+    private val route = MediaRouteObservation(supportsRouteQuery = Build.VERSION.SDK_INT >= 33)
+    private var routeGeneration = 0L
+
+    // Observe on existing state reads and immediately before scoped actions.
+    // Android predicts a media route. It cannot identify the amp or gain.
+    internal fun observeRoute(): MediaRouteObservation.Reading {
+        val ports = if (Build.VERSION.SDK_INT >= 33) runCatching {
+            audio.getAudioDevicesForAttributes(music).map { MediaRouteObservation.Port(it.id, it.type) }
         }.getOrNull() else null
-        return volumeOutputLabel(type)
+        val reading = route.observe(ports)
+        if (reading.changed) {
+            routeGeneration++
+            control.invalidateOutput()
+            routeChanged()
+        }
+        return reading
     }
-    val control = OutputVolume({
+    fun suggestedLabel(sample: VolumeSample) = volumeOutputLabel(sample.outputType)
+
+    val control: OutputVolume = OutputVolume({
+        val currentRoute = observeRoute()
         val inventory = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { "${it.id}:${it.type}:${it.address}" }.sorted().joinToString("|")
         val source = sourceState()
         val playing = source == PlaybackState.STATE_PLAYING && audio.isMusicActive
-        val variable = !audio.isVolumeFixed
-        VolumeSample(sourceKey() + "|" + Build.FINGERPRINT + "|" + inventory,
+        val variable = currentRoute.available && !audio.isVolumeFixed
+        VolumeSample(sourceKey() + "|" + Build.FINGERPRINT + "|" + inventory + "|" + routeGeneration,
             audio.getStreamVolume(AudioManager.STREAM_MUSIC), audio.getStreamMinVolume(AudioManager.STREAM_MUSIC),
             audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), variable && playing,
-            variable && (playing || source == PlaybackState.STATE_PAUSED))
+            variable && (playing || source == PlaybackState.STATE_PAUSED), currentRoute.singleType)
     }, { value -> audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0) },
         { delay, task -> handler.postDelayed(task, delay) }, changed)
     private val devices = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = update(addedDevices)
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = update(removedDevices)
         private fun update(devices: Array<out AudioDeviceInfo>) {
+            if (closed || devices.none { it.isSink }) return
+            route.reset()
+            routeGeneration++
+            routeChanged()
             control.reset()
-            if (devices.any { it.isSink }) routeChanged()
         }
     }
     // Some DX340 wheel changes do not produce a MediaController callback. Observe the
@@ -66,7 +81,8 @@ class AndroidOutputVolume(context: Context, handler: Handler, sourceKey: () -> S
         override fun onChange(selfChange: Boolean) {
             if (closed) return
             val level = runCatching { audio.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrNull() ?: return
-            if (level == lastLevel) return
+            val changedRoute = observeRoute().changed
+            if (level == lastLevel && !changedRoute) return
             lastLevel = level
             if (!control.busy) changed()
         }
@@ -84,7 +100,7 @@ class AndroidOutputVolume(context: Context, handler: Handler, sourceKey: () -> S
                 .putOpt("levelToken", id)
                 .put("verified", proof != null).put("profileId", proof?.id ?: JSONObject.NULL)
                 .put("verifiedMinimum", proof?.low ?: JSONObject.NULL).put("verifiedMaximum", proof?.high ?: JSONObject.NULL)
-                .put("outputLabel", proof?.label ?: if (id != null) suggestedLabel() else JSONObject.NULL)
+                .put("outputLabel", proof?.label ?: if (id != null) suggestedLabel(sample) else JSONObject.NULL)
                 .put("reason", if (id != null) "Player volume"
                     else if (proof != null) "Use the confirmed range for this output."
                     else if (control.check != null) "Finish setting the range in Companion."

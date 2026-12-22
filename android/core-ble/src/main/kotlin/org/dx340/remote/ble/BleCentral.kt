@@ -281,7 +281,9 @@ class BleCentral(private val context: Context, private val status: (String) -> U
         val ticket = ++setupGeneration
         main.postDelayed({
             if (gatt == current && ticket == setupGeneration && !established) {
-                fail("Connection timed out. Check phone control is enabled in Companion on your player, then tap Connect again.",
+                fail(if (!recovery.saved && linkConnected && !stillBonded(current.device))
+                    "Setup timed out. Reopen phone setup in Companion, tap Connect, then check both devices for pairing notifications."
+                    else "Connection timed out. Check phone control is enabled in Companion on your player, then tap Connect again.",
                     unavailable = !linkConnected)
             }
         }, timeoutMs)
@@ -368,6 +370,10 @@ class BleCentral(private val context: Context, private val status: (String) -> U
                 catch (_: RuntimeException) { fail("Search unavailable") }
             } else connectAttempt(device, step)
         }.also { main.postDelayed(it, if (step == Step.FINAL || step == Step.LAST_DIRECT) 1_000L else 300L) }
+    }
+    /** A queued action whose last frame might otherwise be sent after its deadline. */
+    fun unfinishedAction() {
+        if (established && approvedLink) writeFailed()
     }
     /** A completed request write with no subsequent player response.
      * Invalidate this link, then use the normal bounded saved-player flow. */

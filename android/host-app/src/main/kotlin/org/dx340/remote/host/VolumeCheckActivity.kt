@@ -213,7 +213,7 @@ class VolumeCheckActivity : Activity() {
         if (sample != null && volume != null && (suggestedFor != sample.key || ready && !wasReady)) {
             val replace = (suggestedFor != null && suggestedFor != sample.key) ||
                 output.text.isBlank() || output.text.toString() == suggestion
-            suggestion = volume.suggestedLabel()
+            suggestion = volume.suggestedLabel(sample)
             if (replace) output.setText(suggestion)
             suggestedFor = sample.key
         }

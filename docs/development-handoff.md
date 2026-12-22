@@ -1,5 +1,13 @@
 # Development handoff
 
+## 22 December 2026 · Windows work after the transfer
+
+Start with [the latest report](test-results/2026-12-22-player-recovery.md) and its [build hashes and measurements](test-results/2026-12-22-player-recovery.json). The newer documentation commit `457f35a` was included without replacing any later work. The earlier pause ended when the owner asked to continue. Keep using `codex/source-recovery-checkpoint` and verify the current remote tip and workflow runs before drawing conclusions about CI.
+
+The Mac's player-scale Companion remains installed on the DX340. This Windows session used two isolated Android emulators for connection and version tests. Do not install a build just to obtain an observation. Check current hardware, signed APKs, saved controller and output first. The latest iPhone layout still needs the personal device test on a Mac. Preserve the existing signed identity and approval. Use [the physical procedure](test-results/2026-12-22-player-volume.md) and [iPhone setup](iphone-without-app-store.md) with the ordinary Flutter target.
+
+Reproduce the owner's simultaneous Bluetooth headphone and remote scenario first when the original accessory is available. Check an existing controller's automatic return with both music apps paused. Never start playback on the player merely to prime the connection. Keep the [remaining gates](compatibility-matrix.md) and the [connection report procedure](phone-reliability-runbook.md) separate from synthesized data.
+
 ## 22 December 2026, 19:44 HKT · Move to another device
 
 The owner paused development for transfer. Use `codex/source-recovery-checkpoint` on `JimmyLeung-GNS/DX340Remote` and compare its tip with the outgoing SHA. The [newest physical evidence, hashes and resume steps](test-results/2026-12-22-player-volume.md) supersede the older Companion 128 inventory below. The Android update is already installed and reconnected. The iPhone still uses the earlier 0.2.0 (2) release. [Hosted phone verification](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51051514851) passed for application source `07e798a`. The slider and −/+ still need a matching-team direct install and a physical test.
