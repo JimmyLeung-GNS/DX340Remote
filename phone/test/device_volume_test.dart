@@ -182,6 +182,16 @@ void main() {
       bridge.calls.clear();
       remote.accept(player(level: level));
       await t.pumpAndSettle();
+      if (find.byType(PlayerVolume).evaluate().isEmpty) {
+        // At large text sizes, the list constructs this row only after scrolling.
+        await t.scrollUntilVisible(
+          find.byType(PlayerVolume),
+          150,
+          scrollable: find.byType(Scrollable).first,
+          maxScrolls: 15,
+        );
+        await t.pumpAndSettle();
+      }
       expect(find.byType(PlayerVolume), findsOneWidget);
       await t.ensureVisible(find.byType(Slider));
       await t.pumpAndSettle();

@@ -193,7 +193,9 @@ class _PlayerVolumeState extends State<PlayerVolume> {
             max: volume.maximum.toDouble(),
             divisions: volume.maximum - volume.minimum,
             value: level.toDouble(),
-            allowedInteraction: SliderInteraction.slideThumb,
+            // A quick drag can cross the thumb before gesture recognition.
+            // Slide relative to the current level without jumping on a tap.
+            allowedInteraction: SliderInteraction.slideOnly,
             semanticFormatterCallback: (v) =>
                 '${v.round()} of ${volume.maximum}',
             onChangeStart: (_) {

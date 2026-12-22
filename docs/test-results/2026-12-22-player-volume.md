@@ -40,6 +40,8 @@ On the Mac, Gradle 8.14 with JDK 21 ran `:host-app:assembleDebug :host-app:testD
 
 The [first push](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51049779420) stopped at Flutter analysis. It required braces on two early returns in `player_volume.dart`. The follow-up adds those braces with no change to the checks or the installed Companion. Check the shared phone workflow for the exact tip before resuming. This hosted check does not install an app on the owner's phone.
 
+The [next run](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51050382184) passed analysis. Twelve widget checks failed across iOS and Android. Fast drags could move beyond the thumb before Flutter recognized the gesture. The slider now uses relative movement across its track and still ignores taps. The large-text checks now scroll to construct the offscreen row before inspecting it. Both fixes concern the phone checkout only.
+
 ## Next check on the phone
 
 The DX340 reported a minimum of 0, maximum of 100 and wired level 30. Each slider release carries the expected current number and an identifier for the current output and session. A change of more than five steps upward needs separate confirmation. An unexpected result must never cause a second automatic write.
