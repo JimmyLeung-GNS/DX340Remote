@@ -4,7 +4,9 @@
 
 **Paused for transfer.** [Player volume and device evidence](test-results/2026-12-22-player-volume.md) takes precedence for this install. The owner chose a normal slider with − and +, with no required wheel setup. The DX340 now has the updated Companion, APK hash starting with `0487c979`. All 512 Android unit tests passed. Reconnection kept wired volume 30, and the iPhone received the full 0–100 scale while paused. The phone still runs the previous direct build from `20e57be`.
 
-**Next on `codex/source-recovery-checkpoint`** — verify the pushed revision and phone checks, then build and install the updated shared Flutter app on the owner's iPhone from a Mac. The local phone test run was cancelled in the build queue for the switch. Actual slider, −/+ and sound remain untested. Keep the existing approval, music apps, Apple Music SD Card destination and concert backups. See the [handoff](development-handoff.md).
+**Verified on GitHub at 20:23 HKT.** The [shared phone workflow](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51051514851) passed at `07e798a861691896ead6f5ea2e82cabc2ffee8a9`. Clean analysis, 1,279 tests including 25 new volume checks, simulator launch and unsigned arm64 iPhone release with Live Lyrics. The local Mac test was stopped in the queue for the switch. The follow-up handoff changes documentation only.
+
+**Next on `codex/source-recovery-checkpoint`** — verify the revision, then build, sign and install the updated shared Flutter app on the owner's iPhone from a Mac. Actual slider, −/+ and sound remain untested on the physical phone. Keep the existing approval, music apps, Apple Music SD Card destination and concert backups. See the [handoff](development-handoff.md).
 
 ## Earlier on 22 December 2026 · Phone volume, lyrics and iPhone screens
 

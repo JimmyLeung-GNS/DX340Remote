@@ -38,7 +38,9 @@ On the Mac, Gradle 8.14 with JDK 21 ran `:host-app:assembleDebug :host-app:testD
 
 ### GitHub handoff checks
 
-The [first push](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51049779420) stopped at Flutter analysis. It required braces on two early returns in `player_volume.dart`. The follow-up adds those braces with no change to the checks or the installed Companion. Check the shared phone workflow for the exact tip before resuming. This hosted check does not install an app on the owner's phone.
+**Passed on the final application source** `07e798a861691896ead6f5ea2e82cabc2ffee8a9`. [Run 51051514851](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51051514851) used Flutter 3.41.4 and Xcode 26.6. Analysis reported no issues. All 1,279 tests passed, including the 25 cases in `device_volume_test.dart`. The workflow built and launched the shared interface in the simulator and verified an unsigned arm64 iPhoneOS release from `lib/main.dart` with the Live Lyrics extension. Its report explicitly marks physical hardware untested. The subsequent documentation checkpoint leaves the tested source unchanged.
+
+The [first push](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51049779420) stopped at Flutter analysis. It required braces on two early returns in `player_volume.dart`. The follow-up added those braces with no change to the checks or the installed Companion.
 
 The [next run](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51050382184) passed analysis. Twelve widget checks failed across iOS and Android. Fast drags could move beyond the thumb before Flutter recognized the gesture. The slider now uses relative movement across its track and still ignores taps. The large-text checks now scroll to construct the offscreen row before inspecting it. Both fixes concern the phone checkout only.
 
@@ -50,7 +52,7 @@ The request schema passed three allowed and nineteen rejected payloads, includin
 
 The physical check compares a fresh iPhone state with the DX340 media stream on the same output. Record the original value, first connection, a one-step decrease, a return to the initial value and a downward drag. A number on the display cannot establish headphone loudness or audio quality.
 
-1. Check the checkout, working tree and current branch on the next host. Use the exact outgoing checkpoint or preserve any newer work. Check the pushed commit's Shared phone interface verification run separately.
+1. Check the checkout, working tree and current branch on the next host. Use the exact outgoing checkpoint or preserve any newer work. Compare application sources with the verified revision above.
 2. Use Flutter 3.41.4 in `phone/`. Run `flutter pub get --enforce-lockfile`, `flutter analyze --no-pub` and `flutter test --no-pub`, including `test/device_volume_test.dart`. Follow the host's build queue rules. Resolve any reported failures before a physical update.
 3. On a Mac, use the ordinary shared Flutter Release target `lib/main.dart` with its Live Lyrics extension. Verify the existing team's local provisioning covers the owner's phone. Install in place on that phone only. No App Store Connect record, upload, new registration or pairing is needed for the recorded setup.
 4. Confirm the current player APK and signer. Leave the already updated Companion in place when it still matches. While paused, compare the phone's starting number to the DX340. Tap − once, wait for readback, tap + once to restore the starting number, then drag slightly lower. Check actual stream levels and the Companion caller in system audio history. Check that a wheel change updates the phone and that reconnecting does not change the volume. Do not overwrite a changed output or automatically retry a failed command.
