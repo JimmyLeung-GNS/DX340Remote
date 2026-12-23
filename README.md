@@ -17,7 +17,9 @@
 
 [Everyday connection guide](docs/connection-guide.md) · [Phone and library test results](docs/test-results/2026-12-21-output-recovery.md) · [Earlier connection tests](docs/test-results/2026-12-16-connection-recovery.md) · [Use an iPhone without the App Store](docs/iphone-without-app-store.md) · [Development status](docs/status.md) · [Resume development](docs/development-handoff.md)
 
-**Player volume update** — The [latest Companion](docs/test-results/2026-12-22-player-volume.md) is installed on the test DX340. The slider with − and + requires the updated shared phone app. The physical iPhone still has the previous version.
+**Apple Watch** — [Set up and test the Watch remote](docs/apple-watch.md). The SwiftUI app uses its own Bluetooth connection to Companion. The Watch and iPhone each keep their own approval.
+
+**iPhone volume and lyrics** — The [23 December device check](docs/test-results/2026-12-23-iphone-volume-apple-lyrics.md) covered the slider and − / + on iPhone, plus the active Apple Music lyrics excerpt and translation from the DX340.
 
 **Earlier Companion 128 and Remote 84** include [wheel range setup](docs/connection-guide.md#control-the-player-volume), [lyrics on the phone](docs/connection-guide.md#read-lyrics-on-the-phone) and the revised iPhone layout. [Remote 85](docs/test-results/2026-12-22-lyrics-volume.md#slow-file-provider-on-remote-85) handles interruptions while importing lyrics and has been tested on an offline Android emulator. On [127 and 78](docs/test-results/2026-12-21-output-recovery.md#127--78), the Pixel connected on all ten cold launches and all ten returns from Home with the DX340 asleep. After a paired Windows audio receiver disconnected, the Pixel opened Apple Music and selected a download outside the current queue. Separate taps recovered stopped Mango from Queue. The original street accessory, uninterrupted unplugged sleep and physical iPhone still need separate tests.
 

@@ -22,6 +22,8 @@ None of these steps needs a new pairing window for an approved, bonded phone. Re
 
 ## First setup
 
+For an Apple Watch, follow [the Watch steps](apple-watch.md). The Watch needs its own first approval even when the iPhone is already paired.
+
 1. Open Companion and enable Bluetooth. If needed, open **Manage permissions and startup** to grant playback access. Disconnect any current controller before adding a new phone.
 2. Choose **Set up first phone**. If a controller is already approved, choose **Enable phone control** if shown, then **Set up a new phone**.
 3. On the phone, open Remote and tap **Connect** from Player or Setup. Allow Bluetooth or Nearby Devices access. Choose the intended player if a list appears.
@@ -117,7 +119,11 @@ When filtering loaded rows, clear the field to continue scrolling. In an album o
 
 For an offline example, open [Glass Harbor](../phone/test_support/Glass-Harbor.lrc) and save the raw UTF-8 file on your phone. With a named track on Player, choose **Lyrics → Add lyrics → Open LRC or TXT file**. At 0:30 the example highlights **Paper boats** with **紙船** underneath. Its last cue is a rest at 1:20. The sample contains original test lines and no audio. Close it without saving to keep it separate from that recording.
 
-Open **Player → Lyrics** with a named Mango or Apple Music song playing or paused. Remote checks this phone for a saved copy first. With Apple Music browsing enabled it can also read the current song’s on-screen lyrics once. That read may wake the player and can return an excerpt or no lyrics. Apple Music panel text stays in the open view. Remote discards it on close, background, disconnect or song change. After coming back to the app, check the title and tap **Open lyrics again**. If the song changed, tap **Open current lyrics**. Returning alone does not read the panel again.
+Open **Player → Lyrics** with a named Mango or Apple Music song playing or paused. Remote checks this phone for a saved copy first. With Apple Music browsing enabled it can also read the current song’s on-screen lyrics once. That read may wake the player.
+
+**Visible lines on the player** means you’re seeing what Apple Music exposed on the DX340 at that moment. Some songs highlight whole lines and others highlight individual words. Companion reads either layout and keeps each visible translation directly below its line. Near the end of a song you may see only the last line or no words. Close Lyrics and tap **Lyrics** again for a fresh view. This does not seek, scroll the player or start playback.
+
+Apple Music panel text stays in the open view. Remote discards it on close, background, disconnect or song change. After coming back to the app, check the title and tap **Open lyrics again**. If the song changed, tap **Open current lyrics**. Returning alone does not read the panel again.
 
 * **Have the words already?** Choose **Add lyrics**. Paste text or open a UTF-8 `.lrc` or `.txt` file up to 64 KB and 600 lines. Plain text scrolls by hand. LRC timestamps follow the player position. Give two lines the same timestamp to show them together, for example `[00:12.50]Morning` and `[00:12.50]早晨` on separate lines.
 * **If Files rejects a selection**, choose another file from the same screen or paste the words. A different set of lyrics opens as a preview. Use **Review → Replace offline copy** only to change a saved version. If you leave Remote again while a file is loading, tap **Open lyrics again** if prompted and check that the right recording is showing. If the reader shows **Waiting for timing**, give the player time to report its position after returning from Files.

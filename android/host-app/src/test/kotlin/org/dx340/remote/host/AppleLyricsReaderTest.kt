@@ -80,6 +80,30 @@ class AppleLyricsReaderTest {
         assertEquals(null to "EXPIRED_ITEM", results.single())
         assertEquals(1, first)
     }
+    @Test fun freshReadOnTheNextSongWaitsForItsOwnMatchingFrames() {
+        // Apple can keep one expanded window as the title and row type change.
+        // The first request must expire and its last frame must not count.
+        reader { View(8, visible, display) }.start()
+        active = false
+        drain()
+        assertEquals(null to "EXPIRED_ITEM", results.single())
+        active = true
+        val wrapped = visible.copy(lines = List(6) { "row $it" })
+        val current = Display((0..5).joinToString("\n") { "Example $it" }, null, true)
+        reader {
+            when (it) {
+                1 -> View(8, null, null) // Header still refers to the previous song.
+                2 -> View(8, wrapped, null)
+                else -> View(8, wrapped, current)
+            }
+        }.start()
+        drain()
+        assertEquals(5, first)
+        assertEquals(2, results.size)
+        assertEquals(current to null, results.last())
+        assertTrue(presses.isEmpty())
+        assertEquals(0, dismiss)
+    }
     @Test fun interruptionBreaksConsecutiveReadProof() {
         reader {
             when (it) {

@@ -1,5 +1,29 @@
 # Implementation status
 
+## 23 December 2026 · 19:45 HKT device switch
+
+**Paused at the owner's request.** Save the Watch and Companion changes on `codex/source-recovery-checkpoint` above `63c67bb5f7d4ae278186216d5442bede5edbbfff`. The [handoff](development-handoff.md) and the two reports below supersede the earlier hardware inventory. Compare the full commit in the transfer receipt with GitHub before resuming. No reinstall is needed for first Watch approval.
+
+## 23 December 2026 · Apple Watch Series 8
+
+**Installed and launched wirelessly.** DX340 Remote 0.2.0 (2) and its watch-face launcher built in Release with the approved team. Matched the Watch install receipt, version and running process on watchOS 26.6.1. Direct development install only. [Setup and controls](apple-watch.md) · [Signing and physical evidence](test-results/2026-12-23-apple-watch.md).
+
+**Blocked at first Watch approval.** The iPhone was still the active controller at the last check. Companion had four existing approvals and no recorded Watch request. On resumption, disconnect the iPhone in Setup without forgetting the player. Open **Set up a new phone** in Companion and tap **Connect** on the Watch within 60 seconds. Verify the matching request before approving. Actual Watch commands, transfer of control and return from wrist-down remain untested. The local Swift test job was cancelled before it started.
+
+## 23 December 2026 · A second Apple Music lyrics layout
+
+**Installed on DX340.** A fresh Lyrics request on a different recording exposed six whole-line groups that the earlier word-by-word update missed. Companion now recognizes both formats and checks translations within their own rows. All 529 Android tests passed. A signed in-place update preserved the seven Bluetooth bonds, four approvals, grants, paused playback and volume 35. [Build and physical checks](test-results/2026-12-23-iphone-volume-apple-lyrics.md#second-layout-after-a-song-change).
+
+**Verified by the owner on iPhone.** After the second Companion update, a fresh **Player → Lyrics** request showed the new song's lines. The earlier song showed words with a translation. These were visible excerpts from two different layouts.
+
+## 23 December 2026 · iPhone slider and Apple Music word-by-word lyrics
+
+[Physical-device results](test-results/2026-12-23-iphone-volume-apple-lyrics.md) · [Visible lyrics](connection-guide.md#read-lyrics-on-the-phone)
+
+**Verified on iPhone 15 Pro and DX340.** The signed iPhone build from `63c67bb5` showed the full slider and both buttons. A Companion volume write reached 35 and the phone matched it. The owner confirmed the controls. On the previously failing Apple Music track the updated Companion read visible words with their translation, confirmed on the iPhone after reconnection. All 524 host and source-adapter tests passed. Apple Music still selected SD Card. Both tracks stayed paused.
+
+**Limits.** The Apple Music panel is a single visible excerpt. This run covered volume on Player. Volume in Library and Queue, loss of signal mid-gesture and switching outputs still need separate physical checks.
+
 ## 23 December 2026 · Player volume in Library and Queue
 
 [Results and limitations](test-results/2026-12-23-browsing-volume.md) · [Build hashes and measurements](test-results/2026-12-23-browsing-volume.json) · [How to adjust volume](connection-guide.md#control-the-player-volume).

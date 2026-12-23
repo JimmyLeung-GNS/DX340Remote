@@ -236,7 +236,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         require(root.packageName?.toString() == PACKAGE) { "UI_FOREGROUND_REQUIRED" }
         val nodes = mutableListOf<UiNode>()
         val bounds = mutableMapOf<String, Rect>()
-        val trackText = mutableMapOf<String, String>()
+        val capture = AppleLyrics.TextCapture(readLyrics)
         val pending = ArrayDeque<Pair<AccessibilityNodeInfo, String>>(); pending.add(root to "0")
         while (pending.isNotEmpty()) {
             check(nodes.size < 400) { "UI_TREE_LIMIT" }
@@ -244,14 +244,10 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             if (node.packageName?.toString() != PACKAGE || node.isPassword || node.isEditable || !node.isVisibleToUser) continue
             val actions = node.actionList.map { it.id }
             bounds[path] = Rect().also(node::getBoundsInScreen)
-            val lyric = node.viewIdResourceName == "$PACKAGE:id/song_lyrics_line" ||
-                node.viewIdResourceName == "$PACKAGE:id/writers_credits_line"
-            // Keep lyric text out of ordinary trees, signatures and debug snapshots.
-            if (readLyrics && lyric && trackText.size < 100) {
-                val value = node.text
-                if (value != null && value.length in 1..16000) trackText[path] = value.toString()
-            }
-            nodes.add(UiNode(path, path.substringBeforeLast('.', "").takeIf { it.isNotEmpty() }, node.viewIdResourceName ?: "",
+            val parent = path.substringBeforeLast('.', "").takeIf { it.isNotEmpty() }
+            val id = node.viewIdResourceName.orEmpty()
+            val lyric = capture.visit(path, parent, id) { node.text }
+            nodes.add(UiNode(path, parent, id,
                 if (lyric) "" else node.text?.toString()?.take(512) ?: "",
                 if (lyric) "" else node.contentDescription?.toString()?.take(256) ?: "", node.className?.toString() ?: "",
                 node.isClickable, node.isSelected, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD in actions,
@@ -265,7 +261,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 child?.let { pending.add(it to "$path.$i") }
             }
         }
-        return Tree(root.windowId, nodes, bounds, trackText)
+        return Tree(root.windowId, nodes, bounds, capture.text)
     }
     private fun signature(node: UiNode) = "${node.id}\u0000${node.text}\u0000${node.description}\u0000${node.className}"
     fun debugSnapshot(): JSONObject {

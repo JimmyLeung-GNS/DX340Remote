@@ -1,7 +1,9 @@
 import Foundation
 import CoreFoundation
 import CoreBluetooth
+#if os(iOS)
 import UIKit
+#endif
 import Observation
 import CryptoKit
 
@@ -103,8 +105,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private var assembler = Reassembler()
     override init() {
         super.init()
+        #if os(iOS)
         NotificationCenter.default.addObserver(self, selector: #selector(leavingRemote(_:)),
             name: UIApplication.willResignActiveNotification, object: nil)
+        #endif
         journal.phase("idle")
         if let bytes = try? Data(contentsOf: snapshotURL()), bytes.count <= 262144, let saved = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any] {
             state = saved["state"] as? [String: Any] ?? [:]; sources = saved["sources"] as? [[String: Any]] ?? []; library = saved["library"] as? [String: Any] ?? [:]
@@ -112,8 +116,29 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             if library["uiAssisted"] as? Bool == true { library["invalidated"] = true }
             status = "Cached metadata is stale. Connect to DX340 before controlling playback."
         }
+        #if os(watchOS)
+        manager = CBCentralManager(delegate: self, queue: .main)
+        #else
         manager = CBCentralManager(delegate: self, queue: .main, options: [CBCentralManagerOptionRestoreIdentifierKey: "org.dx340.remote.central"])
+        #endif
     }
+    #if os(watchOS)
+    // Keep the approval but give up the live lease on background. A pairing
+    // dialog is only an inactive scene and must not cancel the handshake.
+    private var visible = false
+    func watchDidOpen() {
+        visible = true
+        if authorized { stateSampleId = "" }
+        refreshOnForeground()
+    }
+    func watchDidClose() {
+        visible = false
+        pendingQuickConnect = false
+        releaseLink()
+    }
+    #else
+    private var visible: Bool { UIApplication.shared.applicationState == .active }
+    #endif
     var title: String { state["title"] as? String ?? "No track connected" }
     var artist: String { state["artist"] as? String ?? "" }
     func can(_ name: String) -> Bool { authorized && (state["capabilities"] as? [String: Any])?[name] as? Bool == true }
@@ -134,10 +159,15 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         if central.state == .poweredOn {
+            if !authorized && ["bluetoothOff", "permission", "preparing", "unsupported"].contains(connectionPhase) { connectionPhase = "idle" }
+            #if os(watchOS)
+            // Remember the radio recovered even while the app was offscreen.
+            // A saved link may resume on the next open, never in the background.
+            guard visible else { return }
+            #endif
             if connectionPhase != "searching" && savedScan == nil && central.isScanning { central.stopScan() }
             for device in discardedRestorations { central.cancelPeripheralConnection(device) }
             discardedRestorations = []
-            if !authorized && ["bluetoothOff", "permission", "preparing", "unsupported"].contains(connectionPhase) { connectionPhase = "idle" }
             if pendingQuickConnect {
                 pendingQuickConnect = false
                 if let old = restoredTarget { central.cancelPeripheralConnection(old); restoredTarget = nil }
@@ -313,7 +343,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         guard wantsConnection, manager.state == .poweredOn else { return }
         let pending = (step == .wait || step == .visibleWait) && device.state != .connected
         visibleWait = pending && step == .visibleWait
-        if visibleWait && UIApplication.shared.applicationState != .active {
+        if visibleWait && !visible {
             finishRecovery("Open Remote to reconnect.")
             return
         }
@@ -350,7 +380,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         let interrupted = ConnectionSetupDeadline.interrupted(phase: connectionPhase)
         let requested = wantsConnection && device.identifier == approvedID
         let step = recovery.afterLoss(samePlayer: requested,
-            visible: UIApplication.shared.applicationState == .active, unavailable: unavailable)
+            visible: visible, unavailable: unavailable)
         // Invalidate handles before asking CoreBluetooth to cancel the old connection.
         // A late disconnect must not clear a replacement scan, link or user cancellation.
         // Automatic loss must not look like an explicit Disconnect in reports.
@@ -431,6 +461,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         guard peripheral === self.peripheral, peripheral.state == .disconnected else { return }
         recover(peripheral, reason: "Disconnected. Reopen Companion and tap Connect.")
     }
+    #if os(iOS)
     func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
         let candidates = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
         let id = PlayerLinkRecovery.resumeTarget(wanted: resumeOnOpen, phase: connectionPhase,
@@ -440,6 +471,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         // reconnect or continue a system-restored scan until poweredOn.
         discardedRestorations = candidates.filter { $0 !== restoredTarget }
     }
+    #endif
     func refreshOnForeground() {
         if expireSetupIfNeeded() || resumeSavedPlayer() { return }
         guard authorized, let p = peripheral, wantsConnection, resumeOnOpen,
@@ -715,7 +747,11 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     func requestControl() {
         guard canRequestControl, pending.isEmpty, !expireSetupIfNeeded(), let revision = controlProposal.consume() else { return }
         connectionPhase = "switching"
+        #if os(watchOS)
+        status = "Requesting control on this Watch…"
+        #else
         status = "Requesting control on this phone…"
+        #endif
         send("REQUEST_CONTROL", args: ["ownershipRevision": revision], bootstrap: true)
         if connectionPhase == "switching", !pending.values.contains("REQUEST_CONTROL") {
             finishRecovery("The player couldn’t confirm control. Connect again.")
@@ -757,7 +793,12 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     func diagnostics() throws -> Data {
         var report = journal.report()
         report["modelInstanceId"] = diagnosticSessionId
-        report["platform"] = "ios"; report["authorized"] = authorized
+        #if os(watchOS)
+        report["platform"] = "watchos"
+        #else
+        report["platform"] = "ios"
+        #endif
+        report["authorized"] = authorized
         report["connectionPhase"] = connectionSetup["phase"]
         report["timingScope"] = "Native send start to first CoreBluetooth withResponse write invocation, last successful ATT request-write response callback, protocol ACCEPTED, and matched decoded reply measured separately. Includes encoding, queue and callback delay; reply also includes reassembly. No UI-tap or acoustic timing."
         report["privacy"] = "Current model instance only. No music metadata, arguments, Bluetooth identities or credentials. Process restart clears this history."
@@ -900,6 +941,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             queuePage = ["offset": offset, "total": total, "nextOffset": next as Any? ?? NSNull()]
             status = "Queue loaded."
         }
+        #if !os(watchOS)
         if operation == "GET_ARTWORK" {
             if let key = data["key"] as? String, let encoded = data["base64"] as? String {
                 playbackArt.receive(key, encoded: encoded)
@@ -913,6 +955,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 }
             }
         }
+        #endif
         if data["outcome"] as? String == "dispatched" {
             // An older refresh cannot stand in for a post-action sample.
             stateCheck.clear()

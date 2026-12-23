@@ -1,0 +1,544 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0C0B6CFD6F4B78AF733F8CE77B86A377 /* WatchControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2C76C9F2C0733BA15F07F251BE016EA /* WatchControls.swift */; };
+		1FF7E81B58785A598F1F9563DA86EA91 /* DXWatchLauncher.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = FCB6F9EE639774D82A137A2CE972D26C /* DXWatchLauncher.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2C03EDA62E682410734831CA70F056DA /* DXRemoteWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A9B9159AAD166A9302EA2082C2F094 /* DXRemoteWatchApp.swift */; };
+		34D17BAF9D19529662D24E07C0E3F946 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B771DC47AB8D9E88D6B3ADD55DF39DD7 /* Foundation.framework */; };
+		7BFD17F704C1AFF2C3968DCD8E896AA0 /* PlaybackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17637400450625519E389963AE3389D4 /* PlaybackView.swift */; };
+		86C28CF29DD1DE42BFDE311F7B18B8E9 /* RemoteConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16844BA7DE25CFD8A4313F17711A9EB4 /* RemoteConnection.swift */; };
+		A332C936785C9E45D85A045B021B4A3C /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B771DC47AB8D9E88D6B3ADD55DF39DD7 /* Foundation.framework */; };
+		A38D58C3634524B54F66500F8D202AD1 /* Launcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DBA67D0D59C22ECE4103DDD909AD1BB /* Launcher.swift */; };
+		B6A18DAE1A93938BE4185410D85C1E53 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2A27EFABD2E78AF237E66C4A7EA2453 /* Assets.xcassets */; };
+		E8B992B941FD45ACE3C6C94BFD1A3F52 /* WatchRemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6984306351F00DC7E1303A8F080AACA /* WatchRemoteView.swift */; };
+		EE95AA4143B75E125765084E1ADE5E5F /* Framing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 401BD4CF25EBD98B64D5F007F9E96F96 /* Framing.swift */; };
+		FC647CA61B389A73B565C8FCA64FF7E6 /* LyricTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 446E752EDAE51C778E4095B6394697E2 /* LyricTimeline.swift */; };
+		FCE399A8EF56EBBE4FE355B6697AAEE6 /* PlaybackArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4435EDEA16550DD46B27360CCF9A70D /* PlaybackArtwork.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		685D9EBD47F7BDD4A360BF1038358825 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 156B15446205C52E25172CACFE753A02 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5D7243716E1D3AC213D62F0E28398B76;
+			remoteInfo = DXWatchLauncher;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C2A0DA93B9E3E42CFDAC0331325DA958 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				1FF7E81B58785A598F1F9563DA86EA91 /* DXWatchLauncher.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		16844BA7DE25CFD8A4313F17711A9EB4 /* RemoteConnection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RemoteConnection.swift; sourceTree = "<group>"; };
+		17637400450625519E389963AE3389D4 /* PlaybackView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackView.swift; sourceTree = "<group>"; };
+		29B6FDA19AA179789DDB2058FD6DFF10 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		35A9B9159AAD166A9302EA2082C2F094 /* DXRemoteWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DXRemoteWatchApp.swift; sourceTree = "<group>"; };
+		401BD4CF25EBD98B64D5F007F9E96F96 /* Framing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Framing.swift; sourceTree = "<group>"; };
+		446E752EDAE51C778E4095B6394697E2 /* LyricTimeline.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricTimeline.swift; sourceTree = "<group>"; };
+		5DBA67D0D59C22ECE4103DDD909AD1BB /* Launcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Launcher.swift; sourceTree = "<group>"; };
+		A2A27EFABD2E78AF237E66C4A7EA2453 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B4435EDEA16550DD46B27360CCF9A70D /* PlaybackArtwork.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackArtwork.swift; sourceTree = "<group>"; };
+		B771DC47AB8D9E88D6B3ADD55DF39DD7 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		BD0F005A7548B1F5DE0F1D6973EBDAB1 /* DXRemoteWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DXRemoteWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C6984306351F00DC7E1303A8F080AACA /* WatchRemoteView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchRemoteView.swift; sourceTree = "<group>"; };
+		D2C76C9F2C0733BA15F07F251BE016EA /* WatchControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchControls.swift; sourceTree = "<group>"; };
+		FCB6F9EE639774D82A137A2CE972D26C /* DXWatchLauncher.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DXWatchLauncher.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		161082EF21B3681B19B7FF2426EBAADA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				34D17BAF9D19529662D24E07C0E3F946 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		25DBA5C68B4F5DC0880E0A2B5B0701DD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A332C936785C9E45D85A045B021B4A3C /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0E59F2E19E92A529A771211B145FFDB8 /* DXRemoteWatch */ = {
+			isa = PBXGroup;
+			children = (
+				35A9B9159AAD166A9302EA2082C2F094 /* DXRemoteWatchApp.swift */,
+				17637400450625519E389963AE3389D4 /* PlaybackView.swift */,
+				C6984306351F00DC7E1303A8F080AACA /* WatchRemoteView.swift */,
+				A2A27EFABD2E78AF237E66C4A7EA2453 /* Assets.xcassets */,
+			);
+			name = DXRemoteWatch;
+			path = DXRemoteWatch;
+			sourceTree = "<group>";
+		};
+		3C14C5D3902016A2F9D33FAAD20F249A = {
+			isa = PBXGroup;
+			children = (
+				C1D83BB7043507BCA5C7993F88EB9874 /* Products */,
+				989820356DD8FA24478C36ED2D69E504 /* Frameworks */,
+				0E59F2E19E92A529A771211B145FFDB8 /* DXRemoteWatch */,
+				86FB0DAE73C34D6E7729EF51B8BFCF8E /* DXWatchLauncher */,
+				710BFB7C313F9FDC006EC77962FAE2FF /* BLEClient */,
+				7AD0F1F3F7BDD5BC001141AE2E8BD19D /* ProtocolModels */,
+			);
+			sourceTree = "<group>";
+		};
+		710BFB7C313F9FDC006EC77962FAE2FF /* BLEClient */ = {
+			isa = PBXGroup;
+			children = (
+				16844BA7DE25CFD8A4313F17711A9EB4 /* RemoteConnection.swift */,
+			);
+			name = BLEClient;
+			path = BLEClient;
+			sourceTree = "<group>";
+		};
+		7AD0F1F3F7BDD5BC001141AE2E8BD19D /* ProtocolModels */ = {
+			isa = PBXGroup;
+			children = (
+				401BD4CF25EBD98B64D5F007F9E96F96 /* Framing.swift */,
+				B4435EDEA16550DD46B27360CCF9A70D /* PlaybackArtwork.swift */,
+				446E752EDAE51C778E4095B6394697E2 /* LyricTimeline.swift */,
+				D2C76C9F2C0733BA15F07F251BE016EA /* WatchControls.swift */,
+			);
+			name = ProtocolModels;
+			path = ProtocolModels;
+			sourceTree = "<group>";
+		};
+		86FB0DAE73C34D6E7729EF51B8BFCF8E /* DXWatchLauncher */ = {
+			isa = PBXGroup;
+			children = (
+				5DBA67D0D59C22ECE4103DDD909AD1BB /* Launcher.swift */,
+				29B6FDA19AA179789DDB2058FD6DFF10 /* Info.plist */,
+			);
+			name = DXWatchLauncher;
+			path = DXWatchLauncher;
+			sourceTree = "<group>";
+		};
+		989820356DD8FA24478C36ED2D69E504 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				F76AF8AA809802BF48CBF9E486446558 /* watchOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		C1D83BB7043507BCA5C7993F88EB9874 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BD0F005A7548B1F5DE0F1D6973EBDAB1 /* DXRemoteWatch.app */,
+				FCB6F9EE639774D82A137A2CE972D26C /* DXWatchLauncher.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F76AF8AA809802BF48CBF9E486446558 /* watchOS */ = {
+			isa = PBXGroup;
+			children = (
+				B771DC47AB8D9E88D6B3ADD55DF39DD7 /* Foundation.framework */,
+			);
+			name = watchOS;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5D7243716E1D3AC213D62F0E28398B76 /* DXWatchLauncher */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8448131755C324269C00538F29A9D91B /* Build configuration list for PBXNativeTarget "DXWatchLauncher" */;
+			buildPhases = (
+				173BF739AAA433EA9B7D02E0B52A1760 /* Sources */,
+				25DBA5C68B4F5DC0880E0A2B5B0701DD /* Frameworks */,
+				57183D4D8314062A4B92C33F445AAEB3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DXWatchLauncher;
+			productName = DXWatchLauncher;
+			productReference = FCB6F9EE639774D82A137A2CE972D26C /* DXWatchLauncher.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		C52ADE01701BDC8756EB1831DDFF4FEC /* DXRemoteWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 67A594E2799878ADF5A9CCAF9D466070 /* Build configuration list for PBXNativeTarget "DXRemoteWatch" */;
+			buildPhases = (
+				E3D054DCA692187783FA1D5F10213F17 /* Sources */,
+				161082EF21B3681B19B7FF2426EBAADA /* Frameworks */,
+				5E5A4C49534CD014C9D6055EB91124D5 /* Resources */,
+				C2A0DA93B9E3E42CFDAC0331325DA958 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E055A26A50B4D0524FFD684F2AA0084A /* PBXTargetDependency */,
+			);
+			name = DXRemoteWatch;
+			productName = DXRemoteWatch;
+			productReference = BD0F005A7548B1F5DE0F1D6973EBDAB1 /* DXRemoteWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		156B15446205C52E25172CACFE753A02 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 2720;
+			};
+			buildConfigurationList = 4C4598790CBBFED9AA404581DF6E6E13 /* Build configuration list for PBXProject "DXRemoteWatch" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 3C14C5D3902016A2F9D33FAAD20F249A;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C1D83BB7043507BCA5C7993F88EB9874 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C52ADE01701BDC8756EB1831DDFF4FEC /* DXRemoteWatch */,
+				5D7243716E1D3AC213D62F0E28398B76 /* DXWatchLauncher */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		57183D4D8314062A4B92C33F445AAEB3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E5A4C49534CD014C9D6055EB91124D5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B6A18DAE1A93938BE4185410D85C1E53 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		173BF739AAA433EA9B7D02E0B52A1760 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A38D58C3634524B54F66500F8D202AD1 /* Launcher.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E3D054DCA692187783FA1D5F10213F17 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2C03EDA62E682410734831CA70F056DA /* DXRemoteWatchApp.swift in Sources */,
+				7BFD17F704C1AFF2C3968DCD8E896AA0 /* PlaybackView.swift in Sources */,
+				E8B992B941FD45ACE3C6C94BFD1A3F52 /* WatchRemoteView.swift in Sources */,
+				86C28CF29DD1DE42BFDE311F7B18B8E9 /* RemoteConnection.swift in Sources */,
+				EE95AA4143B75E125765084E1ADE5E5F /* Framing.swift in Sources */,
+				FCE399A8EF56EBBE4FE355B6697AAEE6 /* PlaybackArtwork.swift in Sources */,
+				FC647CA61B389A73B565C8FCA64FF7E6 /* LyricTimeline.swift in Sources */,
+				0C0B6CFD6F4B78AF733F8CE77B86A377 /* WatchControls.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		E055A26A50B4D0524FFD684F2AA0084A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = DXWatchLauncher;
+			target = 5D7243716E1D3AC213D62F0E28398B76 /* DXWatchLauncher */;
+			targetProxy = 685D9EBD47F7BDD4A360BF1038358825 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		18D5E16542A3958740237C322201097A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "DX340 Remote";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Connect directly to your DX340 to control music and volume from this Watch.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(DX340_APP_ID)";
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DX340_APP_ID).watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		5ADC96909F514DC10C31CAD041E2F777 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DXWatchLauncher/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "DX340 Remote";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DX340_APP_ID).watchkitapp.launcher";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		6FEC8637796507D47CA20FB5C95FCC3C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DXWatchLauncher/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "DX340 Remote";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DX340_APP_ID).watchkitapp.launcher";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		750121609DA95CA7D5E94BFA76AD0863 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 2;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DX340_APP_ID = org.dx340.remote.ios;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MARKETING_VERSION = 0.2.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		874E31DF24C74983F8A67C8E7D85E0F5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "DX340 Remote";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Connect directly to your DX340 to control music and volume from this Watch.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(DX340_APP_ID)";
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DX340_APP_ID).watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		CAF5AB987DCAA612AF480F49EACC4BBA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 2;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DX340_APP_ID = org.dx340.remote.ios;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MARKETING_VERSION = 0.2.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4C4598790CBBFED9AA404581DF6E6E13 /* Build configuration list for PBXProject "DXRemoteWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				750121609DA95CA7D5E94BFA76AD0863 /* Debug */,
+				CAF5AB987DCAA612AF480F49EACC4BBA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		67A594E2799878ADF5A9CCAF9D466070 /* Build configuration list for PBXNativeTarget "DXRemoteWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				874E31DF24C74983F8A67C8E7D85E0F5 /* Release */,
+				18D5E16542A3958740237C322201097A /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8448131755C324269C00538F29A9D91B /* Build configuration list for PBXNativeTarget "DXWatchLauncher" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5ADC96909F514DC10C31CAD041E2F777 /* Release */,
+				6FEC8637796507D47CA20FB5C95FCC3C /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 156B15446205C52E25172CACFE753A02 /* Project object */;
+}

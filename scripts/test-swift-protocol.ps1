@@ -61,7 +61,7 @@ try {
 
     # Parse the bridge and native clients for syntax only. This cannot check
     # the Apple SDK imports, SwiftUI types or Bluetooth behavior.
-    $dirs = 'apple/BLEClient','apple/DXRemote','apple/ProtocolModels','apple/Tests','phone/ios/Runner','phone/ios/RunnerTests','phone/ios/LyricsLive'
+    $dirs = 'apple/BLEClient','apple/DXRemote','apple/DXRemoteWatch','apple/DXWatchLauncher','apple/ProtocolModels','apple/Tests','phone/ios/Runner','phone/ios/RunnerTests','phone/ios/LyricsLive'
     $files = @(foreach ($dir in $dirs) {
         Get-ChildItem -LiteralPath (Join-Path $root $dir) -Filter '*.swift' -File -Recurse
     })
@@ -70,8 +70,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "Syntax error in $($file.Name)" }
     }
     Write-Output "Parsed $($files.Count) Swift files (syntax only)."
-    $sources = @('Framing','LyricTimeline') | ForEach-Object { Join-Path $root "apple/ProtocolModels/$_.swift" }
-    $tests = @('FramingTests','LyricTimelineTests') | ForEach-Object { Join-Path $root "apple/Tests/$_.swift" }
+    $sources = @('Framing','LyricTimeline','WatchControls') | ForEach-Object { Join-Path $root "apple/ProtocolModels/$_.swift" }
+    $tests = @('FramingTests','LyricTimelineTests','WatchControlsTests') | ForEach-Object { Join-Path $root "apple/Tests/$_.swift" }
     $total = 0
     $entries = foreach ($file in $tests) {
         $class = [IO.Path]::GetFileNameWithoutExtension($file)
