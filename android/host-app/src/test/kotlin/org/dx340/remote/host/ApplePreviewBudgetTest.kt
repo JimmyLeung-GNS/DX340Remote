@@ -4,6 +4,34 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ApplePreviewBudgetTest {
+    @Test fun denseSongsAndMixedHeadersProtectEveryColdRow() {
+        for (count in 1..10) for (header in listOf(false, true)) {
+            val budget = ApplePreviewBudget(4800, count, header)
+            val slots = count + if (header) (7 - count).coerceIn(0, 2) else 0
+            val share = maxOf(10_500, 1_500 * count) / slots
+            repeat(count) { index ->
+                val top = header && index == 0
+                val cap = if (top) share * (slots - count + 1) else share
+                val image = "A".repeat(cap - 152) + "/"
+                assertTrue(budget.fitsImage(image, top))
+                assertFalse(budget.fitsImage(image + "A", top))
+                assertTrue(budget.reserve(image, top))
+            }
+            assertTrue(budget.full)
+        }
+    }
+
+    @Test fun tenSmallAndroidJpegsFitAfterBase64AndSlashEscaping() {
+        val budget = ApplePreviewBudget(2_248, 10)
+        // A 16 px patterned image measured 872 bytes and 13 escaped slashes.
+        val encoded = "A".repeat(1151) + "/".repeat(13)
+        repeat(10) { assertTrue(budget.reserve(encoded)) }
+        assertFalse(budget.fitsImage("A".repeat(1_351)))
+        val nearLimit = ApplePreviewBudget(49_660, 10)
+        assertTrue(nearLimit.reserve(encoded))
+        assertFalse(nearLimit.reserve(""))
+    }
+
     @Test fun coldAlbumPageHasRoomForTheLastCover() {
         val budget = ApplePreviewBudget(2_240, 4)
         assertFalse(budget.fitsImage("A".repeat(2768)))

@@ -1,5 +1,15 @@
 # Implementation status
 
+## 24 December 2026 · Offline lyrics and Apple Music covers
+
+**Resumed on Windows.** The owner normally uses both devices outdoors without internet. [Evidence, build hashes and physical retest steps](test-results/2026-12-24-offline-lyrics-covers.md) apply to local changes above `28762ef27d064b3eceb38287e7444d7bf90b36fd`. The [connection guide](connection-guide.md#browse-once-reuse-covers-offline) explains the phone controls. The installed apps have not changed.
+
+* **Implemented.** Player, Library and Queue can open the current song’s lyrics. Remote checks saved copies and .lrc files beside FLAC and WAV recordings first. **Find in Music** offers same-artist recordings for either source. Only an explicit choice opens a listed file. Saved previews survive a restart. Dense Apple Music pages have more room for small covers and pending artwork waits for a quiet link.
+* **Verified locally.** Android builds, 723 JVM tests, 1,526 Flutter tests, Flutter analysis, changed Dart formatting and 68 Windows Swift tests passed. Lint completed without errors. Swift parsing does not verify the iOS SDK build.
+* **Observed on DX340.** Both sources were paused at wired 35. All 1,481 matching local lyric files passed an offline parser and serialization check. Actual song matching, on-device performance and playback remain separate.
+* **Simulated.** Two Android 15 emulators exchanged synthetic rows, file choices and saved covers without a default network. Reopening saved lyrics and preview pages after a cold start required no new lyric or image payloads. The simulated player stayed asleep at the checkpoints.
+* **Still open.** Verify the new pair on a physical phone and DX340 with both endpoints offline, including Apple Music visibility and artwork. Recheck the original Bluetooth audio accessory, unplugged sleep, walking, range, bag, power and call cases. Check iOS with Xcode and a signed device. First Watch approval remains pending. The results here are local. For hosted checks, match the [GitHub Actions runs](https://github.com/JimmyLeung-GNS/DX340Remote/actions) to the exact branch and commit.
+
 ## 23 December 2026 · 19:45 HKT device switch
 
 **Paused at the owner's request.** Save the Watch and Companion changes on `codex/source-recovery-checkpoint` above `63c67bb5f7d4ae278186216d5442bede5edbbfff`. The [handoff](development-handoff.md) and the two reports below supersede the earlier hardware inventory. Compare the full commit in the transfer receipt with GitHub before resuming. No reinstall is needed for first Watch approval.

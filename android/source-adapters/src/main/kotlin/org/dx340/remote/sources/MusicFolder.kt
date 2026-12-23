@@ -60,7 +60,8 @@ class MusicFolder(private val context: Context, private val main: Handler) {
 
     /** Only the platform external-storage provider uses this ID format.
      * Reject a malformed/redirected child rather than opening arbitrary URIs. */
-    private fun children(folder: List<String>, exact: String?, signal: CancellationSignal): List<MusicCatalog.Entry> {
+    private fun children(folder: List<String>, exact: String?, signal: CancellationSignal,
+                         sidecars: MutableSet<String>? = null): List<MusicCatalog.Entry> {
         require(folder.size <= MusicCatalog.MAX_DEPTH && folder.all(MusicCatalog::validName)) { "EXPIRED_ITEM" }
         val id = (listOf(ROOT_ID) + folder).joinToString("/")
         val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE,
@@ -74,7 +75,12 @@ class MusicFolder(private val context: Context, private val main: Handler) {
                 signal.throwIfCanceled()
                 val name = c.getString(1) ?: continue
                 val directory = c.getString(2) == Document.MIME_TYPE_DIR
-                if (!MusicCatalog.include(name, directory) || c.getString(0) != "$id/$name") continue
+                if (c.getString(0) != "$id/$name") continue
+                // Directory metadata only. Never read any lyrics during browsing.
+                if (sidecars != null && sidecars.size < MusicCatalog.LIMIT && !directory &&
+                    name.endsWith(".lrc") && MusicCatalog.validName(name) &&
+                    c.getLong(3) in 1..MusicLyrics.MAX_BYTES.toLong()) sidecars += name
+                if (!MusicCatalog.include(name, directory)) continue
                 if (exact != null && name != exact) continue
                 require(rows.size < MusicCatalog.LIMIT) { "SOURCE_LIBRARY_LIMIT" }
                 rows += MusicCatalog.Entry(name, directory, c.getLong(3), c.getLong(4))
@@ -83,8 +89,61 @@ class MusicFolder(private val context: Context, private val main: Handler) {
         return rows
     }
 
-    private fun <T> read(folder: List<String>, exact: String?, allowed: () -> Boolean,
-                         prepare: (List<MusicCatalog.Entry>) -> T, done: (T?, String?) -> Unit) {
+    private fun listing(folder: List<String>, signal: CancellationSignal): MusicCatalog.Listing {
+        signal.throwIfCanceled()
+        val sidecars = mutableSetOf<String>()
+        return MusicCatalog.Listing(children(folder, null, signal, sidecars), sidecars)
+    }
+
+    internal fun versions(song: MusicLyrics.Song, allowed: () -> Boolean,
+                          done: (MusicLyricVersions.Matches?, String?) -> Unit) {
+        task(null, allowed, { signal ->
+            require(shared(context))
+            MusicLyricVersions.find(song) { listing(it, signal) }
+        }) { matches, issue ->
+            if (!shared(context)) done(null, "EXPIRED_ITEM") else done(matches, issue)
+        }
+    }
+
+    internal fun lyrics(binding: MusicLyrics.Binding, allowed: () -> Boolean, done: (String?, String?) -> Unit) {
+        task(null, allowed, { signal ->
+            require(shared(context))
+            val file = MusicLyrics.resolve(binding) { listing(it, signal) } ?: error("LYRICS_UNAVAILABLE")
+            val name = MusicLyrics.sidecar(file) ?: error("LYRICS_UNAVAILABLE")
+            // The exact-document URI returns only the audio entry. Check its sibling
+            // in a fresh folder listing before opening the matched lyrics document.
+            listing(file.parent, signal).checkLyrics(file)
+            val id = (listOf(ROOT_ID) + file.parent + name).joinToString("/")
+            val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+            val resolver = context.contentResolver
+            val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
+                Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE)
+            val size = resolver.query(uri, columns, null, null, null, signal)?.use { cursor ->
+                require(cursor.count == 1 && cursor.moveToFirst() && cursor.getString(0) == id &&
+                    cursor.getString(1) == name && cursor.getString(2) != Document.MIME_TYPE_DIR)
+                cursor.getLong(3)
+            } ?: error("STALE_LIBRARY")
+            require(size in 1..MusicLyrics.MAX_BYTES.toLong()) { "LYRICS_UNAVAILABLE" }
+            signal.throwIfCanceled()
+            val descriptor = resolver.openFileDescriptor(uri, "r", signal) ?: error("STALE_LIBRARY")
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
+                try { MusicLyrics.decode(input, size) } catch (_: java.nio.charset.CharacterCodingException) {
+                    null
+                } ?: error("LYRICS_UNAVAILABLE")
+            }
+        }) { text, issue ->
+            when {
+                !shared(context) -> done(null, "EXPIRED_ITEM")
+                issue == null && text != null -> done(text, null)
+                issue in setOf("SOURCE_TIMEOUT", "STALE_LIBRARY", "AUTHORIZATION_DENIED", "SOURCE_BUSY") -> done(null, issue)
+                issue == "LYRICS_UNAVAILABLE" -> done(null, issue)
+                else -> done(null, "MUSIC_FOLDER_UNAVAILABLE")
+            }
+        }
+    }
+
+    private fun <T> task(exact: String?, allowed: () -> Boolean, work: (CancellationSignal) -> T,
+                         done: (T?, String?) -> Unit) {
         if (!available || worker.isShutdown) return done(null, "MUSIC_FOLDER_UNAVAILABLE")
         if (!allowed()) return done(null, "AUTHORIZATION_DENIED")
         if (pending.size >= 3) return done(null, "SOURCE_BUSY")
@@ -100,12 +159,14 @@ class MusicFolder(private val context: Context, private val main: Handler) {
         pending[signal] = { finish(null, "STALE_LIBRARY") }
         main.postDelayed(timeout, 4500)
         worker.execute {
-            val result = runCatching { prepare(children(folder, exact, signal)) }
+            val result = runCatching { work(signal) }
             main.post {
                 val failure = result.exceptionOrNull()
                 if (failure is SecurityException) refreshGrant()
                 val error = when {
                     failure == null -> null
+                    failure.message == "LYRICS_UNAVAILABLE" -> "LYRICS_UNAVAILABLE"
+                    failure.message == "STALE_LIBRARY" -> "STALE_LIBRARY"
                     failure.message == "SOURCE_LIBRARY_LIMIT" -> "SOURCE_LIBRARY_LIMIT"
                     failure.message == "SOURCE_ID_AMBIGUOUS" -> "SOURCE_ID_AMBIGUOUS"
                     exact != null -> "STALE_LIBRARY"
@@ -119,7 +180,9 @@ class MusicFolder(private val context: Context, private val main: Handler) {
     fun browse(epoch: String, parent: String, page: Int, revision: String?, allowed: () -> Boolean,
                done: (JSONObject?, String?) -> Unit) {
         val folder = catalog.directory(epoch, parent, page, revision)
-        read(folder, null, allowed, MusicCatalog::Listing) { rows, error ->
+        task(null, allowed, { signal ->
+            listing(folder, signal)
+        }) { rows, error ->
             if (error != null || rows == null) done(null, error)
             else {
                 val result = runCatching { catalog.render(epoch, folder, parent, page, rows) }
@@ -130,7 +193,7 @@ class MusicFolder(private val context: Context, private val main: Handler) {
     internal fun resolve(epoch: String, id: String, revision: String, allowed: () -> Boolean,
                          done: (MusicCatalog.File?, String?) -> Unit) {
         val file = catalog.file(epoch, id, revision)
-        read(file.parent, file.entry.name, allowed, { it }) { rows, error ->
+        task(file.entry.name, allowed, { children(file.parent, file.entry.name, it) }) { rows, error ->
             if (error != null) done(null, error)
             else if (!file.matches(rows?.singleOrNull()) ||
                 runCatching { catalog.file(epoch, id, revision) }.getOrNull() != file) done(null, "STALE_LIBRARY")

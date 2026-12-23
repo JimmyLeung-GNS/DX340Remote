@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dx340_phone/main.dart';
 import 'package:dx340_phone/remote.dart';
 import 'remote_test.dart' show FakeBridge, snapshot;
+import 'continuous_library_test.dart' show directory;
+import 'music_return_test.dart' show live;
+import 'apple_library_test.dart' show apple, frame;
 
 void main() {
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
@@ -36,6 +39,109 @@ void main() {
       });
       return data;
     }
+
+    for (final tab in [1, 2]) {
+      testWidgets(
+        '$platform opens timed lyrics in tab $tab without moving the list',
+        (t) async {
+          t.view.devicePixelRatio = 1;
+          t.view.physicalSize = const Size(375, 760);
+          addTearDown(t.view.reset);
+          final (r, b) = await mount(t);
+          final music = directory(count: 24);
+          music['items'][0]['musicLyricsFile'] = true;
+          final sample = live(music);
+          sample['state']['capabilities']['canReadMusicLyrics'] = true;
+          sample['state'].addAll({
+            'title': 'Synthetic song',
+            'artist': 'Test',
+            'album': 'Album',
+            'duration': 200000,
+            'playing': false,
+            'playbackState': 2,
+            'musicLyricsKey': '4' * 64,
+          });
+          r.accept(sample);
+          await t.pumpAndSettle();
+          await t.tap(find.byKey(ValueKey('tab-$tab')).hitTestable().last);
+          await t.pumpAndSettle();
+          if (tab == 1) {
+            expect(
+              find.byIcon(
+                platform == TargetPlatform.iOS
+                    ? CupertinoIcons.text_quote
+                    : Icons.lyrics_outlined,
+              ),
+              findsNWidgets(2),
+            );
+          }
+          final list = r.listIdentity;
+          final before = tab == 1 ? t.getRect(find.text('0.flac')) : null;
+          b.calls.clear();
+          b.pending = Completer<dynamic>()
+            ..complete({
+              'key': '4' * 64,
+              'format': 'music-lrc',
+              'excerpt': false,
+              'text': '[00:03]One cue',
+            });
+          await t.tap(find.byTooltip('Current song lyrics'));
+          await t.pumpAndSettle();
+          expect(find.text('One cue'), findsOneWidget);
+          expect(r.automaticLibrary, isFalse);
+          expect(r.automaticQueue, isFalse);
+          expect(b.calls.single.$1, 'lyrics');
+          await t.tap(find.byTooltip('Close lyrics'));
+          await t.pumpAndSettle();
+          expect(r.listIdentity, same(list));
+          if (tab == 1) expect(t.getRect(find.text('0.flac')), before);
+          expect(find.byTooltip('Current song lyrics'), findsOneWidget);
+          expect(b.calls, hasLength(1));
+          expect(t.takeException(), isNull);
+          await t.pumpWidget(const SizedBox());
+          debugDefaultTargetPlatformOverride = null;
+        },
+      );
+    }
+    testWidgets(
+      '$platform a changing Apple Music song invalidates a held Lyrics button',
+      (t) async {
+        final (r, b) = await mount(t);
+        r.accept(apple(frame: frame(section: 'Songs')));
+        await t.tap(find.text('Library').last);
+        await t.pumpAndSettle();
+        b.calls.clear();
+        final press = await t.startGesture(
+          t.getCenter(find.byTooltip('Current song lyrics')),
+        );
+        final changed = apple(
+          frame: frame(section: 'Songs'),
+          track: 'f' * 64,
+        );
+        changed['state']['title'] = 'Another song';
+        r.accept(changed);
+        await t.pump();
+        await press.up();
+        await t.pumpAndSettle();
+        expect(b.calls, isEmpty);
+        b.pending = Completer<dynamic>()
+          ..complete({
+            'key': 'f' * 64,
+            'text': 'Visible sample',
+            'excerpt': true,
+          });
+        await t.tap(find.byTooltip('Current song lyrics'));
+        await t.pumpAndSettle();
+        expect(find.text('Visible sample'), findsOneWidget);
+        expect(b.calls.single.$2, {'key': 'f' * 64});
+        expect(find.byTooltip('Save offline'), findsNothing);
+        await t.tap(find.byTooltip('Close lyrics'));
+        await t.pumpAndSettle();
+        expect(find.text('Visible sample'), findsNothing);
+        await t.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
 
     testWidgets('$platform keeps browsing controls reachable at large text', (
       tester,

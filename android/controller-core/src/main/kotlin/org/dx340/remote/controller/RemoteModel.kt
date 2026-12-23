@@ -41,6 +41,7 @@ class RemoteModel(private val context: Context) {
     var observer: (() -> Unit)? = null
     internal var connectionObserver: (() -> Unit)? = null
     private fun update() { connectionObserver?.invoke(); observer?.invoke() }
+    private val artworkRead = DeferredArtwork()
     private val playbackArt = PlaybackArtwork(java.io.File(context.cacheDir, "dx340"))
     private val snapshotFile = java.io.File(context.cacheDir, "dx340-metadata.json")
     var status = "Enable Bluetooth, then find your DX340."; private set
@@ -99,6 +100,7 @@ class RemoteModel(private val context: Context) {
         // Never expose a "connected" snapshot with an already-cleared authorization.
         mangoStopped = false
         cancelLyrics()
+        artworkRead.clear()
         playbackArt.select(null)
         abandonAssistedPage(); journal.abandon(); session.lost(); controlProposal.clear(); browseLocations.clear(); queueLocations.clear(); activeBrowseId = null; activeQueueId = null; status = "Disconnected. Cached lists may be stale; reconnect to control."
     }
@@ -286,33 +288,35 @@ class RemoteModel(private val context: Context) {
     }
     // A one-shot method reply keeps lyric text out of model snapshots, logs,
     // notification state and disk. The shared screen drops it on dismissal.
-    private data class LyricsRequest(val id: String, val key: String, val reply: (JSONObject) -> Unit)
+    private data class LyricsRequest(val id: String, val key: String, val field: String, val reply: (JSONObject) -> Unit)
     private var lyricsRequest: LyricsRequest? = null
-    fun readLyrics(key: String, reply: (JSONObject) -> Unit) {
-        if (!authorized || state.opt("lyricsKey") != key || !key.matches(Regex("[a-f0-9]{64}")))
+    fun readLyrics(key: String, musicFile: Boolean = false, version: String? = null, reply: (JSONObject) -> Unit) {
+        val field = if (musicFile) "musicLyricsKey" else "lyricsKey"
+        if (!authorized || state.opt(field) != key || !key.matches(Regex("[a-f0-9]{64}")))
             return reply(JSONObject().put("code", "EXPIRED_ITEM"))
         if (mutationPending || pending.values.any { it == "GET_LYRICS" || it == "BROWSE" })
             return reply(JSONObject().put("code", "UI_BUSY"))
-        send("GET_LYRICS", JSONObject().put("key", key))
+        if (version != null && (!musicFile || !version.matches(Regex("list|[a-f0-9]{32}"))))
+            return reply(JSONObject().put("code", "INVALID_ARGUMENT"))
+        send("GET_LYRICS", JSONObject().put("key", key).apply {
+            if (musicFile) put("musicFile", true)
+            if (version != null) put("version", version)
+        })
         val id = pending.entries.singleOrNull { it.value == "GET_LYRICS" }?.key
             ?: return reply(JSONObject().put("code", "SOURCE_NOT_READY"))
-        lyricsRequest = LyricsRequest(id, key, reply)
+        lyricsRequest = LyricsRequest(id, key, field, reply)
     }
     fun cancelLyrics() {
         val request = lyricsRequest ?: return
         lyricsRequest = null
         request.reply(JSONObject().put("code", "EXPIRED_ITEM"))
     }
-    private fun lyricsResult(id: String, data: JSONObject) {
+    private fun lyricsResult(id: String, type: String, data: JSONObject) {
         val request = lyricsRequest?.takeIf { it.id == id } ?: return
         lyricsRequest = null
-        val valid = authorized && state.opt("lyricsKey") == request.key
-        request.reply(when {
-            !valid -> JSONObject().put("code", "EXPIRED_ITEM")
-            data.has("code") -> JSONObject().put("code", data.optString("code"))
-            data.opt("key") == request.key -> data
-            else -> JSONObject().put("code", "LYRICS_UNAVAILABLE")
-        })
+        val valid = authorized && state.opt(request.field) == request.key
+        request.reply(if (valid) lyricReply(type, data, request.key)
+            else JSONObject().put("code", "EXPIRED_ITEM"))
     }
     private fun retireQueue() {
         queue = JSONArray(); queueRevision = ""; queuePage = JSONObject()
@@ -382,6 +386,7 @@ class RemoteModel(private val context: Context) {
         catch (e: Exception) {
             actionCheck.finish(id)
             journal.finish(id, "send_failed"); pending.remove(id); stateCheck.clear(id); retireAssistedPage(id); browseLocations.remove(id); queueLocations.remove(id)
+            commandFinished(type)
             if (bootstrap) { ble.handshakeFailed(); return }
             if (id == activeBrowseId) library = JSONObject()
             status = e.message ?: "Send failed"; update(); return
@@ -389,9 +394,10 @@ class RemoteModel(private val context: Context) {
         main.postDelayed({
             if (pending.remove(id) == null) return@postDelayed
             journal.finish(id, "timeout")
+            commandFinished(type)
             if (type == "GET_ARTWORK") return@postDelayed
             if (type == "GET_LYRICS") {
-                lyricsResult(id, JSONObject().put("code", "SOURCE_TIMEOUT"))
+                lyricsResult(id, "ERROR", JSONObject().put("code", "SOURCE_TIMEOUT"))
                 update(); return@postDelayed
             }
             if (bootstrap) { ble.handshakeFailed(); return@postDelayed }
@@ -421,7 +427,8 @@ class RemoteModel(private val context: Context) {
                     else "No reply. Check the player before trying again."
             }
             update()
-        }, ReplyBudget.milliseconds(type, args.optString("item"), args.opt("appleGridReturn") == true))
+        }, ReplyBudget.milliseconds(type, args.optString("item"), args.opt("appleGridReturn") == true,
+            args.opt("musicFile") == true))
     }
     fun browse(parent: String? = null, page: Int = 0, section: String? = null, knownCovers: List<String>? = null,
                songQuery: String? = null) {
@@ -480,7 +487,7 @@ class RemoteModel(private val context: Context) {
             val location = browseLocations[id]
             val queueLocation = queueLocations[id]
             if (type != "ACCEPTED") queueLocations.remove(id)
-            if (type != "ACCEPTED" && id.isNotEmpty()) pending.remove(id)
+            if (type != "ACCEPTED" && id.isNotEmpty()) pending.remove(id)?.let(::commandFinished)
             if (type != "ACCEPTED" && reply.optString("hostEpoch") == epoch) {
                 val renew = type == "RESULT" && operation == "PLAY_ITEM" && data.optString("outcome") == "dispatched"
                 retireAssistedPage(id, if (renew) data.optJSONObject("renewal") else null)
@@ -488,7 +495,7 @@ class RemoteModel(private val context: Context) {
             if (operation == "GET_LYRICS") {
                 if (type != "ACCEPTED") {
                     journal.markTerminalApplied(id)
-                    lyricsResult(id, data)
+                    lyricsResult(id, type, data)
                     update()
                 }
                 return
@@ -584,16 +591,6 @@ class RemoteModel(private val context: Context) {
                     runCatching { android.util.Base64.decode(encoded, android.util.Base64.NO_WRAP) }
                         .getOrNull()?.let { playbackArt.receive(key, it) }
                 }
-            } else {
-                val key = state.opt("artworkKey") as? String
-                if (key != null && playbackArt.needs(key)) {
-                    val sessionEpoch = epoch
-                    main.postDelayed({
-                        if (authorized && epoch == sessionEpoch && pending.isEmpty() && playbackArt.needs(key)) {
-                            send("GET_ARTWORK", JSONObject().put("key", key))
-                        }
-                    }, 300)
-                }
             }
             if (data.optString("outcome") == "dispatched") {
                 // A pre-action refresh may still be outstanding. Always ask
@@ -639,10 +636,24 @@ class RemoteModel(private val context: Context) {
                 library.opt("uiAssisted") == true)) library.put("invalidated", true)
     }
 
+    private fun commandFinished(type: String) {
+        if (type == "GET_ARTWORK") artworkRead.complete()
+        scheduleArtwork()
+    }
+
+    private fun scheduleArtwork() {
+        val ticket = artworkRead.schedule(authorized && pending.isEmpty()) ?: return
+        main.postDelayed({
+            val key = artworkRead.take(ticket, authorized && pending.isEmpty()) ?: return@postDelayed
+            if (playbackArt.needs(key)) send("GET_ARTWORK", JSONObject().put("key", key))
+            if ("GET_ARTWORK" !in pending.values) artworkRead.complete()
+        }, 300)
+    }
+
     private fun applyState(new: JSONObject, notifyLibraryChange: Boolean = true) {
         if (authorized) journal.playback(new.optString("source"), new.opt("playbackState") as? Int,
             new.optJSONObject("capabilities")?.opt("restartCurrent") == true, new.opt("outputRevision") as? String)
-        if (lyricsRequest?.key != new.opt("lyricsKey")) cancelLyrics()
+        lyricsRequest?.let { if (it.key != new.opt(it.field)) cancelLyrics() }
         fun context(value: JSONObject) = BrowseContext(value.optString("source"), value.optString("sourceEpoch"),
             value.optJSONObject("capabilities")?.optString("browseMode") ?: "", isAssistedReady(value))
         val transition = BrowseContextTransition.evaluate(context(state), context(new),
@@ -663,7 +674,10 @@ class RemoteModel(private val context: Context) {
         }
         state = new
         retireCoveredPage()
-        playbackArt.select(new.opt("artworkKey") as? String)
+        val artKey = new.opt("artworkKey") as? String
+        playbackArt.select(artKey)
+        artworkRead.select(artKey?.takeIf(playbackArt::needs))
+        scheduleArtwork()
         stateReceivedAt = android.os.SystemClock.elapsedRealtime()
         actionCheck.observedState()
         stateSampleId = UUID.randomUUID().toString()

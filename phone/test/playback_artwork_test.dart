@@ -64,6 +64,97 @@ Json playlistState({bool arrived = true}) {
 }
 
 void main() {
+  test('an exact song can publish its artwork hash after its title', () async {
+    final b = FakeBridge();
+    final r = Remote(b);
+    addTearDown(r.dispose);
+    await open(r, album: false);
+    final row = r.libraryRows[2];
+    b.calls.clear();
+    final early = playlistState(arrived: false);
+    early['state'].remove('artworkKey');
+    r.accept(early);
+    expect(r.thumbnail(row), isNull);
+    r.accept(playlistState());
+    expect(r.thumbnail(row), full);
+    expect(b.calls, isEmpty);
+  });
+  for (final change in [
+    'album',
+    'artist',
+    'title',
+    'lyricsKey',
+    'artworkKey',
+  ]) {
+    test('missing image window closes on mismatched $change', () async {
+      final r = Remote(FakeBridge());
+      addTearDown(r.dispose);
+      await open(r, album: false);
+      final row = r.libraryRows[2];
+      final early = playlistState(arrived: false);
+      early['state'].remove('artworkKey');
+      r.accept(early);
+      final wrong = playlistState(arrived: false);
+      wrong['state'][change] = 'invalid';
+      r.accept(wrong);
+      r.accept(playlistState());
+      expect(r.thumbnail(row), isNull);
+    });
+  }
+  test(
+    'exact selected song lends its own preview to Player while waiting',
+    () async {
+      final r = Remote(FakeBridge());
+      addTearDown(r.dispose);
+      final songs = frame(section: 'Songs', revision: 'old');
+      songs['items'][2]['thumbKey'] = digest(jpg);
+      songs['items'][2]['thumb'] = base64Encode(jpg);
+      r.accept(apple(frame: songs));
+      await r.enterTab(1);
+      await r.activateRow(r.listIdentity!, 2, r.libraryRows[2]);
+      final first = playlistState(arrived: false);
+      first['library'] = frame(section: 'Songs', revision: 'next')
+        ..['viewRevision'] = 'old';
+      first['state'].remove('artworkKey');
+      r.accept(first);
+      expect(r.artwork, jpg);
+      final late = playlistState()..['library'] = first['library'];
+      r.accept(late);
+      expect(r.artwork, full);
+      final changed = playlistState(arrived: false)
+        ..['library'] = first['library'];
+      changed['state']['lyricsKey'] = 'f' * 64;
+      changed['state'].remove('artworkKey');
+      r.accept(changed);
+      expect(r.artwork, isNull);
+    },
+  );
+  test(
+    'metadata-only snapshots keep verified bytes only for the same player and hash',
+    () {
+      final r = Remote(FakeBridge())..accept(playlistState());
+      addTearDown(r.dispose);
+      expect(r.artwork, full);
+      final image = r.artwork;
+      r.accept(playlistState(arrived: false));
+      expect(r.artwork, same(image));
+      r.accept(playlistState());
+      expect(r.artwork, same(image));
+      r.accept(playlistState()..['artworkBase64'] = 'malformed!');
+      expect(r.artwork, isNull);
+      r.accept(playlistState());
+      final changed = playlistState(arrived: false);
+      changed['state']['artworkKey'] = digest(jpg);
+      r.accept(changed);
+      expect(r.artwork, isNull);
+      r.accept(playlistState());
+      final newPlayer = playlistState(arrived: false);
+      newPlayer['connectionSetup']['coverScope'] = other;
+      r.accept(newPlayer);
+      expect(r.artwork, isNull);
+    },
+  );
+
   test(
     'a renewed playlist row can use the exact playing cover for this visit',
     () async {

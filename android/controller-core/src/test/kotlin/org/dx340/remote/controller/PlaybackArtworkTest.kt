@@ -8,6 +8,42 @@ import java.io.File
 import java.security.MessageDigest
 
 class PlaybackArtworkTest {
+    @Test fun artworkWaitsForLyricsOrBrowseAndCoalescesStateUpdates() {
+        val read = DeferredArtwork()
+        read.select("a")
+        val first = read.schedule(true)!!
+        read.select("a")
+        assertNull(read.schedule(true))
+        assertNull(read.take(first, false))
+        assertNull(read.schedule(false))
+        val next = read.schedule(true)!!
+        assertEquals("a", read.take(next, true))
+        read.select("a")
+        read.complete()
+        assertNull(read.schedule(true))
+    }
+
+    @Test fun latestSongWinsAndAStaleTimerCannotCrossDisconnectOrCacheHit() {
+        val read = DeferredArtwork()
+        read.select("a")
+        assertEquals("a", read.take(read.schedule(true)!!, true))
+        read.select("b")
+        assertNull(read.schedule(true))
+        read.complete()
+        val old = read.schedule(true)!!
+        read.select("c")
+        val later = read.schedule(true)!!
+        assertNull(read.take(old, true))
+        read.clear()
+        read.select("c")
+        val fresh = read.schedule(true)!!
+        assertNull(read.take(later, true))
+        read.select(null)
+        assertNull(read.take(fresh, true))
+        read.select("d")
+        assertEquals("d", read.take(read.schedule(true)!!, true))
+    }
+
     @get:Rule val files = TemporaryFolder()
     private val first = ByteArray(413) { it.toByte() }
     private val second = first.reversedArray()

@@ -64,8 +64,9 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
                 }
                 if (call.method == "snapshot") { result.success(snapshot()); return@setMethodCallHandler }
                 if (call.method == "captureTab") { result.success(if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) intent.getStringExtra("captureTab") else null); return@setMethodCallHandler }
-                if (call.method == "coverCacheDirectory") {
-                    result.success(java.io.File(cacheDir, "DX340Covers").absolutePath)
+                if (call.method == "coverCacheDirectory" || call.method == "previousCoverDirectory") {
+                    val root = if (call.method == "previousCoverDirectory") cacheDir else noBackupFilesDir
+                    result.success(java.io.File(root, "DX340Covers").absolutePath)
                     return@setMethodCallHandler
                 }
                 if (call.method == "lyricDirectory") {
@@ -150,7 +151,10 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
                     "requestControl" -> { requireBluetoothPermission(); remote.requestControl() }
                     "lyrics" -> {
                         if (!visible) { result.success(null); return@setMethodCallHandler }
-                        remote.readLyrics(call.argument<String>("key").orEmpty()) { result.success(it.toString()) }
+                        remote.readLyrics(call.argument<String>("key").orEmpty(), call.argument<Boolean>("musicFile") == true,
+                            call.argument<String>("version")) {
+                            result.success(it.toString())
+                        }
                         return@setMethodCallHandler
                     }
                     "cancelLyrics" -> remote.cancelLyrics()

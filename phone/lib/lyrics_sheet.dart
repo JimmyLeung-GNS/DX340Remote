@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +8,7 @@ import 'lyric_lookup.dart';
 import 'lyric_reader.dart';
 import 'lyric_sources.dart';
 import 'lyric_store.dart';
+import 'lyric_versions.dart';
 import 'lyrics.dart';
 import 'playback_shortcut.dart';
 import 'player_volume.dart';
@@ -44,16 +44,23 @@ Future<void> showTrackLyrics(
             session: session!,
             ios: ios,
             lookup: lookup ?? remote.lyricLookup,
-            reopen: (expected) {
+            reopen: (expected, {panelOnly = false}) {
               // Changing views must never wake the player or start a search.
               // A fresh tap gets a new, separately disposable reader.
               if (!context.mounted ||
                   ModalRoute.of(context)?.isCurrent != true ||
-                  !remote.canOpenLyrics ||
-                  expected != remote.lyricViewKey) {
+                  expected != remote.lyricViewKey ||
+                  (panelOnly && expected != remote.panelLyricsKey) ||
+                  remote.busy ||
+                  remote.libraryLoading ||
+                  remote.fetchingLyrics) {
                 return;
               }
-              unawaited(remote.requestLyrics(expected));
+              if (session == remote.lyricSession && expected == track) {
+                remote.dismissLyrics(notify: false);
+              }
+              if (!remote.canOpenLyrics) return;
+              unawaited(remote.requestLyrics(expected, panelOnly: panelOnly));
               final next = remote.lyricSession;
               if (next == null) return;
               replace(() {
@@ -95,7 +102,7 @@ class _LyricsPage extends StatefulWidget {
   });
   final Remote remote;
   final String track;
-  final ValueChanged<String> reopen;
+  final void Function(String key, {bool panelOnly}) reopen;
   final Object session;
   final bool ios;
   final LyricLookup lookup;
@@ -103,7 +110,7 @@ class _LyricsPage extends StatefulWidget {
   State<_LyricsPage> createState() => _LyricsPageState();
 }
 
-enum _Panel { reader, search, paste, options, publish }
+enum _Panel { reader, search, paste, options, publish, music }
 
 class _LyricsPageState extends State<_LyricsPage> {
   Remote get r => widget.remote;
@@ -114,6 +121,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   String get _searchAction =>
       _versions == null ? 'Find online' : 'Other versions';
   SavedLyrics? _chosen;
+  SavedLyrics? _musicChoice;
   SavedLyrics? _saved;
   LyricDocument? _apple;
   LyricDocument? _translated;
@@ -159,7 +167,7 @@ class _LyricsPageState extends State<_LyricsPage> {
       _panel = _Panel.reader;
       _received = null;
       _versions = null;
-      _saved = _chosen = null;
+      _saved = _chosen = _musicChoice = null;
       _translated = _apple = null;
       _notice = '';
       return;
@@ -172,6 +180,9 @@ class _LyricsPageState extends State<_LyricsPage> {
         _chosen = saved;
         _offset = saved.offsetMs;
       }
+    }
+    if (reply?['local'] case final SavedLyrics local) {
+      _chosen ??= local;
     }
     final text = textValue(reply?['text']);
     if (text.isNotEmpty) _apple = LyricDocument.parse(text, allowTiming: false);
@@ -376,10 +387,29 @@ class _LyricsPageState extends State<_LyricsPage> {
     }
   }
 
+  bool get _canRefresh =>
+      current &&
+      !own &&
+      !live &&
+      !r.fetchingLyrics &&
+      r.lyricsKey == widget.track &&
+      !_busy &&
+      !r.busy &&
+      !r.libraryLoading;
+
+  void _refresh() {
+    if (_canRefresh) widget.reopen(widget.track, panelOnly: _apple != null);
+  }
+
   String get _status => switch (textValue(_received?['code'])) {
+    'PHONE_ONLY' when r.musicLyrics =>
+      'Play a song from Music with a matching .lrc file beside it, or add a copy from this phone.',
     'PHONE_ONLY' =>
-      'Find a recording online or add your own lyrics. Saved songs open here offline.',
-    'UI_BUSY' => 'Finish the current library action, then open Lyrics again.',
+      'Add a lyrics file or paste text. Saved songs open here offline. Online search is optional.',
+    'UI_BUSY' ||
+    'SOURCE_BUSY' => 'Finish the current library action, then try again.',
+    'STALE_LIBRARY' || 'MUSIC_FOLDER_UNAVAILABLE' =>
+      'Music changed or couldn’t be read. Check folder access in Companion, or add a file from this phone.',
     'UI_SCREEN_UNLOCK_REQUIRED' =>
       'Unlock the player to read Apple Music lyrics.',
     'EXPIRED_ITEM' =>
@@ -387,8 +417,13 @@ class _LyricsPageState extends State<_LyricsPage> {
     'SOURCE_TIMEOUT' => 'The player didn’t answer. Try Lyrics again.',
     'UI_FOREGROUND_REQUIRED' || 'UI_ACTION_INTERRUPTED' =>
       'Apple Music couldn’t open its lyrics panel. Check the player for a prompt.',
+    'LYRICS_UNAVAILABLE'
+        when r.canChooseMusicLyrics && r.panelLyricsKey.isEmpty =>
+      'No exact match. Choose the right album in Music or add a file from this phone.',
+    _ when r.musicLyrics || r.panelLyricsKey.isEmpty =>
+      'No readable .lrc file matched this song in Music. Check that the filenames match, or add a copy from this phone.',
     _ =>
-      'Apple Music didn’t show lyrics for this track. Try a different version or add your own.',
+      'Apple Music didn’t show lyrics for this track. Try again or add your own lyrics to use offline.',
   };
 
   Widget _button(IconData icon, String label, VoidCallback? onPressed) =>
@@ -400,6 +435,15 @@ class _LyricsPageState extends State<_LyricsPage> {
         color: Colors.white,
         icon: Icon(icon, size: 24),
       );
+
+  Widget _musicVersionsButton() => _row(
+    CupertinoIcons.folder,
+    'Find in Music',
+    live || r.busy || r.libraryLoading || r.fetchingLyrics
+        ? null
+        : () => _open(_Panel.music),
+    hint: 'Match by album or concert. Works offline.',
+  );
 
   Widget _row(IconData icon, String name, VoidCallback? tap, {String? hint}) =>
       ListTile(
@@ -538,6 +582,7 @@ class _LyricsPageState extends State<_LyricsPage> {
             'Lyrics options',
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
           ),
+          if (r.canChooseMusicLyrics && !live) _musicVersionsButton(),
           if (own && canStore)
             _row(
               stored ? CupertinoIcons.trash : CupertinoIcons.square_arrow_down,
@@ -636,6 +681,18 @@ class _LyricsPageState extends State<_LyricsPage> {
             ],
           ],
           const Divider(color: Colors.white24),
+          if (!own && !live && r.lyricsKey == widget.track && !r.fetchingLyrics)
+            _row(
+              CupertinoIcons.refresh,
+              doc == null ? 'Try again' : 'Refresh player lyrics',
+              _canRefresh ? _refresh : null,
+            ),
+          _row(
+            CupertinoIcons.doc_text,
+            'Add lyrics',
+            live ? null : () => _open(_Panel.paste),
+            hint: 'Use plain text or timed LRC.',
+          ),
           _row(
             CupertinoIcons.search,
             _searchAction,
@@ -644,12 +701,23 @@ class _LyricsPageState extends State<_LyricsPage> {
                 ? 'Check other recordings on LRCLIB.'
                 : 'Reopen your last results for this song.',
           ),
-          _row(
-            CupertinoIcons.doc_text,
-            'Add lyrics',
-            live ? null : () => _open(_Panel.paste),
-            hint: 'Use plain text or timed LRC.',
-          ),
+          if (_received?['local'] != null &&
+              _saved == null &&
+              r.panelLyricsKey == widget.track &&
+              !live)
+            _row(
+              CupertinoIcons.music_note,
+              'Read Apple Music lyrics',
+              () => widget.reopen(widget.track, panelOnly: true),
+              hint: 'View the lines on the player instead. This may wake it.',
+            ),
+          if (_received?['local'] case final SavedLyrics local)
+            if (!identical(_chosen, local) && _saved == null)
+              _row(
+                CupertinoIcons.folder,
+                'Open Music folder lyrics',
+                live ? null : () => _select(local),
+              ),
           if (_apple != null && own)
             _row(
               CupertinoIcons.music_note,
@@ -701,7 +769,9 @@ class _LyricsPageState extends State<_LyricsPage> {
             const SizedBox(height: 16),
             Text(
               r.readingPlayerLyrics
-                  ? 'Reading lyrics from Apple Music'
+                  ? r.readingMusicFile
+                        ? 'Reading .lrc from Music'
+                        : 'Reading lyrics from Apple Music'
                   : 'Checking saved lyrics…',
             ),
           ] else ...[
@@ -732,22 +802,35 @@ class _LyricsPageState extends State<_LyricsPage> {
               'Stop Live Lyrics',
               r.stopLiveLyrics,
             ),
-          _row(
-            CupertinoIcons.search,
-            _searchAction,
-            live ? null : () => _open(_Panel.search),
-          ),
+          if (r.canChooseMusicLyrics && !live && !r.fetchingLyrics)
+            _musicVersionsButton(),
+          if (!own && !live && r.lyricsKey == widget.track && !r.fetchingLyrics)
+            _row(
+              CupertinoIcons.refresh,
+              doc == null ? 'Try again' : 'Refresh player lyrics',
+              _canRefresh ? _refresh : null,
+            ),
           _row(
             CupertinoIcons.doc_text,
             'Add lyrics',
             live ? null : () => _open(_Panel.paste),
+          ),
+          _row(
+            CupertinoIcons.search,
+            _searchAction,
+            live ? null : () => _open(_Panel.search),
           ),
         ],
       );
     }
     final caption = own
         ? [
-            _chosen!.source == 'import' ? 'Your lyrics' : 'LRCLIB',
+            identical(_received?['local'], _chosen) ||
+                    identical(_musicChoice, _chosen)
+                ? 'Music folder'
+                : _chosen!.source == 'import'
+                ? 'Your lyrics'
+                : 'LRCLIB',
             if (stored) 'Offline',
             words.timed
                 ? r.progress.hasCurrentPosition
@@ -890,6 +973,15 @@ class _LyricsPageState extends State<_LyricsPage> {
                           current: () => current,
                           onSelect: _select,
                         ),
+                        _Panel.music => LyricVersionsOnPlayer(
+                          remote: r,
+                          session: widget.session,
+                          onSelect: (lyrics) {
+                            if (!current || _panel != _Panel.music) return;
+                            _musicChoice = lyrics;
+                            _select(lyrics);
+                          },
+                        ),
                         _Panel.options || _Panel.publish => _options(),
                         _Panel.reader => _reader(short),
                       },
@@ -938,17 +1030,24 @@ class _LyricsPageState extends State<_LyricsPage> {
                         r.stopLiveLyrics,
                       )
                     else ...[
-                      _readerAction(
-                        CupertinoIcons.search,
-                        _searchAction,
-                        _versions == null ? 'Find online' : 'Versions',
-                        _busy ? null : () => _open(_Panel.search),
-                      ),
+                      if (!own && r.lyricsKey == widget.track)
+                        _readerAction(
+                          CupertinoIcons.refresh,
+                          'Refresh player lyrics',
+                          'Refresh',
+                          _canRefresh ? _refresh : null,
+                        ),
                       _readerAction(
                         CupertinoIcons.doc_text,
                         'Add lyrics',
                         'Add lyrics',
                         _busy ? null : () => _open(_Panel.paste),
+                      ),
+                      _readerAction(
+                        CupertinoIcons.search,
+                        _searchAction,
+                        _versions == null ? 'Find online' : 'Versions',
+                        _busy ? null : () => _open(_Panel.search),
                       ),
                       if (own && canStore)
                         _readerAction(
@@ -1023,21 +1122,18 @@ class _LyricsPageState extends State<_LyricsPage> {
                       ),
                     ),
                   ),
+                  // Let the GPU interpolate a tiny color sample. A full-screen
+                  // blur on every reader animation is expensive on older phones.
                   if (art != null)
-                    ClipRect(
-                      child: ImageFiltered(
-                        imageFilter: ImageFilter.blur(
-                          sigmaX: 54,
-                          sigmaY: 54,
-                          tileMode: TileMode.clamp,
-                        ),
-                        child: Image.memory(
-                          art,
-                          fit: BoxFit.cover,
-                          excludeFromSemantics: true,
-                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                        ),
-                      ),
+                    Image.memory(
+                      art,
+                      key: const ValueKey('lyric-colors'),
+                      cacheWidth: 3,
+                      cacheHeight: 3,
+                      fit: BoxFit.fill,
+                      filterQuality: FilterQuality.low,
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
                   const ColoredBox(color: Color(0x99091122)),
                   Material(type: MaterialType.transparency, child: content),

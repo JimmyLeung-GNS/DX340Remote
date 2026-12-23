@@ -583,15 +583,19 @@ class HostService : Service() {
                         "GET_QUEUE" -> result(sources.queueState(args))
                         "GET_LYRICS" -> {
                             val key = args.opt("key") as? String ?: error("INVALID_ARGUMENT")
-                            require(key.matches(Regex("[a-f0-9]{64}"))) { "INVALID_ARGUMENT" }
+                            val musicFile = args.opt("musicFile") == true
+                            val version = if (args.has("version")) args.opt("version") as? String
+                                ?: error("INVALID_ARGUMENT") else null
+                            require(key.matches(Regex("[a-f0-9]{64}")) && (version == null || musicFile) &&
+                                args.length() == (if (version != null) 3 else if (musicFile) 2 else 1)) { "INVALID_ARGUMENT" }
                             respond("ACCEPTED")
                             sources.lyrics(key, {
                                 authorization.isCurrent(requestLease) && authenticated == device &&
                                     approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED
-                            }) { data, error ->
+                            }, musicFile, version, requestLease) { data, error ->
                                 if (error == null && data != null) respond("RESULT", data)
                                 else respond("ERROR", JSONObject().put("code", error ?: "LYRICS_UNAVAILABLE"))
-                                // A panel read is single-use. Duplicate IDs cannot reopen
+                                // Both kinds of lyric reads are single-use. Duplicate IDs cannot reopen
                                 // the player, retain lyric text or display the old track.
                                 ledger.finish(id, encodeReply(request, "ERROR", JSONObject().put("code", "EXPIRED_ITEM")))
                             }

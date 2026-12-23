@@ -1,21 +1,28 @@
 package org.dx340.remote.host
 
-/** Reserve enough space for every unobscured album, even on a cold phone.
- * Keep the encoding independent of cache hits so the SHA-256 stays reusable.
- * Other layouts can mix headers with much smaller thumbnails. */
-internal class ApplePreviewBudget(pageBytes: Int, albumTiles: Int) {
-    private var remaining = minOf(10_500, 51_000 - pageBytes)
-    private val share = if (albumTiles > 0) 10_500 / albumTiles else 10_500
+/** Share space across every planned crop, including the last song.
+ * Cache hints must not change the encoding and invalidate their own hashes. */
+internal class ApplePreviewBudget(pageBytes: Int, tiles: Int, header: Boolean = false) {
+    // Tiny Android JPEGs can still take over 1,200 bytes after Base64,
+    // JSON escaping and fields. A flat 10,500 / 10 rejected every image.
+    // Only dense pages grow, up to 15,000 bytes inside the same page cap.
+    private val count = tiles.coerceIn(1, 10)
+    private val extra = if (header) (7 - count).coerceIn(0, 2) else 0
+    private val allowance = maxOf(10_500, 1_500 * count)
+    private var remaining = minOf(allowance, 51_000 - pageBytes)
+    private val share = allowance / (count + extra)
+    private val headerShare = share * (1 + extra)
 
     // ASCII Base64 plus a conservative allowance for thumbKey, JSON fields
     // and Android's escaping of slashes in quoted strings.
     private fun cost(base64: String) = 150 + base64.length + base64.count { it == '/' }
 
-    fun fitsImage(base64: String) = cost(base64) <= share
+    fun fitsImage(base64: String, header: Boolean = false) =
+        cost(base64) <= (if (header) headerShare else share)
 
-    fun reserve(base64: String): Boolean {
+    fun reserve(base64: String, header: Boolean = false): Boolean {
         val bytes = cost(base64)
-        if (bytes > share || bytes > remaining) return false
+        if (bytes > (if (header) headerShare else share) || bytes > remaining) return false
         remaining -= bytes
         return true
     }

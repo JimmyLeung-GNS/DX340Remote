@@ -37,6 +37,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     var queueRevision = ""
     var queuePage: [String: Any] = [:]
     var queueLoading: Bool { activeQueueId.map { pending[$0] != nil } ?? false }
+    @ObservationIgnored private var artworkRead = DeferredArtwork()
     private var playbackArt = PlaybackArtwork()
     var artwork: Data? { authorized ? playbackArt.image : nil }
     private var hostEpoch = ""
@@ -299,6 +300,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private func clearConnection(phase: String) {
         visibleWait = false
         linkSetup.clear()
+        artworkRead.clear()
         playbackArt.select(nil)
         cancelLyrics()
         journal.abandon(); stopDiscovery(); cancelApprovalCheck(); cancelSetupDeadline()
@@ -574,37 +576,45 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private struct LyricsRequest {
         let id: String
         let key: String
+        let field: String
         let reply: ([String: Any]) -> Void
     }
     @ObservationIgnored private var lyricsRequest: LyricsRequest?
-    func readLyrics(_ key: String, reply: @escaping ([String: Any]) -> Void) {
-        guard authorized, key == state["lyricsKey"] as? String,
+    func readLyrics(_ key: String, musicFile: Bool = false, version: String? = nil, reply: @escaping ([String: Any]) -> Void) {
+        let field = musicFile ? "musicLyricsKey" : "lyricsKey"
+        guard authorized, key == state[field] as? String,
               key.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil else {
             reply(["code": "EXPIRED_ITEM"]); return
         }
         guard !mutationPending, !pending.values.contains("GET_LYRICS"), !pending.values.contains("BROWSE") else {
             reply(["code": "UI_BUSY"]); return
         }
-        send("GET_LYRICS", args: ["key": key])
+        var arguments: [String: Any] = ["key": key]
+        if musicFile { arguments["musicFile"] = true }
+        if let version {
+            guard musicFile, version == "list" || version.range(of: "^[0-9a-f]{32}$", options: .regularExpression) != nil else {
+                reply(["code": "INVALID_ARGUMENT"]); return
+            }
+            arguments["version"] = version
+        }
+        send("GET_LYRICS", args: arguments)
         guard let id = pending.first(where: { $0.value == "GET_LYRICS" })?.key else {
             reply(["code": "SOURCE_NOT_READY"]); return
         }
-        lyricsRequest = LyricsRequest(id: id, key: key, reply: reply)
+        lyricsRequest = LyricsRequest(id: id, key: key, field: field, reply: reply)
     }
     func cancelLyrics() {
         guard let request = lyricsRequest else { return }
         lyricsRequest = nil
         request.reply(["code": "EXPIRED_ITEM"])
     }
-    private func lyricsResult(_ id: String, _ data: [String: Any]) {
+    private func lyricsResult(_ id: String, _ type: String, _ data: [String: Any]) {
         guard let request = lyricsRequest, id == request.id else { return }
         lyricsRequest = nil
-        guard authorized, state["lyricsKey"] as? String == request.key else {
+        guard authorized, state[request.field] as? String == request.key else {
             request.reply(["code": "EXPIRED_ITEM"]); return
         }
-        if let code = data["code"] as? String { request.reply(["code": code]) }
-        else if data["key"] as? String == request.key { request.reply(data) }
-        else { request.reply(["code": "LYRICS_UNAVAILABLE"]) }
+        request.reply(lyricReply(type, data: data, key: request.key))
     }
     private func retireQueue() {
         queue = []; queueRevision = ""; queuePage = [:]
@@ -658,18 +668,20 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             }
             try writes.enqueue(frames, completion: id, submission: id); pump()
             let replyBudget = ReplyBudget.milliseconds(type, item: args["item"] as? String,
-                                                       gridReturn: args["appleGridReturn"] as? Bool == true)
+                                                       gridReturn: args["appleGridReturn"] as? Bool == true,
+                                                       musicFile: args["musicFile"] as? Bool == true)
             Task {
                 try? await Task.sleep(for: .milliseconds(replyBudget), clock: .continuous)
                 guard !Task.isCancelled, pending.removeValue(forKey: id) != nil else { return }
                 journal.finish(id: id, reason: "timeout")
+                commandFinished(type)
                 if type == "GET_ARTWORK" { return }
                 if type == "SUBSCRIBE_STATE" {
                     clockRequests.removeValue(forKey: id)?.ready(nil)
                     return
                 }
                 if type == "GET_LYRICS" {
-                    lyricsResult(id, ["code": "SOURCE_TIMEOUT"]); return
+                    lyricsResult(id, "ERROR", ["code": "SOURCE_TIMEOUT"]); return
                 }
                 if bootstrap { recover(p, reason: "Approval check interrupted. Tap Connect to try again."); return }
                 if type == "GET_STATE" {
@@ -697,6 +709,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             }
         } catch {
             pending[id] = nil
+            commandFinished(type)
             actionCheck.finish(id)
             stateCheck.clear(id)
             journal.finish(id: id, reason: "send_failed")
@@ -834,7 +847,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         journal.reply(id: id, type: type, outcome: data["outcome"] as? String ?? "", error: data["code"] as? String ?? "")
         let queueLocation = queueLocations[id]
         if type != "ACCEPTED" { queueLocations[id] = nil }
-        if type != "ACCEPTED" { pending[id] = nil }
+        if type != "ACCEPTED", let completed = pending.removeValue(forKey: id) {
+            commandFinished(completed)
+        }
         if type != "ACCEPTED", reply["hostEpoch"] as? String == hostEpoch {
             let renew = type == "RESULT" && operation == "PLAY_ITEM" && data["outcome"] as? String == "dispatched"
             retireAssistedPage(id, renewal: renew ? data["renewal"] as? [String: Any] : nil)
@@ -852,7 +867,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if operation == "GET_LYRICS" {
             if type != "ACCEPTED" {
                 journal.markTerminalApplied(id: id)
-                lyricsResult(id, data)
+                lyricsResult(id, type, data)
             }
             return
         }
@@ -946,14 +961,6 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             if let key = data["key"] as? String, let encoded = data["base64"] as? String {
                 playbackArt.receive(key, encoded: encoded)
             }
-        } else if let key = state["artworkKey"] as? String, playbackArt.needs(key) {
-            let generation = connectionGeneration
-            Task {
-                try? await Task.sleep(for: .milliseconds(300))
-                if authorized && generation == connectionGeneration && pending.isEmpty && playbackArt.needs(key) {
-                    send("GET_ARTWORK", args: ["key": key])
-                }
-            }
         }
         #endif
         if data["outcome"] as? String == "dispatched" {
@@ -979,9 +986,27 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             library["invalidated"] = true
         }
     }
+    private func commandFinished(_ type: String) {
+        if type == "GET_ARTWORK" { artworkRead.complete() }
+        scheduleArtwork()
+    }
+
+    private func scheduleArtwork() {
+        #if !os(watchOS)
+        guard let ticket = artworkRead.schedule(idle: authorized && pending.isEmpty) else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard let self, !Task.isCancelled,
+                  let key = artworkRead.take(ticket, idle: authorized && pending.isEmpty) else { return }
+            if playbackArt.needs(key) { send("GET_ARTWORK", args: ["key": key]) }
+            if !pending.values.contains("GET_ARTWORK") { artworkRead.complete() }
+        }
+        #endif
+    }
+
     private func applyState(_ new: [String: Any], notifyLibraryChange: Bool = true) {
         if authorized { journal.playback(liveState: new) }
-        if lyricsRequest?.key != (new["lyricsKey"] as? String) { cancelLyrics() }
+        if let request = lyricsRequest, request.key != (new[request.field] as? String) { cancelLyrics() }
         func context(_ value: [String: Any]) -> BrowseContext {
             BrowseContext(source: value["source"] as? String ?? "", epoch: value["sourceEpoch"] as? String ?? "",
                           mode: (value["capabilities"] as? [String: Any])?["browseMode"] as? String ?? "", assistedReady: isAssistedReady(value))
@@ -1003,7 +1028,12 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         }
         state = new
         retireCoveredPage()
-        playbackArt.select(new["artworkKey"] as? String)
+        let artKey = new["artworkKey"] as? String
+        playbackArt.select(artKey)
+        #if !os(watchOS)
+        artworkRead.select(artKey.flatMap { playbackArt.needs($0) ? $0 : nil })
+        scheduleArtwork()
+        #endif
         stateReceivedAt = ContinuousClock.now
         actionCheck.observedState()
         stateSampleId = UUID().uuidString

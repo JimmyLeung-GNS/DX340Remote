@@ -125,6 +125,10 @@ class _PhoneShellState extends State<PhoneShell>
 
   Widget browsingPlaybackBar() {
     final hasTrack = hasNowPlaying;
+    final key = remote.lyricViewKey;
+    final enoughRoom =
+        MediaQuery.sizeOf(context).width >=
+        (remote.deviceVolume == null ? 320 : 360);
     final title = hasTrack ? textValue(remote.state['title']) : 'Open Player';
     final artist = hasTrack
         ? textValue(remote.state['artist'])
@@ -204,6 +208,20 @@ class _PhoneShellState extends State<PhoneShell>
             else if (remote.appleLibrary || apple)
               Cover(remote.artwork, size: 40, seed: title.hashCode),
             Expanded(child: metadata),
+            if (enoughRoom && hasTrack)
+              IconButton(
+                key: ValueKey(('browsing-lyrics', key)),
+                tooltip: 'Current song lyrics',
+                color: apple ? ink.accent : null,
+                icon: Icon(
+                  apple ? CupertinoIcons.text_quote : Icons.lyrics_outlined,
+                ),
+                onPressed: perform(
+                  remote.canOpenLyrics,
+                  () => showTrackLyrics(context, remote, key, apple),
+                  transport: true,
+                ),
+              ),
             if (remote.deviceVolume != null) BrowsingVolumeButton(remote),
             const SizedBox(width: 8),
             if (hasTrack)
@@ -1766,6 +1784,13 @@ class _PhoneShellState extends State<PhoneShell>
     final waiting = run != null
         ? remote.rowPending(index)
         : remote.waitingForRow(queue: queue, id: textValue(item['id']));
+    final localLyrics =
+        !queue &&
+        remote.musicPage &&
+        remote.musicLyrics &&
+        item['musicLyricsFile'] == true &&
+        item['playable'] == true &&
+        !browsable;
     final icon = Icon(
       waiting
           ? Icons.hourglass_top
@@ -1773,6 +1798,8 @@ class _PhoneShellState extends State<PhoneShell>
           ? Icons.lock_outline
           : browsable
           ? Icons.folder_outlined
+          : localLyrics
+          ? Icons.lyrics_outlined
           : Icons.music_note,
       color: waiting
           ? apple
@@ -1786,7 +1813,9 @@ class _PhoneShellState extends State<PhoneShell>
           : browsable
           ? 'Browse'
           : canSelect
-          ? 'Play'
+          ? localLyrics
+                ? 'Play, local lyrics file available'
+                : 'Play'
           : queue
           ? 'Queue track'
           : 'Unavailable',
@@ -1826,6 +1855,8 @@ class _PhoneShellState extends State<PhoneShell>
                       ? icon.icon
                       : browsable
                       ? CupertinoIcons.folder_fill
+                      : localLyrics
+                      ? CupertinoIcons.text_quote
                       : CupertinoIcons.music_note,
                   size: 19,
                   color: enabled || readOnly ? ink.accent : ink.secondary,
@@ -2419,10 +2450,10 @@ class _PhoneShellState extends State<PhoneShell>
           ),
           if (_coverHelp) ...[
             label(
-              'Browse Apple Music while the player is online to save covers. Open an album or playlist to fill a missing cover.',
+              'Browse Apple Music over Bluetooth to save covers for offline use. Open an album or playlist to fill a missing cover.',
             ),
             label(
-              'Your phone can remove previews to free up space. Turn off previews in Companion to stop saving new ones.',
+              'Remote keeps up to 512 previews on this phone. A missing picture may need to load in Apple Music first. Turn off previews in Companion to stop saving new ones.',
             ),
             action(
               'Clear saved covers',
@@ -2434,7 +2465,7 @@ class _PhoneShellState extends State<PhoneShell>
         if (_tab.value == 3 && remote.savedLyrics != null) ...[
           label('Offline lyrics', heading: true),
           label(
-            'Save a song from Lyrics in Player. Search only sends the title and artist you choose to LRCLIB.',
+            'Open Lyrics to read a matching .lrc file from Music or save a copy on this phone. Only Find online needs internet.',
           ),
           action(
             'Manage saved lyrics',

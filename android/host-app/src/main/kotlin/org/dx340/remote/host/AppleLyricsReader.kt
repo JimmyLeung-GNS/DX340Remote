@@ -25,7 +25,6 @@ internal class AppleLyricsReader(
     private var window: Int? = null
     private var last: Display? = null
     private var deadline = 0L
-    private var expandedSince: Long? = null
 
     fun start() {
         deadline = clock() + 6600
@@ -84,16 +83,14 @@ internal class AppleLyricsReader(
             return later(320, ::check)
         }
         expanded = true
-        if (expandedSince == null) expandedSince = clock()
         if (view.display != null) {
             if (last == view.display) return result(view, null)
             last = view.display
         } else {
             last = null
             val button = panel.lyrics
-            if ((button == null || pressed && !panel.selected) && clock() - (expandedSince ?: clock()) > 2100) {
-                return result(view, "LYRICS_UNAVAILABLE")
-            }
+            // An offline download can expose its lyrics button or selected state
+            // late. Keep sampling within the original deadline without another tap.
             if (button != null && !panel.selected && !pressed) {
                 pressed = true
                 if (runCatching { act(view, button) }.isFailure) return result(view, "LYRICS_UNAVAILABLE")

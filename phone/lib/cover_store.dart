@@ -4,10 +4,13 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 /// Only small, verified JPEGs. The cache contains no titles, commands, URIs,
-/// raw Bluetooth identifiers, directory paths or transcripts. The OS may evict it.
+/// raw Bluetooth identifiers, directory paths or transcripts. Native bridges
+/// provide private storage excluded from backup and the old purgeable cache.
 class CoverStore {
-  CoverStore(this.directory, {this.limit = 512}) : assert(limit > 0);
+  CoverStore(this.directory, {this.previousDirectory, this.limit = 512})
+    : assert(limit > 0);
   final Future<String?> Function() directory;
+  final Future<String?> Function()? previousDirectory;
   final int limit;
   static final _scope = RegExp(r'^[a-f0-9]{32}$');
   static final _hash = RegExp(r'^[a-f0-9]{64}$');
@@ -289,12 +292,89 @@ class CoverStore {
     if (_disk == null) _started = null;
   });
 
+  Future<Directory?> _previous(Directory dir) async {
+    final path = await previousDirectory?.call();
+    if (path == null ||
+        path.isEmpty ||
+        path == dir.path ||
+        !Directory(path).isAbsolute ||
+        await FileSystemEntity.type(path, followLinks: false) !=
+            FileSystemEntityType.directory) {
+      return null;
+    }
+    return Directory(path);
+  }
+
+  // Both locations are private to the app on the same volume. Move only
+  // recognized files. A process exit leaves each file in exactly one place,
+  // and a newer recording in this directory always takes precedence.
+  Future<void> _upgrade(Directory dir, int generation) async {
+    if (previousDirectory == null) return;
+    try {
+      final old = await _previous(dir);
+      if (old == null || generation != _generation) return;
+      final existing = await _files(dir);
+      final slots = {
+        for (final (file, _) in existing)
+          _name.firstMatch(file.uri.pathSegments.last)?[1],
+      };
+      final files = await _files(old);
+      files.sort((a, b) => b.$2.compareTo(a.$2));
+      for (final (file, _) in files) {
+        if (generation != _generation) return;
+        final name = file.uri.pathSegments.last;
+        final match = _name.firstMatch(name);
+        if (match == null) continue;
+        try {
+          final destination = File.fromUri(dir.uri.resolve(name));
+          if (slots.contains(match[1]) ||
+              await file.length() > 4096 ||
+              !_valid(match[2]!, await file.readAsBytes())) {
+            await _deleteIfPresent(file);
+            continue;
+          }
+          if (generation != _generation) return;
+          if (await FileSystemEntity.type(
+                destination.path,
+                followLinks: false,
+              ) ==
+              FileSystemEntityType.notFound) {
+            await file.rename(destination.path);
+            slots.add(match[1]);
+          }
+        } on FileSystemException {
+          // A purged entry must not hide other covers.
+        }
+      }
+      final hints = _pageFile(old);
+      if (generation == _generation &&
+          await FileSystemEntity.type(hints.path, followLinks: false) ==
+              FileSystemEntityType.file) {
+        final target = _pageFile(dir);
+        if (await hints.length() <= _maxHintsBytes &&
+            await FileSystemEntity.type(target.path, followLinks: false) ==
+                FileSystemEntityType.notFound) {
+          await hints.rename(target.path);
+        } else {
+          await _deleteIfPresent(hints);
+        }
+      }
+    } catch (_) {
+      // Availability of the previous cache never gates the current store.
+    }
+  }
+
   Future<void> _restore(int generation) async {
     try {
       final path = await directory();
-      if (path == null || path.isEmpty) return;
+      if (path == null || path.isEmpty || !Directory(path).isAbsolute) return;
       final dir = await Directory(path).create(recursive: true);
+      if (await FileSystemEntity.type(path, followLinks: false) !=
+          FileSystemEntityType.directory) {
+        return;
+      }
       _disk = dir;
+      await _upgrade(dir, generation);
       final files = await _files(dir);
       files.sort((a, b) => b.$2.compareTo(a.$2));
       final restored = <String, ({String hash, Uint8List bytes})>{};
@@ -442,8 +522,7 @@ class CoverStore {
     });
   }
 
-  // Mobile operating systems can reclaim individual cache files while the
-  // app is in the background. Check only on demand, away from the BLE path.
+  // Recheck disk entries on demand, away from the BLE path.
   Future<void> checkSaved() async {
     final generation = _generation;
     await _writes;
@@ -486,11 +565,26 @@ class CoverStore {
     final task = _writes.then((_) async {
       await ready;
       final dir = _disk;
-      if (dir == null || !await dir.exists()) return;
-      for (final (file, _) in await _files(dir)) {
-        await _deleteIfPresent(file);
+      if (dir == null) {
+        if (previousDirectory != null) {
+          throw const FileSystemException('Storage unavailable');
+        }
+        return;
       }
-      await _deleteIfPresent(_pageFile(dir));
+      Future<void> removeFrom(Directory folder) async {
+        if (await FileSystemEntity.type(folder.path, followLinks: false) !=
+            FileSystemEntityType.directory) {
+          return;
+        }
+        for (final (file, _) in await _files(folder)) {
+          await _deleteIfPresent(file);
+        }
+        await _deleteIfPresent(_pageFile(folder));
+      }
+
+      final old = await _previous(dir);
+      if (old != null) await removeFrom(old);
+      await removeFrom(dir);
     });
     // Report a failed clear to the caller while keeping future saves usable.
     _writes = task.catchError((Object _) {});

@@ -1,5 +1,13 @@
 # Development handoff
 
+## 24 December 2026 · Windows resumed after transfer
+
+Start with [the offline reader and preview tests](test-results/2026-12-24-offline-lyrics-covers.md). The owner uses the player outdoors with no internet. Prioritize Bluetooth and offline copies. Preserve the local work above `28762ef27d064b3eceb38287e7444d7bf90b36fd` and any newer changes. The 23 December pause and its next-action order are historical. The physical installations in that entry remain the last known versions.
+
+**Next physical test.** Recheck both devices, current APK hashes and signers before any in-place upgrade. The Android release and production Companion debug APKs are under `artifacts/dec24-offline/Android/` on this PC. Do not install any emulator-only QA package on a phone or player. Validate exact Mango lyrics from the current song, manual recording choice for an album mismatch, and Apple Music saved previews after a phone restart. Check local file reads separately from an Apple Music panel read that can wake the player. A missing cover on the player itself is different from a preview transfer failure. Keep volume, approvals, storage and app identities unchanged.
+
+**Apple and field work.** Windows passed the portable Swift tests. A new signed iPhone build, physical CoreBluetooth, the Lock Screen and [first Watch connection](apple-watch.md#first-connection) remain unverified on these changes. Follow the earlier Watch handoff only when the hardware is available. Preserve the earlier desk evidence and continue street, range, uninterrupted unplugged sleep and cellular-off tests independently.
+
 ## 23 December 2026 · 19:45 HKT device switch
 
 **Development paused for transfer.** The checkpoint on [codex/source-recovery-checkpoint](https://github.com/JimmyLeung-GNS/DX340Remote/tree/codex/source-recovery-checkpoint) starts from `63c67bb5f7d4ae278186216d5442bede5edbbfff`. Compare the full outgoing SHA with the branch and inspect local changes before updating a checkout. Keep newer work. The following physical inventory supersedes earlier entries. No publication or merge to main was requested.

@@ -1011,7 +1011,7 @@ void main() {
         expect(find.text('No previews saved yet'), findsOneWidget);
         expect(find.textContaining('only available until'), findsOneWidget);
         expect(
-          find.textContaining('while the player is online'),
+          find.textContaining('save covers for offline use'),
           findsOneWidget,
         );
         await t.ensureVisible(find.text('Clear saved covers'));

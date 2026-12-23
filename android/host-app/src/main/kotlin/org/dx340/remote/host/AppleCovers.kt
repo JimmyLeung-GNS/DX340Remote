@@ -52,8 +52,14 @@ internal object AppleCovers {
 
     fun capture(service: AppleMusicAccessibilityService, window: Int, plan: List<ApplePlaylistLayout.Crop>,
                 data: JSONObject, known: Set<String>, confirm: () -> Boolean, finish: (String) -> Unit) {
+        val capture = ApplePreviewCapture(
+            clock = android.os.SystemClock::elapsedRealtime,
+            later = { delay, task -> android.os.Handler(service.mainLooper).postDelayed(task, delay) },
+            confirm = confirm, finish = finish)
         val callback = object : AccessibilityService.TakeScreenshotCallback {
-            override fun onFailure(errorCode: Int) = finish("unavailable-$errorCode")
+            override fun onFailure(errorCode: Int) =
+                capture.failed(errorCode == AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT,
+                    "unavailable-$errorCode")
             override fun onSuccess(screenshot: AccessibilityService.ScreenshotResult) {
                 val buffer = screenshot.hardwareBuffer
                 var result = "unverified"
@@ -64,16 +70,17 @@ internal object AppleCovers {
                         result = "finished"
                         val items = data.getJSONArray("items")
                         val included = mutableSetOf<String>()
-                        val albums = if (data.optString("appleLayout") == "albums") plan.size else 0
-                        val budget = ApplePreviewBudget(data.toString().toByteArray().size, albums)
+                        val budget = ApplePreviewBudget(data.toString().toByteArray().size, plan.size,
+                            plan.any { it.index == ApplePlaylistLayout.HEADER })
                         for (crop in plan) {
                             if (budget.full) break
                             val a = crop.area
                             val part = Bitmap.createBitmap(hardware, a.x, a.y, a.width, a.height)
-                            val (jpeg, base64) = try { encode(part, crop.side, budget) } finally { part.recycle() } ?: continue
+                            val header = crop.index == ApplePlaylistLayout.HEADER
+                            val (jpeg, base64) = try { encode(part, crop.side, budget, header) } finally { part.recycle() } ?: continue
                             val hash = MessageDigest.getInstance("SHA-256").digest(jpeg).joinToString("") { "%02x".format(it.toInt() and 255) }
                             val keyOnly = hash.take(16) in known || hash in included
-                            if (!budget.reserve(if (keyOnly) "" else base64)) continue
+                            if (!budget.reserve(if (keyOnly) "" else base64, header)) continue
                             val row = if (crop.index == ApplePlaylistLayout.HEADER) data else items.getJSONObject(crop.index)
                             row.put("thumbKey", hash)
                             if (!keyOnly) {
@@ -91,13 +98,13 @@ internal object AppleCovers {
                 }
             }
         }
-        try {
+        capture.start {
             if (Build.VERSION.SDK_INT >= 34) service.takeScreenshotOfWindow(window, service.mainExecutor, callback)
             else service.takeScreenshot(Display.DEFAULT_DISPLAY, service.mainExecutor, callback)
-        } catch (_: Exception) { finish("unavailable") }
+        }
     }
 
-    private fun encode(part: Bitmap, side: Int, budget: ApplePreviewBudget): Pair<ByteArray, String>? {
+    private fun encode(part: Bitmap, side: Int, budget: ApplePreviewBudget, header: Boolean): Pair<ByteArray, String>? {
         val pixels = part.copy(Bitmap.Config.ARGB_8888, false) ?: return null
         try {
             // Reject solid placeholders without encoding them. Test the interior
@@ -110,9 +117,9 @@ internal object AppleCovers {
             // A detailed photo can exceed a small budget even at quality 12.
             // A smaller image at a useful quality is preferable to a blank row.
             val sizes = when {
-                side > 100 -> intArrayOf(side, 88, 68, 54)
-                side >= 80 -> intArrayOf(side, 64, 48)
-                else -> intArrayOf(side, 42, 32, 24)
+                side > 100 -> intArrayOf(side, 88, 68, 54, 40, 32, 24, 16)
+                side >= 80 -> intArrayOf(side, 64, 48, 32, 24, 16)
+                else -> intArrayOf(side, 42, 32, 24, 16)
             }
             val limit = if (side > 100) 2300 else if (side >= 80) 1340 else 1060
             for (width in sizes) {
@@ -123,7 +130,7 @@ internal object AppleCovers {
                         if (small.compress(Bitmap.CompressFormat.JPEG, quality, out) && out.size() in 1..limit) {
                             val jpeg = out.toByteArray()
                             val base64 = Base64.encodeToString(jpeg, Base64.NO_WRAP)
-                            if (budget.fitsImage(base64)) return jpeg to base64
+                            if (budget.fitsImage(base64, header)) return jpeg to base64
                         }
                     }
                 } finally { if (small !== pixels) small.recycle() }

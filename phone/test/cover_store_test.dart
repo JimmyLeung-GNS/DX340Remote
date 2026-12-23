@@ -66,6 +66,111 @@ void main() {
     },
   );
 
+  test(
+    'the first upgrade keeps verified rows, headers and page hints offline',
+    () async {
+      final cache = Directory.fromUri(dir.uri.resolve('old/'));
+      final old = CoverStore(() async => cache.path);
+      final header = variant(51);
+      final key = digest(header);
+      final detail = old.detailSlot(player, slot, hash);
+      old.accept(player, hash, encoded, slot: slot);
+      old.accept(player, key, base64Encode(header), slot: detail);
+      old.rememberPage(player, 'Albums', 2, [key]);
+      await old.settled;
+      final otherFile = File.fromUri(cache.uri.resolve('other.jpg'));
+      await otherFile.writeAsString('unrelated');
+      final now = CoverStore(
+        () async => dir.path,
+        previousDirectory: () async => cache.path,
+      );
+      await now.start();
+      expect(now.savedCount, 2);
+      expect(now.lookup(player, '', slot: slot), jpg);
+      expect(now.lookup(other, '', slot: slot), isNull);
+      expect(now.lookup(player, '', slot: detail), header);
+      expect(
+        now.known(player, group: 'Albums', page: 2).first,
+        key.substring(0, 16),
+      );
+      expect(cache.listSync().single.path, otherFile.path);
+      final again = store();
+      await again.start();
+      expect(again.lookup(player, '', slot: slot), jpg);
+      expect(again.lookup(player, '', slot: detail), header);
+      expect(again.savedCount, 2);
+      await now.clear();
+      expect(await otherFile.readAsString(), 'unrelated');
+      expect(dir.listSync().whereType<File>(), isEmpty);
+    },
+  );
+
+  test(
+    'an interrupted upgrade cannot overwrite newer covers or promote corruption',
+    () async {
+      final cache = Directory.fromUri(dir.uri.resolve('old/'));
+      final old = CoverStore(() async => cache.path);
+      old.accept(player, hash, encoded, slot: slot);
+      await old.settled;
+      final corrupt = File.fromUri(cache.uri.resolve('$other-$slot-$hash.jpg'));
+      await corrupt.writeAsString('bad');
+      final fresh = store();
+      final replacement = variant(65);
+      fresh.accept(
+        player,
+        digest(replacement),
+        base64Encode(replacement),
+        slot: slot,
+      );
+      await fresh.settled;
+      final update = CoverStore(
+        () async => dir.path,
+        previousDirectory: () async => cache.path,
+      );
+      await update.start();
+      expect(update.savedCount, 1);
+      expect(update.lookup(player, '', slot: slot), replacement);
+      expect(update.lookup(other, '', slot: slot), isNull);
+      expect(cache.listSync(), isEmpty);
+      final unavailable = CoverStore(
+        () async => dir.path,
+        previousDirectory: () async =>
+            throw const FileSystemException('locked'),
+      );
+      await unavailable.start();
+      expect(unavailable.savedCount, 1);
+    },
+  );
+
+  test(
+    'clearing during upgrade cannot restore old previews on restart',
+    () async {
+      final cache = Directory.fromUri(dir.uri.resolve('old/'));
+      final old = CoverStore(() async => cache.path);
+      old.accept(player, hash, encoded, slot: slot);
+      old.rememberPage(player, 'Songs', 0, [hash]);
+      await old.settled;
+      final gate = Completer<String?>();
+      final upgrade = CoverStore(
+        () async => dir.path,
+        previousDirectory: () => gate.future,
+      );
+      final read = upgrade.start();
+      final clear = upgrade.clear();
+      gate.complete(cache.path);
+      await Future.wait([read, clear]);
+      final restored = CoverStore(
+        () async => dir.path,
+        previousDirectory: () async => cache.path,
+      );
+      await restored.start();
+      expect(restored.savedCount, 0);
+      expect(restored.lookup(player, '', slot: slot), isNull);
+      expect(cache.listSync(), isEmpty);
+      expect(dir.listSync().whereType<File>(), isEmpty);
+    },
+  );
+
   test('offline header and list survive restart independently', () async {
     final original = store();
     final header = variant(103);

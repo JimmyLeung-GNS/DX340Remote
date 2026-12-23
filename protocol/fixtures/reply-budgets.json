@@ -24,5 +24,8 @@
   {"operation":"BROWSE","gridReturn":true,"milliseconds":12000},
   {"operation":"PLAY_ITEM","section":"Playlists","gridReturn":true,"milliseconds":12000},
   {"operation":"GET_STATE","section":"Albums","gridReturn":true,"milliseconds":12000},
+  {"operation":"GET_LYRICS","milliseconds":12000},
+  {"operation":"GET_LYRICS","musicFile":true,"milliseconds":30000},
+  {"operation":"GET_STATE","musicFile":true,"milliseconds":12000},
   {"operation":"GET_ARTWORK","item":null,"milliseconds":75000}
 ]

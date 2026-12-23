@@ -2,6 +2,62 @@ import XCTest
 @testable import DXProtocol
 
 final class FramingTests: XCTestCase {
+    func testOnlyACleanErrorMayTriggerLocalLyricFallback() {
+        let key = String(repeating: "7", count: 64)
+        let miss = ["code": "LYRICS_UNAVAILABLE"]
+        let file = ["key": key, "format": "music-lrc"]
+        XCTAssertEqual(lyricReply("RESULT", data: file, key: key) as? [String: String], file)
+        XCTAssertEqual(lyricReply("ERROR", data: miss, key: key) as? [String: String], miss)
+        let invalid: [(String, [String: Any])] = [
+            ("RESULT", miss), ("RESULT", ["code": "LYRICS_UNAVAILABLE", "key": key]),
+            ("ERROR", ["code": "LYRICS_UNAVAILABLE", "key": key]),
+            ("ERROR", ["code": "LYRICS_UNAVAILABLE", "text": "stale"]),
+            ("ERROR", file), ("STATE_CHANGED", file), ("RESULT", [:]),
+            ("RESULT", ["key": String(repeating: "3", count: 64)]), ("ERROR", ["code": true])
+        ]
+        for (type, data) in invalid {
+            XCTAssertEqual(lyricReply(type, data: data, key: key) as? [String: String], ["code": "EXPIRED_ITEM"])
+        }
+    }
+
+    func testArtworkWaitsForLyricsOrBrowseAndCoalescesStateUpdates() throws {
+        var read = DeferredArtwork()
+        read.select("a")
+        let first = try XCTUnwrap(read.schedule(idle: true))
+        read.select("a")
+        XCTAssertNil(read.schedule(idle: true))
+        XCTAssertNil(read.take(first, idle: false))
+        XCTAssertNil(read.schedule(idle: false))
+        let next = try XCTUnwrap(read.schedule(idle: true))
+        XCTAssertEqual(read.take(next, idle: true), "a")
+        read.select("a")
+        read.complete()
+        XCTAssertNil(read.schedule(idle: true))
+    }
+
+    func testLatestArtworkWinsAndStaleTimersCannotCrossReconnectOrCacheHit() throws {
+        var read = DeferredArtwork()
+        read.select("a")
+        let first = try XCTUnwrap(read.schedule(idle: true))
+        XCTAssertEqual(read.take(first, idle: true), "a")
+        read.select("b")
+        XCTAssertNil(read.schedule(idle: true))
+        read.complete()
+        let old = try XCTUnwrap(read.schedule(idle: true))
+        read.select("c")
+        let later = try XCTUnwrap(read.schedule(idle: true))
+        XCTAssertNil(read.take(old, idle: true))
+        read.clear()
+        read.select("c")
+        let fresh = try XCTUnwrap(read.schedule(idle: true))
+        XCTAssertNil(read.take(later, idle: true))
+        read.select(nil)
+        XCTAssertNil(read.take(fresh, idle: true))
+        read.select("d")
+        let last = try XCTUnwrap(read.schedule(idle: true))
+        XCTAssertEqual(read.take(last, idle: true), "d")
+    }
+
     func testNegotiatedRequestSequenceAndFallback() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let data = try Data(contentsOf: root.appendingPathComponent("protocol/fixtures/request-sequence.json"))
@@ -689,7 +745,7 @@ final class FramingTests: XCTestCase {
             let gridReturn = item["gridReturn"] as? Bool == true && ReplyBudget.supportsGridReturn(
                 section: item["section"] as? String, page: item["page"] as? Int ?? 0, root: item["parent"] == nil)
             let budget = ReplyBudget.milliseconds(item["operation"] as! String, item: item["item"] as? String,
-                                                  gridReturn: gridReturn)
+                                                  gridReturn: gridReturn, musicFile: item["musicFile"] as? Bool == true)
             XCTAssertEqual(budget, (item["milliseconds"] as! NSNumber).int64Value)
             if let observed = item["observedPreparationMs"] as? NSNumber {
                 XCTAssertGreaterThan(observed.int64Value, 12000)

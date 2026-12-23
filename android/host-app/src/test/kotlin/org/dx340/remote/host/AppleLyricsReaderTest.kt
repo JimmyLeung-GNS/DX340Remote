@@ -50,6 +50,20 @@ class AppleLyricsReaderTest {
         assertEquals(display to null, results.single())
         assertEquals(9, first)
     }
+    @Test fun offlineButtonAndSelectionCanArriveAfterTwoSeconds() {
+        reader {
+            when {
+                now < 2700 -> View(1, expanded.copy(lyrics = null), null)
+                now < 5300 -> View(1, expanded, null)
+                else -> View(1, visible, display)
+            }
+        }.start()
+        drain()
+        assertEquals(display to null, results.single())
+        assertEquals(listOf("button"), presses)
+        assertTrue(now < 6600)
+    }
+
     @Test fun disabledPanelIsClosedIfWeOpenedIt() {
         reader { View(1, if (it == 0) mini else expanded.copy(lyrics = null), null) }.start()
         drain()

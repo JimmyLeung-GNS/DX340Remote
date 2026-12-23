@@ -1,5 +1,9 @@
 # Pending task UX-01: app UI and logo design
 
+## 24 December 2026 · Lyrics and artwork on the street
+
+Assume both devices are offline. Show the current song’s lyrics from Player and the mini-player in Library or Queue when space allows. Mark local file pairs without moving a row. Offer **Find in Music** before online search when exact matching fails. Show the current album above local candidates so a concert version can be chosen without starting playback. [Reader and cover checks](test-results/2026-12-24-offline-lyrics-covers.md) distinguish simulated devices from the installed builds.
+
 ## 23 December 2026 · Volume beside Play
 
 Tap the speaker in Library or Queue to see the player name, current output, slider and one-step buttons without leaving the list. Narrow large-text layouts can stack the shortcuts. Use Player if space is limited. [The layout and interruption checks](test-results/2026-12-23-browsing-volume.md) include both shared platform styles, a 0–15 test scale and silent Bluetooth adjustments. A phone's physical keys retain their normal behavior.

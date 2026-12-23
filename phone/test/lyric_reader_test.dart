@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'remote_test.dart' show FakeBridge, snapshot;
+import 'cover_store_test.dart' show encoded, hash;
 
 const _bilingual =
     '[00:01]First cue\n[00:01]第一句\n[00:05]Second cue\n[00:05]第二句\n[00:09]';
@@ -104,7 +105,66 @@ Json _lyricsPlayer({
   return data;
 }
 
+Json _musicState() {
+  final sample = _state();
+  sample['state']['musicLyricsKey'] = '7' * 64;
+  sample['state']['capabilities'].addAll({
+    'canBrowse': true,
+    'canBrowseMusicFolder': true,
+    'canReadMusicLyrics': true,
+  });
+  return sample;
+}
+
+Json _appleWithMusic({bool panel = true}) {
+  final sample = _state(apple: true);
+  sample['state']['capabilities']['canReadMusicLyrics'] = true;
+  sample['state']['musicLyricsKey'] = '7' * 64;
+  if (!panel) {
+    sample['state'].remove('lyricsKey');
+    sample['state']['capabilities']['canBrowse'] = false;
+    sample['state']['capabilities']['appleSections'] = false;
+  }
+  return sample;
+}
+
+Json _local([String text = _bilingual]) => {
+  'key': '7' * 64,
+  'format': 'music-lrc',
+  'excerpt': false,
+  'text': text,
+};
+
+Json _versionsState({bool apple = false}) {
+  final state = apple ? _appleWithMusic() : _musicState();
+  state['state']['capabilities']['canChooseMusicLyrics'] = true;
+  return state;
+}
+
+Json _versionsPage() => {
+  'key': '7' * 64,
+  'format': 'music-versions',
+  'limited': false,
+  'items': [
+    for (final i in [1, 2])
+      {
+        'id': '$i' * 32,
+        'album': 'Concert $i',
+        'disc': i == 2 ? 'Disc 2' : '',
+        'name': '0$i. Test recording.flac',
+      },
+  ],
+};
+
+Future<Json> _versionsResponse(Json args) async => switch (args['version']) {
+  null => {'code': 'LYRICS_UNAVAILABLE'},
+  'list' => _versionsPage(),
+  final id => _local('[00:01]Chosen version')..['version'] = id,
+};
+
 class _Bridge extends FakeBridge {
+  Json? response;
+  Future<Json> Function(Json)? read;
   Completer<dynamic>? translate;
   bool allowActivity = true;
   var file = Completer<dynamic>();
@@ -122,12 +182,14 @@ class _Bridge extends FakeBridge {
       if (method == 'translateLyrics') {
         return translate?.future ?? Future.value(['一', '二']);
       }
-      return {
-        'key': '3' * 64,
-        'excerpt': true,
-        'credits': 'Player only',
-        'text': 'Temporary verse',
-      };
+      if (read != null) return read!(args);
+      return response ??
+          {
+            'key': '3' * 64,
+            'excerpt': true,
+            'credits': 'Player only',
+            'text': 'Temporary verse',
+          };
     }
     return super.call(method, args);
   }
@@ -150,6 +212,10 @@ Future<(Remote, _Bridge, _MemoryStore)> _mount(
   Size size = const Size(390, 844),
   int Function()? now,
   bool playing = false,
+  bool music = false,
+  Json? response,
+  Json? initial,
+  Future<Json> Function(Json)? read,
 }) async {
   t.view.devicePixelRatio = 1;
   t.view.physicalSize = size;
@@ -159,12 +225,18 @@ Future<(Remote, _Bridge, _MemoryStore)> _mount(
   final store = _MemoryStore(
     text == null ? null : SavedLyrics(LyricDocument.parse(text)!, 'import'),
   );
-  final b = _Bridge();
-  final r = Remote(
-    b,
-    savedLyrics: store,
-    progress: PlaybackProgress(nowMs: now),
-  )..accept(_state(play: playing, apple: apple));
+  final b = _Bridge()
+    ..response = response
+    ..read = read;
+  final r =
+      Remote(
+        b,
+        savedLyrics: store,
+        progress: PlaybackProgress(nowMs: now),
+      )..accept(
+        initial ??
+            (music ? _musicState() : _state(play: playing, apple: apple)),
+      );
   addTearDown(r.dispose);
   await t.pumpWidget(
     MaterialApp(
@@ -190,7 +262,530 @@ Future<(Remote, _Bridge, _MemoryStore)> _mount(
 }
 
 void main() {
+  testWidgets('reader reuses a tiny color sample for unchanged artwork', (
+    t,
+  ) async {
+    final sample = _musicState()..['artworkBase64'] = encoded;
+    sample['state']['artworkKey'] = hash;
+    final (r, b, _) = await _mount(
+      t,
+      TargetPlatform.android,
+      initial: sample,
+      response: _local(),
+    );
+    final colors = find.byKey(const ValueKey('lyric-colors'));
+    final image = t.widget<Image>(colors);
+    final provider = image.image as ResizeImage;
+    expect(provider.width, 3);
+    expect(provider.height, 3);
+    expect(image.excludeFromSemantics, isTrue);
+    r.accept(sample);
+    await t.pump();
+    expect(t.widget<Image>(colors).image, provider);
+    final changed = _state(title: 'Another');
+    r.accept(changed);
+    await t.pumpAndSettle();
+    expect(colors, findsNothing);
+    expect(b.calls, hasLength(1));
+    await t.pumpWidget(const SizedBox());
+  });
+
+  test('Music sidecar is an explicit, bounded one-shot read', () async {
+    final b = _Bridge();
+    final r = Remote(b)..accept(_musicState());
+    addTearDown(r.dispose);
+    expect(b.calls, isEmpty);
+    expect(r.lyricsKey, '7' * 64);
+    b.response = _local('[00:01]${'x' * 120}\n' * 300);
+    await r.requestLyrics(r.lyricViewKey);
+    expect(r.lyrics?['local'], isA<SavedLyrics>());
+    for (final bad in [
+      _local()..remove('format'),
+      _local()..['excerpt'] = true,
+      _local()..['key'] = '6' * 64,
+      _local()..['code'] = 'EXPIRED_ITEM',
+      _local('[ar:artist]'),
+      _local('bad\u0000data'),
+      _local(('x' * 100 + '\n') * 450),
+    ]) {
+      r.dismissLyrics();
+      b.response = bad;
+      await r.requestLyrics(r.lyricViewKey);
+      expect(r.lyrics?['local'], isNull);
+      expect(r.lyrics?['text'], isNull);
+    }
+    r.dismissLyrics();
+    r.accept(_state(apple: true));
+    b.response = _local()..['key'] = r.lyricsKey;
+    await r.requestLyrics(r.lyricViewKey);
+    expect(r.lyrics?['local'], isNull);
+    expect(r.lyrics?['text'], isNull);
+    r.dismissLyrics();
+    b.calls.clear();
+    for (final cap in [
+      'canBrowse',
+      'canReadMusicLyrics',
+      'canBrowseMusicFolder',
+    ]) {
+      final without = _musicState();
+      without['state']['capabilities'][cap] = false;
+      r.accept(without);
+      await r.requestLyrics(r.lyricViewKey);
+      expect(r.lyricsKey, isEmpty);
+      expect(r.lyrics?['code'], 'PHONE_ONLY');
+      r.dismissLyrics();
+    }
+    expect(b.calls, isEmpty);
+  });
+
+  test(
+    'a local miss cannot wake Apple after a source, grant or track change',
+    () async {
+      for (final next in [
+        _state(apple: true),
+        _state(apple: true, title: 'Next recording'),
+        _state(),
+        _state(connected: false),
+        _appleWithMusic()
+          ..['state']['capabilities']['canReadMusicLyrics'] = false,
+        _appleWithMusic()..['state']['musicLyricsKey'] = '2' * 64,
+      ]) {
+        final result = Completer<Json>();
+        final b = _Bridge()..read = (_) => result.future;
+        final r = Remote(b)..accept(_appleWithMusic());
+        final pending = r.requestLyrics(r.lyricViewKey);
+        expect(r.readingMusicFile, isTrue);
+        r.accept(next);
+        result.complete({'code': 'LYRICS_UNAVAILABLE'});
+        await pending;
+        expect(r.lyricSession, isNull);
+        expect(r.lyrics, isNull);
+        expect(b.calls.where((c) => c.$1 == 'lyrics'), hasLength(1));
+        r.dispose();
+      }
+    },
+  );
+
+  test(
+    'a timeout, expired request or mismatched local reply never reads a panel',
+    () async {
+      for (final reply in [
+        {'code': 'EXPIRED_ITEM'},
+        {'code': 'SOURCE_TIMEOUT'},
+        {'code': 'STALE_LIBRARY'},
+        {'code': 'MUSIC_FOLDER_UNAVAILABLE'},
+        {'code': 'LYRICS_UNAVAILABLE', 'text': 'Injected'},
+        _local()..['key'] = '3' * 64,
+        _local()..remove('format'),
+        _local()..['excerpt'] = true,
+        _local()..['text'] = 'x' * 40961,
+        _local()..['text'] = '[offset:70000]',
+        _local()..['text'] = 'invalid\u0000',
+        _local()..['credits'] = 'extra',
+        _local()..['version'] = 'a' * 32,
+      ]) {
+        final b = _Bridge()..response = reply;
+        final r = Remote(b)..accept(_appleWithMusic());
+        await r.requestLyrics(r.lyricViewKey);
+        expect(r.lyrics?['local'], isNull);
+        expect(r.lyrics?['text'], isNull);
+        expect(b.calls.single.$2, {'key': '7' * 64, 'musicFile': true});
+        r.dispose();
+      }
+    },
+  );
+
+  test(
+    'local choices reject arbitrary labels, mismatched replies and incomplete lists',
+    () async {
+      final b = _Bridge()..response = {'code': 'LYRICS_UNAVAILABLE'};
+      final r = Remote(b)..accept(_versionsState());
+      addTearDown(r.dispose);
+      await r.requestLyrics(r.lyricViewKey);
+      final session = r.lyricSession!;
+      for (final malformed in [
+        _versionsPage()..['key'] = '1' * 64,
+        _versionsPage()..['format'] = 'music-lrc',
+        _versionsPage()..['items'][1]['id'] = '1' * 32,
+        _versionsPage()..['items'][0]['name'] = 'a/b.flac',
+        _versionsPage()..['items'][0]['name'] = 'a.mp3',
+        _versionsPage()..['items'][0]['disc'] = '..',
+        _versionsPage()..['items'][0]['album'] = 'X\nY',
+        _versionsPage()..['items'][0]['id'] = '../other',
+        _versionsPage()..['text'] = 'Panel words',
+        _versionsPage()..['items'] = List.filled(25, {}),
+        _versionsPage()..remove('limited'),
+      ]) {
+        b.response = malformed;
+        expect(await r.listMusicVersions(session, Object()), isNull);
+      }
+      b.response = _versionsPage();
+      final choice = (await r.listMusicVersions(
+        session,
+        Object(),
+      ))!.choices.first;
+      for (final bad in [
+        _local(),
+        _local()..['version'] = '9' * 32,
+        _local()
+          ..['version'] = choice.id
+          ..['excerpt'] = true,
+        _local()
+          ..['version'] = choice.id
+          ..['key'] = '5' * 64,
+        _local()
+          ..['version'] = choice.id
+          ..remove('format'),
+      ]) {
+        b.response = bad;
+        expect(await r.openMusicVersion(session, Object(), choice), isNull);
+      }
+      expect(
+        b.calls.every((c) => c.$1 == 'lyrics' && c.$2['musicFile'] == true),
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'late choices never survive a revoked grant, changed key, background or track',
+    () async {
+      for (final change in [
+        'grant',
+        'epoch',
+        'song',
+        'permission',
+        'background',
+        'key',
+        'closed',
+      ]) {
+        final b = _Bridge()..response = {'code': 'LYRICS_UNAVAILABLE'};
+        final r = Remote(b)..accept(_versionsState());
+        await r.requestLyrics(r.lyricViewKey);
+        final session = r.lyricSession!;
+        final list = Completer<Json>();
+        b.read = (_) => list.future;
+        final request = Object();
+        final reply = r.listMusicVersions(session, request);
+        expect(r.readingPlayerLyrics, isTrue);
+        expect(await r.listMusicVersions(session, Object()), isNull);
+        final data = _versionsState();
+        switch (change) {
+          case 'grant':
+            data['authorized'] = false;
+          case 'epoch':
+            data['state']['sourceEpoch'] = 'next';
+          case 'song':
+            data['state']['title'] = 'New title';
+          case 'permission':
+            data['state']['capabilities']['canChooseMusicLyrics'] = false;
+          case 'background':
+            r.setForeground(false);
+          case 'key':
+            data['state']['musicLyricsKey'] = '4' * 64;
+          case 'closed':
+            r.cancelMusicVersions(request);
+        }
+        r.accept(data);
+        list.complete(_versionsPage());
+        expect(await reply, isNull, reason: change);
+        expect(r.readingPlayerLyrics, isFalse);
+        expect(b.calls.where((c) => c.$1 == 'lyrics'), hasLength(2));
+        r.dispose();
+      }
+    },
+  );
+
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets(
+      '$platform version choice from Music is offline and only saves after a tap',
+      (t) async {
+        final (r, b, store) = await _mount(
+          t,
+          platform,
+          initial: _versionsState(),
+          read: _versionsResponse,
+        );
+        expect(b.calls, hasLength(1));
+        await _tap(t, find.text('Find in Music'));
+        expect(find.text('Concert 1'), findsOneWidget);
+        expect(find.text('Disc 2 · 02. Test recording.flac'), findsOneWidget);
+        expect(find.text('Current album · First album'), findsOneWidget);
+        await _tap(t, find.text('Concert 2'));
+        expect(find.text('Chosen version'), findsOneWidget);
+        expect(find.textContaining('Music folder'), findsOneWidget);
+        expect(store.saved, isNull);
+        await _tap(t, find.byTooltip('Save offline'));
+        await _tap(t, find.byTooltip('Close lyrics'));
+        await _tap(t, find.text('Open reader'));
+        expect(find.text('Chosen version'), findsOneWidget);
+        expect(store.writes, 1);
+        expect(b.calls.map((c) => c.$2['version']), [null, 'list', '2' * 32]);
+        expect(
+          b.calls.every((c) => c.$1 == 'lyrics' && c.$2['musicFile'] == true),
+          isTrue,
+        );
+        expect(r.readingPlayerLyrics, isFalse);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      '$platform Apple offers another local recording without changing the saved copy',
+      (t) async {
+        final (_, b, store) = await _mount(
+          t,
+          platform,
+          initial: _versionsState(apple: true),
+          read: _versionsResponse,
+          text: '[00:01]Keep this',
+          size: const Size(320, 568),
+          scale: 1.35,
+        );
+        await _tap(t, find.byTooltip('Lyrics options'));
+        await _tap(t, find.text('Find in Music'));
+        await _tap(t, find.text('Concert 1'));
+        expect(find.text('Chosen version'), findsOneWidget);
+        expect(find.byTooltip('Review offline copy'), findsOneWidget);
+        expect(store.writes, 0);
+        expect(b.calls.map((c) => c.$2['version']), ['list', '1' * 32]);
+        await _tap(t, find.byTooltip('Close lyrics'));
+        await _tap(t, find.text('Open reader'));
+        expect(find.text('Keep this'), findsOneWidget);
+        expect(b.calls, hasLength(2));
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      '$platform back from a slow list cancels and keeps the reader usable',
+      (t) async {
+        final late = Completer<Json>();
+        final (r, b, _) = await _mount(
+          t,
+          platform,
+          initial: _versionsState(),
+          read: (args) =>
+              args['version'] == 'list' ? late.future : _versionsResponse(args),
+        );
+        await t.tap(find.text('Find in Music'));
+        await t.pump();
+        expect(find.text('Checking this artist’s folders…'), findsOneWidget);
+        expect(r.readingPlayerLyrics, isTrue);
+        await t.tap(find.byTooltip('Back to lyrics'));
+        await t.pump();
+        late.complete(_versionsPage());
+        await t.pumpAndSettle();
+        expect(r.readingPlayerLyrics, isFalse);
+        expect(find.text('Concert 1'), findsNothing);
+        await _tap(t, find.text('Add lyrics'));
+        expect(find.text('Add your lyrics'), findsOneWidget);
+        expect(b.calls.where((c) => c.$1 == 'lyrics'), hasLength(2));
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      '$platform background file picker retains only an unchanged music key',
+      (t) async {
+        final (r, b, _) = await _mount(
+          t,
+          platform,
+          initial: _versionsState(apple: true),
+          response: _local(),
+        );
+        await _tap(t, find.text('Add lyrics'));
+        await _tap(t, find.text('Open LRC or TXT file'));
+        r.setForeground(false);
+        final changed = _versionsState(apple: true)
+          ..['state']['musicLyricsKey'] = '4' * 64;
+        r.accept(changed);
+        r.accept(_versionsState(apple: true));
+        b.file.complete(Uint8List.fromList(utf8.encode('Discard this')));
+        r.setForeground(true);
+        await t.pumpAndSettle();
+        expect(r.lyricSession, isNull);
+        expect(find.text('Discard this'), findsNothing);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      '$platform shows a shorter partial list, stale selection and an empty retry',
+      (t) async {
+        var reload = false;
+        final (r, b, store) = await _mount(
+          t,
+          platform,
+          initial: _versionsState()..['state']['album'] = '',
+          read: (args) async {
+            if (args['version'] == 'list') {
+              return reload
+                  ? (_versionsPage()..['items'] = [])
+                  : (_versionsPage()..['limited'] = true);
+            }
+            if (args['version'] != null) return {'code': 'EXPIRED_ITEM'};
+            return {'code': 'LYRICS_UNAVAILABLE'};
+          },
+        );
+        expect(find.textContaining('No exact match'), findsOneWidget);
+        await _tap(t, find.text('Find in Music'));
+        expect(find.textContaining('Only part of this artist'), findsOneWidget);
+        expect(find.textContaining('Current album'), findsNothing);
+        await _tap(t, find.text('Concert 1'));
+        expect(find.textContaining('Couldn’t open this file'), findsOneWidget);
+        reload = true;
+        await _tap(t, find.text('Reload list'));
+        expect(find.textContaining('No matching .lrc'), findsOneWidget);
+        expect(find.text('Concert 1'), findsNothing);
+        expect(store.saved, isNull);
+        expect(r.readingPlayerLyrics, isFalse);
+        expect(b.calls.map((c) => c.$2['version']), [
+          null,
+          'list',
+          '1' * 32,
+          'list',
+        ]);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      '$platform Apple can use Music with accessibility browsing off',
+      (t) async {
+        final (_, b, store) = await _mount(
+          t,
+          platform,
+          initial: _appleWithMusic(panel: false),
+          response: _local(),
+        );
+        expect(find.text('First cue'), findsOneWidget);
+        expect(b.calls.single.$2, {'key': '7' * 64, 'musicFile': true});
+        expect(store.writes, 0);
+        await _tap(t, find.byTooltip('Save offline'));
+        await _tap(t, find.byTooltip('Close lyrics'));
+        await _tap(t, find.text('Open reader'));
+        expect(find.textContaining('Offline'), findsOneWidget);
+        expect(b.calls, hasLength(1));
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      '$platform Apple uses local lyrics before waking, with a panel choice',
+      (t) async {
+        final (_, b, store) = await _mount(
+          t,
+          platform,
+          initial: _appleWithMusic(),
+          read: (args) async => args['musicFile'] == true
+              ? _local()
+              : {'key': '3' * 64, 'text': 'Only on screen', 'excerpt': true},
+        );
+        expect(find.text('First cue'), findsOneWidget);
+        expect(b.calls.single.$2, {'key': '7' * 64, 'musicFile': true});
+        await _tap(t, find.byTooltip('Lyrics options'));
+        await _tap(t, find.text('Read Apple Music lyrics'));
+        expect(find.text('Only on screen'), findsOneWidget);
+        expect(find.text('First cue'), findsNothing);
+        expect(find.byTooltip('Save offline'), findsNothing);
+        expect(b.calls.last.$2, {'key': '3' * 64});
+        expect(b.calls, hasLength(2));
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      '$platform a clean local miss falls through once and Refresh only reads Apple',
+      (t) async {
+        final (_, b, store) = await _mount(
+          t,
+          platform,
+          initial: _appleWithMusic(),
+          read: (args) async => args['musicFile'] == true
+              ? {'code': 'LYRICS_UNAVAILABLE'}
+              : {'key': '3' * 64, 'text': 'Player excerpt', 'excerpt': true},
+        );
+        expect(b.calls, hasLength(2));
+        expect(b.calls.first.$2, {'key': '7' * 64, 'musicFile': true});
+        expect(b.calls.last.$2, {'key': '3' * 64});
+        expect(find.text('Player excerpt'), findsOneWidget);
+        await _tap(t, find.byTooltip('Refresh player lyrics'));
+        expect(b.calls, hasLength(3));
+        expect(b.calls.last.$2, {'key': '3' * 64});
+        expect(find.byTooltip('Save offline'), findsNothing);
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets(
+      '$platform Music LRC can be saved and reopened without a second read',
+      (t) async {
+        final (r, b, store) = await _mount(
+          t,
+          platform,
+          music: true,
+          response: _local(),
+        );
+        expect(b.calls.single.$1, 'lyrics');
+        expect(b.calls.single.$2, {'key': '7' * 64, 'musicFile': true});
+        expect(find.text('First cue'), findsOneWidget);
+        expect(find.text('第一句'), findsOneWidget);
+        expect(find.textContaining('Music folder'), findsOneWidget);
+        expect(store.writes, 0);
+        await _tap(t, find.byTooltip('Save offline'));
+        expect(store.saved!.document.timed, isTrue);
+        expect(store.writes, 1);
+        await _tap(t, find.byTooltip('Close lyrics'));
+        r.accept(_state());
+        await _tap(t, find.text('Open reader'));
+        expect(find.textContaining('Offline'), findsOneWidget);
+        expect(find.text('First cue'), findsOneWidget);
+        expect(b.calls, hasLength(1));
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets('$platform missing LRC can be retried on the same recording', (
+      t,
+    ) async {
+      final (r, b, store) = await _mount(
+        t,
+        platform,
+        music: true,
+        response: {'code': 'LYRICS_UNAVAILABLE'},
+      );
+      expect(find.textContaining('No readable .lrc'), findsOneWidget);
+      expect(find.textContaining('Apple Music'), findsNothing);
+      expect(b.calls, hasLength(1));
+      b.response = _local();
+      await _tap(t, find.text('Try again'));
+      expect(find.text('First cue'), findsOneWidget);
+      expect(b.calls, hasLength(2));
+      expect(store.writes, 0);
+      r.accept(_state(title: 'Next'));
+      await t.pumpAndSettle();
+      expect(find.text('First cue'), findsNothing);
+      expect(b.calls, hasLength(2));
+      await t.pumpWidget(const SizedBox());
+    });
+    testWidgets(
+      '$platform Apple excerpt refresh is manual and never writes to disk',
+      (t) async {
+        final (r, b, store) = await _mount(t, platform, apple: true);
+        final session = r.lyricSession;
+        expect(b.calls, hasLength(1));
+        b.response = {'key': '3' * 64, 'text': 'Second view', 'excerpt': true};
+        await _tap(t, find.byTooltip('Refresh player lyrics'));
+        expect(r.lyricSession, isNot(same(session)));
+        expect(find.text('Temporary verse'), findsNothing);
+        expect(find.text('Second view'), findsOneWidget);
+        expect(find.byTooltip('Save offline'), findsNothing);
+        expect(store.writes, 0);
+        expect(b.calls, hasLength(2));
+        await t.pumpWidget(const SizedBox());
+      },
+    );
     testWidgets(
       '$platform adjusts volume without reopening or saving the lyrics',
       (t) async {

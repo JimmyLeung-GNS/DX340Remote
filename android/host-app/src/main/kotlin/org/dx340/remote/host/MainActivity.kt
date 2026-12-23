@@ -127,7 +127,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        label("Pick Internal storage → Music once. Your phone can browse it with the screen off. Companion keeps read access only.", parent = browsingActions)
+        label("Choose Internal storage → Music for read-only browsing with the screen off. When you open Lyrics, Companion can also read a matching .lrc file here for Mango or Apple Music.", parent = browsingActions)
         wakeOption = CheckBox(this).apply {
             text = "Let the phone wake this player for music"
             minHeight = dp(48)
@@ -392,7 +392,7 @@ class MainActivity : Activity() {
         }
         val mango = status(AssistedSource.MANGO,
             MangoAccessibilityService.instance != null, mangoMode, mangoDetails, "Mango",
-            "Mango needs Accessibility access to play a file or open its own playlists.")
+            "Mango needs Accessibility access to play a file or open playlists. Browsing Music and reading local lyrics can work with the screen off.")
         val apple = status(AssistedSource.APPLE,
             AppleMusicAccessibilityService.instance != null, appleMode, appleDetails, "Apple Music",
             "Apple Music manages downloads. Companion can close Now Playing or Queue to open Downloaded. Search downloads enters your text in Songs. Lyrics are read only on request.")

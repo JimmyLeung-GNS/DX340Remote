@@ -10,6 +10,7 @@ import 'lyric_store.dart';
 import 'lyric_lookup.dart';
 
 part 'continuous_library.dart';
+part 'music_lyrics.dart';
 
 typedef Json = Map<String, dynamic>;
 typedef DeviceVolume = ({int level, int minimum, int maximum, String token});
@@ -65,15 +66,35 @@ class Remote extends ChangeNotifier {
     }
   }
 
-  String get lyricsKey {
+  bool get musicLyrics =>
+      state['source'] == mango &&
+      can('canBrowseMusicFolder') &&
+      can('canReadMusicLyrics');
+
+  String get musicLyricsKey => _foreground ? _musicFileKey : '';
+  String get _musicFileKey {
+    final key = textValue(state['musicLyricsKey']);
+    return ((musicLyrics && can('canBrowse')) ||
+                (state['source'] == appleMusic && can('canReadMusicLyrics'))) &&
+            RegExp(r'^[0-9a-f]{64}$').hasMatch(key) &&
+            {2, 3}.contains(state['playbackState'])
+        ? key
+        : '';
+  }
+
+  String get panelLyricsKey => _foreground ? _applePanelKey : '';
+  String get _applePanelKey {
     final key = textValue(state['lyricsKey']);
-    return _foreground &&
-            appleLibrary &&
+    return appleLibrary &&
             can('canBrowse') &&
             RegExp(r'^[0-9a-f]{64}$').hasMatch(key)
         ? key
         : '';
   }
+
+  // A matching Music file never authorizes an Apple panel read, or vice versa.
+  String get lyricsKey =>
+      panelLyricsKey.isNotEmpty ? panelLyricsKey : musicLyricsKey;
 
   SongQuery get lyricSong => SongQuery(
     textValue(state['title']),
@@ -84,7 +105,7 @@ class Remote extends ChangeNotifier {
   String? get lyricStorageKey =>
       lyricSong.storageKey(_coverScope, textValue(state['source']));
 
-  // Keep the Apple panel key separate from the phone reader identity. The
+  // Keep the player’s one-shot lyrics key separate from the phone reader identity. The
   // latter never authorizes an accessibility action or an arbitrary BLE read.
   String get lyricViewKey {
     if (_disposed ||
@@ -131,12 +152,18 @@ class Remote extends ChangeNotifier {
     state['duration'],
     state['lyricsClockKey'],
     state['lyricsKey'],
+    // A picker can cover the app. Detect even a temporary change of file
+    // or permission while it is away, without permitting background reads.
+    _applePanelKey,
+    _musicFileKey,
+    can('canChooseMusicLyrics'),
     state['mangoTrackKey'],
     state['appleQueueItem'],
   );
   Object? _lyricRequest;
   Object? get lyricSession => _lyricRequest;
   bool _readingPanel = false;
+  Object? _versionRead;
   Object? _filePicker;
   Completer<void>? _pickerResume;
   // Android pauses while Files is in front. Retain only a cancellable
@@ -148,6 +175,7 @@ class Remote extends ChangeNotifier {
         !authorized ||
         _cancelling ||
         _readingPanel ||
+        _versionRead != null ||
         fetchingLyrics) {
       return null;
     }
@@ -206,8 +234,15 @@ class Remote extends ChangeNotifier {
   Json? _lyrics;
   Json? get lyrics => _lyricTrack == lyricViewKey ? _lyrics : null;
   bool get fetchingLyrics => _lyricRequest != null && _lyrics == null;
-  bool get readingPlayerLyrics => _readingPanel;
+  bool get readingPlayerLyrics => _readingPanel || _versionRead != null;
+  bool _readingMusicFile = false;
+  bool get readingMusicFile => _readingPanel && _readingMusicFile;
   bool get canOpenLyrics =>
+      (_tab == 0 ||
+          ((_tab == 1 || _tab == 2) &&
+              _browsingVolume == null &&
+              !savingSection &&
+              !readingQueueNames)) &&
       lyricViewKey.isNotEmpty &&
       !busy &&
       !libraryLoading &&
@@ -218,7 +253,8 @@ class Remote extends ChangeNotifier {
     _resumePicker();
     _filePicker = null;
     lyricLookup.cancel();
-    if (_readingPanel) {
+    if (readingPlayerLyrics) {
+      _versionRead = null;
       unawaited(
         bridge.call('cancelLyrics').then<void>((_) {}, onError: (_) {}),
       );
@@ -227,11 +263,21 @@ class Remote extends ChangeNotifier {
     _lyricRequest = null;
     _lyricTrack = null;
     _lyrics = null;
-    if (notify && !_disposed) notifyListeners();
+    if (notify && !_disposed) {
+      _checkQueueChange();
+      notifyListeners();
+    }
   }
 
-  Future<void> requestLyrics(String key) async {
-    if (_disposed || !canOpenLyrics || key != lyricViewKey || _tab != 0) return;
+  Future<void> requestLyrics(String key, {bool panelOnly = false}) async {
+    if (_disposed ||
+        !canOpenLyrics ||
+        key != lyricViewKey ||
+        (panelOnly && panelLyricsKey != key)) {
+      return;
+    }
+    _volumeGesture = Object();
+    _cancelQueueUpdate();
     final ticket = Object();
     _lyricRequest = ticket;
     _lyricTrack = key;
@@ -254,38 +300,75 @@ class Remote extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    _readingPanel = true;
-    notifyListeners();
-    try {
-      final raw = await bridge
-          .call('lyrics', {'key': key})
-          .timeout(const Duration(seconds: 14));
-      if (_disposed || ticket != _lyricRequest || lyricsKey != key) return;
-      final data = object(
-        raw is String && raw.length < 65536 ? jsonDecode(raw) : raw,
-      );
-      final text = textValue(data['text']);
-      final credits = textValue(data['credits']);
-      if (data['key'] == key &&
-          text.trim().isNotEmpty &&
-          utf8.encode(text).length <= 18000 &&
-          credits.length <= 512 &&
-          data['excerpt'] is bool &&
-          !data.containsKey('code')) {
-        _lyrics = {
-          'text': text,
-          'credits': credits,
-          'excerpt': data['excerpt'],
-        };
-      } else {
-        _lyrics = {'code': textValue(data['code'])};
+    // Prefer the shared Music folder even for Apple Music. Only a definite
+    // miss can fall through to the panel on the same user tap. Never retry
+    // a timeout, loss of authorization or a stale/malformed reply.
+    final local = panelOnly ? '' : musicLyricsKey;
+    final panel = panelLyricsKey;
+    final order = [if (local.isNotEmpty) true, if (panel.isNotEmpty) false];
+    for (final fromMusic in order) {
+      final target = fromMusic ? local : panel;
+      if (!current() ||
+          target != (fromMusic ? musicLyricsKey : panelLyricsKey)) {
+        return;
       }
-    } catch (_) {
-      if (_disposed || ticket != _lyricRequest || lyricsKey != key) return;
-      unawaited(
-        bridge.call('cancelLyrics').then<void>((_) {}, onError: (_) {}),
-      );
-      _lyrics = {'code': 'SOURCE_TIMEOUT'};
+      if (busy || libraryLoading) {
+        _lyrics = {'code': 'UI_BUSY'};
+        break;
+      }
+      _readingPanel = true;
+      _readingMusicFile = fromMusic;
+      notifyListeners();
+      if (!current()) return;
+      try {
+        final raw = await bridge
+            .call('lyrics', {'key': target, if (fromMusic) 'musicFile': true})
+            .timeout(Duration(seconds: fromMusic ? 32 : 14));
+        if (!current()) return;
+        _readingPanel = false;
+        final data = object(
+          raw is String && raw.length < 65536 ? jsonDecode(raw) : raw,
+        );
+        final text = textValue(data['text']);
+        final credits = textValue(data['credits']);
+        final valid =
+            data['key'] == target &&
+            !data.containsKey('code') &&
+            text.trim().isNotEmpty;
+        if (fromMusic) {
+          if (panel.isNotEmpty &&
+              data.length == 1 &&
+              data['code'] == 'LYRICS_UNAVAILABLE') {
+            continue;
+          }
+          // Only the user-owned sidecar may be saved. Apple panel text is
+          // always temporary even if its contents resemble timed LRC.
+          final localFile = _validMusicText(data, target);
+          final doc = localFile ? LyricDocument.parse(text) : null;
+          _lyrics = doc != null
+              ? {'local': SavedLyrics(doc, 'import')}
+              : {'code': textValue(data['code'])};
+        } else if (valid &&
+            !data.containsKey('format') &&
+            utf8.encode(text).length <= 18000 &&
+            credits.length <= 512 &&
+            data['excerpt'] is bool) {
+          _lyrics = {
+            'text': text,
+            'credits': credits,
+            'excerpt': data['excerpt'],
+          };
+        } else {
+          _lyrics = {'code': textValue(data['code'])};
+        }
+      } catch (_) {
+        if (!current()) return;
+        unawaited(
+          bridge.call('cancelLyrics').then<void>((_) {}, onError: (_) {}),
+        );
+        _lyrics = {'code': 'SOURCE_TIMEOUT'};
+      }
+      break;
     }
     _readingPanel = false;
     notifyListeners();
@@ -293,6 +376,9 @@ class Remote extends ChangeNotifier {
 
   late final covers = CoverStore(
     () async => await bridge.call('coverCacheDirectory') as String?,
+    previousDirectory: bridge is NativeBridge
+        ? () async => await bridge.call('previousCoverDirectory') as String?
+        : null,
   );
   String? _thumbRevision;
   String? _lastClear;
@@ -392,15 +478,16 @@ class Remote extends ChangeNotifier {
       appleLibrary && can('canReadCovers') && _coverScope.isNotEmpty;
   Uint8List? _rowCover(String slot, String key, {bool header = false}) {
     if (!_previews) return null;
-    if (header || key.isEmpty) {
-      final detail = covers.lookup(
-        _coverScope,
-        '',
-        slot: covers.detailSlot(_coverScope, slot, key),
-      );
-      if (detail != null) return detail;
-    }
-    return covers.lookup(_coverScope, key, slot: slot);
+    final tile = covers.lookup(_coverScope, key, slot: slot);
+    if (!header && key.isNotEmpty && tile != null) return tile;
+    // A referenced list JPEG can be gone while its exact header remains.
+    // detailSlot includes both the row identity and the claimed image hash.
+    return covers.lookup(
+          _coverScope,
+          '',
+          slot: covers.detailSlot(_coverScope, slot, key),
+        ) ??
+        tile;
   }
 
   // The native bridges echo the parent used to open a collection. The
@@ -444,6 +531,7 @@ class Remote extends ChangeNotifier {
         _playingKey != lyricsKey ||
         libraryInvalidated ||
         !assistedReady ||
+        _playingArtKey == null ||
         _playingArtKey != state['artworkKey']) {
       return saved;
     }
@@ -484,6 +572,7 @@ class Remote extends ChangeNotifier {
   Json? _playingRow;
   String? _playingKey;
   String? _playingArtKey;
+  String? _playingAlbum;
   String? _beforeSelection;
   String? _selectionSample;
   final _artWait = Stopwatch();
@@ -493,19 +582,20 @@ class Remote extends ChangeNotifier {
     _playingRow = null;
     _playingKey = null;
     _playingArtKey = null;
+    _playingAlbum = null;
     _beforeSelection = null;
     _selectionSample = null;
     _artWait.stop();
   }
 
   bool _matchesPlaying(Json row) =>
+      appleLibrary &&
       lyricsKey.isNotEmpty &&
       row['title'] == state['title'] &&
       row['subtitle'] == state['artist'] &&
       textValue(row['title']).trim().isNotEmpty &&
       textValue(row['subtitle']).trim().isNotEmpty &&
       textValue(state['album']).trim().isNotEmpty &&
-      RegExp(r'^[a-f0-9]{64}$').hasMatch(textValue(state['artworkKey'])) &&
       ((state['playbackState'] == 3 && state['playing'] == true) ||
           (state['playbackState'] == 2 && state['playing'] == false));
 
@@ -514,6 +604,7 @@ class Remote extends ChangeNotifier {
     _playingRow = null;
     _playingKey = null;
     _playingArtKey = null;
+    _playingAlbum = null;
     _selectionSample = null;
     _artWait.stop();
     final selected = _selection;
@@ -573,14 +664,23 @@ class Remote extends ChangeNotifier {
         }
       } else if (state['playing'] == true && _matchesPlaying(row)) {
         _playingKey = lyricsKey;
-        _playingArtKey = textValue(state['artworkKey']);
-        _artWait.stop();
-        return;
+        _playingAlbum = textValue(state['album']);
       }
-    } else if (_playingKey == lyricsKey &&
-        _playingArtKey == state['artworkKey'] &&
+    }
+    if (_playingKey == lyricsKey &&
+        _playingAlbum == state['album'] &&
         _matchesPlaying(row)) {
-      return;
+      // Apple Music can publish the song first and its image later. Only
+      // accept the first valid hash during this same short selection window.
+      final key = state['artworkKey'];
+      if (_playingArtKey == null && _artWait.elapsedMilliseconds <= 5000) {
+        if (key == null || key == '') return;
+        if (key is String && RegExp(r'^[a-f0-9]{64}$').hasMatch(key)) {
+          _playingArtKey = key;
+          _artWait.stop();
+        }
+      }
+      if (_playingArtKey != null && _playingArtKey == key) return;
     }
     _clearSelectionArt();
   }
@@ -609,6 +709,17 @@ class Remote extends ChangeNotifier {
   Uint8List? get artwork {
     if (!authorized || _cancelling) return null;
     if (_playbackArt != null) return _playbackArt;
+    final row = _playingRow;
+    if (row != null &&
+        _previews &&
+        !libraryInvalidated &&
+        assistedReady &&
+        _playingKey == lyricsKey &&
+        _playingAlbum == state['album'] &&
+        _matchesPlaying(row) &&
+        (_playingArtKey != null || _artWait.elapsedMilliseconds <= 5000)) {
+      return _rowCover(_previewSlot(row), textValue(row['thumbKey']));
+    }
     final context = _collectionCover;
     if (_albumSelection == null ||
         !_previews ||
@@ -1149,6 +1260,7 @@ class Remote extends ChangeNotifier {
       queuePage['nextOffset'] is int ? queuePage['nextOffset'] : null;
   int? get queueTotal => queuePage['total'] is int ? queuePage['total'] : null;
   Uint8List? _playbackArt;
+  String? _playbackEncoding;
   final List<(String?, int)> _parents = [];
   static const mango = 'com.ibasso.music';
   static const appleMusic = 'com.apple.android.music';
@@ -1546,6 +1658,7 @@ class Remote extends ChangeNotifier {
   bool get waitingForMore => waitingForFolder && _displayRun!.hasMore;
   List<Json> get libraryRows => _displayRun?.rows ?? objects(library['items']);
   bool get automaticLibrary =>
+      _lyricRequest == null &&
       _foreground &&
       _tab == 1 &&
       _libraryIntent &&
@@ -1553,6 +1666,7 @@ class Remote extends ChangeNotifier {
       !libraryInvalidated &&
       authorized;
   bool get automaticQueue =>
+      _lyricRequest == null &&
       _foreground &&
       _tab == 2 &&
       _queueIntent &&
@@ -2383,6 +2497,7 @@ class Remote extends ChangeNotifier {
   }
 
   bool get _mayUpdateQueue =>
+      _lyricRequest == null &&
       !_disposed &&
       _foreground &&
       _tab == 2 &&
@@ -2723,6 +2838,7 @@ class Remote extends ChangeNotifier {
         !_foreground ||
         (_tab != 1 && _tab != 2) ||
         _browsingVolume != null ||
+        _lyricRequest != null ||
         deviceVolume == null ||
         !identical(gesture, _volumeGesture)) {
       return null;
@@ -2745,7 +2861,9 @@ class Remote extends ChangeNotifier {
   }
 
   bool get _volumeVisible =>
-      _tab == 0 || (_browsingVolume != null && (_tab == 1 || _tab == 2));
+      _tab == 0 ||
+      ((_browsingVolume != null || _lyricRequest != null) &&
+          (_tab == 1 || _tab == 2));
 
   Object? get _browsingOutput {
     final scale = deviceVolume;
@@ -3029,6 +3147,7 @@ class Remote extends ChangeNotifier {
       final previousApps = _appChoices;
       final previousTarget = _transportTarget;
       final previousSong = _lyricIdentity;
+      final previousArtKey = state['artworkKey'];
       final previousVolume = _volumeTarget;
       final previousPanel = _browsingVolume == null ? null : _browsingOutput;
       final couldAdjust = _volumeReady && !mutationPending;
@@ -3184,19 +3303,30 @@ class Remote extends ChangeNotifier {
         _selection = null;
       }
       _matchRowArt(textValue(data['stateSampleId']));
-      final encoded = textValue(data['artworkBase64']);
-      try {
-        final bytes = !authorized || encoded.isEmpty || encoded.length > 65536
-            ? null
-            : base64Decode(encoded);
-        _playbackArt =
-            bytes != null &&
-                bytes.isNotEmpty &&
-                sha256.convert(bytes).toString() == state['artworkKey']
-            ? bytes
-            : null;
-      } on FormatException {
+      final encoded = data['artworkBase64'];
+      // A metadata-only snapshot must not blank a previously verified image.
+      // Explicit invalid bytes, a new player, or a changed key still retire it.
+      if (reset ||
+          previousArtKey != state['artworkKey'] ||
+          (encoded != null && encoded != '' && encoded != _playbackEncoding)) {
         _playbackArt = null;
+        _playbackEncoding = null;
+        if (authorized &&
+            encoded is String &&
+            encoded.length <= 65536 &&
+            encoded.isNotEmpty) {
+          try {
+            final bytes = base64Decode(encoded);
+            if (bytes.isNotEmpty &&
+                sha256.convert(bytes).toString() == state['artworkKey']) {
+              // Keep the same image provider across identical native snapshots.
+              _playbackArt = bytes.asUnmodifiableView();
+              _playbackEncoding = encoded;
+            }
+          } on FormatException {
+            // Keep a corrupt transfer out of both display and cache.
+          }
+        }
       }
       error = null;
       if (previousPage != _emptyAppleTarget) _emptyLocation = Object();
@@ -3216,6 +3346,8 @@ class Remote extends ChangeNotifier {
   }
 
   void _retireConnection() {
+    _playbackEncoding = null;
+    _playbackArt = null;
     _interruptedFolder = null;
     _forgetAppleStart();
     cancelLibrarySwitch();

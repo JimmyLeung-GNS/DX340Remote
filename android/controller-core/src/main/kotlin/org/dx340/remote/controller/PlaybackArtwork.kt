@@ -8,6 +8,38 @@ import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.security.MessageDigest
 
+/** Coalesce missing covers until the command queue goes quiet. A busy
+ * wake-up leaves the request pending for the next terminal reply. No timer
+ * loops, duplicate reads for an in-flight hash, or replays after disconnect. */
+internal class DeferredArtwork {
+    class Ticket(val key: String)
+    private var waiting: String? = null
+    private var scheduled: Ticket? = null
+    private var inFlight: String? = null
+
+    fun select(missing: String?) {
+        waiting = missing?.takeUnless { it == inFlight }
+        if (scheduled?.key != waiting) scheduled = null
+    }
+
+    fun schedule(idle: Boolean): Ticket? {
+        if (!idle || scheduled != null || inFlight != null) return null
+        return Ticket(waiting ?: return null).also { scheduled = it }
+    }
+
+    fun take(ticket: Ticket, idle: Boolean): String? {
+        if (scheduled !== ticket) return null
+        scheduled = null
+        if (!idle) return null
+        waiting = null
+        inFlight = ticket.key
+        return ticket.key
+    }
+
+    fun complete() { inFlight = null }
+    fun clear() { complete(); select(null) }
+}
+
 /** Public playback metadata only. The optional disk cache never owns the connection. */
 internal class PlaybackArtwork(private val directory: File, private val limit: Int = 100) {
     init { require(limit > 0) }

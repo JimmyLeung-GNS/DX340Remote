@@ -6,6 +6,8 @@ Read `docs/implementation-plan.md` and `docs/status.md` before implementing. The
 
 Keep Wi-Fi, hotspots and cloud services out of the everyday control path. Music plays on DX340 through its existing source app. Preserve the Android Mango Player unless the user explicitly accepts a concrete alternative. Apple Music downloads remain managed by the installed Apple Music app. The owner confirmed on31 October2026 that DX340 Apple Music downloads belong on **SD Card**; preserve and verify that destination through Apple Music's own UI. A selected destination or download-size label alone does not prove every track is intact or playable. No root, firmware modifications, private-download extraction or impersonation of another application's identity.
 
+The owner normally uses the phone and player outdoors without internet. Treat both devices offline with Bluetooth on as the default. Prefer local files and saved previews, keep online lyric search opt-in on the phone and test offline reuse after a restart. Record when an Apple Music operation can wake the player and when the source has no offline content.
+
 ## Sharing the Windows PC
 
 Keep the owner’s desktop usable during development. Run builds and tests in the background, use ADB directly for Android devices, and use APIs or isolated headless checks for web work. Leave the owner’s tabs, input focus, clipboard and pointer alone. If a Windows-only task truly needs foreground input, explain the interruption before it starts and wait until the owner is ready to share the desktop.

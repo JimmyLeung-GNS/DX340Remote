@@ -11,6 +11,21 @@ class MusicCatalogTest {
         val folder = catalog.directory(epoch, MusicCatalog.ROOT, page, if (page > 0) epoch else null)
         return catalog.render(epoch, folder, MusicCatalog.ROOT, page, MusicCatalog.Listing(entries))
     }
+    @Test fun matchingLrcIsOnlyAHintAndCannotShiftSongPositionsOrProduceAPlayableHandle() {
+        val entries = listOf(song, song.copy(name = "04. Next.wav"), song.copy(name = "05. Track.m4a"))
+        val folder = catalog.directory(epoch, MusicCatalog.ROOT, 0, null)
+        val before = MusicCatalog.Listing(entries)
+        val listing = MusicCatalog.Listing(entries, setOf("03. Track.lrc", "Next.lrc", "05. Track.lrc"))
+        assertEquals(before.identity, listing.identity)
+        val result = catalog.render(epoch, folder, MusicCatalog.ROOT, 0, listing)
+        val rows = result.getJSONArray("items")
+        assertEquals(3, rows.length())
+        assertTrue(rows.getJSONObject(0).getBoolean("musicLyricsFile"))
+        assertFalse(rows.getJSONObject(1).has("musicLyricsFile"))
+        assertFalse(rows.getJSONObject(2).has("musicLyricsFile"))
+        assertFalse(result.toString().contains(".lrc"))
+    }
+
     @Test fun directoryBeforeFilesAndOnlyKnownMediaWithNoPathInTokens() {
         val response = root(listOf(song, song.copy(name = "Cover.JPG"), song.copy(name = "Folder", directory = true),
             song.copy(name = "03. Track.m4a"), song.copy(name = ".trash"), song.copy(name = "../Other.flac"),

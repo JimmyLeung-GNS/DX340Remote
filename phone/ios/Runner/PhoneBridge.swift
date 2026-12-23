@@ -172,11 +172,12 @@ import UniformTypeIdentifiers
             Task { result(await LiveLyrics.probe()) }
             return
         #endif
-        case "lyricDirectory":
+        case "lyricDirectory", "coverCacheDirectory":
             do {
+                let directory = call.method == "lyricDirectory" ? "DX340Lyrics" : "DX340Covers"
                 var path = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                         appropriateFor: nil, create: true)
-                    .appendingPathComponent("DX340Lyrics", isDirectory: true)
+                    .appendingPathComponent(directory, isDirectory: true)
                 try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true,
                                                         attributes: [.protectionKey: FileProtectionType.complete])
                 var properties = URLResourceValues()
@@ -206,7 +207,7 @@ import UniformTypeIdentifiers
             translation = nil
             result(nil)
             return
-        case "coverCacheDirectory":
+        case "previousCoverDirectory":
             result(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("DX340Covers").path)
             return
         case "diagnostics":
@@ -238,7 +239,8 @@ import UniformTypeIdentifiers
         case "authorize": remote.authorize()
         case "requestControl": remote.requestControl()
         case "lyrics":
-            remote.readLyrics(args["key"] as? String ?? "") { data in
+            remote.readLyrics(args["key"] as? String ?? "", musicFile: args["musicFile"] as? Bool == true,
+                              version: args["version"] as? String) { data in
                 guard let encoded = try? JSONSerialization.data(withJSONObject: data) else { result(nil); return }
                 result(String(decoding: encoded, as: UTF8.self))
             }

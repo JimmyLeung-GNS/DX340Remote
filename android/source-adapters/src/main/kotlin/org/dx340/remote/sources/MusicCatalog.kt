@@ -28,7 +28,13 @@ internal class MusicCatalog {
     }
     /** Computed on the directory worker. Include off-screen entries, since
      * insertion or replacement can shift a later page without changing total. */
-    class Listing(entries: List<Entry>) {
+    class Listing(entries: List<Entry>, private val sidecars: Set<String> = emptySet()) {
+        fun hasLyrics(entry: Entry) = entry.playable &&
+            entry.name.substringBeforeLast('.') + ".lrc" in sidecars
+        fun checkLyrics(file: File) {
+            require(file.matches(rows.singleOrNull { it.name == file.entry.name })) { "STALE_LIBRARY" }
+            if (!hasLyrics(file.entry)) error("LYRICS_UNAVAILABLE")
+        }
         val rows: List<Entry>
         val identity: String
         init {
@@ -95,8 +101,10 @@ internal class MusicCatalog {
                 !supported(entry.name) -> "Format not verified in Mango"
                 else -> "File not ready"
             }
-            items.put(JSONObject().put("id", token).put("title", entry.name).put("subtitle", hint)
-                .put("browsable", browse).put("playable", entry.playable))
+            val row = JSONObject().put("id", token).put("title", entry.name).put("subtitle", hint)
+                .put("browsable", browse).put("playable", entry.playable)
+            if (listing.hasLyrics(entry)) row.put("musicLyricsFile", true)
+            items.put(row)
         }
         return JSONObject().put("musicFolder", true).put("continuous", true).put("parent", parent).put("page", page)
             .put("collectionId", listing.identity)

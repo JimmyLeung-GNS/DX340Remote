@@ -12,6 +12,51 @@ func isBoolean(_ number: NSNumber) -> Bool {
     #endif
 }
 
+/// Only an explicit miss can open the Apple Music panel after a local read.
+/// Reject mismatched results and mixed error/text payloads before bridging.
+func lyricReply(_ type: String, data: [String: Any], key: String) -> [String: Any] {
+    if type == "RESULT", data["code"] == nil, data["key"] as? String == key { return data }
+    if type == "ERROR", data.count == 1, data["code"] is String { return data }
+    return ["code": "EXPIRED_ITEM"]
+}
+
+/// One optional image read when the link is idle. A command that starts
+/// during the grace period gets priority. Its terminal reply can rearm
+/// the timer without replaying an image read that already went out.
+struct DeferredArtwork {
+    final class Ticket {
+        let key: String
+        init(_ key: String) { self.key = key }
+    }
+    private var waiting: String?
+    private var scheduled: Ticket?
+    private var inFlight: String?
+
+    mutating func select(_ missing: String?) {
+        waiting = missing == inFlight ? nil : missing
+        if scheduled?.key != waiting { scheduled = nil }
+    }
+
+    mutating func schedule(idle: Bool) -> Ticket? {
+        guard idle, scheduled == nil, inFlight == nil, let waiting else { return nil }
+        let ticket = Ticket(waiting)
+        scheduled = ticket
+        return ticket
+    }
+
+    mutating func take(_ ticket: Ticket, idle: Bool) -> String? {
+        guard scheduled === ticket else { return nil }
+        scheduled = nil
+        guard idle else { return nil }
+        waiting = nil
+        inFlight = ticket.key
+        return ticket.key
+    }
+
+    mutating func complete() { inFlight = nil }
+    mutating func clear() { self = DeferredArtwork() }
+}
+
 public enum HostReplyDecision: String { case ignore, hello, current, reconnect }
 
 /// Run before ERROR/ACCEPTED dispatch or publishing reply state.
@@ -443,8 +488,10 @@ public enum ReplyBudget {
     public static func supportsGridReturn(section: String?, page: Int, root: Bool) -> Bool {
         root && page == 0 && ["Playlists", "Artists", "Albums", "Songs"].contains(section ?? "")
     }
-    public static func milliseconds(_ operation: String, item: String? = nil, gridReturn: Bool = false) -> Int64 {
+    public static func milliseconds(_ operation: String, item: String? = nil, gridReturn: Bool = false,
+                                    musicFile: Bool = false) -> Int64 {
         if operation == "GET_ARTWORK" { return 75000 }
+        if operation == "GET_LYRICS", musicFile { return 30000 }
         if operation == "PLAY_ITEM", item?.hasPrefix("mango-ui:") == true { return 30000 }
         if operation == "BROWSE", gridReturn { return 20000 }
         return 12000

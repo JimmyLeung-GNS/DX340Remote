@@ -15,6 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 import org.dx340.remote.library.RevisionGuard
+import org.dx340.remote.protocol.AuthorizationSession
 import org.dx340.remote.library.LibraryIndex
 
 /** Uses only public Android 13 APIs and our real application identity. */
@@ -97,6 +98,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                 main.removeCallbacks(retryMango)
                 rebinds = 0
                 adjacent.clear()
+                localLyrics.clear()
                 music.invalidate()
                 mangoUiLibrary?.invalidateLibrary()
             } else uiLibrary?.invalidateLibrary()
@@ -147,6 +149,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     }
     private var storageInvalidations = 0L
     private val music = MusicFolder(context, main)
+    private val localLyrics = MusicLyrics()
+    private val lyricVersions = MusicLyricVersions()
     private val storage = StorageVolumeObserver(context, ::invalidateStorageLibrary)
 
     fun start() {
@@ -155,6 +159,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     fun close() {
         closed = true
         storage.close()
+        lyricVersions.clear()
         music.close()
         PACKAGES.forEach(nativePages::invalidate)
         outputVolume.close()
@@ -172,6 +177,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         if (storageInvalidations < Long.MAX_VALUE) storageInvalidations++
         // Retire every source context before cancellation can run reentrant callbacks.
         PACKAGES.forEach { epochs[it] = UUID.randomUUID().toString() }
+        localLyrics.clear()
+        lyricVersions.clear()
         music.invalidate()
         items.clear(); proofs.clear(); rootSamples.clear(); revisionGuard.clear()
         PACKAGES.forEach(nativePages::invalidate)
@@ -234,6 +241,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     }
     private fun detach(pkg: String) {
         val old = controllers.remove(pkg) ?: return
+        if (pkg == PACKAGES.first()) localLyrics.clear()
+        if (pkg == selected) lyricVersions.clear()
         callbackGuard.invalidate(pkg)
         callbacks.remove(pkg)?.let { runCatching { old.unregisterCallback(it) } }
         tokens.remove(pkg)
@@ -359,6 +368,10 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         put("continuousQueue", true)
         put("canPlayQueueItem", supports(pkg, PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM))
         val musicAvailable = pkg == PACKAGES.first() && music.available && storage.active
+        if (sessionReady && music.available && storage.active) {
+            put("canReadMusicLyrics", true)
+            put("canChooseMusicLyrics", true)
+        }
         if (pkg == PACKAGES.first()) {
             put("canBrowseMusicFolder", musicAvailable)
             put("canBrowseMangoCategories", nativeLibrary(pkg))
@@ -457,6 +470,9 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         return JSONObject().put("source", selected).put("sourceEpoch", epoch(selected)).put("artworkKey", artKey ?: JSONObject.NULL)
             .put("lyricsKey", track?.key ?: JSONObject.NULL)
             .apply {
+                val key = if (m != null && p != null) musicRequest(m, p)?.key else null
+                lyricVersions.observe(key)
+                if (key != null) put("musicLyricsKey", key)
                 if (m != null && p != null) clockSample(m, p)?.let { put("lyricsClockKey", it.key) }
                 if (steps != null) put("mangoAdjacent", steps)
                 if (selected == PACKAGES.last() && watchedAppleEpoch == epoch(selected)) {
@@ -493,6 +509,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             watchedAppleEpoch = null
             selected = pkg
             selectionGeneration++
+            localLyrics.clear()
+            lyricVersions.clear()
             adjacent.clear()
             PACKAGES.forEach(nativePages::invalidate)
             uiLibrary?.invalidateLibrary()
@@ -514,7 +532,72 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             metadata.getString("android.media.metadata.ALBUM").orEmpty(),
             metadata.getLong("android.media.metadata.DURATION"), playback.activeQueueItemId)
     }
-    fun lyrics(key: String, authorized: () -> Boolean, done: (JSONObject?, String?) -> Unit) {
+    private fun song(pkg: String, m: android.media.MediaMetadata, p: PlaybackState): MusicLyrics.Song {
+        fun tag(field: String) = m.getString("android.media.metadata.$field").orEmpty()
+        return MusicLyrics.Song(epoch(pkg), tag("TITLE"), tag("ARTIST"), tag("ALBUM"),
+            m.getLong("android.media.metadata.DURATION"), p.activeQueueItemId,
+            m.getLong("android.media.metadata.TRACK_NUMBER"))
+    }
+    private fun mangoSong(): MusicLyrics.Song? {
+        val pkg = PACKAGES.first()
+        val controller = controllers[pkg] ?: return null
+        return song(pkg, controller.metadata ?: return null, controller.playbackState ?: return null)
+    }
+
+    // A Music lookup works from session metadata with the display off. The
+    // Apple accessibility panel has its own key and cannot answer this request.
+    private fun musicRequest(m: android.media.MediaMetadata, p: PlaybackState): MusicLyrics.Binding? {
+        if (closed || accessError != null || !storage.active || !music.available || !available(selected) ||
+            (p.state != PlaybackState.STATE_PLAYING && p.state != PlaybackState.STATE_PAUSED)) return null
+        val current = song(selected, m, p)
+        if (selected == PACKAGES.first()) {
+            return localLyrics.request(selected, current, p.state == PlaybackState.STATE_PLAYING,
+                android.os.SystemClock.elapsedRealtime())
+        }
+        return MusicLyrics.lookupKey(selected, current)?.let { MusicLyrics.Binding(null, current, it) }
+    }
+    private fun currentMusicLyrics(): MusicLyrics.Binding? {
+        val controller = controllers[selected] ?: return null
+        return musicRequest(controller.metadata ?: return null, controller.playbackState ?: return null)
+    }
+
+    fun lyrics(key: String, authorized: () -> Boolean, musicFile: Boolean = false,
+               version: String? = null, owner: AuthorizationSession.Lease? = null,
+               done: (JSONObject?, String?) -> Unit) {
+        if (version != null && (!musicFile || owner == null || !MusicLyricVersions.validRequest(version)))
+            return done(null, "INVALID_ARGUMENT")
+        if (musicFile) {
+            val binding = currentMusicLyrics()?.takeIf { it.key == key } ?: return done(null, "EXPIRED_ITEM")
+            val generation = selectionGeneration
+            val current = { authorized() && generation == selectionGeneration && currentMusicLyrics() == binding }
+            if (version == "list") {
+                lyricVersions.clear()
+                return music.versions(binding.song, current) { matches, issue ->
+                    if (!current()) done(null, "EXPIRED_ITEM")
+                    else if (matches == null || issue != null) done(null, issue ?: "LYRICS_UNAVAILABLE")
+                    else done(lyricVersions.offer(checkNotNull(owner), binding,
+                        android.os.SystemClock.elapsedRealtime(), matches), null)
+                }
+            }
+            fun choice() = if (version == null) null else lyricVersions.selected(checkNotNull(owner),
+                binding, version, android.os.SystemClock.elapsedRealtime())
+            val selectedFile = if (version == null) binding else {
+                val file = choice() ?: return done(null, "EXPIRED_ITEM")
+                binding.copy(file = file, albumAnchor = null)
+            }
+            val valid = { current() && (version == null || choice() == selectedFile.file) }
+            return music.lyrics(selectedFile, valid) { text, issue ->
+                if (!valid()) done(null, "EXPIRED_ITEM")
+                else if (text == null || issue != null) done(null, issue ?: "LYRICS_UNAVAILABLE")
+                else {
+                    val data = JSONObject().put("key", key).put("text", text)
+                        .put("format", "music-lrc").put("excerpt", false)
+                    if (version != null) data.put("version", version)
+                    if (data.toString().toByteArray().size > 60000) done(null, "LYRICS_UNAVAILABLE")
+                    else done(data, null)
+                }
+            }
+        }
         val ui = uiLibrary ?: return done(null, "UNSUPPORTED_CAPABILITY")
         val track = currentAppleTrack()?.takeIf { it.key == key } ?: return done(null, "EXPIRED_ITEM")
         val generation = selectionGeneration
@@ -655,7 +738,21 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             if (file == null) done(issue ?: "STALE_LIBRARY")
             else ui.prepareScreen(allowed) { screen ->
                 if (screen != null) done(screen)
-                else ui.playMusic(file.path, allowed, ::recheck, done)
+                else {
+                    var previous: MusicLyrics.Song? = null
+                    ui.playMusic(file.path, allowed, { ready ->
+                        recheck { error ->
+                            if (error == null) previous = mangoSong()
+                            ready(error)
+                        }
+                    }) { error ->
+                        if (error == null && allowed()) {
+                            localLyrics.dispatched(file, expected, previous, android.os.SystemClock.elapsedRealtime())
+                            changed()
+                        }
+                        done(error)
+                    }
+                }
             }
         }
     }
