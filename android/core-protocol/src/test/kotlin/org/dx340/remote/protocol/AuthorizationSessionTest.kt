@@ -14,7 +14,11 @@ class AuthorizationSessionTest {
         val session = AuthorizationSession(); val lease = session.authorize("phone-A")
         session.revoke("phone-B")
         assertTrue(session.isCurrent(lease))
-        assertThrows(IllegalStateException::class.java) { session.authorize("phone-B") }
+        val second = session.authorize("phone-B")
+        assertTrue(session.isCurrent(lease))
+        session.revoke("phone-B")
+        assertFalse(session.isCurrent(second))
+        assertTrue(session.isCurrent(lease))
     }
     @Test fun reconnectingTheSameAddressCannotReviveAnOldCallback() {
         val session = AuthorizationSession(); val before = session.authorize("phone-A")

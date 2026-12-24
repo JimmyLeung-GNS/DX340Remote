@@ -186,10 +186,10 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         val page = last ?: return
         if (busy || checkingPage || page.parsed.downloadedRoot) return
         val host = HostService.instance ?: return
-        val controller = host.activeControllerAddress ?: return
+        val controllers = host.activeControllers.takeIf { it.isNotEmpty() } ?: return
         fun current() = runCatching {
             if (busy || last !== page || !offlineContext || HostService.instance !== host ||
-                host.activeControllerAddress != controller || host.sources.selected != PACKAGE ||
+                host.activeControllers.none { it in controllers } || host.sources.selected != PACKAGE ||
                 readiness() != null || !LibraryWake.permitted(this) || !AppleCovers.supported(this))
                 return@runCatching null
             val root = if (Build.VERSION.SDK_INT >= 33) getRootInActiveWindow(0) else rootInActiveWindow

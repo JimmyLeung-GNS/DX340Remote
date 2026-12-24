@@ -11,18 +11,18 @@ internal class MusicLyricVersions {
     data class Matches(val files: List<MusicCatalog.File>, val limited: Boolean)
     // The active connection owns the lease and its ledger. A choice must
     // not keep the controller or its past replies alive after disconnect.
-    private class Offers(owner: AuthorizationSession.Lease, val binding: MusicLyrics.Binding, val deadline: Long) {
-        val owner = java.lang.ref.WeakReference(owner)
+    private class Offers(val binding: MusicLyrics.Binding, val deadline: Long) {
         val files = mutableMapOf<String, MusicCatalog.File>()
     }
-    private var active: Offers? = null
-    fun clear() { active = null }
+    private val active = java.util.WeakHashMap<AuthorizationSession.Lease, Offers>()
+    fun clear() = active.clear()
+    fun clear(owner: AuthorizationSession.Lease) { active.remove(owner) }
     fun observe(key: String?) {
-        if (active?.binding?.key != key) clear()
+        active.values.removeAll { it.binding.key != key }
     }
 
     fun offer(owner: AuthorizationSession.Lease, binding: MusicLyrics.Binding, now: Long, matches: Matches): JSONObject {
-        val next = Offers(owner, binding, now + 300_000)
+        val next = Offers(binding, now + 300_000)
         val list = JSONArray()
         var bytes = 256
         for (file in matches.files.take(MAX_MATCHES)) {
@@ -34,18 +34,18 @@ internal class MusicLyricVersions {
             next.files[id] = file
             list.put(row)
         }
-        active = next
+        active[owner] = next
         return JSONObject().put("key", binding.key).put("format", "music-versions")
             .put("limited", matches.limited || list.length() < matches.files.size).put("items", list)
     }
 
     fun selected(owner: AuthorizationSession.Lease, binding: MusicLyrics.Binding, id: String, now: Long): MusicCatalog.File? {
-        val current = active ?: return null
-        if (now >= current.deadline || current.owner.get() == null) {
-            clear()
+        val current = active[owner] ?: return null
+        if (now >= current.deadline) {
+            clear(owner)
             return null
         }
-        if (current.owner.get() !== owner || current.binding != binding) return null
+        if (current.binding != binding) return null
         return current.files[id]
     }
 

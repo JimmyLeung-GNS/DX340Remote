@@ -231,7 +231,7 @@ For iOS 27.2, record the exact installed build and use a supporting Xcode versio
 
 Use a native watchOS app with a proposed minimum of watchOS 10, subject to the user's actual Watch. Reuse Swift protocol models and the BLE client where compatible. Start with a foreground connection when the user opens the app, the current track, explicit play/pause, next/previous and verified volume controls. Add a complication that opens the remote; label cached track information as stale when it has not refreshed. Do not assume Apple's standard Now Playing screen automatically controls DX340.
 
-Prefer a direct Watch-to-DX340 BLE path so opening the iPhone app is unnecessary. Authorize the Watch as its own controller. Under the initial single-controller policy, opening the Watch remote requests a handoff; test whether a second temporary connection is possible or whether the current phone connection must release first. A direct connection that cannot reliably acquire control without handling DX340 fails the intended Watch experience.
+Prefer a direct Watch-to-DX340 BLE path so opening the iPhone app is unnecessary. Authorize the Watch as its own controller. An approved Watch should join an approved phone directly. Preserve a valid Bluetooth link over wrist-down where watchOS permits it, and require current state before accepting another command.
 
 Use watchOS Bluetooth background support within its execution limits. Do not send continuous progress updates as time-sensitive alerts to keep the app alive. Refresh on foreground entry and reconcile after wrist-down suspension or range loss. Background updates are best effort. [Apple Watch background tasks](https://developer.apple.com/documentation/watchkit/using-background-tasks)
 
@@ -243,7 +243,7 @@ Require a user-initiated pairing window on DX340 and visible authorization of a 
 
 Verify the actual pairing security properties during Gate A. If operating-system bonding is insufficient, select an established authenticated session mechanism using maintained platform cryptographic libraries before production; do not invent a cipher or treat a short reusable PIN as encryption. Bound connection attempts and message sizes. Store credentials in platform secure storage and provide revoke/forget controls.
 
-Initially allow one active controlling session. A previously approved second phone can request control and perform a visible handoff without requiring repeated authorization on DX340. Do not promise simultaneous iPhone, Android and Watch connections before measuring host limits. Read-only connections and multiple controllers are later extensions.
+On 24 December 2026 the owner selected simultaneous control by any approved remotes. Permit one independent authorization per bonded and approved link, up to the existing eight approvals and the radio's actual capacity. Serialize player changes, reject stale requests, and distribute current state to every authorized link. The [shared control checks](controller-handoff-runbook.md) separate the software limit from measured hardware coverage.
 
 Keep playback going when a controller disconnects. Reconnection restores observation first. It must not change volume or playback until the user issues a new command.
 

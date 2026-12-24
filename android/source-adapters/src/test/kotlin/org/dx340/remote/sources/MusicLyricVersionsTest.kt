@@ -52,6 +52,23 @@ class MusicLyricVersionsTest {
         assertTrue(page.toString().toByteArray().size <= 32_768)
     }
 
+    @Test fun offersAreIndependentAndCannotCrossConnections() {
+        val peer = AuthorizationSession().authorize("tablet")
+        val matches = MusicLyricVersions.find(song, ::listing)
+        fun offer(owner: AuthorizationSession.Lease) = versions.offer(owner, binding, 100, matches)
+            .getJSONArray("items").getJSONObject(0).getString("id")
+        val a = offer(controller)
+        val b = offer(peer)
+        assertNull(versions.selected(peer, binding, a, 101))
+        assertNull(versions.selected(controller, binding, b, 101))
+        assertNotNull(versions.selected(controller, binding, a, 101))
+        versions.clear(controller)
+        assertNull(versions.selected(controller, binding, a, 101))
+        assertNotNull(versions.selected(peer, binding, b, 101))
+        versions.observe("changed")
+        assertNull(versions.selected(peer, binding, b, 101))
+    }
+
     @Test fun sameControllerAfterReconnectAndOldSongChoicesAreRejected() {
         fun offer() = versions.offer(controller, binding, 100, MusicLyricVersions.find(song, ::listing))
             .getJSONArray("items").getJSONObject(0).getString("id")

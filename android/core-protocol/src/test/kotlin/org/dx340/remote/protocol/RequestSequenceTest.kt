@@ -64,7 +64,7 @@ class RequestSequenceTest {
     }
 
     @Test fun grantsReapprovalAndOldCallbacksCannotBringBackAnExpiredCommand() {
-        for (loss in listOf("radio", "revoke", "handoff")) {
+        for (loss in listOf("radio", "revoke", "peerRemains")) {
             val session = AuthorizationSession()
             val lease = session.authorize("phone")
             val old = session.ordered(lease)
@@ -74,8 +74,11 @@ class RequestSequenceTest {
                 "radio" -> session.clear()
                 "revoke" -> session.revoke("phone")
                 else -> {
-                    val newOwner = session.takeControl("tablet", session.ownershipRevision())
-                    assertThrows(IllegalArgumentException::class.java) { session.ordered(newOwner).begin(id, "NEXT") }
+                    val tablet = session.takeControl("tablet", session.ownershipRevision())
+                    assertThrows(IllegalArgumentException::class.java) { session.ordered(tablet).begin(id, "NEXT") }
+                    assertSame(old, session.ordered(lease))
+                    session.revoke("phone")
+                    assertTrue(session.isCurrent(tablet))
                     session.takeControl("phone", session.ownershipRevision())
                 }
             }

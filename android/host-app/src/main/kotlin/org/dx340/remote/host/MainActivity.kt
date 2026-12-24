@@ -344,7 +344,7 @@ class MainActivity : Activity() {
         val screen = PhoneControlScreen.resolve(bluetoothAccess, bluetoothOn,
             approved = ControllerApprovalStore(this).identities().isNotEmpty(), running = service != null,
             restoring = starting || service?.recovering == true, failed = service?.transportNeedsRestart == true,
-            advertising = service?.advertising == true, connected = service?.activeControllerAddress != null,
+            advertising = service?.advertising == true, connected = service?.activeControllers?.size ?: 0,
             pending = service?.pending != null, joining = service?.joining == true, seconds = (remaining + 999) / 1000,
             retrying = service?.recovering == true)
         // A countdown should not cause a live-region announcement every second.

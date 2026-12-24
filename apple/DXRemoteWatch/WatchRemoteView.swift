@@ -11,8 +11,9 @@ struct WatchRemoteView: View {
     private var controls: WatchControls {
         WatchControls(state: connection.state, sample: connection.stateSampleId,
                       authorized: connection.authorized, active: phase == .active,
-                      pending: connection.mutationPending, reading: connection.stateReadPending,
-                      checkingLevel: connection.volumeReadPending)
+                      pending: connection.mutationPending,
+                      reading: connection.stateReadPending || !connection.watchStateVerified,
+                      checkingLevel: connection.volumeReadPending && !connection.stateReadPending)
     }
 
     var body: some View {
@@ -92,6 +93,7 @@ struct WatchRemoteView: View {
     private var playerMessage: String? {
         if connection.mutationPending { return "Waiting for DX340…" }
         if connection.stateReadPending { return "Refreshing…" }
+        if !connection.watchStateVerified { return "Tap Refresh to check the player." }
         switch connection.status {
         case "Connected to player", "Volume updated.", "Playback state confirmed by source.",
              "Player state refreshed.", "Playback request sent.": return nil
@@ -152,7 +154,7 @@ private struct ConnectionView: View {
                     }
                     Button("Find a player") { connection.searchPlayers() }
                 } else {
-                    Text("In Companion on DX340, choose Set up a new phone, then tap Connect here.")
+                    Text("For first setup, disconnect other remotes. On DX340, tap Set up a new phone. Tap Connect here within 60 seconds.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

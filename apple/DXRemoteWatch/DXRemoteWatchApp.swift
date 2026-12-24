@@ -15,8 +15,9 @@ struct DXRemoteWatchApp: App {
             .onChange(of: phase, initial: true) { _, next in
                 switch next {
                 case .active: connection.watchDidOpen()
+                case .inactive: connection.watchDidDim()
                 case .background: connection.watchDidClose()
-                default: break
+                @unknown default: connection.watchDidDim()
                 }
             }
         }

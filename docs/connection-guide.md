@@ -2,6 +2,8 @@
 
 **Open Remote on an approved phone.** Leave Bluetooth on and phone control enabled on your player. Remote reconnects to the saved player on launch and when you return to it. Music stays in the existing player app. Everyday control uses Bluetooth with no Wi-Fi, hotspot or internet dependency.
 
+**Use more than one remote.** With the shared-control Companion, open Remote on each approved phone or Watch. Leave the first one connected. Check the connection count in Companion and wait for the current track and level on each remote. If two actions overlap, the player may be busy. Wait for a fresh reading before acting again. Disconnecting one remote leaves others connected. New approvals still require a separate setup window with all active remotes disconnected.
+
 Once phone control is ready, press **Home** or **Back**, or choose **Keep running in background** to close the Companion window. Home keeps an open settings panel or phone request available for your return. The Bluetooth service has its own notification. You can turn the display off. Avoid swiping Companion away in Recents on DX340. Its firmware has stopped the service and removed optional browsing access after a swipe.
 
 | What happened | How to reconnect |
@@ -203,7 +205,7 @@ If **SD Card** is unavailable, check the card on your player and browse again af
 | Bluetooth is off | On Android, tap **Turn on Bluetooth** and allow the system prompt. On iPhone, turn on Bluetooth in Settings and return. If you disconnected intentionally, tap Connect. |
 | Allow Bluetooth access | Allow Nearby Devices/Bluetooth access. If Android no longer asks, use Open app settings → Permissions → Nearby devices → Allow, then return and Connect. |
 | Approve this phone on your player | Open Companion's new-phone setup and approve the identified requesting phone while the attempt is live. |
-| Another controller is connected | Choose **Take control on this phone** on the current tab to switch. Your music stays on the player. Cancel leaves the other controller in charge. |
+| Another controller is connected | Older Companion builds require a handoff. Choose **Take control on this phone** on the current tab to switch. Your music stays on the player. Cancel leaves the other controller in charge. |
 | Switching control | Wait for the player to confirm. If control changed in the meantime, tap **Connect** to check again. Remote never repeats the switch automatically. |
 | The offer to switch ended | Tap **Connect** on the phone to check who has control. If needed, choose **Take control on this phone** again. |
 | Control moved to another device | Tap **Connect** when you want to control the player again. Confirm a switch only if needed. |

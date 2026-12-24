@@ -2,6 +2,7 @@ package org.dx340.remote.host
 
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
+import org.dx340.remote.protocol.PeerAdmission
 
 /** Existing controllers.xml Boolean keys are preserved; OS bonds are never edited here. */
 class ControllerApprovalStore(context: Context, preferencesName: String = "controllers") {
@@ -11,7 +12,7 @@ class ControllerApprovalStore(context: Context, preferencesName: String = "contr
     fun approve(address: String) {
         require(BluetoothAdapter.checkBluetoothAddress(address)) { "INVALID_CONTROLLER" }
         val current = identities()
-        check(address in current || current.size < 8) { "CONTROLLER_LIMIT" }
+        check(address in current || current.size < PeerAdmission.MAX_CONTROLLERS) { "CONTROLLER_LIMIT" }
         if (address !in current) preferences.edit().putBoolean(address, true).apply()
     }
     fun revoke(address: String): Boolean {

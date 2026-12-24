@@ -65,6 +65,7 @@ class BlePeripheral(
             val task = Runnable { action() }; main.postDelayed(task, delay)
             val cancel: () -> Unit = { main.removeCallbacks(task) }; cancel
         },
+        peerLimit = PeerAdmission.MAX_CONTROLLERS,
         submit = ::sendFrame,
         failed = { link, reason ->
             if (reason == "INDICATION_TIMEOUT") {
@@ -214,6 +215,9 @@ class BlePeripheral(
         service.addCharacteristic(tx)
         check(server!!.addService(service)) { "GATT_ADD_FAILED" }
     }
+    fun controller(address: String): BluetoothDevice? = peers.values.firstOrNull {
+        it.controlling && it.subscribed && it.device.address == address
+    }?.device
     fun setControlling(device: BluetoothDevice, controlling: Boolean) {
         val link = peers[device] ?: return
         if (controlling) outgoing.cancelNotice(link) else outgoing.discardQueued(link)
@@ -231,13 +235,21 @@ class BlePeripheral(
             if (peers[device] === link && link.subscribed && !link.controlling) send()
         }
     }
+    fun canUpdateClock(device: BluetoothDevice): Boolean {
+        val link = peers[device] ?: return false
+        return server != null && link.controlling && link.subscribed && !link.inputHeld && outgoing.idle(link)
+    }
     /** Opaque link identity; never grants access or alters the indication queue. */
     fun idleControllerToken(device: BluetoothDevice): Any? = peers[device]?.takeIf {
         server != null && it.controlling && it.subscribed && !it.inputHeld && outgoing.pendingCount == 0
     }
-    fun send(device: BluetoothDevice, bytes: ByteArray, priority: ReplyPriority = ReplyPriority.CONTROL) {
+    fun discardWaitingWatchUpdates(device: BluetoothDevice) {
+        peers[device]?.let(outgoing::discardWaitingWatchUpdates)
+    }
+    fun send(device: BluetoothDevice, bytes: ByteArray, priority: ReplyPriority = ReplyPriority.CONTROL,
+             watchUpdate: Boolean = false) {
         val link = peers[device]?.takeIf { it.subscribed } ?: return
-        outgoing.enqueue(link, Wire.frames(bytes, link.capacity, link.serial++ and 65535), priority)
+        outgoing.enqueue(link, Wire.frames(bytes, link.capacity, link.serial++ and 65535), priority, watchUpdate)
     }
     private fun sendFrame(link: Link, bytes: ByteArray): String? {
         if (peers[link.device] !== link || !link.subscribed) return "NOT_SUBSCRIBED"

@@ -1,5 +1,31 @@
 # Implementation status
 
+## 24 December 2026 · 20:34 HKT · Paused for device switch
+
+The handoff branch is `codex/source-recovery-checkpoint` in `JimmyLeung-GNS/DX340Remote`. This checkpoint builds on `af52815cb030dfcb6be9453cf5963e1e36409bda`. Use the full pushed commit in the handoff message or the private bundle manifest. Preserve any newer commits and local edits.
+
+The [last hardware check](test-results/2026-12-24-watch-pairing.md#watch-return-with-the-phone-still-connected) showed two authorized remotes, wired level 35 and both sources paused. The private USB observer and its ADB server were stopped after verification. No test process needs to be resumed. See [the handoff](development-handoff.md) before making changes. Leave existing installs and approvals in place. The remaining Watch check is a full state refresh after a change during sleep. Further physical controllers and a strict offline trial on the shared host remain open.
+
+## 24 December 2026 · Shared control and Watch return
+
+**Latest direct installs at 20:27 HKT.** The DX340 has Companion `bba400f2…`, the Series 8 has DX340 Remote 0.2.0 (4) and Recover.Me has 0.2.0 (2). The final Android build passed 729 tests. The original signing identity, five approvals, eight bonds, settings and playback positions were verified. Both remotes controlled the same wired volume over Bluetooth. The Watch later lost its link and returned automatically while the iPhone stayed authorized. See [installation and live results](test-results/2026-12-24-watch-pairing.md#third-shared-companion-installation).
+
+**Watch update at 19:39 HKT.** The Series 8 received DX340 Remote 0.2.0 (4) while Companion ran `12ff0ba5…`. Watch build 4 pauses unsolicited state updates to the sleeping Watch and asks the player for a fresh reading on return. All 84 Swift tests passed. The signed app and launcher retained the original identity and the saved DX340 approval. See [the Watch build 4 record](test-results/2026-12-24-watch-pairing.md#watch-build-4).
+
+The owner chose to let any approved remotes control the same player together. This supersedes the exclusive handoff policy on updated Companion builds. The shared host supports up to eight approved identities in software. The radio limit and real devices are separate checks. See [the test procedure](controller-handoff-runbook.md) and [the current device record](test-results/2026-12-24-watch-pairing.md).
+
+**Watch installed and checked at 18:25 HKT.** All 78 Swift tests passed. Signed Release 0.2.0 (3) installed over build 2 and retained the Series 8 approval. The owner still saw a delay on the first return. On another wrist raise the controls were usable immediately. The Watch refreshed the matching position and volume on the same uninterrupted link. See [the two observations](test-results/2026-12-24-watch-pairing.md#watch-build-3).
+
+**Two-way control passed at 18:35 HKT.** The original signer matched. Companion `3d543a39…` installed in place. All 718 Android tests passed. Recover.Me 0.2.0 (2) and Series 8 0.2.0 (3) both stayed approved and Companion reported two authorized remotes. The Watch lowered the level to 34, then the iPhone restored 35. The owner confirmed that both screens followed both changes. DX340 stream levels, the two fresh client caches and paused playback agreed. Preserved five approvals, eight bonds, permissions and preferences. Apple Music's Downloads picker still showed SD Card. See [the two-controller trial](test-results/2026-12-24-watch-pairing.md#two-approved-remotes-on-the-same-player).
+
+**Stability follow-up.** Before and after the successful taps, two Watch disconnections were followed by missed GATT completions. The server recovered but interrupted the iPhone. At 18:59 HKT an in-place update to Companion `12ff0ba5…` added a separate state comparison for each approved connection and an optional wrist-down hint for Watch build 4. All 724 Android tests passed. The existing iPhone reconnected and refreshed. See [the installed package and preservation checks](test-results/2026-12-24-watch-pairing.md#second-shared-companion-installation). Use saved connections only. Do not open enrollment, revoke approvals or remove Bluetooth bonds.
+
+## 24 December 2026 · 16:48 HKT · Series 8 controls verified
+
+**Passed on the installed Watch build 2.** The DX340 retained its eight Bluetooth bonds and four existing Companion approvals. The owner disconnected the active iPhone and approved the Watch inside a fresh 60-second pairing window. The Watch saved its own approval and reconnected. Verified both volume directions and Apple Music Play and Pause on the physical player. One reply timeout recovered without another approval. The level returned to 35 and Mango remained paused. DX340 Wi-Fi was on at this check. [Pairing, commands and wrist-down follow-up](test-results/2026-12-24-watch-pairing.md).
+
+The owner reports a delay each time the Watch app reopens. Build 2 dropped its Bluetooth connection on background. The Watch update retains an eligible connection and checks fresh state on wake. Keep the existing approval when testing [return from wrist-down](apple-watch.md#if-you-already-approved-this-watch).
+
 ## 24 December 2026 · Offline checks on the DX340 and Pixel 9a
 
 [Results, exact APK hashes and remaining phone checks](test-results/2026-12-24-physical-offline-media.md) apply to local changes above `b2d1b5ead461c7ea14b4d4e4b1cec1dcb27ef977`.

@@ -124,18 +124,57 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         #endif
     }
     #if os(watchOS)
-    // Keep the approval but give up the live lease on background. A pairing
-    // dialog is only an inactive scene and must not cancel the handshake.
-    private var visible = false
+    private var wrist = WatchLinkLifecycle()
+    private var watchUpdates = WatchStateRefresh()
+    private var visible: Bool { wrist.foreground }
+    var watchStateVerified: Bool { wrist.canControl }
+
     func watchDidOpen() {
-        visible = true
-        if authorized { stateSampleId = "" }
+        guard wrist.open() else { return }
+        // A watchOS suspension can delay the idle write's callback. Give
+        // that same write a bounded wait on return. Never bypass its ACK.
+        if writing, writeTimeout == nil, let p = peripheral { armWriteTimeout(p) }
         refreshOnForeground()
     }
+    func watchDidDim() {
+        guard wrist.dim() else { return }
+        // Retire only state reads. A timeout or stale reply from the previous
+        // wake must neither close a healthy link nor validate a new gesture.
+        for id in pending.compactMap({ $0.value == "GET_STATE" ? $0.key : nil }) {
+            pending[id] = nil
+            stateCheck.clear(id)
+            journal.finish(id: id, reason: "session_reset")
+        }
+        pauseWatchUpdates()
+    }
+    private func pauseWatchUpdates() {
+        guard authorized, watchUpdates.enabled, !servicesInvalidated, !hostEpoch.isEmpty,
+              let p = peripheral, p.state == .connected, rx != nil, tx?.isNotifying == true else { return }
+        let id = requestSequence.next(bootstrap: false)
+        guard id.hasPrefix("dx1-") else { return }
+        // No app-level reply while the screen sleeps. Keep the normal ATT
+        // acknowledgement and FIFO so a fast reopen always reads after this hint.
+        let hint: [String: Any] = ["v": 1, "id": id, "type": WatchStateRefresh.idleTag, "hostEpoch": hostEpoch]
+        guard let data = try? JSONSerialization.data(withJSONObject: hint),
+              let frames = try? Wire.frames(data, capacity: min(512, p.maximumWriteValueLength(for: .withResponse)), id: serial),
+              frames.count == 1 else { return }
+        do {
+            try writes.enqueue(frames, submission: WatchStateRefresh.idleTag)
+            serial &+= 1
+            pump()
+        } catch { return } // Best effort. Never replace a queued command.
+    }
     func watchDidClose() {
-        visible = false
+        watchDidDim()
         pendingQuickConnect = false
-        releaseLink()
+        // Core Bluetooth can retain an approved, subscribed connection during
+        // suspension. Leave setup, scanning and reconnect attempts foreground-only.
+        let saved = wantsConnection && resumeOnOpen && approvedID != nil && approvedID == peripheral?.identifier
+        let ready = manager.state == .poweredOn && peripheral?.state == .connected &&
+            !servicesInvalidated && rx != nil && tx?.isNotifying == true
+        if !wrist.background(authorized: authorized, saved: saved, ready: ready) {
+            releaseLink()
+        }
     }
     #else
     private var visible: Bool { UIApplication.shared.applicationState == .active }
@@ -298,6 +337,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         }
     }
     private func clearConnection(phase: String) {
+        #if os(watchOS)
+        wrist.lostLink()
+        watchUpdates = WatchStateRefresh()
+        #endif
         visibleWait = false
         linkSetup.clear()
         artworkRead.clear()
@@ -379,6 +422,11 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     private func recover(_ device: CBPeripheral, reason: String, unavailable: Bool = false) {
         guard peripheral === device else { return }
+        #if os(watchOS)
+        // A real loss during sleep retires the old lease. Opening the app
+        // resumes the saved player once, without a background scan loop.
+        guard visible else { releaseLink(); return }
+        #endif
         let interrupted = ConnectionSetupDeadline.interrupted(phase: connectionPhase)
         let requested = wantsConnection && device.identifier == approvedID
         let step = recovery.afterLoss(samePlayer: requested,
@@ -621,6 +669,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         activeQueueId = nil; queueLocations = [:]
     }
     func send(_ type: String, args: [String: Any] = [:], bootstrap: Bool = false) {
+        #if os(watchOS)
+        guard visible, bootstrap || wrist.active else { return }
+        guard !mutations.contains(type) || wrist.canControl else { return }
+        #endif
         if expireSetupIfNeeded() { return }
         guard let p = peripheral, let _ = rx, p.state == .connected, bootstrap || authorized else { status = "Connect and authorize before controlling playback."; return }
         if library["invalidated"] as? Bool == true, type == "PLAY_ITEM" || (type == "BROWSE" && args["parent"] is String) {
@@ -638,6 +690,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if type == "ADJUST_VOLUME" && volumeReadPending { status = "Checking player volume…"; return }
         let id = requestSequence.next(bootstrap: bootstrap)
         var payload = args
+        #if os(watchOS)
+        if type == "AUTHORIZE" || type == "REQUEST_CONTROL" { payload["watchUpdates"] = true }
+        if type == "GET_STATE" { payload["watchRevision"] = watchUpdates.request(id) }
+        #endif
         if type == "PLAY_ITEM", assistedReady, library["uiAssisted"] as? Bool == true,
            AssistedPageUse.tracks(source: state["source"] as? String ?? "", item: args["item"] as? String ?? "",
                 assisted: true, requestedRevision: args["revision"] as? String ?? "", pageRevision: library["revision"] as? String ?? "") {
@@ -652,7 +708,12 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             if type == "BROWSE" || mutations.contains(type) { mangoStopped = false }
             serial &+= 1; pending[id] = type
             actionCheck.begin(id, operation: type)
-            if type == "GET_STATE" { stateCheck.begin(id) }
+            if type == "GET_STATE" {
+                stateCheck.begin(id)
+                #if os(watchOS)
+                wrist.requestedState(id)
+                #endif
+            }
             if type == "PLAY_ITEM" {
                 // A folder, playlist or album choice can replace the entire queue.
                 retireQueue()
@@ -723,7 +784,20 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private func pump() {
         guard let p = peripheral, let rx, let frame = writes.next() else { return }
         p.writeValue(frame, for: rx, type: .withResponse)
-        if let id = writes.submitted() { journal.writeSubmitted(id: id) }
+        if let id = writes.submitted() {
+            #if os(watchOS)
+            if id == WatchStateRefresh.idleTag {
+                // This single-frame hint has no application-level timeout.
+                // A quick reopen may already have queued a fresh read behind it.
+                if wrist.active { armWriteTimeout(p) }
+                return
+            }
+            #endif
+            journal.writeSubmitted(id: id)
+        }
+        armWriteTimeout(p)
+    }
+    private func armWriteTimeout(_ p: CBPeripheral) {
         writeTimeout?.cancel()
         writeTimeout = Task {
             try? await Task.sleep(for: .seconds(10), clock: .continuous)
@@ -820,7 +894,12 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private func receive(_ value: Data) throws {
         if expireSetupIfNeeded() { return }
         guard let reply = try JSONSerialization.jsonObject(with: value) as? [String: Any], reply["v"] as? Int == 1,
-              let type = reply["type"] as? String, let data = reply["data"] as? [String: Any] else { throw WireError.malformed }
+              let type = reply["type"] as? String, let payload = reply["data"] as? [String: Any] else { throw WireError.malformed }
+        #if os(watchOS)
+        var data = payload
+        #else
+        let data = payload
+        #endif
         let id = reply["id"] as? String ?? "", operation = pending[id], location = browseLocations[id]
         if type == "LYRICS_CLOCK" {
             if authorized, reply["id"] as? String == "", !hostEpoch.isEmpty,
@@ -841,6 +920,12 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             disconnect(); connectionPhase = "failed"
             status = HostReplyGate.changedMessage; return
         }
+        #if os(watchOS)
+        if authorized, type == "RESULT", operation == "GET_STATE", data["state"] == nil,
+           let fresh = watchUpdates.refreshed(data, id: id, current: state) {
+            data["state"] = fresh
+        }
+        #endif
         if type != "ACCEPTED" { stateCheck.clear(id) }
         if type == "ACCEPTED" { actionCheck.delivered(id) } else { actionCheck.finish(id) }
         stateCheck.heardFromPlayer(stateUpdated: type == "STATE_CHANGED" || data["state"] is [String: Any])
@@ -902,9 +987,16 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 status = errorMessage(code); journal.markTerminalApplied(id: id); return
             case .granted:
                 authorized = true; cancelSetupDeadline(); cancelApprovalCheck()
+                #if os(watchOS)
+                watchUpdates.grant(data)
+                wrist.receivedGrant(withState: data["state"] is [String: Any])
+                #endif
                 requestSequence.install(data["requestSeries"] as? String, position: data["requestCursor"] as? String)
                 rememberApprovedPlayer(); connectionPhase = "connected"
                 wantsConnection = true; status = "Connected to player"
+                #if os(watchOS)
+                if !wrist.active { pauseWatchUpdates() }
+                #endif
             }
         }
         if type == "ERROR" {
@@ -931,6 +1023,17 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         guard reply["hostEpoch"] as? String == hostEpoch else { disconnect(); return }
         if let new = data["state"] as? [String: Any] { applyState(new, notifyLibraryChange: !["AUTHORIZE", "REQUEST_CONTROL"].contains(operation ?? "")) }
         if type == "STATE_CHANGED" { applyState(data) }
+        #if os(watchOS)
+        if type == "RESULT", operation == "GET_STATE" {
+            if data["state"] is [String: Any] {
+                wrist.receivedState(id)
+            } else {
+                wrist.lostLink()
+                if watchUpdates.needsFullRead(id) { send("GET_STATE") }
+                else { status = Self.refreshTimeoutStatus }
+            }
+        }
+        #endif
         if type == "RESULT", operation == "GET_STATE", data["state"] is [String: Any],
            status == Self.dispatchedStatus || status == Self.refreshTimeoutStatus || status == Self.lostReplyStatus {
             // This confirms a state refresh, not that the earlier command took effect.
@@ -1005,6 +1108,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
 
     private func applyState(_ new: [String: Any], notifyLibraryChange: Bool = true) {
+        #if os(watchOS)
+        var new = new
+        watchUpdates.observe(&new)
+        #endif
         if authorized { journal.playback(liveState: new) }
         if let request = lyricsRequest, request.key != (new[request.field] as? String) { cancelLyrics() }
         func context(_ value: [String: Any]) -> BrowseContext {

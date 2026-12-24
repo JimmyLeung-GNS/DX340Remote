@@ -1,5 +1,9 @@
 # Mac build and iPhone validation
 
+**24 December 2026, 20:30 HKT.** [Watch build 4](test-results/2026-12-24-watch-pairing.md#watch-build-4) installed and launched wirelessly with its previous approval. The DX340 now runs [Companion `bba400f2…`](test-results/2026-12-24-watch-pairing.md#third-shared-companion-installation). Live volume changes worked with both remotes connected. Leave the existing iPhone connected when opening the Watch. A real link loss can still require a short reconnect.
+
+**24 December 2026, 16:48 HKT.** [Watch approval and control passed](test-results/2026-12-24-watch-pairing.md) on the Series 8. Preserve the saved controller. Use the [Watch guide](apple-watch.md#if-you-already-approved-this-watch) and the latest physical record for the wrist-down update. The request to repeat first approval below is historical.
+
 **23 December 2026, 19:45 HKT.** The [iPhone update and both Apple Music lyrics checks](test-results/2026-12-23-iphone-volume-apple-lyrics.md) succeeded. The [Series 8 app](test-results/2026-12-23-apple-watch.md) installed and launched directly. Resume with [first Watch approval](apple-watch.md#first-connection) after the iPhone releases control. Keep all apps installed. The Swift tests and an iOS build covering the newer shared Watch changes remain open. Check the [current handoff](development-handoff.md) before using any older instructions below.
 
 ## Earlier Mac setup

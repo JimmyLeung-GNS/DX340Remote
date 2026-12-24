@@ -2,21 +2,38 @@
 
 You can keep wearing the Watch. The Mac installs a development build wirelessly. Once the app is installed, it talks to the DX340 over Bluetooth. The Watch and iPhone are separate controllers, and music stays in the selected app on the player.
 
+## If you already approved this Watch
+
+Open **DX340 Remote** on your Watch. Leave Bluetooth and Companion running on the DX340. With the shared-control Companion, leave your approved phone connected. The Watch joins it directly. Companion shows the number of connected remotes. Use **Reconnect** on the Watch after a deliberate **Disconnect**.
+
+For the Series 8 tested on 24 December, first approval is complete. A later **Connecting…** message means the app is opening a Bluetooth connection. You do not need **Set up a new phone** each time you raise your wrist.
+
 ## First connection
 
 1. Open **DX340 Remote** on the Watch and allow Bluetooth if prompted. Leave the Watch on this screen.
-2. If the iPhone or another phone controls the player, choose **Setup → Disconnect** on that phone. This keeps its existing approval. Do not forget the device or revoke access.
+2. For first approval only, disconnect all active remotes. On a phone use **Setup → Disconnect**. On a Watch use **Disconnect**. This keeps their approvals. Do not forget the device or revoke access.
 3. In **Companion** on the DX340, choose **Set up a new phone**. Companion uses the same button for a Watch. The pairing window lasts 60 seconds. On a player with no previous approvals, use **Set up first phone**.
 4. On the Watch, tap **Connect** and choose your DX340 if a list appears. Confirm only matching Bluetooth codes. If necessary, open the pairing notification on the player.
 5. Check **Phone request** in Companion and tap **Approve** for the Watch. Wait for the current track, music app and level. If the window closes, reopen it and retry. A Bluetooth bond alone does not grant control.
+
+If the Watch says **Approve on DX340** but there is no request, check the top of Companion.
+
+| On the DX340 | Next step |
+| --- | --- |
+| **Remote connected**, a remote count, or **Phone connected** before first setup | Disconnect active remotes. Wait for **Ready to connect**. Skip this step for an approved Watch. |
+| **Ready to connect** without a countdown | Cancel the old Watch attempt. With the Watch awake, start **Set up a new phone** on the DX340 and immediately tap **Connect** on the Watch. |
+| **Ready to pair** with a countdown | Select the player on the Watch if a list appears. Check for a system Bluetooth prompt on both devices. An existing bond can skip the code prompt. |
+| **Phone request** | Confirm it is your Watch and approve it on the player. The Watch checks for approval automatically. |
+
+Keep existing pairings and approvals. The [physical trial](test-results/2026-12-24-watch-pairing.md) distinguishes first approval from waking an already paired Watch.
 
 ## Use the remote
 
 * **First test** — With playback paused and a level above the minimum, tap **−** once. Wait for the DX340 and Watch to show one step lower. Tap **+** once to return to the original number. A button press alone is insufficient evidence. Check the actual player level.
 * **Volume** — Tap the level between **−** and **+**, choose a value on the slider, then tap **Set**. Large increases above five steps require confirmation. Closing the editor drops the proposal. A locally limited output allows only checked one-step adjustments. If the player reports a read-only level, check the output in Companion.
 * **Playback** — Use the middle button to play or pause. Previous and next depend on the selected music app. A paused Mango neighbor can start playing. Mango may ask you to restart a stopped track. Select a different music app, browse a library or open lyrics on the phone.
-* **Return to the app** — A last known track is a cached label. The Watch asks for current state before enabling controls. Choose **Refresh** if the player changed. The app releases the connection when it enters the background and attempts to return to the approved player on reopen. **Disconnect** or **Cancel** stops automatic reconnection until you reconnect.
-* **Switch controllers** — If another approved device has control, choose **Use This Watch** to request a handoff. If the second connection cannot open, disconnect the current controller first. Use **Setup** on the phone to switch back. There is no need to repeat pairing for a saved, approved controller.
+* **Return to the app** — Starting with build 3, the Watch asks watchOS to keep the approved Bluetooth link while the screen sleeps. Build 4 also asks the updated Companion to pause Watch updates until you return. The Watch then checks the current track and level. When only progress has advanced, a short reply is enough. The controls stay dimmed until the player replies. If necessary, tap **Refresh**. If the link dropped or the app was closed, reconnecting can still take a few seconds. Build 2 released its link every time it entered the background.
+* **Share control** — Connect your approved phone and Watch in either order. They share one track, output and level. Wait for a change to appear before sending the next one. If you see **Use This Watch**, the older Companion requires a handoff. You can keep both saved approvals.
 * **Watch face** — Edit a compatible Watch face, choose a circular, rectangular or inline complication slot and select **DX340 Remote**. It opens the app. It does not show a cached track or issue a command.
 
 ## Developer setup on Mac
@@ -26,6 +43,8 @@ Keep Bluetooth on and the unlocked Watch near the Mac. For wireless deployment, 
 Open [DXRemoteWatch.xcodeproj](../apple/DXRemoteWatch.xcodeproj) and choose the **DXRemoteWatch** scheme and your physical Watch. Minimum watchOS is 10. The project uses SwiftUI, Core Bluetooth, the shared v1 protocol and a WidgetKit launcher. It builds separately from Flutter. The Watch target has [independent operation](https://developer.apple.com/documentation/watchos-apps/creating-independent-watchos-apps) enabled.
 
 Both targets use automatic signing. Set the same approved team for the app and launcher. `DX340_APP_ID` is the iPhone bundle identifier. Its default is `org.dx340.remote.ios`. The Watch app adds `.watchkitapp`, and the extension adds `.launcher` to the Watch identifier. Use a development build for the intended device. Registration with an Apple team requires the owner's authorization. Direct testing needs no App Store upload.
+
+The Watch app's Info.plist includes `bluetooth-central` in `UIBackgroundModes`. The launcher has no background mode. [Apple's background Bluetooth guidance](https://developer.apple.com/documentation/watchkit/using-background-tasks) describes suspension and system limits. Keep discovery and new pairing in the foreground. Do not add a keepalive timer or a playback-position subscription. Check the DX340 for a continuous approved connection across a wrist raise and verify a new state read before testing controls. A new authorization after a disconnect measures recovery separately.
 
 For local checks from the repository root on this Mac, run each step separately.
 

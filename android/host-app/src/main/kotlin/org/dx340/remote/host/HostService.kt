@@ -15,6 +15,7 @@ import android.content.pm.PackageManager
 import android.os.*
 import org.dx340.remote.ble.BlePeripheral
 import org.dx340.remote.protocol.CommandLedger
+import org.dx340.remote.protocol.PeerAdmission
 import org.dx340.remote.protocol.RequestSequence
 import org.dx340.remote.protocol.RoutingPolicy
 import org.dx340.remote.protocol.JsonEnvelopeGuard
@@ -24,6 +25,7 @@ import org.dx340.remote.protocol.ReplyBudget
 import org.dx340.remote.protocol.ReplyPriority
 import org.dx340.remote.protocol.AuthorizationSession
 import org.dx340.remote.sources.SourceRegistry
+import org.dx340.remote.sources.StateChanges
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -51,7 +53,9 @@ class HostService : Service() {
     private val ledgers = mutableMapOf<String, CommandLedger>()
     private val controlGrants = mutableMapOf<String, MutableMap<String, AuthorizationSession.Lease>>()
     private val mutationGate = MutationGate()
-    private var authenticated: BluetoothDevice? = null
+    val activeControllers get() = authorization.snapshot()
+    private val updates = mutableMapOf<AuthorizationSession.Lease, StateChanges>()
+    private val clocks = mutableMapOf<AuthorizationSession.Lease, LyricClock>()
     var pending: BluetoothDevice? = null; private set
     var status = "Starting"; private set
     var observer: (() -> Unit)? = null
@@ -65,7 +69,7 @@ class HostService : Service() {
         val cancel: () -> Unit = { main.removeCallbacks(task) }; cancel
     })
     private var peripheralGeneration = 0L
-    private val lyricClock = LyricClock(SystemClock::elapsedRealtime, { sources.lyricClock() }) { delay, tick ->
+    private fun newLyricClock() = LyricClock(SystemClock::elapsedRealtime, { sources.lyricClock() }) { delay, tick ->
         val task = Runnable { tick() }
         main.postDelayed(task, delay)
         val cancel: () -> Unit = { main.removeCallbacks(task) }
@@ -75,7 +79,7 @@ class HostService : Service() {
     val recovering get() = transportRecoveryTask != null
     val transportNeedsRestart get() = started && !ble.isRunning && !recovering
     val advertising get() = ble.isAdvertising
-    val joining get() = ble.hasPeers && activeControllerAddress == null
+    val joining get() = ble.hasPeers && activeControllers.isEmpty()
     private val bonds = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
@@ -114,8 +118,7 @@ class HostService : Service() {
             }
         }, { approved.contains(it.address) }, { device ->
             transportFaults.clear()
-            authorization.revoke(device.address)
-            if (authenticated == device) { lyricClock.clear(); authenticated = null }
+            dropController(device.address)
             if (pending == device) pending = null
             requestWindows.remove(device.address)
             refreshNotice()
@@ -137,7 +140,8 @@ class HostService : Service() {
         transportFaults::armStateReply, "DIAGNOSTIC_STATE_ARMED: one successful GET_STATE reply")
     private fun armTransportDiagnostic(expectedEpoch: String, arm: (Any) -> Boolean, message: String): Boolean {
         require(expectedEpoch == epoch) { "STALE_HOST" }
-        val device = authenticated ?: return false
+        val lease = activeControllers.singleOrNull() ?: return false
+        val device = ble.controller(lease.controller) ?: return false
         if (instance !== this || !started || !HostControlStore(this).enabled || !radioOn() ||
             authorization.current(device.address) == null || !approved.contains(device.address)) return false
         val token = ble.idleControllerToken(device) ?: return false
@@ -185,10 +189,21 @@ class HostService : Service() {
         record("BLUETOOTH_RECOVERING: retry in ${delay}ms; pending commands are not replayed")
     }
 
+    private fun dropController(address: String) {
+        val lease = authorization.current(address) ?: return
+        authorization.revoke(address)
+        clocks.remove(lease)?.clear()
+        updates.remove(lease)
+        val last = activeControllers.isEmpty()
+        sources.controllerLeft(lease, last)
+        if (last) main.removeCallbacks(pushState)
+    }
+
     private fun clearTransportAuthorization() {
-        lyricClock.clear()
+        activeControllers.forEach { dropController(it.controller) }
         transportFaults.clear()
-        authorization.clear(); authenticated = null; pending = null
+        authorization.clear()
+        pending = null
         requestWindows.clear(); main.removeCallbacks(pushState)
         // Preserve command ledgers and old control grants: an old mutation ID
         // must remain rejected after fresh authorization in this same host epoch.
@@ -238,7 +253,7 @@ class HostService : Service() {
     private val updateNotice = Runnable {
         if (!started || instance !== this) return@Runnable
         val message = HostNotice.message(radioOn(), recovering, transportNeedsRestart,
-            advertising, activeControllerAddress != null, pending != null)
+            advertising, activeControllers.size, pending != null)
         if (message == foregroundMessage) return@Runnable
         val manager = getSystemService(NotificationManager::class.java)
         if (manager.areNotificationsEnabled()) manager.notify(340, notification(message))
@@ -286,7 +301,7 @@ class HostService : Service() {
         return START_STICKY
     }
     fun openPairing() {
-        if (!ble.isRunning || activeControllerAddress != null || (ble.hasPeers && pending == null)) {
+        if (!ble.isRunning || activeControllers.isNotEmpty() || (ble.hasPeers && pending == null)) {
             record("PAIRING_UNAVAILABLE: wait for the current connection to finish"); return
         }
         if (!HostControlStore.permissionsGranted(this) || getSystemService(BluetoothManager::class.java).adapter?.isEnabled != true) {
@@ -295,7 +310,6 @@ class HostService : Service() {
         ble.pairingUntil = SystemClock.elapsedRealtime() + 60000; record("PAIRING_WINDOW:60 seconds; approve OS pairing and controller locally")
     }
     val pairingRemainingMs get() = (ble.pairingUntil - SystemClock.elapsedRealtime()).coerceAtLeast(0)
-    val activeControllerAddress get() = authenticated?.address?.takeIf { authorization.current(it) != null }
     fun approve(expectedAddress: String) {
         val device = pending ?: return
         if (device.address != expectedAddress) { record("APPROVAL_CHANGED: review the current pending controller"); return }
@@ -305,8 +319,7 @@ class HostService : Service() {
         pending = null; record("CONTROLLER_APPROVED: reconnect or retry authorization")
     }
     fun revokeController(address: String, reason: String = "Controller approval revoked; OS bond retained") {
-        authorization.revoke(address)
-        if (authenticated?.address == address) { lyricClock.clear(); authenticated = null; main.removeCallbacks(pushState) }
+        dropController(address)
         if (pending?.address == address) pending = null
         approved.revoke(address)
         // Keep the request ledger across reapproval so an old control ID cannot execute twice.
@@ -314,8 +327,7 @@ class HostService : Service() {
         record(reason)
     }
     fun revokeAll() {
-        lyricClock.clear()
-        authorization.clear(); authenticated = null; pending = null; main.removeCallbacks(pushState)
+        clearTransportAuthorization()
         approved.revokeAll(); ble.pairingUntil = 0; ble.disconnectCurrent()
         record("All controller approvals revoked; pairing closed; OS bonds retained")
     }
@@ -326,7 +338,7 @@ class HostService : Service() {
         export(); observer?.invoke()
     }
     private fun export() {
-        val report = sources.diagnostic().put("hostEpoch", epoch).put("bleStatus", status).put("events", JSONArray(logs.toList()))
+        val report = sources.diagnostic().put("hostEpoch", epoch).put("bleStatus", status).put("controllerCount", activeControllers.size).put("events", JSONArray(logs.toList()))
         File(filesDir, "diagnostic.json").writeText(report.toString(2))
     }
     fun diagnostic(): String { export(); return File(filesDir, "diagnostic.json").readText() }
@@ -334,41 +346,83 @@ class HostService : Service() {
         val result = JSONObject().put("v", 1).put("id", request.optString("id")).put("hostEpoch", epoch).put("type", type).put("data", data).toString()
         return if (result.toByteArray(Charsets.UTF_8).size <= 65536) result else JSONObject().put("v", 1).put("id", request.optString("id")).put("hostEpoch", epoch).put("type", "ERROR").put("data", JSONObject().put("code", "RESPONSE_TOO_LARGE")).toString()
     }
+    private fun bonded(device: BluetoothDevice) =
+        checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED &&
+            runCatching { device.bondState == BluetoothDevice.BOND_BONDED }.getOrDefault(false)
+
+    private fun authorized(device: BluetoothDevice, lease: AuthorizationSession.Lease?) =
+        lease != null && lease.controller == device.address && authorization.isCurrent(lease) &&
+            ble.controller(device.address) == device && bonded(device) && approved.contains(device.address)
+
     private fun reply(device: BluetoothDevice, request: JSONObject, type: String, data: JSONObject = JSONObject(), requiredLease: AuthorizationSession.Lease? = null): String {
         val safeResult = encodeReply(request, type, data)
-        val bonded = checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED &&
-            runCatching { device.bondState == BluetoothDevice.BOND_BONDED }.getOrDefault(false)
-        if ((requiredLease == null || authorization.isCurrent(requiredLease)) && ReplyAccess.maySend(type, bonded,
-                approved.contains(device.address), authenticated == device && authorization.current(device.address) != null)) {
-            ble.send(device, safeResult.toByteArray(Charsets.UTF_8), ReplyPriority.forOperation(request.optString("type")))
+        val current = authorization.current(device.address)
+        if ((requiredLease == null || requiredLease === current) && ReplyAccess.maySend(type, bonded(device),
+                approved.contains(device.address), current != null && ble.controller(device.address) == device)) {
+            ble.send(device, safeResult.toByteArray(Charsets.UTF_8), ReplyPriority.forOperation(request.optString("type")),
+                watchUpdate = type == "STATE_CHANGED" && current != null && updates[current]?.watchUpdates == true)
         }
         return safeResult
     }
+
     private fun onSourceChanged() {
         if (!::sources.isInitialized) return
-        lyricClock.changed()
+        clocks.values.toList().forEach { it.changed() }
         export(); observer?.invoke()
-        authenticated?.let { device ->
-            if (device.bondState != BluetoothDevice.BOND_BONDED || !approved.contains(device.address) || authorization.current(device.address) == null) { authorization.revoke(device.address); authenticated = null; ble.disconnect(device); return }
-            // Coalesce metadata/state changes; continuous progress is intentionally not transmitted.
-            main.removeCallbacks(pushState); main.postDelayed(pushState, 150)
+        if (activeControllers.isNotEmpty()) scheduleState()
+    }
+
+    // Bound the delay from the first event even while another remote is refreshing.
+    private fun scheduleState() {
+        if (!main.hasCallbacks(pushState)) main.postDelayed(pushState, 150)
+    }
+
+    private val pushState = Runnable {
+        val sample = sources.observeState()
+        authorization.forEachCurrent { lease ->
+            val device = ble.controller(lease.controller)
+            if (device == null || !authorized(device, lease)) {
+                dropController(lease.controller)
+                if (device != null) ble.disconnect(device)
+            } else updates[lease]?.push(sample)?.let { state ->
+                reply(device, JSONObject(), "STATE_CHANGED", state, lease)
+            }
         }
     }
-    private val pushState = Runnable { authenticated?.let { reply(it, JSONObject(), "STATE_CHANGED", sources.state()) } }
-    private fun grantState(lease: AuthorizationSession.Lease): JSONObject {
+
+    private fun joined(device: BluetoothDevice) {
+        ble.pairingUntil = 0
+        ble.setControlling(device, true)
+        sources.controllerJoined()
+        record("CONTROLLER_CONNECTED: approved controllers=${activeControllers.size}, playback unchanged")
+    }
+
+    private fun grantState(lease: AuthorizationSession.Lease, request: JSONObject): JSONObject {
         val ordered = authorization.ordered(lease)
-        return JSONObject().put("authorized", true).put("state", sources.state())
-            .put("sources", sources.sources(includeProbe = false))
+        val delivery = updates.getOrPut(lease) {
+            StateChanges(watchUpdates = request.optJSONObject("args")?.opt("watchUpdates") == true)
+        }
+        return JSONObject().put("authorized", true).put("state", delivery.full(sources.observeState()))
             .put("requestSeries", ordered.series).put("requestCursor", ordered.cursor.toString())
+            .apply {
+                if (delivery.watchUpdates) put("watchUpdates", true)
+                else put("sources", sources.sources(includeProbe = false))
+            }
     }
     private fun legacyLedger(controller: String): CommandLedger =
-        ledgers.getOrPut(controller) { require(ledgers.size < 8) { "SESSION_LIMIT" }; CommandLedger() }
+        ledgers.getOrPut(controller) { require(ledgers.size < PeerAdmission.MAX_CONTROLLERS) { "SESSION_LIMIT" }; CommandLedger() }
     private fun receive(device: BluetoothDevice, bytes: ByteArray) {
         var request = JSONObject()
         var ledger: CommandLedger? = null
         var reserved = false
         var gateLease: MutationGate.Lease? = null
-        fun releaseGate() { val previous = gateLease; gateLease = null; mutationGate.leave(previous) }
+        fun releaseGate() {
+            val previous = gateLease ?: return
+            gateLease = null
+            mutationGate.leave(previous)
+            // A confirmed write can complete before Android sends the matching observer event.
+            if (instance === this && activeControllers.isNotEmpty()) scheduleState()
+        }
         var requestLease: AuthorizationSession.Lease? = null
         fun respond(type: String, data: JSONObject = JSONObject()) = reply(device = device, request = request, type = type, data = data, requiredLease = requestLease)
         try {
@@ -389,17 +443,9 @@ class HostService : Service() {
                     if (now <= ble.pairingUntil) { pending = device; record("NEW_CONTROLLER: approve on DX340") }
                     error("LOCAL_APPROVAL_REQUIRED")
                 }
-                if (authenticated != null && authenticated != device) {
-                    respond("ERROR", JSONObject().put("code", "CONTROLLER_BUSY").put("ownershipRevision", authorization.ownershipRevision()))
-                    return
-                }
                 requestLease = authorization.authorize(device.address)
-                authenticated = device
-                sources.controllerChanged()
-                ble.pairingUntil = 0
-                ble.setControlling(device, true)
-                record("CONTROLLER_CONNECTED: approved controller; playback unchanged")
-                respond("RESULT", grantState(requestLease)); return
+                joined(device)
+                respond("RESULT", grantState(requestLease, request)); return
             }
             if (op == "REQUEST_CONTROL") {
                 require(approved.contains(device.address)) { "LOCAL_APPROVAL_REQUIRED" }
@@ -415,30 +461,30 @@ class HostService : Service() {
                     return
                 }
                 reserved = true
-                val previous = authenticated
                 val grant = authorization.takeControl(device.address, request.getJSONObject("args").getString("ownershipRevision"))
-                lyricClock.clear()
-                requestLease = grant; authenticated = device
-                sources.controllerChanged()
+                requestLease = grant
                 controlGrants.getOrPut(device.address) { mutableMapOf() }[id] = grant
-                ble.setControlling(device, true)
-                // The old lease is already invalid. Drop unsent metadata now,
-                // then submit the new owner's grant ahead of the old link's notice.
-                val displaced = previous?.takeUnless { it == device }
-                if (displaced != null) ble.setControlling(displaced, false)
-                val value = respond("RESULT", grantState(grant))
-                ledger.finish(id, value)
-                if (displaced != null) ble.notifyDisplaced(displaced) {
-                    if (authorization.current(displaced.address) == null) {
-                        reply(displaced, JSONObject(), "CONTROL_CHANGED", JSONObject().put("code", "CONTROL_MOVED"))
-                    }
-                }
-                record("CONTROL_TRANSFERRED: approved controller accepted; playback unchanged")
+                joined(device)
+                ledger.finish(id, respond("RESULT", grantState(grant, request)))
                 return
             }
             requestLease = authorization.current(device.address)
-            require(requestLease != null && authenticated == device && approved.contains(device.address)) { "AUTHORIZATION_DENIED" }
+            require(requestLease != null && authorized(device, requestLease)) { "AUTHORIZATION_DENIED" }
             require(request.getString("hostEpoch") == epoch) { "STALE_HOST" }
+            val delivery = updates[requestLease] ?: error("AUTHORIZATION_DENIED")
+            if (op == "WATCH_IDLE") {
+                // An ordered hint, not a command. The ATT write already has a
+                // response. Never start an indication to a watch going to sleep.
+                if (!delivery.watchUpdates) return
+                val ordered = authorization.ordered(requestLease)
+                if (ordered.begin(id, text) == null) {
+                    delivery.dim()
+                    ble.discardWaitingWatchUpdates(device)
+                    ordered.finish(id, "")
+                    android.util.Log.d("DX340Remote", "WATCH_IDLE")
+                }
+                return
+            }
             ledger = if (id.startsWith(RequestSequence.PREFIX)) authorization.ordered(requestLease)
                 else legacyLedger(device.address)
             ledger.begin(id, text)?.let { previous ->
@@ -449,20 +495,21 @@ class HostService : Service() {
             if (op in setOf("SELECT_SOURCE", "SET_PLAYING", "NEXT", "PREVIOUS", "SEEK", "PLAY_ITEM", "PLAY_QUEUE_ITEM", "PLAY_ADJACENT", "ADJUST_VOLUME", "SET_SHUFFLE", "SET_REPEAT")) { gateLease = mutationGate.enter(id) }
             val args = request.optJSONObject("args") ?: JSONObject()
             fun result(data: JSONObject) { val value = respond("RESULT", data); ledger.finish(id, value); releaseGate() }
-            fun appState(includeApps: Boolean) = JSONObject().put("state", sources.state()).apply {
-                if (includeApps) put("sources", sources.sources(includeProbe = false))
+            fun currentState() = delivery.full(sources.observeState())
+            fun appState(includeApps: Boolean) = JSONObject().put("state", currentState()).apply {
+                if (includeApps && !delivery.watchUpdates) put("sources", sources.sources(includeProbe = false))
             }
             fun playbackError(code: String) = JSONObject().put("code", code).apply {
                 if (code == "OUTPUT_CHANGED" || code == "MANGO_PLAYBACK_STOPPED" || code == "MANGO_PLAYBACK_UNCONFIRMED") {
                     // Refresh the approved controller without asking it to repeat the command.
-                    runCatching { put("state", sources.state()) }
+                    runCatching { put("state", currentState()) }
                 }
             }
             when (op) {
                 "LIST_SOURCES", "GET_CAPABILITIES" -> {
                     val changed = sources.refreshApps()
                     result(JSONObject().put("sources", sources.sources()).apply {
-                        if (changed) put("state", sources.state())
+                        if (changed) put("state", currentState())
                     })
                 }
                 "GET_STATE", "SUBSCRIBE_STATE" -> {
@@ -471,18 +518,17 @@ class HostService : Service() {
                         require(token.matches(Regex("[a-f0-9]{32}"))) { "INVALID_ARGUMENT" }
                         val answer = JSONObject().put("lyricsClock", token)
                         if (args.opt("enabled") == false) {
-                            lyricClock.stop(token)
+                            clocks[requestLease]?.stop(token)
                         } else {
                             require(args.opt("enabled") == true) { "INVALID_ARGUMENT" }
                             RoutingPolicy.validate(epoch, request.getString("hostEpoch"), sources.selected,
                                 request.getString("source"), sources.epoch(sources.selected), request.getString("sourceEpoch"), true)
                             val lease = requestLease
                             val key = args.opt("key") as? String ?: error("INVALID_ARGUMENT")
-                            val initial = lyricClock.start(token, key, {
-                                authenticated == device && authorization.isCurrent(lease) && approved.contains(device.address) &&
-                                    device.bondState == BluetoothDevice.BOND_BONDED
+                            val initial = clocks.getOrPut(lease, ::newLyricClock).start(token, key, {
+                                authorized(device, lease)
                             }) { sample ->
-                                if (ble.idleControllerToken(device) != null) {
+                                if (ble.canUpdateClock(device)) {
                                     reply(device, JSONObject(), "LYRICS_CLOCK", JSONObject().put("token", token)
                                         .put("key", sample.key).put("position", sample.progress.position)
                                         .put("speed", sample.progress.speed), lease)
@@ -508,7 +554,11 @@ class HostService : Service() {
                     // the companion or replaying any playback operation.
                     val changed = sources.refreshApps()
                     if (!changed) sources.refresh()
-                    result(appState(changed))
+                    val response = delivery.read(sources.observeState(), args.opt("watchRevision") as? String)
+                    if (delivery.watchUpdates) {
+                        android.util.Log.d("DX340Remote", if (response.has("state")) "WATCH_READ_FULL" else "WATCH_READ_CURRENT")
+                    } else if (changed) response.put("sources", sources.sources(includeProbe = false))
+                    result(response)
                 }
                 "SELECT_SOURCE" -> {
                     val changed = sources.refreshApps()
@@ -565,8 +615,7 @@ class HostService : Service() {
                             if (gridReturn) require(ReplyBudget.supportsGridReturn(args.opt("section") as? String,
                                 page, args.isNull("parent") && args.isNull("revision"))) { "INVALID_ARGUMENT" }
                             sources.browseAuthorized(parent, page, if (args.isNull("revision")) null else args.optString("revision"),
-                                { authorization.isCurrent(requestLease) && authenticated == device &&
-                                    approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED },
+                                { authorized(device, requestLease) },
                                 covers, gridReturn, songQuery) { data, error ->
                                 val payload = data ?: JSONObject().put("code", error)
                                 if (error == "APPLE_SESSION_STARTED") {
@@ -590,8 +639,7 @@ class HostService : Service() {
                                 args.length() == (if (version != null) 3 else if (musicFile) 2 else 1)) { "INVALID_ARGUMENT" }
                             respond("ACCEPTED")
                             sources.lyrics(key, {
-                                authorization.isCurrent(requestLease) && authenticated == device &&
-                                    approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED
+                                authorized(device, requestLease)
                             }, musicFile, version, requestLease) { data, error ->
                                 if (error == null && data != null) respond("RESULT", data)
                                 else respond("ERROR", JSONObject().put("code", error ?: "LYRICS_UNAVAILABLE"))
@@ -605,8 +653,7 @@ class HostService : Service() {
                             respond("ACCEPTED")
                             val payload = JSONObject().put("outcome", "dispatched")
                             sources.playItem(args, {
-                                authorization.isCurrent(requestLease) && authenticated == device &&
-                                    approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED
+                                authorized(device, requestLease)
                             }, { renewal -> payload.put("renewal", renewal) }) { error ->
                                 val value = if (error == null) respond("RESULT", payload)
                                     else respond("ERROR", playbackError(error))
@@ -616,21 +663,20 @@ class HostService : Service() {
                         }
                         "SET_PLAYING", "PLAY_ADJACENT" -> {
                             respond("ACCEPTED")
-                            fun authorized() = authorization.isCurrent(requestLease) && authenticated == device &&
-                                approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED
+                            fun stillAuthorized() = authorized(device, requestLease)
                             fun complete(error: String?) {
-                                val value = respond(if (error == null) "RESULT" else "ERROR", if (error == null) JSONObject().put("outcome", "observed").put("state", sources.state()) else JSONObject().put("code", error).put("state", sources.state()))
+                                val value = respond(if (error == null) "RESULT" else "ERROR", if (error == null) JSONObject().put("outcome", "observed").put("state", currentState()) else JSONObject().put("code", error).put("state", currentState()))
                                 ledger.finish(id, value); releaseGate()
                             }
-                            if (op == "PLAY_ADJACENT") sources.playAdjacent(args, ::authorized, ::complete)
-                            else sources.setPlaying(args.getBoolean("playing"), stillAuthorized = ::authorized, done = ::complete)
+                            if (op == "PLAY_ADJACENT") sources.playAdjacent(args, ::stillAuthorized, ::complete)
+                            else sources.setPlaying(args.getBoolean("playing"), stillAuthorized = ::stillAuthorized, done = ::complete)
                         }
                         "PLAY_QUEUE_ITEM" -> {
                             respond("ACCEPTED")
-                            sources.playQueueItem(args, { authorization.isCurrent(requestLease) && authenticated == device && approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED }) { error ->
+                            sources.playQueueItem(args, { authorized(device, requestLease) }) { error ->
                                 val value = when {
                                     error != null -> respond("ERROR", playbackError(error))
-                                    args.has("mode") -> respond("RESULT", JSONObject().put("outcome", "observed").put("state", sources.state()))
+                                    args.has("mode") -> respond("RESULT", JSONObject().put("outcome", "observed").put("state", currentState()))
                                     else -> respond("RESULT", JSONObject().put("outcome", "dispatched"))
                                 }
                                 ledger.finish(id, value); releaseGate()
@@ -647,13 +693,12 @@ class HostService : Service() {
                             require(args.keys().asSequence().all { it in keys }) { "INVALID_ARGUMENT" }
                             respond("ACCEPTED")
                             val allowed = {
-                                authorization.isCurrent(requestLease) && authenticated == device &&
-                                    approved.contains(device.address) && device.bondState == BluetoothDevice.BOND_BONDED &&
+                                authorized(device, requestLease) &&
                                     sources.matchesOutput(op, args)
                             }
                             val finish: (String?) -> Unit = { error ->
                                 val data = if (error == null) JSONObject().put("outcome", "observed") else JSONObject().put("code", error)
-                                val value = respond(if (error == null) "RESULT" else "ERROR", data.put("state", sources.state()))
+                                val value = respond(if (error == null) "RESULT" else "ERROR", data.put("state", currentState()))
                                 ledger.finish(id, value); releaseGate()
                             }
                             val volume = sources.outputVolume.control
@@ -667,6 +712,7 @@ class HostService : Service() {
                 }
             }
         } catch (e: Exception) {
+            if (request.optString("type") == "WATCH_IDLE") return
             val code = e.message?.takeIf { it.matches(Regex("[A-Z_]{3,64}")) } ?: "MALFORMED_MESSAGE"
             val value = respond("ERROR", JSONObject().put("code", code))
             if (reserved) ledger?.finish(request.optString("id"), value)

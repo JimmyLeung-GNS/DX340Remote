@@ -294,6 +294,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DXRemoteWatch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "DX340 Remote";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Connect directly to your DX340 to control music and volume from this Watch.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
@@ -389,7 +390,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DX340_APP_ID = org.dx340.remote.ios;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -429,6 +430,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DXRemoteWatch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "DX340 Remote";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Connect directly to your DX340 to control music and volume from this Watch.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
@@ -482,7 +484,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DX340_APP_ID = org.dx340.remote.ios;
 				ENABLE_NS_ASSERTIONS = NO;

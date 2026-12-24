@@ -74,8 +74,13 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     private var selectionGeneration = 0L
     private val output = PlaybackOutput()
     private val adjacent = MangoAdjacent()
-    fun controllerChanged() {
-        adjacent.clear()
+
+    fun controllerLeft(owner: AuthorizationSession.Lease, last: Boolean) {
+        lyricVersions.clear(owner)
+        if (last) adjacent.clear()
+    }
+
+    fun controllerJoined() {
         // A reauthorized phone can still have rows for this source epoch.
         // Retain the public queue revision, never an action or a controller.
         refreshApps()
@@ -451,8 +456,15 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         return LyricClockSample(key, position, duration, playing)
     }
 
-    fun state(): JSONObject {
-        val c = controllers[selected]; val m = c?.metadata; val p = c?.playbackState
+    fun observeState(): StateSample {
+        val sample = controllers[selected]?.playbackState
+        return StateSample(state(sample), sample?.position, sample?.lastPositionUpdateTime)
+    }
+
+    fun state(): JSONObject = state(controllers[selected]?.playbackState)
+
+    private fun state(p: PlaybackState?): JSONObject {
+        val c = controllers[selected]; val m = c?.metadata
         val duration = (m?.getLong("android.media.metadata.DURATION") ?: 0).coerceAtLeast(0)
         val progress = PlaybackPosition.snapshot(p?.position ?: -1, duration,
             p?.playbackSpeed?.toDouble() ?: 0.0, p?.state == PlaybackState.STATE_PLAYING,
@@ -571,7 +583,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             val generation = selectionGeneration
             val current = { authorized() && generation == selectionGeneration && currentMusicLyrics() == binding }
             if (version == "list") {
-                lyricVersions.clear()
+                lyricVersions.clear(checkNotNull(owner))
                 return music.versions(binding.song, current) { matches, issue ->
                     if (!current()) done(null, "EXPIRED_ITEM")
                     else if (matches == null || issue != null) done(null, issue ?: "LYRICS_UNAVAILABLE")

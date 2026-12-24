@@ -1,5 +1,104 @@
 import Foundation
 
+/// Keep a saved link across wrist-down, but require a new observation before
+/// accepting another gesture. An inactive pairing dialog is still foreground.
+struct WatchLinkLifecycle {
+    private(set) var foreground = false
+    private(set) var active = false
+    private(set) var canControl = false
+    private var refreshID: String?
+
+    mutating func open() -> Bool {
+        guard !active else { return false }
+        foreground = true
+        active = true
+        return true
+    }
+
+    @discardableResult mutating func dim() -> Bool {
+        let wasActive = active
+        active = false
+        lostLink()
+        return wasActive
+    }
+
+    mutating func background(authorized: Bool, saved: Bool, ready: Bool) -> Bool {
+        dim()
+        foreground = false
+        return authorized && saved && ready
+    }
+
+    mutating func lostLink() {
+        canControl = false
+        refreshID = nil
+    }
+
+    mutating func receivedGrant(withState: Bool) {
+        refreshID = nil
+        canControl = active && withState
+    }
+
+    mutating func requestedState(_ id: String) {
+        guard active, !canControl else { return }
+        refreshID = id
+    }
+
+    mutating func receivedState(_ id: String) {
+        guard active, refreshID == id else { return }
+        refreshID = nil
+        canControl = true
+    }
+}
+
+/// Only the current authorized link can negotiate shorter reads. Never save a
+/// revision in the metadata cache or accept one as authority to issue commands.
+struct WatchStateRefresh {
+    typealias JSON = [String: Any]
+    // Local FIFO tag, never a request ID. Real IDs are UUIDs or ordered dx1-… values.
+    static let idleTag = "WATCH_IDLE"
+    private(set) var enabled = false
+    private var revision: String?
+    private var requested: (id: String, revision: String)?
+
+    mutating func grant(_ data: JSON) {
+        self = Self()
+        if let enabled = data["watchUpdates"] as? NSNumber, isBoolean(enabled) {
+            self.enabled = enabled.boolValue
+        }
+    }
+
+    mutating func observe(_ state: inout JSON) {
+        let stamp = state.removeValue(forKey: "watchRevision") as? String
+        revision = enabled ? WatchControls.revision(stamp) : nil
+    }
+
+    mutating func request(_ id: String) -> String? {
+        requested = revision.map { (id, $0) }
+        return revision
+    }
+
+    /// The caller already checked the host, operation and outstanding request.
+    /// A newer push, different grant, malformed reply or retired read fails closed.
+    func refreshed(_ data: JSON, id: String, current: JSON) -> JSON? {
+        guard enabled, let requested, requested.id == id, requested.revision == revision,
+              data["watchRevision"] as? String == requested.revision,
+              let n = data["position"] as? NSNumber, !isBoolean(n),
+              let position = Int64(exactly: n), position >= 0 else { return nil }
+        var fresh = current
+        fresh["position"] = position
+        fresh["watchRevision"] = requested.revision
+        return fresh
+    }
+
+    // Permit a single ordinary read if a newer state overtook our short reply.
+    mutating func needsFullRead(_ id: String) -> Bool {
+        guard requested?.id == id else { return false }
+        revision = nil
+        requested = nil
+        return true
+    }
+}
+
 /// A watch gesture is valid only for the live state that displayed it. Neither
 /// the cache nor a newly connected controller can supply missing arguments.
 struct WatchControls {
@@ -95,7 +194,7 @@ struct WatchControls {
         guard let value = value as? String, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
         return value
     }
-    private static func revision(_ value: Any?) -> String? {
+    fileprivate static func revision(_ value: Any?) -> String? {
         guard let s = value as? String, s.utf8.count == 32,
               s.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }) else { return nil }
         return s

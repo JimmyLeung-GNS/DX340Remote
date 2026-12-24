@@ -1,5 +1,25 @@
 # Development handoff
 
+## 24 December 2026 · 20:34 HKT · Resume on another device
+
+Development paused at the owner's request. The checkpoint is on [codex/source-recovery-checkpoint](https://github.com/JimmyLeung-GNS/DX340Remote/tree/codex/source-recovery-checkpoint), based on `af52815cb030dfcb6be9453cf5963e1e36409bda`. Match the full commit from the handoff message or `checkpoint.json`. Use `git status -sb` before fetching. Preserve local edits and newer work. Fast-forward only if appropriate.
+
+1. Read [the 24 December results](test-results/2026-12-24-watch-pairing.md#third-shared-companion-installation). All 729 Android and 84 Swift tests passed. The installed Companion matched the signed package. The Mac verified the iOS client by type checking and the Watch by a signed build and a physical upgrade. The iPhone stayed on its existing build. Keep GitHub workflow results separate from device tests.
+2. Check current devices, builds, signing access, playback and output without resetting anything. Both approved Apple remotes were connected at 20:32:49 HKT. The Watch rejoined automatically after a link loss while the iPhone stayed authorized. Use [the shared control procedure](controller-handoff-runbook.md) with existing approvals. Do not ask the owner to pair them again.
+3. When those devices are available, check the unobserved `WATCH_READ_FULL` case after a phone change during a confirmed `WATCH_IDLE` interval. Distinguish this from the verified compact reads and two-way control. Later, check additional approved devices and offline use. With only Android hardware, continue the [Pixel offline checks](test-results/2026-12-24-physical-offline-media.md) on the actual installed versions.
+
+The repository carries source, tests and sanitized evidence. The private recovery ZIP on the Mac includes the Git bundle, verifier, manifest, continuation prompt and matching signed Companion APK. No reinstall is needed. Signing keys, Apple packages, device logs and music stay out of Git. Future in-place updates require the original Android signing identity or the appropriate Apple development team. Keep SD Card selected in Apple Music, preserve Mango Player and leave the concert FLAC backups untouched.
+
+## 24 December 2026 · Shared control
+
+The owner now wants all approved controllers to share the DX340. Use [shared control checks](controller-handoff-runbook.md) and [dated hardware evidence](test-results/2026-12-24-watch-pairing.md). The previous single-controller handoff applies to older Companion builds. The Series 8 now has [build 4](test-results/2026-12-24-watch-pairing.md#watch-build-4). The DX340 runs [Companion `bba400f2…`](test-results/2026-12-24-watch-pairing.md#third-shared-companion-installation) and Recover.Me runs 0.2.0 (2). Both stayed authorized during the iPhone − and Watch + test at 20:28 HKT. The Watch later lost its link and rejoined. The iPhone kept control. Do not repeat first approval on Recover.Me or the Watch. During earlier build 3 testing, the owner saw a delay initially and immediate controls on a later wake. Retained connection and a fresh read were verified.
+
+## 24 December 2026 · 16:48 HKT · Series 8 now approved
+
+The [physical Watch trial](test-results/2026-12-24-watch-pairing.md) supersedes the 23 December pairing blocker. DX340 Companion still matches `8d90079d…`. The Watch is the fifth approved controller. Keep every approval and OS bond. The owner verified the Watch volume controls and Apple Music Play and Pause. Android readbacks independently confirmed both. Last player readings were Apple Music paused at 21,577 ms, Mango paused at 118,287 ms and wired volume 35. Wi-Fi was enabled at the Mac check. Recheck current state before any new trial.
+
+Use [the saved Watch](apple-watch.md#if-you-already-approved-this-watch) for subsequent checks. An ordinary reconnect does not require another setup window. Distinguish the confirmed control on build 2 from the background-link change in build 3. Leave the player, iPhone and Pixel installations in place for the Watch work.
+
 ## 24 December 2026 · DX340 and Pixel updated in place
 
 Read [the player measurements, build digests and remaining checks](test-results/2026-12-24-physical-offline-media.md) first. Companion `8d90079d…` is installed. It fixes the concert folder timeout and reopens Downloaded Songs from an empty or populated lyrics panel. The latest display-off trial returned both current covers and the chosen Mango lyric file. The original Apple track was instrumental. Six reads on the previous lyric build and two on this build returned five or seven temporary lines on two vocal tracks offline. Each request from sleep woke the DX340. The original Apple track is paused again at 13 seconds. The latest 20 pages contained 102 verified previews across 159 distinct rows. The Flutter Save covers replay recovered all 102 references from 99 distinct JPEGs after restart. Three real album detail screens offered no verified header image offline.

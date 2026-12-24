@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import org.dx340.remote.protocol.PeerAdmission
 
 internal data class ApprovedControllerState(val address: String, val label: String, val connection: String)
 internal data class PendingControllerState(val address: String, val label: String, val bonded: Boolean)
@@ -44,10 +45,10 @@ class ControllerManagementPanel(context: Context, private val changed: () -> Uni
         val pending = service?.pending?.takeIf { canReadBluetooth }
         val pendingBonded = canReadBluetooth && runCatching { pending?.bondState == BluetoothDevice.BOND_BONDED }.getOrDefault(false)
         val labels = ids.associateWith { label(it, bonded?.get(it)) }
-        val current = service?.activeControllerAddress
+        val current = service?.activeControllers.orEmpty().map { it.controller }.toSet()
         val approved = ids.map { address ->
             val display = labels.getValue(address).let { if (labels.values.count { value -> value == it } > 1) "$it · $address" else it }
-            val connection = when { current == address -> "Current controller"; bonded == null -> "Bluetooth status unavailable"; address in bonded -> "Paired"; else -> "Pair again to reconnect" }
+            val connection = when { address in current -> "Connected"; bonded == null -> "Bluetooth status unavailable"; address in bonded -> "Paired"; else -> "Pair again to reconnect" }
             ApprovedControllerState(address, display, connection)
         }
         renderSnapshot(ControllerAccessState(approved,
@@ -60,7 +61,7 @@ class ControllerManagementPanel(context: Context, private val changed: () -> Uni
         if (oldPending != null && state.pending == null) requestNotice =
             if (state.approved.any { it.address == oldPending.address }) "Approved. Waiting for the phone to finish connecting."
             else "Request ended. Tap Connect again on the phone."
-        if (state.pending != null || state.approved.any { it.connection == "Current controller" }) requestNotice = null
+        if (state.pending != null || state.approved.any { it.connection == "Connected" }) requestNotice = null
         previous = state
         val key = "$state:$showApproved:$requestNotice"
         if (key == rendered) return
@@ -69,17 +70,17 @@ class ControllerManagementPanel(context: Context, private val changed: () -> Uni
         val pending = state.pending
         if (pending == null) {
             requestNotice?.let { caption(it) }
-            if (state.approved.any { it.connection == "Current controller" }) {
-                caption("To switch, open Remote on another approved phone. Disconnect before adding a new phone.")
+            if (state.approved.any { it.connection == "Connected" }) {
+                caption("Approved phones and watches can control together. To pair a new remote, disconnect all active remotes first.")
             }
         }
         else {
             caption("Requesting access: ${pending.label}")
             if (!pending.bonded) caption("Complete Bluetooth pairing on both devices first.")
             else if (!state.windowOpen) caption("Reopen phone setup above before approving.")
-            else if (state.approved.size >= 8 && state.approved.none { it.address == pending.address }) caption("Revoke an unused controller before adding another.")
+            else if (state.approved.size >= PeerAdmission.MAX_CONTROLLERS && state.approved.none { it.address == pending.address }) caption("Revoke an unused controller before adding another.")
             else caption("Check that this is your phone, then approve it here.")
-            action("Approve ${pending.label}", pending.bonded && state.windowOpen && (state.approved.size < 8 || state.approved.any { it.address == pending.address })) {
+            action("Approve ${pending.label}", pending.bonded && state.windowOpen && (state.approved.size < PeerAdmission.MAX_CONTROLLERS || state.approved.any { it.address == pending.address })) {
                 runningService()?.takeIf { it.epoch == state.hostEpoch }?.approve(pending.address)
             }
         }

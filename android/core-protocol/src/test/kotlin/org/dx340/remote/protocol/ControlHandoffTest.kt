@@ -4,20 +4,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ControlHandoffTest {
-    @Test fun explicitHandoffInvalidatesOldWorkWithoutReusingAnyControllerLease() {
+    @Test fun legacyControlRequestJoinsAndNeverDisplacesAnApprovedController() {
         val authorization = AuthorizationSession()
         val a = authorization.authorize("phone-A")
         val revisionA = authorization.ownershipRevision()
         assertSame(a, authorization.authorize("phone-A"))
         assertEquals(revisionA, authorization.ownershipRevision())
         val b = authorization.takeControl("phone-B", revisionA)
-        assertFalse(authorization.isCurrent(a)); assertTrue(authorization.isCurrent(b))
-        authorization.revoke("phone-A") // Late disconnect of the displaced transport.
+        assertTrue(authorization.isCurrent(a)); assertTrue(authorization.isCurrent(b))
+        authorization.revoke("phone-A") // An independent disconnect.
         assertTrue(authorization.isCurrent(b))
         assertThrows(IllegalArgumentException::class.java) { authorization.takeControl("phone-C", revisionA) }
         assertTrue(authorization.isCurrent(b))
         val aAgain = authorization.takeControl("phone-A", authorization.ownershipRevision())
-        assertNotSame(a, aAgain); assertFalse(authorization.isCurrent(a)); assertFalse(authorization.isCurrent(b))
+        assertNotSame(a, aAgain); assertFalse(authorization.isCurrent(a)); assertTrue(authorization.isCurrent(b))
     }
     @Test fun revokedOrDisconnectedOwnerMakesPendingTakeoverProposalStale() {
         val authorization = AuthorizationSession(); authorization.authorize("phone-A")
@@ -65,7 +65,13 @@ class ControlHandoffTest {
         assertTrue(PeerAdmission.allowed(1, true, true, false))
         assertFalse(PeerAdmission.allowed(1, false, true, true))
         assertFalse(PeerAdmission.allowed(1, true, false, true))
-        assertFalse(PeerAdmission.allowed(2, true, true, true))
+        for (existing in 1 until PeerAdmission.MAX_CONTROLLERS) {
+            assertTrue(PeerAdmission.allowed(existing, true, true, true))
+            assertTrue(PeerAdmission.allowed(existing, true, true, false))
+            assertFalse(PeerAdmission.allowed(existing, false, true, true))
+            assertFalse(PeerAdmission.allowed(existing, true, false, true))
+        }
+        for (existing in listOf(-1, 8, 9)) assertFalse(PeerAdmission.allowed(existing, true, true, true))
     }
     @Test fun controlLossNoticeIsApprovedOnlyAndDoesNotAuthorizeSourceReplies() {
         assertTrue(ReplyAccess.maySend("CONTROL_CHANGED", true, true, false))

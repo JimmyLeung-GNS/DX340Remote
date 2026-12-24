@@ -2,6 +2,7 @@ package org.dx340.remote.sources
 
 import android.media.session.PlaybackState
 import org.json.JSONObject
+import org.dx340.remote.protocol.AuthorizationSession
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -18,6 +19,32 @@ class DeviceLevelTest {
         volume.setLevel(target, expected, id, confirm, { authorized }) { results += it }
     }
     private fun finish() = pending.removeFirst().invoke()
+
+    @Test fun secondControllerNeedsAnUpdatedLevelAndJoiningNeverWritesToThePlayer() {
+        val session = AuthorizationSession()
+        val watch = session.authorize("watch")
+        val id = token()
+        val phone = session.authorize("phone")
+        fun set(owner: AuthorizationSession.Lease, value: Int, expected: Int) {
+            volume.setLevel(value, expected, id, false, { session.isCurrent(owner) }) { results += it }
+        }
+        assertTrue(writes.isEmpty())
+        set(watch, 29, 30)
+        set(phone, 31, 30)
+        assertEquals("SOURCE_BUSY", results.last())
+        finish()
+        assertNull(results.last())
+        set(phone, 31, 30)
+        assertEquals("STALE_VOLUME", results.last())
+        assertEquals(listOf(29), writes)
+        set(phone, 30, 29)
+        session.revoke("watch")
+        finish()
+        assertNull(results.last())
+        set(watch, 29, 30)
+        assertEquals("AUTHORIZATION_DENIED", results.last())
+        assertEquals(listOf(29, 30), writes)
+    }
 
     @Test fun noSetupNoInitialWriteAndNoNeedToPlay() {
         val id = token()

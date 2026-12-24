@@ -20,6 +20,29 @@ class PeerIndicationQueueTest {
             queue.enqueue(peer, bytes.map { byteArrayOf(it.toByte()) }, ReplyPriority.CONTENT)
         fun advance(ms: Long) { now += ms; tasks.filter { !it.cancelled && it.at <= now }.toList().forEach { it.cancelled = true; it.run() } }
     }
+    @Test fun clockCanReachOnePeerWhileAnotherLoadsArtwork() {
+        val r = Rig()
+        assertFalse(r.queue.idle("phone"))
+        r.queue.open("phone")
+        r.queue.open("watch")
+        assertTrue(r.queue.idle("phone"))
+        r.send("phone", 1, 2, bulk = true)
+        assertFalse(r.queue.idle("phone"))
+        assertTrue(r.queue.idle("watch"))
+        r.send("watch", 3)
+        assertFalse(r.queue.idle("watch"))
+        assertEquals(listOf("phone" to 1), r.sent)
+        r.queue.complete("phone")
+        assertEquals("watch" to 3, r.sent.last())
+        assertFalse(r.queue.idle("phone"))
+        r.queue.complete("watch")
+        assertTrue(r.queue.idle("watch"))
+        r.queue.complete("phone")
+        assertTrue(r.queue.idle("phone"))
+        r.queue.close("watch")
+        assertFalse(r.queue.idle("watch"))
+    }
+
     @Test fun onlyAutomaticArtworkYieldsToInteractivePageReads() {
         assertEquals(ReplyPriority.ARTWORK, ReplyPriority.forOperation("GET_ARTWORK"))
         for (op in listOf("BROWSE", "GET_QUEUE", "GET_LYRICS")) {
@@ -202,5 +225,57 @@ class PeerIndicationQueueTest {
         queue.enqueue("A", Wire.frames(a, 20, 7), ReplyPriority.ARTWORK); queue.enqueue("B", Wire.frames(b, 20, 7))
         while (queue.inFlightPeer != null) queue.complete(queue.inFlightPeer!!)
         assertArrayEquals(a, decoded["A"]); assertArrayEquals(b, decoded["B"])
+    }
+
+    @Test fun idleWatchDropsUnstartedPushesBehindAPhoneWithoutLosingEitherReply() {
+        val r = Rig()
+        r.queue.open("phone")
+        r.queue.open("watch")
+        r.send("phone", 1, 2, 3)
+        assertTrue(r.queue.enqueue("watch", listOf(byteArrayOf(4), byteArrayOf(5)), watchUpdate = true))
+        r.send("watch", 6, 7)
+        assertTrue(r.queue.enqueue("watch", listOf(byteArrayOf(8)), watchUpdate = true))
+        r.send("phone", 9)
+        r.queue.discardWaitingWatchUpdates("watch")
+        assertEquals(6, r.queue.pendingCount)
+        assertEquals("phone", r.queue.inFlightPeer)
+        r.queue.complete("watch")
+        assertEquals(listOf("phone" to 1), r.sent)
+        while (r.queue.pendingCount > 0) r.queue.complete(checkNotNull(r.queue.inFlightPeer))
+        assertEquals(listOf("phone" to 1, "phone" to 2, "phone" to 3,
+            "watch" to 6, "watch" to 7, "phone" to 9), r.sent)
+        r.advance(11000)
+        assertTrue(r.failures.isEmpty())
+    }
+
+    @Test fun dimWhileFirstFrameIsInFlightDrainsThatMessageButNoLaterWatchPush() {
+        val r = Rig()
+        r.queue.open("watch")
+        r.queue.open("second")
+        r.queue.enqueue("watch", listOf(byteArrayOf(1), byteArrayOf(2)), watchUpdate = true)
+        r.queue.enqueue("second", listOf(byteArrayOf(3), byteArrayOf(4)), watchUpdate = true)
+        r.queue.enqueue("watch", listOf(byteArrayOf(5), byteArrayOf(6)), watchUpdate = true)
+        r.queue.discardWaitingWatchUpdates("watch")
+        assertEquals(4, r.queue.pendingCount)
+        assertEquals(listOf("watch" to 1), r.sent)
+        while (r.queue.pendingCount > 0) r.queue.complete(checkNotNull(r.queue.inFlightPeer))
+        assertEquals(listOf("watch" to 1, "watch" to 2, "second" to 3, "second" to 4), r.sent)
+    }
+
+    @Test fun noSleepHintCanReleaseAnUnacknowledgedSubmissionOrSkipItsDeadline() {
+        val r = Rig()
+        r.queue.open("phone")
+        r.queue.open("watch")
+        r.queue.enqueue("watch", listOf(byteArrayOf(1)), watchUpdate = true)
+        r.send("phone", 2)
+        r.queue.discardWaitingWatchUpdates("watch")
+        r.queue.close("watch")
+        r.advance(9999)
+        assertEquals("watch", r.queue.inFlightPeer)
+        assertEquals(listOf("watch" to 1), r.sent)
+        r.advance(1)
+        assertEquals(listOf("watch" to "INDICATION_TIMEOUT"), r.failures)
+        assertEquals(listOf("watch" to 1), r.sent)
+        assertEquals(0, r.queue.pendingCount)
     }
 }

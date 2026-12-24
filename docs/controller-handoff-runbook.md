@@ -1,4 +1,22 @@
-# Two-controller handoff acceptance
+# Shared controller checks
+
+The 24 December 2026 owner decision permits all approved controllers to share the DX340. The application accepts up to eight approved identities. Record the number actually tested on hardware. The earlier handoff test below applies to older hosts.
+
+1. Keep saved approvals and bonds. Confirm the Companion signing certificate matches before any in-place update. Record app builds, source, track position, output and comfortable paused level. Avoid touching the music library or Bluetooth settings.
+2. Connect one approved phone, then open another approved phone or Watch. Do not disconnect the first remote. Check the Companion count and both live views. Verify no new setup window, ownership prompt, playback change or volume write.
+3. With playback paused, lower one step on the Watch and wait for the player and phone to match. Raise one step from the phone to restore the initial level only after checking the output and readback. Verify the Watch updates. Stop if the output changes. If checking playback, compare actual source state and advancing position, then return to paused.
+4. Test both ways the Watch can wake from an idle period. Confirm the same two authorizations remain throughout. A reconnect is a separate result.
+   - Leave both remotes alone for 15–20 seconds with the wrist down. On a retained connection with unchanged state, look for `WATCH_IDLE` and then `WATCH_READ_CURRENT`. A full read is also valid if the source sample changed. The interval between these events includes time asleep.
+   - Lower the wrist again. With playback paused, use the phone to lower the volume one step. Wait for the phone and player to agree. Raise the Watch and look for `WATCH_READ_FULL` and the new level. Only if the output and level match, restore the starting level with one Watch tap. Verify the phone follows without a manual refresh. Stop on disagreement.
+   - Separately, check that one remote can disconnect and rejoin while the other remains authorized. No automatic command replay is expected.
+5. Repeat with additional already approved controllers when available. Verify current state fans out and request replies remain private to the issuer. Automated tests cover a stale volume, overlapping commands, equal counters, lost leases and a revoke during delivery. Never revoke an owner's real approval as a test.
+6. Enroll a new controller only when requested. Disconnect active remotes first, open the 60-second setup window, verify matching OS codes if prompted and explicitly approve the identified device. A saved bond alone is insufficient.
+
+For live timing, use the owner’s screen observation and read-only Bluetooth, audio, session and client records. Avoid UI Automator dumps during the trial. A dump coincided with a change to Apple Music accessibility flags during the [build 4 wake test](test-results/2026-12-24-watch-pairing.md#build-4-wake-trial).
+
+See [Watch and controller evidence](test-results/2026-12-24-watch-pairing.md) for results and remaining checks.
+
+## Earlier two-controller handoff acceptance
 
 **Partial physical verification on 16 December 2026.** A previously approved Windows PC and Pixel 9a on Android 17 held simultaneous protected links to a DX340. The phone explicitly took control while both music apps were paused. See the [connection report](test-results/2026-12-16-connection-recovery.md) for exact scope and the [read-only Windows procedure](windows-ble-diagnostics.md). Two physical phones, iPhone, alternating ownership during playback and revocation remain separate cases.
 

@@ -22,7 +22,8 @@ class PeerIndicationQueue<P>(
     private val frameLimit: Int = 12000,
     private val timeoutMs: Long = 10000
 ) {
-    private data class Frame<P>(val peer: P, val bytes: ByteArray)
+    private class WatchUpdate { var started = false }
+    private data class Frame<P>(val peer: P, val bytes: ByteArray, val watch: WatchUpdate?)
     private class Flight<P>(val frame: Frame<P>, var cancel: (() -> Unit)? = null)
     private val peers = mutableSetOf<P>()
     private val controls = ArrayDeque<Frame<P>>()
@@ -37,20 +38,35 @@ class PeerIndicationQueue<P>(
 
     init { require(peerLimit > 0 && frameLimit > 0 && timeoutMs > 0) }
 
+    // A lyric clock skips its own busy link. Activity on another remote should
+    // not starve it on every tick. The OS still receives one frame at a time.
+    fun idle(peer: P): Boolean = peer in peers && inFlightPeer != peer &&
+        controls.none { it.peer == peer } && content.none { it.peer == peer } && artwork.none { it.peer == peer }
+
     fun open(peer: P): Boolean {
         if (peer !in peers && peers.size >= peerLimit) return false
         peers.add(peer); return true
     }
-    fun enqueue(peer: P, frames: List<ByteArray>, priority: ReplyPriority = ReplyPriority.CONTROL): Boolean {
+    fun enqueue(peer: P, frames: List<ByteArray>, priority: ReplyPriority = ReplyPriority.CONTROL,
+                watchUpdate: Boolean = false): Boolean {
         if (peer !in peers) return false
+        require(!watchUpdate || priority == ReplyPriority.CONTROL)
         if (frames.size > frameLimit - pendingCount) { fail(peer, "OUTGOING_LIMIT"); return false }
         val target = when (priority) {
             ReplyPriority.CONTROL -> controls
             ReplyPriority.CONTENT -> content
             ReplyPriority.ARTWORK -> artwork
         }
-        frames.forEach { target.addLast(Frame(peer, it)) }
+        val update = if (watchUpdate) WatchUpdate() else null
+        frames.forEach { target.addLast(Frame(peer, it, update)) }
         pump(); return peer in peers
+    }
+
+    /** An idle hint may overtake a push waiting for another device's ACK.
+     * Drop only whole, unstarted updates. Never truncate a fragmented message,
+     * recall an OS submission, or discard a direct reply. */
+    fun discardWaitingWatchUpdates(peer: P) {
+        controls.removeAll { it.peer == peer && it.watch?.started == false }
     }
     /**
      * Call after queuing the new owner's grant. The former controller may have
@@ -124,6 +140,7 @@ class PeerIndicationQueue<P>(
         if (flight != null) return
         val frame = nextFrame() ?: return
         if (frame.peer !in peers) { pump(); return }
+        frame.watch?.started = true
         val token = Flight(frame); flight = token
         token.cancel = schedule(timeoutMs) {
             if (flight === token) {

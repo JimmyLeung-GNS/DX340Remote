@@ -14,7 +14,7 @@ internal data class PhoneControlScreen(val title: String, val hint: String, val 
 
     companion object {
         fun resolve(permission: Boolean, bluetooth: Boolean, approved: Boolean, running: Boolean,
-                    restoring: Boolean, failed: Boolean, advertising: Boolean, connected: Boolean,
+                    restoring: Boolean, failed: Boolean, advertising: Boolean, connected: Int,
                     pending: Boolean, joining: Boolean, seconds: Long, retrying: Boolean = false): PhoneControlScreen {
             val start = if (approved) "START" else "PAIR"
             // Only finish the landing window after setup is complete. A saved
@@ -31,7 +31,8 @@ internal data class PhoneControlScreen(val title: String, val hint: String, val 
                     if (approved) "Enable phone control" else "Set up first phone", start)
                 failed -> PhoneControlScreen("Bluetooth needs a restart", "Restart phone control, then reconnect from your phone.", "Restart phone control", start)
                 !advertising -> PhoneControlScreen("Starting phone control…", "Waiting for Bluetooth to start.")
-                connected -> PhoneControlScreen("Phone connected", "Use Home or Back, then turn off the display. Swiping away in Recents can stop phone control.", canLeaveRunning = readyToLeave)
+                connected > 0 -> PhoneControlScreen(HostNotice.connectedTitle(connected),
+                    "Approved remotes can control together. Use Home or Back to leave Companion running.", canLeaveRunning = readyToLeave)
                 pending && seconds > 0 -> PhoneControlScreen("Approve your phone", "Check the device below. Setup closes in ${seconds}s.")
                 pending -> PhoneControlScreen("Setup expired", "Reopen setup to review the request below.", "Reopen phone setup", "PAIR")
                 seconds > 0 -> PhoneControlScreen("Ready to pair · ${seconds}s",

@@ -6,10 +6,21 @@ import org.junit.Test
 class PhoneControlScreenTest {
     private fun view(permission: Boolean = true, on: Boolean = true, approved: Boolean = true,
                      running: Boolean = true, restoring: Boolean = false, failed: Boolean = false,
-                     advertising: Boolean = true, connected: Boolean = false, pending: Boolean = false,
+                     advertising: Boolean = true, connected: Int = 0, pending: Boolean = false,
                      joining: Boolean = false, seconds: Long = 0, retrying: Boolean = false) =
         PhoneControlScreen.resolve(permission, on, approved, running, restoring, failed, advertising,
             connected, pending, joining, seconds, retrying)
+
+    @Test fun countsOnlyConnectedRemotesAndKeepsNewPairingClosed() {
+        assertEquals("Remote connected", view(connected = 1).title)
+        for (count in 2..8) {
+            val screen = view(connected = count)
+            assertEquals("$count remotes connected", screen.title)
+            assertTrue(screen.canLeaveRunning)
+            assertNull(screen.request)
+            assertFalse(screen.actions(true, true).addPhone)
+        }
+    }
 
     @Test fun firstSetupExplainsHiddenSystemPromptsWithoutChangingSavedReconnect() {
         for (screen in listOf(view(approved = false, seconds = 45), view(approved = true, seconds = 20),
@@ -24,7 +35,7 @@ class PhoneControlScreenTest {
 
     @Test fun leavingTheWindowWorksForSavedControlWithAndWithoutAPhonePresent() {
         assertTrue(view().canLeaveRunning)
-        assertTrue(view(connected = true).canLeaveRunning)
+        assertTrue(view(connected = 1).canLeaveRunning)
         assertTrue(view(on = false, advertising = false, failed = true).canLeaveRunning)
         assertTrue(view(restoring = true, advertising = false, retrying = true).canLeaveRunning)
     }
@@ -32,7 +43,7 @@ class PhoneControlScreenTest {
     @Test fun leaveRunningCannotObscureFirstSetupApprovalOrRestart() {
         for (case in listOf(view(permission = false), view(approved = false), view(running = false),
             view(restoring = true), view(failed = true), view(advertising = false), view(joining = true),
-            view(seconds = 15), view(pending = true), view(connected = true, pending = true),
+            view(seconds = 15), view(pending = true), view(connected = 1, pending = true),
             view(on = false, running = false), view(retrying = true, approved = false))) {
             assertFalse(case.toString(), case.canLeaveRunning)
         }
@@ -43,7 +54,7 @@ class PhoneControlScreenTest {
         assertTrue(ready.close)
         assertNull(ready.request)
         assertTrue(ready.addPhone)
-        for (screen in listOf(view(connected = true), view(retrying = true, advertising = false))) {
+        for (screen in listOf(view(connected = 1), view(retrying = true, advertising = false))) {
             assertEquals(PhoneControlScreen.Actions(true, null, false), screen.actions(true, true))
         }
         for (screen in listOf(view(approved = false), view(pending = true),
@@ -58,13 +69,13 @@ class PhoneControlScreenTest {
             assertEquals(PhoneControlScreen.Actions(false, "START", false), screen.actions(true, true))
         }
         for (screen in listOf(view(joining = true), view(restoring = true), view(seconds = 20),
-                view(pending = true, seconds = 5), view(connected = true, seconds = 1))) {
+                view(pending = true, seconds = 5), view(connected = 1, seconds = 1))) {
             assertEquals(PhoneControlScreen.Actions(false, null, false), screen.actions(true, true))
         }
     }
 
     @Test fun homeClosesOnlyAnUnattendedReadyScreen() {
-        for (ready in listOf(view(), view(connected = true), view(on = false),
+        for (ready in listOf(view(), view(connected = 1), view(on = false),
                 view(retrying = true, advertising = false))) {
             assertTrue(VisibleControl.finishOnLeave(ready.canLeaveRunning, false, false, false))
             assertFalse(VisibleControl.finishOnLeave(ready.canLeaveRunning, true, false, false))
@@ -87,7 +98,7 @@ class PhoneControlScreenTest {
     }
 
     @Test fun connectedOrStartingCannotOfferImpossibleNewEnrollment() {
-        assertNull(view(connected = true, seconds = 42).action)
+        assertNull(view(connected = 1, seconds = 42).action)
         assertNull(view(joining = true).action)
         assertNull(view(advertising = false).action)
         assertEquals("START", view(failed = true).request)
