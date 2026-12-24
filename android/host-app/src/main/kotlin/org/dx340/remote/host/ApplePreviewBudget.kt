@@ -1,8 +1,22 @@
 package org.dx340.remote.host
 
+import org.dx340.remote.protocol.ReplyBudget
+
 /** Share space across every planned crop, including the last song.
  * Cache hints must not change the encoding and invalidate their own hashes. */
 internal class ApplePreviewBudget(pageBytes: Int, tiles: Int, header: Boolean = false) {
+    companion object {
+        // Reserve the same 7.8 seconds for a possible wake, the bounded
+        // screenshot and Bluetooth reply on both controller budgets. Only
+        // a negotiated section request has the longer observation window.
+        fun skipAfterNavigation(elapsedMs: Long, returning: Boolean, gridReturn: Boolean, search: Boolean): Boolean {
+            if (search && elapsedMs >= 5900L) return true
+            if (!returning) return false
+            val limit = ReplyBudget.milliseconds("BROWSE", gridReturn = gridReturn && !search) - 7800L
+            return elapsedMs >= limit
+        }
+    }
+
     // Tiny Android JPEGs can still take over 1,200 bytes after Base64,
     // JSON escaping and fields. A flat 10,500 / 10 rejected every image.
     // Only dense pages grow, up to 15,000 bytes inside the same page cap.

@@ -14,8 +14,16 @@ import java.util.concurrent.TimeUnit
 class SourceProbeInstrumentation : Instrumentation() {
     private var mode: String? = null
     private var expectedTitle: String? = null
-    override fun onCreate(arguments: Bundle?) { super.onCreate(arguments); mode = arguments?.getString("mode"); expectedTitle = arguments?.getString("expectedTitle"); start() }
+    private var offline: OfflineMediaProbe? = null
+    override fun onCreate(arguments: Bundle?) {
+        super.onCreate(arguments)
+        mode = arguments?.getString("mode")
+        expectedTitle = arguments?.getString("expectedTitle")
+        if (mode == "offline-media") offline = OfflineMediaProbe(this, arguments)
+        start()
+    }
     override fun onStart() {
+        offline?.let { it.run(); return }
         if (mode == "mango-native-counts") { MangoNativeCountsProbe(this).run(); return }
         if (mode == "apple-queue-baseline") {
             val report = JSONObject().put("kind", "physical-public-apple-queue-before-ui-selection").put("candidateTitle", expectedTitle)

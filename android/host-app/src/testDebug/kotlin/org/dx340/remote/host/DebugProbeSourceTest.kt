@@ -22,6 +22,16 @@ class DebugProbeSourceTest {
         assertEquals("INVALID_SOURCE", error.message)
     }
 
+    @Test fun previewProbeMatchesOnlyFreshAppleSections() {
+        for (section in listOf("Albums", "Artists", "Songs", "Playlists"))
+            assertEquals(true, debugGridReturn(apple, "apple-downloads:$section", 0, null))
+        for (parent in listOf(null, "Songs", "ui:other", "apple-downloads:Unknown"))
+            assertEquals(false, debugGridReturn(apple, parent, 0, null))
+        assertEquals(false, debugGridReturn(mango, "apple-downloads:Songs", 0, null))
+        assertEquals(false, debugGridReturn(apple, "apple-downloads:Songs", 1, null))
+        assertEquals(false, debugGridReturn(apple, "apple-downloads:Songs", 0, "old"))
+    }
+
     @Test fun pagedQueueStillUsesTheExplicitlyRequestedAdapter() {
         val selections = mutableListOf<String>()
         prepareDebugProbeSource("GET_QUEUE", apple) { selections += it }

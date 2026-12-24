@@ -1287,17 +1287,17 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                     number?.toIntOrNull()?.let { payload.getJSONArray("items").getJSONObject(i).put("trackNumber", it) }
                 }
             }
-            // A long return from Now Playing or Recently Added can consume much
-            // of the reply budget. Keep the live rows. The phone can still use
-            // verified local previews and fetch others on the next visit.
             val elapsed = SystemClock.elapsedRealtime() - openedAt
-            val skipPreviews = (panels.started || top.started) && elapsed >= 4200 || songQuery != null && elapsed >= 5900
+            val skipPreviews = ApplePreviewBudget.skipAfterNavigation(elapsed,
+                returning = panels.started || top.started, gridReturn = gridReturn && section != null,
+                search = songQuery != null)
             val plan = if (known != null && !end && !parsed.downloadedRoot && !skipPreviews) runCatching {
                 AppleCovers.plan(this, read.window, parsed, read.nodes, read.bounds)
             }.getOrNull().orEmpty() else emptyList()
             // Counts only for the local developer diagnostic. Never persist
             // cover pixels, keys, names or contents of a phone cache.
             lastPreviews = JSONObject().put("requested", known != null).put("known", known?.size ?: 0)
+                .put("gridReturn", gridReturn).put("navigationMs", elapsed)
                 .put("planned", plan.size).put("status", if (skipPreviews) "navigation" else "skipped")
             if (plan.isEmpty() || known == null) { finish(payload, null); return }
             val timeout = Runnable {

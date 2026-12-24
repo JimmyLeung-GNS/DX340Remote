@@ -4,6 +4,29 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ApplePreviewBudgetTest {
+    @Test fun returnFromThePlayerUsesOnlyTheNegotiatedExtraTime() {
+        fun skip(ms: Long, extended: Boolean) =
+            ApplePreviewBudget.skipAfterNavigation(ms, returning = true, gridReturn = extended, search = false)
+        assertFalse(skip(4199, false))
+        assertTrue(skip(4200, false))
+        // Real offline DX340 return with a selected but empty lyrics panel.
+        assertTrue(skip(5439, false))
+        assertFalse(skip(5439, true))
+        assertFalse(skip(12199, true))
+        assertTrue(skip(12200, true))
+        assertTrue(skip(14000, true))
+    }
+
+    @Test fun ordinaryPagesAndSongSearchKeepTheirExistingLimits() {
+        fun skip(ms: Long, search: Boolean, returning: Boolean = false) =
+            ApplePreviewBudget.skipAfterNavigation(ms, returning, gridReturn = true, search = search)
+        assertFalse(skip(5900, false))
+        assertFalse(skip(5899, true))
+        assertTrue(skip(5900, true))
+        assertFalse(skip(4199, true, returning = true))
+        assertTrue(skip(4200, true, returning = true))
+    }
+
     @Test fun denseSongsAndMixedHeadersProtectEveryColdRow() {
         for (count in 1..10) for (header in listOf(false, true)) {
             val budget = ApplePreviewBudget(4800, count, header)

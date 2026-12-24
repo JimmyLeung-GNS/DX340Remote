@@ -1,0 +1,999 @@
+{
+  "date": "2026-12-24",
+  "baseCommit": "b2d1b5ead461c7ea14b4d4e4b1cec1dcb27ef977",
+  "includesLocalChanges": true,
+  "physicalDX340": {
+    "player": "DX340",
+    "android": "13",
+    "firmware": "eng.iBasso.20260812.181952",
+    "mango": "4.1.37 (240)",
+    "appleMusic": "7.1.0 (1635)",
+    "companion": "0.1.0 (1)",
+    "beforeApk": "cb50d619aa66a314f655aa68fd241513c004f071a2ba36180e6afa84a76b7ad3",
+    "interimApk": "62aff0d6a608effc41c25615da1f4c4eed3f9badcd8932edb394b25653fd7879",
+    "verifiedInstalledApk": "8d90079d2cfb8ea224c7488cd6edcda4c954bdc5c530176f0df70bf408bbc3b4",
+    "matchingSigner": true,
+    "testRunnerApk": "b92bd3ff3fd1b36a835010b3b651e10b6c2fbfbac4f82ee4d627c9f0f610c8a1",
+    "pausedChecks": {
+      "measurement": "DX340 adapters only. No BLE delivery or playback.",
+      "network": {
+        "bluetooth": "1",
+        "wifi": "0",
+        "mobile": "0",
+        "default": "none",
+        "airplane": "0"
+      },
+      "mangoArtwork": {
+        "width": 256,
+        "height": 256,
+        "bytes": 11587,
+        "sampleColors": 40,
+        "verified": true
+      },
+      "appleMusicArtwork": {
+        "width": 256,
+        "height": 253,
+        "bytes": 17192,
+        "sampleColors": 78,
+        "verified": true
+      },
+      "firstPass": "Incomplete before Mango browser was ready",
+      "interimBuild": {
+        "offlineBeforeAfter": true,
+        "displayOffUnchanged": true,
+        "sameSessions": true,
+        "mango": {
+          "ms": 4546,
+          "error": "SOURCE_TIMEOUT"
+        },
+        "chosen": null,
+        "appleMusic": {
+          "ms": 163,
+          "count": 0,
+          "limited": false
+        }
+      },
+      "updatedBuild": [
+        {
+          "offlineBeforeAfter": true,
+          "displayOffUnchanged": true,
+          "sameSessions": true,
+          "mango": {
+            "ms": 4870,
+            "count": 15,
+            "limited": true
+          },
+          "chosen": {
+            "ms": 421,
+            "bytes": 3733,
+            "timedLines": 75,
+            "matched": true
+          },
+          "appleMusic": {
+            "ms": 168,
+            "count": 0,
+            "limited": false
+          }
+        },
+        {
+          "offlineBeforeAfter": true,
+          "displayOffUnchanged": true,
+          "sameSessions": true,
+          "mango": {
+            "ms": 4796,
+            "count": 15,
+            "limited": true
+          },
+          "chosen": {
+            "ms": 411,
+            "bytes": 3733,
+            "timedLines": 75,
+            "matched": true
+          },
+          "appleMusic": {
+            "ms": 58,
+            "count": 0,
+            "limited": false
+          }
+        }
+      ],
+      "build": "cef8c82fafadcc31e11b8874c56c3cb6bb341f9910f9e2dda34c2d58573dfe60"
+    },
+    "appleVisibleLyrics": [
+      {
+        "build": "interim",
+        "elapsedMs": 6733,
+        "error": "LYRICS_UNAVAILABLE",
+        "lines": 0
+      },
+      {
+        "build": "updated",
+        "elapsedMs": 7293,
+        "error": "LYRICS_UNAVAILABLE",
+        "lines": 0
+      },
+      {
+        "build": "updated",
+        "elapsedMs": 7382,
+        "error": "LYRICS_UNAVAILABLE",
+        "lines": 0
+      },
+      {
+        "build": "updated",
+        "elapsedMs": 6776,
+        "error": "LYRICS_UNAVAILABLE",
+        "lines": 0
+      }
+    ],
+    "appleOfflinePages": [
+      {
+        "section": "Albums",
+        "page": 1,
+        "elapsedMs": 3050,
+        "rows": 4,
+        "eligible": 2,
+        "verifiedJpegs": 2,
+        "reusedSamePage": 0,
+        "rowsWithoutCapture": 2
+      },
+      {
+        "section": "Albums",
+        "page": 2,
+        "elapsedMs": 1691,
+        "rows": 4,
+        "eligible": 4,
+        "verifiedJpegs": 4,
+        "reusedSamePage": 0,
+        "rowsWithoutCapture": 0
+      },
+      {
+        "section": "Songs",
+        "page": 1,
+        "elapsedMs": 3301,
+        "rows": 8,
+        "eligible": 5,
+        "verifiedJpegs": 5,
+        "reusedSamePage": 0,
+        "rowsWithoutCapture": 3
+      },
+      {
+        "section": "Songs",
+        "page": 2,
+        "elapsedMs": 2277,
+        "rows": 10,
+        "eligible": 7,
+        "verifiedJpegs": 7,
+        "reusedSamePage": 0,
+        "rowsWithoutCapture": 3
+      },
+      {
+        "section": "Playlists",
+        "page": 1,
+        "elapsedMs": 3959,
+        "rows": 8,
+        "eligible": 5,
+        "verifiedJpegs": 5,
+        "reusedSamePage": 0,
+        "rowsWithoutCapture": 3
+      },
+      {
+        "section": "Playlists",
+        "page": 2,
+        "elapsedMs": 1803,
+        "rows": 8,
+        "eligible": 5,
+        "verifiedJpegs": 5,
+        "reusedSamePage": 0,
+        "rowsWithoutCapture": 3
+      },
+      {
+        "section": "Artists",
+        "page": 1,
+        "elapsedMs": 3185,
+        "rows": 11,
+        "eligible": 7,
+        "verifiedJpegs": 6,
+        "reusedSamePage": 1,
+        "rowsWithoutCapture": 4
+      },
+      {
+        "section": "Artists",
+        "page": 2,
+        "elapsedMs": 1957,
+        "rows": 10,
+        "eligible": 7,
+        "verifiedJpegs": 7,
+        "reusedSamePage": 0,
+        "rowsWithoutCapture": 3
+      }
+    ],
+    "after": {
+      "checkedHKT": "2026-12-24 07:18:26",
+      "approvedControllers": 4,
+      "browsingServicesBound": true,
+      "settingsUnchanged": true,
+      "level": 35,
+      "appleMs": 12891,
+      "mangoMs": 118287,
+      "wifiRestored": true,
+      "networkReturned": true,
+      "gatt": true,
+      "companionStatus": "CONTROLLER_CONNECTED",
+      "build": "cef8c82fafadcc31e11b8874c56c3cb6bb341f9910f9e2dda34c2d58573dfe60"
+    },
+    "mangoScreen": {
+      "checkedHKT": "2026-12-24 08:42",
+      "time": {
+        "play_current_position_tv": "01:58",
+        "play_duration_tv": "06:22"
+      },
+      "matchedSong": true,
+      "matchedAlbum": true,
+      "matchedArtist": true,
+      "lyricView": true,
+      "exposedCharacters": 0,
+      "samePositions": true,
+      "level": 35,
+      "network": {
+        "bluetooth": "1",
+        "wifi": "0",
+        "mobile": "0",
+        "default": "none",
+        "airplane": "0"
+      },
+      "build": "cef8c82fafadcc31e11b8874c56c3cb6bb341f9910f9e2dda34c2d58573dfe60"
+    },
+    "appleVocalChecks": {
+      "conditions": "Paused tracks in the existing Apple Music queue on DX340. Checked on the source, without phone delivery.",
+      "network": {
+        "bluetooth": "1",
+        "wifi": "0",
+        "mobile": "0",
+        "default": "none",
+        "airplane": "0"
+      },
+      "trials": [
+        {
+          "song": 1,
+          "start": "open",
+          "elapsedMs": 914,
+          "lines": 5,
+          "bytes": 233,
+          "matches": true,
+          "excerpt": true
+        },
+        {
+          "song": 1,
+          "start": "display off, app foreground",
+          "elapsedMs": 3038,
+          "lines": 5,
+          "bytes": 233,
+          "matches": true,
+          "excerpt": true,
+          "woke": true,
+          "sessionsUnchanged": true
+        },
+        {
+          "song": 2,
+          "start": "open",
+          "elapsedMs": 650,
+          "lines": 7,
+          "bytes": 286,
+          "matches": true,
+          "excerpt": true
+        },
+        {
+          "song": 2,
+          "start": "display off, launcher",
+          "elapsedMs": 3031,
+          "lines": 7,
+          "bytes": 286,
+          "matches": true,
+          "excerpt": true,
+          "woke": true,
+          "sessionsUnchanged": true
+        },
+        {
+          "song": 2,
+          "start": "display off, launcher, lyrics panel closed",
+          "elapsedMs": 3587,
+          "lines": 7,
+          "bytes": 286,
+          "matches": true,
+          "excerpt": true,
+          "woke": true,
+          "sessionsUnchanged": true,
+          "openedPanel": true
+        },
+        {
+          "song": 1,
+          "start": "return from the other song",
+          "elapsedMs": 950,
+          "lines": 5,
+          "bytes": 233,
+          "matches": true,
+          "excerpt": true
+        }
+      ],
+      "panelChecks": [
+        {
+          "song": 1,
+          "thumbnailSampleColors": 905,
+          "wordNodes": 40,
+          "lineNodes": 0
+        },
+        {
+          "song": 2,
+          "thumbnailSampleColors": 906,
+          "wordNodes": 0,
+          "lineNodes": 4
+        }
+      ],
+      "separateAttempt": {
+        "operation": "BROWSE",
+        "section": "Songs",
+        "outcome": "UI_SETUP_REQUIRED",
+        "ms": 5727
+      },
+      "after": {
+        "checkedHKT": "2026-12-24 09:27:42",
+        "sameQueueRevision": true,
+        "queueLength": 101,
+        "sameFirstPageEntries": 50,
+        "sameAppleSongArtistAlbumAndArtwork": true,
+        "applePositionBeforeMs": 12891,
+        "applePositionAfterMs": 13000,
+        "mangoPositionMs": 118287,
+        "bothPaused": true,
+        "level": 35,
+        "browsingServicesBound": true,
+        "gatt": true,
+        "wifiRestored": true,
+        "networkReturned": true,
+        "settingsUnchanged": true,
+        "receiptsRemoved": 15
+      },
+      "build": "cef8c82fafadcc31e11b8874c56c3cb6bb341f9910f9e2dda34c2d58573dfe60"
+    },
+    "originalTrackType": "instrumental",
+    "lyricSearchBuild": "cef8c82fafadcc31e11b8874c56c3cb6bb341f9910f9e2dda34c2d58573dfe60",
+    "returnAttempts": [
+      {
+        "sha256": "cef8c82fafadcc31e11b8874c56c3cb6bb341f9910f9e2dda34c2d58573dfe60",
+        "case": "empty lyrics selection over Songs",
+        "elapsedMs": 6261,
+        "error": "UI_SETUP_REQUIRED"
+      },
+      {
+        "sha256": "44caba891db2189824660c2be6f38e1080be31ba1d3baa28a254736ba2a7fd3f",
+        "case": "three cards visible above categories",
+        "elapsedMs": 6892,
+        "error": "UI_SETUP_REQUIRED"
+      },
+      {
+        "sha256": "f51e9e2311d98c4340e5eb0e8042bc0031b37ae45796287f29938ad9932f8dca",
+        "case": "short allowance skipped after navigation",
+        "elapsedMs": 5540,
+        "error": null,
+        "rows": 8,
+        "previews": 0
+      },
+      {
+        "sha256": "f51e9e2311d98c4340e5eb0e8042bc0031b37ae45796287f29938ad9932f8dca",
+        "case": "short allowance, ordinary repeat",
+        "elapsedMs": 4591,
+        "error": null,
+        "rows": 8,
+        "previews": 5
+      }
+    ],
+    "finalBuildChecks": {
+      "build": "8d90079d2cfb8ea224c7488cd6edcda4c954bdc5c530176f0df70bf408bbc3b4",
+      "network": {
+        "bluetooth": "1",
+        "wifi": "0",
+        "mobile": "0",
+        "default": "none",
+        "airplane": "0"
+      },
+      "displayOffUnchanged": true,
+      "sameSessions": true,
+      "sourceChecks": [
+        {
+          "source": "com.ibasso.music",
+          "playbackState": 2,
+          "paused": true,
+          "cover": {
+            "width": 256,
+            "height": 256,
+            "bytes": 11587,
+            "sampleColors": 40,
+            "verified": true
+          },
+          "localAvailable": true,
+          "automatic": {
+            "ms": 297,
+            "error": "LYRICS_UNAVAILABLE"
+          },
+          "versions": {
+            "ms": 4606,
+            "count": 15,
+            "limited": true
+          },
+          "choiceFound": true,
+          "choiceRank": 1,
+          "chosen": {
+            "ms": 436,
+            "bytes": 3733,
+            "timedLines": 75,
+            "matched": true
+          },
+          "sameSongAndPosition": true
+        },
+        {
+          "source": "com.apple.android.music",
+          "playbackState": 2,
+          "paused": true,
+          "cover": {
+            "width": 256,
+            "height": 253,
+            "bytes": 17192,
+            "sampleColors": 78,
+            "verified": true
+          },
+          "localAvailable": true,
+          "automatic": {
+            "ms": 139,
+            "error": "LYRICS_UNAVAILABLE"
+          },
+          "versions": {
+            "ms": 143,
+            "count": 0,
+            "limited": false
+          },
+          "sameSongAndPosition": true
+        }
+      ],
+      "appleVisibleExcerpts": [
+        {
+          "song": 1,
+          "startedAsleep": false,
+          "elapsedMs": 1111,
+          "bytes": 233,
+          "lines": 5,
+          "credits": false,
+          "excerpt": true,
+          "matches": true
+        },
+        {
+          "song": 2,
+          "startedAsleep": true,
+          "elapsedMs": 3040,
+          "bytes": 286,
+          "lines": 7,
+          "credits": false,
+          "excerpt": true,
+          "matches": true
+        }
+      ],
+      "secondVocalWake": {
+        "sameSessions": true,
+        "woke": true,
+        "display": "ON",
+        "opened": true,
+        "volume": [
+          "headset(4)",
+          35
+        ],
+        "matches": true,
+        "sameArt": true
+      },
+      "sectionChecks": [
+        {
+          "section": "Songs",
+          "start": "empty lyrics behind Home",
+          "startedAsleep": false,
+          "woke": null,
+          "elapsedMs": 8489,
+          "navigationMs": 7839,
+          "negotiatedProbe": true,
+          "knownCovers": 0,
+          "rows": 8,
+          "planned": 5,
+          "verifiedJpegs": 5,
+          "reused": 0,
+          "references": 5,
+          "stableLabels": true,
+          "stableLayout": true,
+          "sameSessions": true
+        },
+        {
+          "section": "Songs",
+          "start": "empty lyrics behind Home",
+          "startedAsleep": true,
+          "woke": true,
+          "elapsedMs": 9397,
+          "navigationMs": 7532,
+          "negotiatedProbe": true,
+          "knownCovers": 0,
+          "rows": 8,
+          "planned": 5,
+          "verifiedJpegs": 5,
+          "reused": 0,
+          "references": 5,
+          "stableLabels": true,
+          "stableLayout": true,
+          "sameSessions": true
+        },
+        {
+          "section": "Albums",
+          "start": "from Songs",
+          "startedAsleep": true,
+          "woke": true,
+          "elapsedMs": 5635,
+          "navigationMs": 3857,
+          "negotiatedProbe": true,
+          "knownCovers": 0,
+          "rows": 4,
+          "planned": 2,
+          "verifiedJpegs": 2,
+          "reused": 0,
+          "references": 2,
+          "stableLabels": true,
+          "stableLayout": true,
+          "sameSessions": true
+        },
+        {
+          "section": "Artists",
+          "start": "from Albums",
+          "startedAsleep": true,
+          "woke": true,
+          "elapsedMs": 5349,
+          "navigationMs": 3425,
+          "negotiatedProbe": true,
+          "knownCovers": 0,
+          "rows": 11,
+          "planned": 7,
+          "verifiedJpegs": 6,
+          "reused": 1,
+          "references": 7,
+          "stableLabels": true,
+          "stableLayout": true,
+          "sameSessions": true
+        },
+        {
+          "section": "Playlists",
+          "start": "from Artists",
+          "startedAsleep": true,
+          "woke": true,
+          "elapsedMs": 5259,
+          "navigationMs": 3421,
+          "negotiatedProbe": true,
+          "knownCovers": 0,
+          "rows": 8,
+          "planned": 5,
+          "verifiedJpegs": 5,
+          "reused": 0,
+          "references": 5,
+          "stableLabels": true,
+          "stableLayout": true,
+          "sameSessions": true
+        },
+        {
+          "section": "Songs",
+          "start": "after restoring services",
+          "startedAsleep": true,
+          "woke": true,
+          "elapsedMs": 5839,
+          "navigationMs": 3841,
+          "negotiatedProbe": true,
+          "knownCovers": 0,
+          "rows": 8,
+          "planned": 5,
+          "verifiedJpegs": 5,
+          "reused": 0,
+          "references": 5,
+          "stableLabels": true,
+          "stableLayout": true,
+          "sameSessions": true
+        },
+        {
+          "section": "Songs",
+          "start": "from visible vocal lyrics",
+          "startedAsleep": false,
+          "woke": null,
+          "elapsedMs": 6608,
+          "navigationMs": 6059,
+          "negotiatedProbe": true,
+          "knownCovers": 0,
+          "rows": 8,
+          "planned": 5,
+          "verifiedJpegs": 5,
+          "reused": 0,
+          "references": 5,
+          "stableLabels": true,
+          "stableLayout": true,
+          "sameSessions": true
+        }
+      ],
+      "sameFiveSongPreviews": true,
+      "after": {
+        "checkedHKT": "2026-12-24 10:01:22",
+        "verifiedReadback": true,
+        "approvedControllers": 4,
+        "browsingServicesBound": true,
+        "settingsUnchanged": true,
+        "level": 35,
+        "appleMs": 13000,
+        "mangoMs": 118287,
+        "wifiRestored": true,
+        "networkReturned": true,
+        "gatt": true,
+        "companionStatus": "CONTROLLER_CONNECTED",
+        "restoration": {
+          "queueMatch": true,
+          "position": 13000,
+          "mangoUnchanged": true,
+          "songRestored": true,
+          "sameArt": true,
+          "queueSize": 101,
+          "samePrefs": true
+        },
+        "receiptsRemoved": 40
+      },
+      "offlinePageSeries": {
+        "pages": 20,
+        "sections": {
+          "Songs": {
+            "pageRows": [
+              8,
+              10,
+              9,
+              10,
+              10
+            ],
+            "pageReferences": [
+              5,
+              7,
+              6,
+              6,
+              6
+            ],
+            "pageMs": [
+              7992,
+              2339,
+              2192,
+              2260,
+              2293
+            ],
+            "distinctRows": 47,
+            "rowsWithImage": 30,
+            "distinctJpegs": 29
+          },
+          "Albums": {
+            "pageRows": [
+              4,
+              4,
+              6,
+              4,
+              6
+            ],
+            "pageReferences": [
+              2,
+              4,
+              2,
+              4,
+              2
+            ],
+            "pageMs": [
+              3213,
+              1664,
+              1462,
+              1805,
+              1536
+            ],
+            "distinctRows": 24,
+            "rowsWithImage": 14,
+            "distinctJpegs": 14
+          },
+          "Artists": {
+            "pageRows": [
+              11,
+              10,
+              10,
+              10,
+              10
+            ],
+            "pageReferences": [
+              7,
+              7,
+              7,
+              7,
+              6
+            ],
+            "pageMs": [
+              3172,
+              1811,
+              1795,
+              1821,
+              1788
+            ],
+            "distinctRows": 49,
+            "rowsWithImage": 34,
+            "distinctJpegs": 32
+          },
+          "Playlists": {
+            "pageRows": [
+              8,
+              8,
+              8,
+              8,
+              8
+            ],
+            "pageReferences": [
+              5,
+              5,
+              5,
+              4,
+              5
+            ],
+            "pageMs": [
+              3104,
+              1561,
+              1590,
+              1488,
+              1477
+            ],
+            "distinctRows": 39,
+            "rowsWithImage": 24,
+            "distinctJpegs": 24
+          }
+        },
+        "totalRowAppearances": 162,
+        "totalDistinctRows": 159,
+        "distinctJpegs": 99,
+        "rowsWithImage": 102,
+        "network": {
+          "bluetooth": "1",
+          "wifi": "0",
+          "mobile": "0",
+          "default": "none",
+          "airplane": "0"
+        },
+        "albumDetails": [
+          {
+            "rowIndex": 2,
+            "gridPreview": false,
+            "samplesStable": true,
+            "namedImage": false,
+            "colors32x32": 9,
+            "headerPreview": false
+          },
+          {
+            "rowIndex": 3,
+            "gridPreview": false,
+            "samplesStable": true,
+            "namedImage": false,
+            "colors32x32": 1,
+            "headerPreview": false
+          },
+          {
+            "rowIndex": 0,
+            "gridPreview": true,
+            "samplesStable": true,
+            "namedImage": false,
+            "colors32x32": 1,
+            "headerPreview": false
+          }
+        ],
+        "steps": "Five consecutive pages per section using the installed adapter and no phone cache hints. Display on. No playback.",
+        "after": {
+          "checkedHKT": "2026-12-24 10:20:41",
+          "sameDeviceSettings": true,
+          "samePlaybackPositions": true,
+          "level": 35,
+          "wifiRestored": true,
+          "networkReturned": true,
+          "gatt": true,
+          "browsingServicesBound": true,
+          "foregroundRestored": true,
+          "receiptsRemoved": 43
+        }
+      }
+    }
+  },
+  "physicalPixel": {
+    "model": "Pixel 9a",
+    "android": "17",
+    "remote": "0.2.0 (2)",
+    "status": "installed in place and verified",
+    "earlierUSBFailure": "Windows retained a Pixel 9a device entry. ADB 36.0.0 and 37.0.3 did not enumerate the phone. Device descriptor and bulk writes returned Windows error 31. No wireless debugging service appeared.",
+    "usbRecoveredHKT": "2026-12-24 15:31:47",
+    "beforeApk": "1fca8ba0f3820ed38b5318a3253050859ae8e38b8359de8810018b837b18c32a",
+    "verifiedInstalledApk": "c037201ddd576c3f78c10d86c201789a755fc0e687aff03b55c9d261c3c32f73",
+    "readbackHKT": "2026-12-24 15:32:54",
+    "matchingSigner": true,
+    "uidAndGrantsPreserved": true,
+    "companion": "8d90079d2cfb8ea224c7488cd6edcda4c954bdc5c530176f0df70bf408bbc3b4",
+    "offlineBluetooth": {
+      "startHKT": "2026-12-24 15:35:01",
+      "dx340": {
+        "bluetooth": "1",
+        "wifi": "0",
+        "mobile": "0",
+        "default": "none",
+        "airplane": "0"
+      },
+      "pixel": {
+        "bluetooth": "1",
+        "wifi": "0",
+        "mobile": "1",
+        "default": "none",
+        "airplane": "0",
+        "sim": "ABSENT,NOT_READY",
+        "dataSub": "-1",
+        "cellular": "0"
+      },
+      "strictCellularOff": false,
+      "bothPausedAtChecks": true,
+      "level": 35,
+      "coldStarts": [
+        {
+          "source": "Apple Music",
+          "reconnectedByApproxSeconds": 2.4,
+          "currentArtRegionEqual": true,
+          "sampleBounds": [
+            85,
+            557,
+            315,
+            787
+          ],
+          "sampleGridSide": 32,
+          "distinctColors": 940,
+          "dx340RemainedAsleep": true
+        },
+        {
+          "source": "Mango Player",
+          "reconnectedByApproxSeconds": 2.6,
+          "currentArtRegionEqual": true,
+          "sampleBounds": [
+            85,
+            557,
+            315,
+            787
+          ],
+          "sampleGridSide": 32,
+          "distinctColors": 598,
+          "dx340RemainedAsleep": true
+        }
+      ],
+      "mango": {
+        "automatic": "no exact album match",
+        "recording": "explicit choice from Find in Music",
+        "durationMs": 382000,
+        "timedCues": 75,
+        "pausedMs": 118287,
+        "visibleMatchesBefore": 9,
+        "visibleMatchesAfter": 9,
+        "selectedCueMatchesBeforeAndAfter": true,
+        "savedNewCopy": true,
+        "unchangedSleepMarkers": true,
+        "writesThroughFirstSave": {
+          "HELLO": 1,
+          "AUTHORIZE": 1,
+          "SELECT_SOURCE": 1,
+          "GET_LYRICS": 3
+        },
+        "writesThroughReopenInNewProcess": {
+          "HELLO": 1,
+          "AUTHORIZE": 1
+        },
+        "verifiedHKT": "2026-12-24 15:39:20"
+      },
+      "appleMusic": {
+        "track": "instrumental",
+        "lyrics": "unavailable",
+        "staleMangoLines": 0,
+        "lyricRequests": 2,
+        "dx340Woke": true,
+        "verifiedHKT": "2026-12-24 15:40:26",
+        "phoneVocalExcerpt": "interrupted before test",
+        "phoneLocalMatch": "not tested",
+        "phoneLibraryPreviewPersistence": "not tested"
+      }
+    },
+    "after": {
+      "dx340UsbRemovalHKT": "2026-12-24 15:42:44",
+      "dx340WifiInitiallyOn": true,
+      "dx340WifiLastObserved": "off",
+      "dx340WifiRestored": "unverified after USB removal",
+      "pixelWifiRestored": true,
+      "pixelDefaultNetworkReturned": true,
+      "pixelCheckedHKT": "2026-12-24 15:44:35"
+    }
+  },
+  "softwareOnly": {
+    "releaseRemoteSha256": "c037201ddd576c3f78c10d86c201789a755fc0e687aff03b55c9d261c3c32f73",
+    "emulatedBluetooth": {
+      "android": 15,
+      "fixtureOnly": true,
+      "afterRestartWrites": {
+        "HELLO": 1,
+        "AUTHORIZE": 1,
+        "BROWSE": 2,
+        "SELECT_SOURCE": 1
+      },
+      "savedSourcesReopened": 2,
+      "coverRegionsEqual": true
+    },
+    "windowsReplay": {
+      "verifiedReferences": 42,
+      "restoredWithoutImagesOrKeys": 42,
+      "missingRows": 21,
+      "chosenMangoTimedCues": 75,
+      "simulatedAppleTimedCues": 61,
+      "finalFourSections": {
+        "rowCount": 31,
+        "restoredWithoutImagesOrKeys": 19,
+        "uniqueSaved": 18,
+        "missingRows": 12,
+        "incorrect": 0
+      },
+      "saveCovers": {
+        "pages": 20,
+        "sections": 4,
+        "distinctRows": 159,
+        "distinctStoredImages": 99,
+        "rowsWithImage": 102,
+        "missingRows": 57,
+        "restoredWithKeys": 102,
+        "restoredWithoutImagesOrKeys": 102,
+        "unverifiedShown": 0,
+        "realPhone": false
+      }
+    },
+    "jvm": {
+      "source-adapters": {
+        "tests": 332,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "core-protocol": {
+        "tests": 141,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "controller-core": {
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "library-cache": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "host-app": {
+        "tests": 235,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "flutterTests": 1528,
+    "lyricSearchBuildJvmCount": 726,
+    "lint": {
+      "controller-core": {},
+      "host-app": {
+        "Warning": 41
+      },
+      "source-adapters": {
+        "Warning": 1
+      }
+    }
+  }
+}

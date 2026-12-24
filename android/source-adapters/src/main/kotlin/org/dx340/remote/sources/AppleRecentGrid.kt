@@ -10,40 +10,67 @@ object AppleRecentGrid {
     data class Tile(val artist: String, val title: String?)
     data class Grid(val path: String, val tiles: List<Tile>)
 
-    data class Covered(val categories: List<String>, val tiles: List<Tile>)
+    data class Covered(val categories: List<String>, val tiles: List<Tile>, val cards: List<String> = emptyList())
+
+    // At this scroll position Apple Music 7.1 frames three named cards
+    // above the complete category list. Their Button nodes are inert. Match
+    // this group exactly and retain only labels for a second stable sample.
+    private fun cardLabels(content: List<UiNode>, list: String): List<String>? {
+        val cards = content.filter { it.className == "android.widget.Button" }
+        if (cards.isEmpty()) return emptyList()
+        if (cards.size != 3) return null
+        val byPath = content.associateBy { it.path }
+        return (0..2).map { i ->
+            val slot = "$list.$i"
+            fun part(suffix: String, type: String = VIEW, clickable: Boolean = false): UiNode? {
+                val path = slot + suffix
+                return byPath[path]?.takeIf {
+                    it.parent == path.substringBeforeLast('.') && it.id.isEmpty() && it.className == type &&
+                        it.clickable == clickable && it.enabled && !it.selected && !it.forward && !it.backward &&
+                        it.description.isEmpty() && (if (type == TEXT) it.text.isNotBlank() else it.text.isEmpty())
+                }
+            }
+            if (content.count { it.path.startsWith("$slot.") } != 5 || part("") == null ||
+                part(".0", clickable = true) == null || part(".0.0") == null || part(".0.0.0") == null ||
+                part(".0.2", "android.widget.Button") == null) return null
+            part(".0.1", TEXT)?.text ?: return null
+        }
+    }
 
     // The Queue and its seek bar have their own scroll actions. Only inspect
     // the Library layer here. No path from behind the panel leaves this check.
     internal fun covered(nodes: List<UiNode>, layer: UiNode): Covered? {
         val content = nodes.filter { it.path.startsWith(layer.path + ".") }
-        if (content.any { (it.className != VIEW && it.className != TEXT) || it.selected ||
+        val grid = inspect(content, layer) ?: return null
+        val list = grid.path
+        val cards = cardLabels(content, list) ?: return null
+        if (content.any { (it.className != VIEW && it.className != TEXT && it.className != "android.widget.Button") ||
+                it.selected ||
                 it.description.isNotEmpty() && it.description != "New Playlist" && it.description != "More Options" ||
                 it.id.isNotEmpty() && !it.id.startsWith(RECENT) && !it.id.startsWith("library_categories-") &&
                 it.id != "recently_added_header" }) return null
-        val grid = inspect(content, layer) ?: return null
-        val list = grid.path
         val labels = content.filter { it.id.startsWith("library_categories-") }
         val headings = content.filter { it.id == "recently_added_header" }
         // As the top rows leave the viewport, only a suffix of the observed
         // categories and the Recently Added heading remain, then just tiles.
-        if (headings.isEmpty() && labels.isEmpty()) return Covered(emptyList(), grid.tiles)
+        if (cards.isEmpty() && headings.isEmpty() && labels.isEmpty()) return Covered(emptyList(), grid.tiles)
         val heading = headings.singleOrNull() ?: return null
-        if (heading.parent != list || heading.path != "$list.${labels.size}" ||
+        if (heading.parent != list || heading.path != "$list.${cards.size + labels.size}" ||
             heading.className != TEXT || heading.text != "Recently Added" || heading.clickable || !heading.enabled)
             return null
         val order = listOf("Playlists", "Artists", "Albums", "Songs", "Downloaded", "TV & Movies")
-        if (labels.size > order.size) return null
+        if (labels.size > order.size || (cards.isNotEmpty() && labels.size != order.size)) return null
         val visible = order.takeLast(labels.size)
         val byPath = content.associateBy { it.path }
         for ((index, name) in visible.withIndex()) {
-            val parent = byPath["$list.$index"] ?: return null
+            val parent = byPath["$list.${cards.size + index}"] ?: return null
             val label = byPath["${parent.path}.1"] ?: return null
             if (parent.parent != list || parent.className != VIEW || parent.id.isNotEmpty() ||
                 !parent.clickable || !parent.enabled || label.parent != parent.path || label.className != TEXT ||
                 label.id != "library_categories-$name" || label.text != name || label.clickable || !label.enabled)
                 return null
         }
-        return Covered(visible, grid.tiles)
+        return Covered(visible, grid.tiles, cards)
     }
 
     fun inspect(nodes: List<UiNode>, layer: UiNode): Grid? {

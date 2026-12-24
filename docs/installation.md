@@ -168,6 +168,20 @@ On this DX340, finishing instrumentation also left the enabled optional browsing
 
 For the native/assisted capability-boundary component test, prefer the debug receiver's `CHECK_MANGO_CAPABILITIES` operation documented in test-results/2026-10-29-source-recovery.md. It uses actual native Mango with simulated readiness/verification in temporary isolated preferences and sends no playback command. The actual run kept the same process and both service bindings. It requires privileged DUMP access, is absent from release and does not test phone Bluetooth. The older instrumentation mode still restarts the target process.
 
+### Paused offline media probe
+
+For isolated tests only. Start with both sources paused and verify the display, output, grants, radio settings and package identities. Disconnect the phone first. Instrumentation interrupts the Companion process and its Bluetooth service. Build the separate `:host-app:assembleDebugAndroidTest` APK from the same source as the installed Companion and verify signing against the target and any existing test package.
+
+After selecting the verified player serial in `$serial` and installing the test package, this reports counts, state and timings without emitting song text or cover bytes.
+
+```powershell
+& $adb -s $serial shell am instrument -w -r -e mode offline-media org.dx340.remote.host.test/org.dx340.remote.host.SourceProbeInstrumentation
+```
+
+To check one explicitly identified Mango recording, supply **both** `-e mangoAlbum` and `-e mangoFile` with the exact folder label and audio filename, each quoted for the Android shell. Otherwise the runner lists candidate counts without opening a manually chosen file. It never starts playback. Compare the reported source, paused state, artwork checks and file results separately. Check the network and display wake records before and after. The runner does not enforce offline conditions or verify phone delivery.
+
+Reopen Companion. Verify controller reconnection and that previously enabled browsing services are bound. During [the DX340 test](test-results/2026-12-24-physical-offline-media.md) the system left both services unbound after instrumentation. Reapplying the verified identical Companion APK in place restored them. Keep the device settings and approvals intact.
+
 ## Local output-volume verification
 
 With the updated Companion and shared phone app, open **Player**. Verify that the [volume slider and step buttons](connection-guide.md#control-the-player-volume) show the current DX340 level without a setup prompt or a write on connect. Start with a low, comfortable wheel setting on the intended output and only one active local music app.

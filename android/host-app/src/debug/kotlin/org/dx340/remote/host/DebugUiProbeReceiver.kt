@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import org.dx340.remote.protocol.ReplyBudget
 import org.json.JSONObject
 import java.io.File
 
@@ -17,6 +18,14 @@ internal fun prepareDebugProbeSource(operation: String, requested: String, selec
         select(requested)
     }
     return requested
+}
+
+// Mirror a controller's negotiated first section request for physical
+// preview checks. The ordinary probe stays on the shorter budget.
+internal fun debugGridReturn(source: String, parent: String?, page: Int, revision: String?): Boolean {
+    val prefix = "apple-downloads:"
+    return source == AppleMusicAccessibilityService.PACKAGE && parent != null && parent.startsWith(prefix) &&
+        ReplyBudget.supportsGridReturn(parent.removePrefix(prefix), page, revision == null)
 }
 
 /** Debug APK only; sender must hold signature/privileged DUMP permission (ADB shell). No network. */
@@ -258,8 +267,14 @@ class DebugUiProbeReceiver : BroadcastReceiver() {
                 // receipt must never rebroadcast a possibly dispatched playback command.
                 releasePending()
             } else if (operation == "BROWSE") {
-                sources.browseAuthorized(intent.getStringExtra("parent"), intent.getIntExtra("page", 0), intent.getStringExtra("revision"),
-                    ::stillActive, if (intent.getBooleanExtra("covers", false)) emptySet() else null, done = ::finish)
+                val parent = intent.getStringExtra("parent")
+                val page = intent.getIntExtra("page", 0)
+                val revision = intent.getStringExtra("revision")
+                val gridReturn = intent.getBooleanExtra("appleGridReturn", false)
+                require(!gridReturn || debugGridReturn(probeSource, parent, page, revision)) { "INVALID_ARGUMENT" }
+                sources.browseAuthorized(parent, page, revision, ::stillActive,
+                    if (intent.getBooleanExtra("covers", false)) emptySet() else null,
+                    gridReturn = gridReturn, done = ::finish)
             } else finish(null, "UNSUPPORTED_OPERATION")
         } catch (e: Exception) { finish(null, e.message ?: "DEBUG_PROBE_FAILED") }
     }

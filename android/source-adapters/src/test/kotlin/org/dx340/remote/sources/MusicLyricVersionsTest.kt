@@ -153,6 +153,42 @@ class MusicLyricVersionsTest {
         })
     }
 
+    @Test fun slowStorageReturnsVerifiedChoicesAndFlagsAnIncompleteSearch() {
+        val visits = mutableListOf<List<String>>()
+        val partial = MusicLyricVersions.find(song, { visits.size >= 3 }) { path ->
+            visits += path
+            listing(path)
+        }
+        assertEquals(listOf("Band", "Band - 2025 - Live"), visits.last())
+        assertEquals(3, visits.size)
+        assertTrue(partial.limited)
+        assertEquals("04. Test.flac", partial.files.single().entry.name)
+        val page = versions.offer(controller, binding, 100, partial)
+        assertTrue(page.getBoolean("limited"))
+        val item = page.getJSONArray("items").getJSONObject(0)
+        assertEquals(partial.files.single(), versions.selected(controller, binding, item.getString("id"), 101))
+    }
+
+    @Test fun searchDeadlineBeforeAlbumsDoesNotPretendThereWereNoMatchingRecordings() {
+        val partial = MusicLyricVersions.find(song, { true }) { path ->
+            assertTrue(path.isEmpty())
+            listing(path)
+        }
+        assertTrue(partial.limited)
+        assertTrue(partial.files.isEmpty())
+    }
+
+    @Test fun lastCompletedFolderDoesNotMarkACompleteSearchAsPartial() {
+        var finished = false
+        val all = MusicLyricVersions.find(song, { finished }) { path ->
+            if (path.lastOrNull() == "Disc 1") finished = true
+            listing(path)
+        }
+        assertTrue(finished)
+        assertFalse(all.limited)
+        assertEquals(2, all.files.size)
+    }
+
     @Test fun missingAlbumAllowsUserChoiceButNeverAnAutomaticMatch() {
         val noAlbum = song.copy(album = "")
         assertNotNull(MusicLyrics.lookupKey("mango", noAlbum))

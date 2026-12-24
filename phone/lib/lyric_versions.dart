@@ -49,6 +49,7 @@ class _VersionsOnPlayerState extends State<LyricVersionsOnPlayer> {
       _ticket = ticket;
       _opening = choice;
       _message = null;
+      if (choice == null) _page = null;
     });
     final page = choice == null
         ? await r.listMusicVersions(widget.session, ticket)
@@ -110,19 +111,22 @@ class _VersionsOnPlayerState extends State<LyricVersionsOnPlayer> {
         ],
         if (_message != null)
           Semantics(liveRegion: true, child: Text(_message!)),
-        if (page != null && choices.isEmpty && !busy)
+        if (page != null && choices.isEmpty && !page.limited && !busy)
           const Text(
             'No matching .lrc files found. Go back to add a file from this phone.',
           ),
         if (page?.limited == true)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'Only part of this artist’s library was checked.',
-              style: TextStyle(color: Colors.white70),
+              choices.isEmpty
+                  ? 'The search stopped early. Reload the list or add a file from this phone.'
+                  : 'Only part of this artist’s library was checked.',
+              style: const TextStyle(color: Colors.white70),
             ),
           ),
-        if (_message != null || (!busy && choices.isEmpty))
+        if (_message != null ||
+            (!busy && (choices.isEmpty || page?.limited == true)))
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(

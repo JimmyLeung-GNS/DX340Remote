@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.CancellationSignal
 import android.os.Handler
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import org.json.JSONObject
@@ -13,6 +14,10 @@ import java.util.concurrent.Executors
 /** Read only the local, explicitly chosen Music tree. Never enumerate other storage. */
 class MusicFolder(private val context: Context, private val main: Handler) {
     companion object {
+        // The picker can visit 32 album/disc folders. Leave time to finish
+        // the last query and send the choices within the 30 s BLE budget.
+        private const val VERSION_SCAN_MS = 8_000L
+        private const val VERSION_TIMEOUT_MS = 11_000L
         private const val AUTHORITY = "com.android.externalstorage.documents"
         private const val ROOT_ID = "primary:Music"
         private val tree get() = DocumentsContract.buildTreeDocumentUri(AUTHORITY, ROOT_ID)
@@ -97,10 +102,11 @@ class MusicFolder(private val context: Context, private val main: Handler) {
 
     internal fun versions(song: MusicLyrics.Song, allowed: () -> Boolean,
                           done: (MusicLyricVersions.Matches?, String?) -> Unit) {
+        val deadline = SystemClock.elapsedRealtime() + VERSION_SCAN_MS
         task(null, allowed, { signal ->
             require(shared(context))
-            MusicLyricVersions.find(song) { listing(it, signal) }
-        }) { matches, issue ->
+            MusicLyricVersions.find(song, { SystemClock.elapsedRealtime() >= deadline }) { listing(it, signal) }
+        }, timeoutMs = VERSION_TIMEOUT_MS) { matches, issue ->
             if (!shared(context)) done(null, "EXPIRED_ITEM") else done(matches, issue)
         }
     }
@@ -143,7 +149,7 @@ class MusicFolder(private val context: Context, private val main: Handler) {
     }
 
     private fun <T> task(exact: String?, allowed: () -> Boolean, work: (CancellationSignal) -> T,
-                         done: (T?, String?) -> Unit) {
+                         timeoutMs: Long = 4_500L, done: (T?, String?) -> Unit) {
         if (!available || worker.isShutdown) return done(null, "MUSIC_FOLDER_UNAVAILABLE")
         if (!allowed()) return done(null, "AUTHORIZATION_DENIED")
         if (pending.size >= 3) return done(null, "SOURCE_BUSY")
@@ -157,7 +163,7 @@ class MusicFolder(private val context: Context, private val main: Handler) {
         }
         timeout = Runnable { finish(null, "SOURCE_TIMEOUT") }
         pending[signal] = { finish(null, "STALE_LIBRARY") }
-        main.postDelayed(timeout, 4500)
+        main.postDelayed(timeout, timeoutMs)
         worker.execute {
             val result = runCatching { work(signal) }
             main.post {

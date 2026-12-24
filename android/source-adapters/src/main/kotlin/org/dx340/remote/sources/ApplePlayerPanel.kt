@@ -14,7 +14,7 @@ object ApplePlayerPanel {
     private val sections = setOf("Playlists", "Artists", "Albums", "Songs")
 
     enum class Page { PLAYLIST, ALBUM, SECTION, DOWNLOADED, LIBRARY }
-    enum class Panel { QUEUE, PLAYER, LYRICS }
+    enum class Panel { QUEUE, PLAYER, LYRICS, EMPTY_LYRICS }
     data class View(val window: Int, val track: String, val panel: Panel, val page: Page, val section: String?,
                     val scrolled: AppleRecentGrid.Covered? = null)
 
@@ -52,6 +52,24 @@ object ApplePlayerPanel {
                 child(history, "header_main_title_textview", LABEL)?.text == "History" &&
                 child(heading, "header_main_title_textview", LABEL)?.text == "Continue Playing"
         }
+        // Apple Music 7.1.0 can leave View Full Lyrics selected over the
+        // cover of an instrumental. There is no lyric list to read. Accept
+        // only the observed full player controls for navigation, keeping
+        // this distinct from a panel opening or closing between samples.
+        fun emptyLyricsPlayer(): Boolean {
+            if (nodes.any { it.id == ID + "current_player_item" || it.id == ID + "lyrics_main_content" })
+                return false
+            val controls = child(panel, "player_controls", GROUP) ?: return false
+            val seek = child(controls, "seek_bar_controls", "android.widget.LinearLayout") ?: return false
+            if (child(seek, "progress", "android.widget.SeekBar") == null) return false
+            fun button(name: String) = child(controls, name, "android.widget.ImageView")?.takeIf { it.clickable }
+            val lyrics = button("player_lyrics") ?: return false
+            val queueButton = button("player_queue") ?: return false
+            val playback = button("play_pause") ?: return false
+            return lyrics.selected && lyrics.description == "View Full Lyrics" &&
+                !queueButton.selected && queueButton.description == "Player Queue" &&
+                (playback.description == "Play" || playback.description == "Pause")
+        }
         val kind = when {
             queue != null && current != null &&
                 child(current, "mini_player_title", LABEL)?.text == playing.title &&
@@ -65,6 +83,7 @@ object ApplePlayerPanel {
                 when {
                     expanded.container != null -> Panel.LYRICS
                     current == null && !expanded.selected -> Panel.PLAYER
+                    expanded.selected && emptyLyricsPlayer() -> Panel.EMPTY_LYRICS
                     else -> return null
                 }
             }

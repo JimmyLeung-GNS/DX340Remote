@@ -611,6 +611,41 @@ void main() {
     );
 
     testWidgets(
+      '$platform partial offline search can reload before choosing an album',
+      (t) async {
+        var searches = 0;
+        final (_, b, store) = await _mount(
+          t,
+          platform,
+          initial: _versionsState(apple: true),
+          read: (args) async {
+            if (args['version'] != 'list') return _versionsResponse(args);
+            searches++;
+            final page = _versionsPage()..['limited'] = searches < 3;
+            if (searches == 1) page['items'] = [];
+            return page;
+          },
+        );
+        expect(find.textContaining('Use Find in Music'), findsOneWidget);
+        await _tap(t, find.text('Find in Music'));
+        expect(find.textContaining('search stopped early'), findsOneWidget);
+        expect(find.textContaining('No matching .lrc'), findsNothing);
+        await _tap(t, find.text('Reload list'));
+        expect(find.text('Concert 1'), findsOneWidget);
+        expect(find.textContaining('Only part of this artist'), findsOneWidget);
+        await _tap(t, find.text('Reload list'));
+        expect(find.text('Reload list'), findsNothing);
+        expect(find.textContaining('Only part of this artist'), findsNothing);
+        await _tap(t, find.text('Concert 1'));
+        expect(find.text('Chosen version'), findsOneWidget);
+        expect(store.writes, 0);
+        expect(searches, 3);
+        expect(b.calls.every((c) => c.$1 == 'lyrics'), isTrue);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
       '$platform shows a shorter partial list, stale selection and an empty retry',
       (t) async {
         var reload = false;

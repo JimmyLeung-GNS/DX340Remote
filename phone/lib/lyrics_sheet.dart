@@ -420,6 +420,8 @@ class _LyricsPageState extends State<_LyricsPage> {
     'LYRICS_UNAVAILABLE'
         when r.canChooseMusicLyrics && r.panelLyricsKey.isEmpty =>
       'No exact match. Choose the right album in Music or add a file from this phone.',
+    'LYRICS_UNAVAILABLE' when r.canChooseMusicLyrics =>
+      'Apple Music didn’t show lyrics. Use Find in Music to choose a recording, or add a file from this phone.',
     _ when r.musicLyrics || r.panelLyricsKey.isEmpty =>
       'No readable .lrc file matched this song in Music. Check that the filenames match, or add a copy from this phone.',
     _ =>

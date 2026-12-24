@@ -82,7 +82,13 @@ internal class MusicLyricVersions {
         // Read the likeliest album and its discs before the directory limit.
         // At equal priority, scan albums before discs. Never inspect another
         // artist, a lyric body or an audio file while preparing the choices.
-        fun find(song: MusicLyrics.Song, listing: (List<String>) -> MusicCatalog.Listing): Matches {
+        fun find(song: MusicLyrics.Song, listing: (List<String>) -> MusicCatalog.Listing): Matches =
+            find(song, { false }, listing)
+
+        // A bounded search can still offer verified choices. A time limit is
+        // never interpreted as a complete search or an automatic selection.
+        fun find(song: MusicLyrics.Song, outOfTime: () -> Boolean,
+                 listing: (List<String>) -> MusicCatalog.Listing): Matches {
             val artist = MusicLyrics.artistDirectory(song, listing) ?: return Matches(emptyList(), false)
             val order = AlbumOrder(song)
             val folders = java.util.PriorityQueue(compareByDescending<List<String>> { order.rank(it) }
@@ -97,6 +103,7 @@ internal class MusicLyricVersions {
             var directories = 0
             var limited = false
             while (folders.isNotEmpty()) {
+                if (outOfTime()) return result(true)
                 val parent = folders.remove()
                 if (parent.size > 1 && ++directories > MAX_ALBUMS) return result(true)
                 val page = listing(parent)
