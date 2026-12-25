@@ -1,5 +1,11 @@
 # Implementation status
 
+## 26 December 2026 · 01:15 HKT · Windows checks and physical Mango replay
+
+[Read the results and exact installed APK hashes](test-results/2026-12-26-windows-mango.md). The Pixel and DX340 received matching-signer updates in place. The final replay verified automatic local lyrics across two natural changes while the player display stayed off. It also verified visible timer recovery, a stale reading, a saved version after a phone process restart and the existing Bluetooth approval. Keep the earlier lookup miss, failed timing run and ambiguous boundary samples separate. Windows analysis, 1,548 filtered phone tests, 124 focused Android tests and ten portable Swift tests passed.
+
+Apple Music was restored as the selected source and stayed paused. Mango was left at 0:47 of 0:59 on item 21. Recheck before testing. The next physical gates are the iPhone and Watch builds on a Mac, their simultaneous timer and song-change behavior, transfer to the Watch and the remaining outdoor and disconnected-network checks. No volume tests or store uploads.
+
 ## 25 December 2026 · 22:56 HKT · Windows PC handoff
 
 **Paused for the device switch.** [Latest evidence, package identities, commands and next steps](test-results/2026-12-25-windows-resume.md). The installed Companion passed 70 focused tests. The last iPhone test command was interrupted before it began. Updated iPhone code and Watch 7 are uninstalled and their end-to-end behavior is unverified. The target for continuation is a Windows PC. The next check is the scoped Flutter reader suite. Preserve the existing player, grants, approvals, pairings, downloads and backups. Volume testing is closed.

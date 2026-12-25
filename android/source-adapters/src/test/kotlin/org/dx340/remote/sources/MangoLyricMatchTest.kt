@@ -65,6 +65,51 @@ class MangoLyricMatchTest {
         assertNull(find(tree + (folder to MusicCatalog.Listing(listOf(file, other.copy(name = "Écho.mp3")), setOf(sidecar)))))
     }
 
+    @Test fun differentLengthM4aOnAnotherDiscDoesNotHideAnExactConcertFlac() {
+        val other = file.copy(name = "01_13_Écho.m4a")
+        val artist = listOf(song.artist)
+        val disc = artist + "Studio" + "Disc 1"
+        val library = tree + mapOf(
+            artist to MusicCatalog.Listing(listOf(dir(folder.last()), dir("Studio"))),
+            disc.dropLast(1) to MusicCatalog.Listing(listOf(dir("Disc 1"))),
+            disc to MusicCatalog.Listing(listOf(other), setOf("01_13_Écho.lrc"))
+        )
+        for (duration in listOf(194_219L, 65_000L)) {
+            val checked = mutableListOf<MusicCatalog.Entry>()
+            val found = find(library) {
+                checked += it.entry
+                if (it == recording) tags else MangoLyricMatch.Tags(null, null, null, duration)
+            }
+            assertEquals(listOf(file, other), checked)
+            assertEquals(MusicLyrics.Document(folder, sidecar, recording), found)
+        }
+        // The other recording cannot supply lyrics, or be assumed different
+        // merely because it is not a supported Mango play target.
+        for (duration in listOf(null, -1L, 0L, song.duration - 1, song.duration, song.duration + 1, Long.MAX_VALUE)) {
+            assertNull(find(library) { if (it == recording) tags else tags.copy(durationMs = duration) })
+        }
+        assertNull(find(library) { if (it == recording) tags else null })
+        assertNull(find(library + (folder to MusicCatalog.Listing(emptyList()))))
+        assertFalse(other.playable)
+        assertFalse(library.getValue(disc).hasLyrics(other))
+        assertNull(MusicLyrics.sidecar(MusicCatalog.File(disc, other, song.epoch)))
+    }
+
+    @Test fun metadataOnlyChecksRequireAnUnchangedProviderListingAndNeverGrantPlayback() {
+        val other = file.copy(name = "02. Écho.m4a")
+        val candidate = MusicCatalog.File(folder, other, song.epoch)
+        assertTrue(candidate.matchesForMetadata(other))
+        assertFalse(candidate.matches(other))
+        for (changed in listOf(null, other.copy(bytes = 10), other.copy(modified = 11),
+            other.copy(name = "03. Écho.m4a"), other.copy(directory = true))) {
+            assertFalse(candidate.matchesForMetadata(changed))
+        }
+        for (invalid in listOf(other.copy(bytes = 0), other.copy(modified = 0), other.copy(directory = true),
+            other.copy(name = "Écho.txt"), other.copy(name = "../Écho.m4a"), other.copy(name = ".Écho.mp3"))) {
+            assertFalse(candidate.copy(entry = invalid).matchesForMetadata(invalid))
+        }
+    }
+
     @Test fun neverOverridesDirectSelectionAlbumAnchorAppleOrStaleBinding() {
         val other = song.copy(epoch = "old")
         for (request in listOf(binding().copy(file = recording), binding().copy(albumAnchor = recording),

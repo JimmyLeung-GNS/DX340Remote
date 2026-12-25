@@ -117,20 +117,26 @@ class MusicFolder(private val context: Context, private val main: Handler) {
     private fun recordingTags(file: MusicCatalog.File, signal: CancellationSignal): MangoLyricMatch.Tags? {
         signal.throwIfCanceled()
         val entry = file.entry
-        if (!file.matches(children(file.parent, entry.name, signal).singleOrNull())) error("STALE_LIBRARY")
+        if (!file.matchesForMetadata(children(file.parent, entry.name, signal).singleOrNull())) error("STALE_LIBRARY")
         val id = (listOf(ROOT_ID) + file.path).joinToString("/")
         val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
         val descriptor = context.contentResolver.openFileDescriptor(uri, "r", signal) ?: return null
         return descriptor.use { fd ->
             if (fd.statSize != entry.bytes) error("STALE_LIBRARY")
             MediaMetadataRetriever().use { reader ->
-                reader.setDataSource(fd.fileDescriptor)
+                try {
+                    reader.setDataSource(fd.fileDescriptor)
+                } catch (_: IllegalArgumentException) {
+                    return null // No reliable duration. Keep the result ambiguous.
+                }
                 signal.throwIfCanceled()
+                val duration = reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+                if (!entry.playable) return MangoLyricMatch.Tags(null, null, null, duration)
                 MangoLyricMatch.Tags(
                     reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE),
                     reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST),
                     reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM),
-                    reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+                    duration
                 )
             }
         }

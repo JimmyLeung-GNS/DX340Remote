@@ -25,6 +25,9 @@ internal class MusicCatalog {
     }
     data class Entry(val name: String, val directory: Boolean, val bytes: Long, val modified: Long) {
         val playable get() = !directory && supported(name) && bytes > 0 && modified > 0
+        // A listed recording may help rule out a namesake by duration.
+        // This grants neither a playback handle nor access to its sidecar.
+        val canCheckDuration get() = !directory && bytes > 0 && modified > 0 && include(name, false)
     }
     /** Computed on the directory worker. Include off-screen entries, since
      * insertion or replacement can shift a later page without changing total. */
@@ -54,6 +57,7 @@ internal class MusicCatalog {
     data class File(val parent: List<String>, val entry: Entry, val revision: String) {
         val path get() = parent + entry.name
         fun matches(latest: Entry?) = entry.playable && entry == latest
+        fun matchesForMetadata(latest: Entry?) = entry.canCheckDuration && entry == latest
     }
     private var epoch = ""
     private val folders = LinkedHashMap<String, List<String>>()

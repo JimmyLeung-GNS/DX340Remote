@@ -25,11 +25,12 @@ object Wire {
 }
 
 class Reassembler(private val now: () -> Long = { System.nanoTime() / 1_000_000 }) {
+    data class Message(val bytes: ByteArray, val firstFrameAt: Long)
     private data class Partial(val count: Int, val start: Long, var lastProgress: Long, val pieces: MutableList<ByteArray>, var bytes: Int)
     private val partials = mutableMapOf<Int, Partial>()
     fun clear() = partials.clear()
-    fun accept(frame: ByteArray): ByteArray? {
-        val time = now()
+    fun accept(frame: ByteArray): ByteArray? = acceptTimed(frame)?.bytes
+    fun acceptTimed(frame: ByteArray, time: Long = now()): Message? {
         partials.entries.removeAll { time < it.value.lastProgress || time - it.value.lastProgress >= 10000 || time - it.value.start >= 60000 }
         require(frame.size in 9..512) { "MALFORMED_FRAME" }
         val b = ByteBuffer.wrap(frame)
@@ -49,6 +50,9 @@ class Reassembler(private val now: () -> Long = { System.nanoTime() / 1_000_000 
         p.lastProgress = time
         if (p.pieces.size != count) return null
         partials.remove(id)
-        return ByteArray(p.bytes).also { result -> var offset = 0; p.pieces.forEach { it.copyInto(result, offset); offset += it.size } }
+        val result = ByteArray(p.bytes)
+        var offset = 0
+        p.pieces.forEach { it.copyInto(result, offset); offset += it.size }
+        return Message(result, p.start)
     }
 }

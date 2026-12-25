@@ -25,7 +25,7 @@ enum class CentralPhase { SEARCHING, CONNECTING, CHECKING, RETRYING, WAITING, FA
 
 @SuppressLint("MissingPermission")
 class BleCentral(private val context: Context, private val status: (String) -> Unit, private val discovered: (BluetoothDevice) -> Unit,
-                 private val ready: () -> Unit, private val message: (ByteArray) -> Unit,
+                 private val ready: () -> Unit, private val message: (ByteArray, Long) -> Unit,
                  private val phase: (CentralPhase) -> Unit = {},
                  private val interruptedSetup: () -> String? = { null }, private val lost: () -> Unit) {
     private val main = Handler(Looper.getMainLooper())
@@ -181,12 +181,18 @@ class BleCentral(private val context: Context, private val status: (String) -> U
             }
         } }
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) { receive(g, value) }
-        override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) { if (android.os.Build.VERSION.SDK_INT < 33) receive(g, c.value) }
+        override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) { if (android.os.Build.VERSION.SDK_INT < 33) receive(g, c.value.copyOf()) }
     }
-    private fun receive(g: BluetoothGatt, value: ByteArray) { main.post {
-        if (g != gatt || !established) return@post
-        try { assembler.accept(value)?.let(message) } catch (_: IllegalArgumentException) { fail("Malformed Bluetooth reply; reconnect") }
-    } }
+    private fun receive(g: BluetoothGatt, value: ByteArray) {
+        // Charge both fragment transfer and time waiting on the main thread to the observation.
+        val receivedAt = android.os.SystemClock.elapsedRealtime()
+        main.post {
+            if (g != gatt || !established) return@post
+            try {
+                assembler.acceptTimed(value, receivedAt)?.let { message(it.bytes, it.firstFrameAt) }
+            } catch (_: IllegalArgumentException) { fail("Malformed Bluetooth reply; reconnect") }
+        }
+    }
     private fun subscribe(g: BluetoothGatt) {
         val characteristic = tx ?: return
         val d = characteristic.getDescriptor(UUID.fromString(Wire.CCC)) ?: return fail("Missing indications descriptor")

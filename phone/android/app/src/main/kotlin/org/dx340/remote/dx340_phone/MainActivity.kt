@@ -36,6 +36,7 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
             connectionService = (binder as RemoteService.LocalBinder).service
             model = connectionService?.model
             model?.observer = ::emit
+            model?.mangoTimeObserver = { reading -> if (visible) sink?.success(reading) }
             connectionService?.onRadioReady = resumeSaved
             model?.remoteVisibilityChanged(visible)
             if (visible && model?.authorized == true) model?.refreshOnForeground()
@@ -44,6 +45,7 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
         }
         override fun onServiceDisconnected(name: ComponentName) {
             model?.cancelLyrics()
+            model?.mangoTimeObserver = null
             model?.observer = null; model = null; connectionService = null
             sink?.error("SERVICE_LOST", "Connection service stopped. Reopen the remote.", null)
         }
@@ -250,6 +252,7 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
             .put("controlRequestAvailable", remote?.canRequestControl ?: false)
             .put("connectionSetup", remote?.connectionSetup ?: JSONObject().put("phase", "preparing"))
             .put("mangoStopped", remote?.mangoStopped ?: false)
+            .put("mangoTimeDirect", remote?.supportsMangoTime == true)
             .put("state", remote?.state ?: JSONObject()).put("sources", remote?.sources ?: JSONArray())
             .put("stateSampleId", remote?.stateSampleId ?: "").put("stateAgeMs", remote?.stateAgeMs ?: JSONObject.NULL)
             .put("library", remote?.library ?: JSONObject()).put("queue", remote?.queue ?: JSONArray())
@@ -279,6 +282,7 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
         permissionReply?.error("ACTIVITY_CLOSED", "Permission request interrupted.", null); permissionReply = null
         if (connectionService?.onRadioReady === resumeSaved) {
             connectionService?.onRadioReady = null
+            model?.mangoTimeObserver = null
             model?.observer = null
         }
         sink = null

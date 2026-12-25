@@ -1,5 +1,9 @@
 # Development handoff
 
+## 26 December 2026 · 01:15 HKT · Windows and Android verified
+
+Start with [the latest Android results, build identities and Apple follow-up](test-results/2026-12-26-windows-mango.md). The old Windows queue has been run. Companion `3aa83e13…` and Pixel Remote `ab690fef…` are installed. Both devices retained existing permissions and pairings. Apple Music is selected and paused. Select Mango from the remote for the next test and verify the actual track. At last check it was paused about 12 seconds from a natural change. The timer, saved-choice and automatic lyric evidence on Android is independent of the pending iPhone and Watch checks. Preserve the selected storage, approvals and local music. No volume testing.
+
 ## 25 December 2026 · 22:56 HKT · Paused for Windows
 
 Use [the Windows PC handoff](test-results/2026-12-25-windows-resume.md) and the verified branch `codex/source-recovery-checkpoint`. The original-signed Companion update was installed. Recover.Me still runs the earlier build 2 and the Series 8 runs build 6. Verify the new Flutter reader on Windows first. The latest Apple builds, live timer comparison, next-song follow, offline choice reuse and Watch transfer remain open. No volume testing.

@@ -38,6 +38,35 @@ class MangoPlaybackClockTest {
         assertEquals(PlaybackPosition(500, 1.0), clock.estimate(last, raw, time + 500))
     }
 
+    @Test fun screenOffShortConcertTracksAfterResumeKeepBothNewTimersAtZero() {
+        val first = a.copy(item = 23, duration = 65_000L)
+        val short = b.copy(item = 24, duration = 58_000L)
+        val longer = c.copy(item = 25, duration = 219_999L)
+        // Physical 4.1.37 callbacks. The last samples were 597 and 647 ms
+        // short of the two outgoing durations. Android capped the first one.
+        clock.playback(Tick(23, 38_150L, start - 26_850), first, start - 26_850)
+        val firstTail = Tick(24, 64_403L, start)
+        clock.playback(firstTail, short, start + 43)
+        assertEquals(PlaybackPosition(50L, 1.0), clock.estimate(short, firstTail, start + 50))
+        assertEquals(PlaybackPosition(28_000L, 1.0),
+            clock.estimate(short, Tick(24, 58_000L, start + 27_999), start + 28_000))
+        val second = start + 57_918
+        val secondTail = Tick(25, 57_353L, second)
+        clock.playback(secondTail, longer, second + 80)
+        assertEquals(PlaybackPosition(188L, 1.0),
+            clock.estimate(longer, Tick(25, 57_509L, second + 156), second + 188))
+    }
+
+    @Test fun onlyTheLastSamplePeriodAtAnIndependentlyVerifiedBoundaryCanRollOver() {
+        for (gap in listOf(0L, 1, 360, 500, 1_349, 1_350, 1_351, 5_000, -1)) {
+            clock.clear()
+            seed()
+            val sample = tail.copy(position = a.duration - gap)
+            clock.playback(sample, b, start + 125)
+            assertEquals("gap $gap", gap in 0L..1_350L, clock.estimate(b, sample, start + 126) != null)
+        }
+    }
+
     @Test fun queueFirstSuppressesMixedKeysWhileAwaitingMetadata() {
         seed()
         val mixed = a.copy(item = b.item)

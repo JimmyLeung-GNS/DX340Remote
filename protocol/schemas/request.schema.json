@@ -14,7 +14,11 @@
   },
   "allOf": [
     {"if": {"properties": {"type": {"const": "AUTHORIZE"}}}, "then": {
-      "properties": {"args": {"properties": {"watchUpdates": {"type": "boolean"}}}}
+      "properties": {"args": {"properties": {
+        "watchUpdates": {"type": "boolean"},
+        "watchLyrics": {"type": "boolean"},
+        "mangoTime": {"type": "boolean"}
+      }}}
     }},
     {"if": {"properties": {"type": {"const": "WATCH_IDLE"}}}, "then": {
       "properties": {
@@ -23,12 +27,17 @@
       }
     }},
     {"if": {"properties": {"type": {"const": "GET_STATE"}}}, "then": {
-      "properties": {"args": {"properties": {"watchRevision": {"type": "string", "pattern": "^[a-f0-9]{32}$"}}}}
+      "properties": {"args": {"properties": {
+        "watchRevision": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "mangoTime": {"type": "boolean"}
+      }}}
     }},
     {"if": {"properties": {"type": {"const": "REQUEST_CONTROL"}}}, "then": {
       "required": ["hostEpoch", "args"],
       "properties": {"args": {"required": ["ownershipRevision"], "properties": {
         "watchUpdates": {"type": "boolean"},
+        "watchLyrics": {"type": "boolean"},
+        "mangoTime": {"type": "boolean"},
         "ownershipRevision": {"type": "string", "pattern": "^[A-Za-z0-9-]{1,64}$"}
       }, "additionalProperties": false}}
     }},
@@ -36,12 +45,19 @@
     {"if": {"properties": {"type": {"const": "GET_LYRICS"}}}, "then": {
       "required": ["source", "sourceEpoch", "args"],
       "properties": {
-        "source": {"const": "com.apple.android.music"},
+        "source": {"enum": ["com.apple.android.music", "com.ibasso.music"]},
         "sourceEpoch": {"minLength": 1},
         "args": {"required": ["key"], "properties": {
-          "key": {"type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64}
-        }, "additionalProperties": false}
-      }
+          "key": {"type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64},
+          "musicFile": {"const": true},
+          "version": {"type": "string", "pattern": "^(?:list|[a-f0-9]{32})$", "maxLength": 32}
+        }, "dependentRequired": {"version": ["musicFile"]}, "additionalProperties": false}
+      },
+      "if": {"properties": {"source": {"const": "com.ibasso.music"}}},
+      "then": {"properties": {"args": {"required": ["musicFile"]}}}
+    }},
+    {"if": {"required": ["args"], "properties": {"type": {"const": "SUBSCRIBE_STATE"}, "args": {"required": ["mangoTime"]}}}, "then": {
+      "properties": {"args": {"properties": {"mangoTime": {"const": false}}, "additionalProperties": false}}
     }},
     {"if": {"required": ["args"], "properties": {"type": {"const": "SUBSCRIBE_STATE"}, "args": {"required": ["lyricsClock"]}}}, "then": {
       "properties": {

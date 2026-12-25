@@ -46,17 +46,17 @@ class PlaybackProgress {
   // Only the lyric scheduler interpolates between real Mango readings.
   // If Android returned the previous track's end, use the displayed second
   // as a new anchor. Leave a valid fractional sample alone.
-  bool reconcileMango(int position) {
+  bool reconcileMango(int position, {int ageMs = 0}) {
     if (!hasCurrentPosition ||
         !estimated ||
         position < 0 ||
         position > durationMs! ||
         position % 1000 != 0 ||
-        (positionMs! - position).abs() <= 1500) {
+        (positionMs! - (position + ageMs * _rate)).abs() <= 1500) {
       return false;
     }
     _base = position;
-    _anchor = _nowMs();
+    _anchor = _nowMs() - ageMs;
     return true;
   }
 
@@ -85,11 +85,18 @@ class PlaybackProgress {
     required String sampleId,
     required dynamic ageMs,
     required bool authorized,
+    bool keepMangoClock = false,
   }) {
     final scope = (state['source'], state['sourceEpoch']);
     final changedScope = _scope != scope;
     if (!authorized && _authorized) invalidate();
     if (changedScope || sampleId.isEmpty || sampleId != _sampleId) {
+      // Mango can republish the old song's end on every state refresh.
+      // Preserve an active direct correction only within the same recording.
+      final corrected =
+          keepMangoClock && !changedScope && estimated && hasCurrentPosition
+          ? positionMs
+          : null;
       _scope = scope;
       _sampleId = sampleId;
       final duration = _milliseconds(state['duration']);
@@ -113,6 +120,12 @@ class PlaybackProgress {
           speed <= 16) {
         _rate = speed.toDouble();
         _anchor -= age;
+        if (corrected != null &&
+            corrected <= durationMs! &&
+            (positionMs! - corrected).abs() > 1500) {
+          _base = corrected;
+          _anchor += age;
+        }
       }
     }
     _authorized = authorized;

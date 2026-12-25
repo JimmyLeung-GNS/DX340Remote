@@ -1,0 +1,47 @@
+{
+  "state": {
+    "source": "com.ibasso.music",
+    "sourceEpoch": "session",
+    "playing": true,
+    "playbackState": 3,
+    "lyricsClockKey": "7777777777777777777777777777777777777777777777777777777777777777",
+    "duration": 594000,
+    "position": 594000
+  },
+  "reply": {
+    "v": 1,
+    "type": "MANGO_TIME",
+    "id": "",
+    "hostEpoch": "host",
+    "data": {
+      "key": "7777777777777777777777777777777777777777777777777777777777777777",
+      "position": 410000
+    }
+  },
+  "cases": [
+    {"name": "visible second wins over end position", "expected": 410000},
+    {"name": "zero is a real reading", "data": {"position": 0}, "expected": 0},
+    {"name": "exact end belongs to this track", "data": {"position": 594000}, "expected": 594000},
+    {"name": "first fragment just fresh", "ageMs": 2999, "expected": 410000},
+    {"name": "first fragment expired", "ageMs": 3000},
+    {"name": "negative age", "ageMs": -1},
+    {"name": "inactive lease", "enabled": false},
+    {"name": "old host", "reply": {"hostEpoch": "old"}},
+    {"name": "command id", "reply": {"id": "action"}},
+    {"name": "different event", "reply": {"type": "STATE_CHANGED"}},
+    {"name": "boolean version", "reply": {"v": true}},
+    {"name": "other source", "state": {"source": "com.apple.android.music"}},
+    {"name": "retired source", "state": {"sourceEpoch": ""}},
+    {"name": "paused", "state": {"playing": false, "playbackState": 2}},
+    {"name": "inconsistent playback", "state": {"playbackState": 2}},
+    {"name": "numeric flag", "state": {"playing": 1}},
+    {"name": "other recording", "data": {"key": "8888888888888888888888888888888888888888888888888888888888888888"}},
+    {"name": "unverified extra field", "data": {"position": 4000, "extra": 1}},
+    {"name": "past duration", "data": {"position": 595000}},
+    {"name": "not a visible whole second", "data": {"position": 410100}},
+    {"name": "string position", "data": {"position": "410000"}},
+    {"name": "boolean position", "data": {"position": false}},
+    {"name": "unknown duration", "state": {"duration": 0}},
+    {"name": "unbounded duration", "state": {"duration": 86400001}}
+  ]
+}

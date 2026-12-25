@@ -71,13 +71,13 @@ internal object MangoLyricMatch {
                 if (!MusicLyrics.matchesTitle(entry.name, song.title) &&
                     (stem == song.title || !MusicLyrics.matchesTitle(entry.name, stem))) continue
                 // Even a recording without lyrics can make the result ambiguous.
-                if (!entry.playable || ++candidates > MusicLyricVersions.MAX_MATCHES || expired()) return null
+                if (!entry.canCheckDuration || ++candidates > MusicLyricVersions.MAX_MATCHES || expired()) return null
                 val file = MusicCatalog.File(path, entry, song.epoch)
                 val tags = metadata(file) ?: return null
-                val duration = tags.durationMs?.takeIf { it > 0 } ?: return null
+                val duration = tags.durationMs?.takeIf { it in 1..86_400_000L } ?: return null
                 // Mango and the platform extractor can round the last sample differently.
                 if (duration !in (song.duration - 1)..(song.duration + 1)) continue
-                if (match != null || !page.hasLyrics(entry) ||
+                if (match != null || !entry.playable || !page.hasLyrics(entry) ||
                     !MusicLyrics.sameTag(tags.title, song.title) ||
                     !MusicLyrics.sameTag(tags.artist, song.artist) ||
                     !MusicLyrics.sameTag(tags.album, song.album)) return null

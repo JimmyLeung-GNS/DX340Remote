@@ -2,6 +2,23 @@ import XCTest
 @testable import DXProtocol
 
 final class FramingTests: XCTestCase {
+    func testMangoTimeSharedFixtures() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let json = try Data(contentsOf: root.appendingPathComponent("protocol/fixtures/mango-time.json"))
+        let fixture = try JSONSerialization.jsonObject(with: json) as! [String: Any]
+        for item in fixture["cases"] as! [[String: Any]] {
+            func merged(_ field: String, in base: [String: Any]) -> [String: Any] {
+                let original = base[field] as! [String: Any]
+                return original.merging(item[field] as? [String: Any] ?? [:]) { _, new in new }
+            }
+            var packet = merged("reply", in: fixture)
+            packet["data"] = merged("data", in: packet)
+            let result = MangoTimerReading.accept(packet, state: merged("state", in: fixture), host: "host",
+                enabled: item["enabled"] as? Bool ?? true, age: .milliseconds(item["ageMs"] as? Int ?? 0))
+            XCTAssertEqual(result?.position, item["expected"] as? Int, item["name"] as! String)
+        }
+    }
+
     func testMangoTimeOnlyForLiveMatchingRecordingAndEpoch() throws {
         let key = String(repeating: "a", count: 64)
         let track: [String: Any] = ["source": "com.ibasso.music", "sourceEpoch": "1",

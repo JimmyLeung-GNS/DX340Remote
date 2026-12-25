@@ -45,7 +45,10 @@ internal class MangoPlaybackClock {
             old.song.item + 1 == tick.item && old.song.title != song.title &&
             old.song.duration > 5_000L && old.song.album.isNotBlank() && song.album.isNotBlank() &&
             now - tick.updatedAt in 0..1_500L && tick.updatedAt > old.raw.updatedAt &&
-            old.song.duration - tick.position in 650..1_350L &&
+            // The final one-second sample can land anywhere in that last
+            // second, especially after resume. Require the outgoing clock
+            // to reach the same boundary independently of this sample.
+            old.song.duration - tick.position in 0L..1_350L &&
             old.song.duration - old.position(tick.updatedAt) in -2_000..2_000L
         anchor = Anchor(song, tick, rollover)
         pending = null

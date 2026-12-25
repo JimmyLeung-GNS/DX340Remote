@@ -1298,7 +1298,7 @@ class Remote extends ChangeNotifier {
     mangoTimer.value = null;
   }
 
-  // The native Apple bridge opts in to Mango's visible clock. A missing
+  // The native bridges opt in to Mango's visible clock. A missing
   // observation never authorizes showing Android's projected position.
   bool get mirrorsMango =>
       _directTimer &&
@@ -1320,7 +1320,13 @@ class Remote extends ChangeNotifier {
   void _acceptTimer(Map<dynamic, dynamic> event) {
     final position = event['position'];
     final stale = event['stale'];
+    // Apple expires the reading natively. Android includes time spent
+    // assembling the BLE message and waiting for the main thread.
+    final age = event.containsKey('ageMs') ? event['ageMs'] : 0;
     if (!_canReadTimer ||
+        age is! int ||
+        age < 0 ||
+        age >= 3000 ||
         event['bridgeVersion'] != 1 ||
         event['stateSampleId'] != _timerSample ||
         event['key'] != lyricClockKey ||
@@ -1338,12 +1344,12 @@ class Remote extends ChangeNotifier {
     if (stale) return;
     // The native deadline includes Bluetooth frame time. Also expire locally
     // if the stream is interrupted, without advancing the displayed value.
-    _readingExpiry = Timer(const Duration(seconds: 3), () {
+    _readingExpiry = Timer(Duration(milliseconds: 3000 - age), () {
       if (!_disposed && _canReadTimer && key == lyricClockKey) {
         mangoTimer.value = (key: key, position: position, stale: true);
       }
     });
-    if (progress.reconcileMango(position)) notifyListeners();
+    if (progress.reconcileMango(position, ageMs: age)) notifyListeners();
   }
 
   StreamSubscription<dynamic>? _subscription;
@@ -3558,11 +3564,20 @@ class Remote extends ChangeNotifier {
       _checkLibrarySwitch();
       _checkAppleStart();
       _checkQueueChange();
+      final previousReading = mangoTimer.value;
       progress.accept(
         state: state,
         sampleId: textValue(data['stateSampleId']),
         ageMs: data['stateAgeMs'],
         authorized: authorized,
+        keepMangoClock:
+            data['mangoTimeDirect'] == true &&
+            previousReading != null &&
+            !previousReading.stale &&
+            previousReading.key == lyricClockKey &&
+            state['playbackState'] == 3 &&
+            previousScope == scope &&
+            previousPlayer == _coverScope,
       );
       _directTimer = data['mangoTimeDirect'] == true;
       _timerSample = textValue(data['stateSampleId']);

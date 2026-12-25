@@ -39,6 +39,9 @@ private const val MANGO_STOPPED_STATUS = "Mango stopped. Try Local folders or re
 @SuppressLint("MissingPermission")
 class RemoteModel(private val context: Context) {
     var observer: (() -> Unit)? = null
+    var mangoTimeObserver: ((Map<String, Any>) -> Unit)? = null
+    private val mangoTimer = MangoTimer()
+    val supportsMangoTime get() = mangoTimer.supported && authorized
     internal var connectionObserver: (() -> Unit)? = null
     private fun update() { connectionObserver?.invoke(); observer?.invoke() }
     private val artworkRead = DeferredArtwork()
@@ -94,7 +97,7 @@ class RemoteModel(private val context: Context) {
     private val ble: BleCentral = BleCentral(context, { status = it; update() }, ::discovered, { beginSetupDeadline(); send("HELLO", bootstrap = true) }, ::receive,
         phase = ::centralPhaseChanged, interruptedSetup = { ConnectionSetupDeadline.interrupted(connectionPhase) }) {
         cancelSetupDeadline(); cancelApprovalCheck(); stateCheck.clear(); actionCheck.clear()
-        requestSequence.clear(); stateSampleId = ""
+        requestSequence.clear(); stateSampleId = ""; mangoTimer.reset()
         if (library.optBoolean("loading")) library = JSONObject()
         // BleCentral publishes the replacement phase synchronously after invalidation.
         // Never expose a "connected" snapshot with an already-cleared authorization.
@@ -143,7 +146,17 @@ class RemoteModel(private val context: Context) {
             ?.takeIf { it.bondState == BluetoothDevice.BOND_BONDED }
     }.getOrNull()
 
-    fun remoteVisibilityChanged(visible: Boolean) = ble.remoteVisibilityChanged(visible)
+    fun remoteVisibilityChanged(visible: Boolean) {
+        mangoTimer.visible = visible
+        ble.remoteVisibilityChanged(visible)
+        // Foreground already requests GET_STATE. Stop only this reader when leaving.
+        if (!visible) syncMangoTimer()
+    }
+    private fun syncMangoTimer() {
+        if (!mangoTimer.needsSync || !authorized || pending.size >= 8) return
+        if (!mangoTimer.visible) send("SUBSCRIBE_STATE", JSONObject().put("mangoTime", false))
+        else if (mangoTimeObserver != null && !stateCheck.waiting) send("GET_STATE")
+    }
 
     /** Called only by a resumed activity. No permission prompt, fresh pairing or fallback device. */
     fun resumeSavedPlayer(startForeground: () -> Unit) {
@@ -341,7 +354,8 @@ class RemoteModel(private val context: Context) {
         val renew = type == "PLAY_ITEM" && assistedReady && library.optBoolean("uiAssisted") &&
             AssistedPageUse.tracks(state.optString("source"), args.optString("item"), true,
                 args.optString("revision"), library.optString("revision"))
-        val payload = if (renew) JSONObject(args.toString()).put("renewPage", true) else args
+        val payload = if (renew) JSONObject(args.toString()).put("renewPage", true)
+            else mangoTimer.arguments(type, args, mangoTimeObserver != null)
         val request = JSONObject().put("v", 1).put("id", id).put("type", type).put("hostEpoch", epoch)
             .put("source", state.optString("source")).put("sourceEpoch", state.optString("sourceEpoch")).put("args", payload)
         if (type == "BROWSE" || type in mutations) mangoStopped = false
@@ -388,6 +402,7 @@ class RemoteModel(private val context: Context) {
             journal.finish(id, "send_failed"); pending.remove(id); stateCheck.clear(id); retireAssistedPage(id); browseLocations.remove(id); queueLocations.remove(id)
             commandFinished(type)
             if (bootstrap) { ble.handshakeFailed(); return }
+            if (type == "SUBSCRIBE_STATE") return
             if (id == activeBrowseId) library = JSONObject()
             status = e.message ?: "Send failed"; update(); return
         }
@@ -395,7 +410,7 @@ class RemoteModel(private val context: Context) {
             if (pending.remove(id) == null) return@postDelayed
             journal.finish(id, "timeout")
             commandFinished(type)
-            if (type == "GET_ARTWORK") return@postDelayed
+            if (type == "GET_ARTWORK" || type == "SUBSCRIBE_STATE") return@postDelayed
             if (type == "GET_LYRICS") {
                 lyricsResult(id, "ERROR", JSONObject().put("code", "SOURCE_TIMEOUT"))
                 update(); return@postDelayed
@@ -461,10 +476,17 @@ class RemoteModel(private val context: Context) {
     }
     fun readQueue(offset: Int = 0) = send("GET_QUEUE", JSONObject().put("offset", offset)
         .put("revision", if (offset == 0) JSONObject.NULL else queueRevision))
-    private fun receive(bytes: ByteArray) {
+    private fun receive(bytes: ByteArray, firstFrameAt: Long) {
         if (expireSetupIfNeeded()) return
         try {
-            val reply = JSONObject(String(bytes, Charsets.UTF_8)); require(reply.getInt("v") == 1)
+            val reply = JSONObject(String(bytes, Charsets.UTF_8))
+            if (reply.opt("type") == "MANGO_TIME") {
+                val event = mangoTimer.observation(reply, state, epoch, stateSampleId, authorized,
+                    android.os.SystemClock.elapsedRealtime() - firstFrameAt) ?: return
+                mangoTimeObserver?.invoke(event)
+                return
+            }
+            require(reply.getInt("v") == 1)
             val id = reply.optString("id"); val type = reply.getString("type"); val data = reply.getJSONObject("data")
             if (type == "CONTROL_CHANGED") {
                 if (authorized && reply.optString("hostEpoch") == epoch && data.optString("code") == "CONTROL_MOVED") {
@@ -491,6 +513,10 @@ class RemoteModel(private val context: Context) {
             if (type != "ACCEPTED" && reply.optString("hostEpoch") == epoch) {
                 val renew = type == "RESULT" && operation == "PLAY_ITEM" && data.optString("outcome") == "dispatched"
                 retireAssistedPage(id, if (renew) data.optJSONObject("renewal") else null)
+            }
+            if (operation == "SUBSCRIBE_STATE") {
+                if (type != "ACCEPTED") journal.markTerminalApplied(id)
+                return
             }
             if (operation == "GET_LYRICS") {
                 if (type != "ACCEPTED") {
@@ -530,6 +556,7 @@ class RemoteModel(private val context: Context) {
                     }
                     ControlProposal.Reply.GRANTED -> {
                         session.approve(epoch); cancelSetupDeadline(); cancelApprovalCheck()
+                        mangoTimer.grant(data)
                         requestSequence.install(data.opt("requestSeries") as? String, data.opt("requestCursor") as? String)
                         rememberApprovedPlayer(); connectionPhase = "connected"
                         ble.resumeReconnection(); status = "Connected to player"
@@ -538,7 +565,7 @@ class RemoteModel(private val context: Context) {
             }
             if (type == "ERROR") {
                 data.optJSONObject("state")?.takeIf { reply.optString("hostEpoch") == epoch }?.let {
-                    applyState(it, false)
+                    applyState(it, firstFrameAt, false)
                     data.optJSONArray("sources")?.let { list -> sources = list }
                 }
                 if (operation == "GET_ARTWORK") { journal.markTerminalApplied(id); update(); return }
@@ -558,8 +585,8 @@ class RemoteModel(private val context: Context) {
             }
             if (type == "ACCEPTED") { status = "Waiting for source…"; update(); return }
             if (reply.optString("hostEpoch") != epoch) { disconnect(); return }
-            data.optJSONObject("state")?.let { applyState(it, operation !in listOf("AUTHORIZE", "REQUEST_CONTROL")) }
-            if (type == "STATE_CHANGED") applyState(data)
+            data.optJSONObject("state")?.let { applyState(it, firstFrameAt, operation !in listOf("AUTHORIZE", "REQUEST_CONTROL")) }
+            if (type == "STATE_CHANGED") applyState(data, firstFrameAt)
             if (type == "RESULT" && operation == "GET_STATE" && data.optJSONObject("state") != null &&
                 (status == DISPATCHED_STATUS || status == REFRESH_TIMEOUT_STATUS || status == LOST_REPLY_STATUS)) {
                 // This confirms a state refresh, not that the earlier command took effect.
@@ -608,6 +635,8 @@ class RemoteModel(private val context: Context) {
             if (snapshot.toByteArray().size <= 262144) runCatching { snapshotFile.writeText(snapshot) }
             journal.markTerminalApplied(id)
             update()
+            // Visibility may have changed during the grant or a pending foreground read.
+            syncMangoTimer()
         } catch (_: Exception) { disconnect(); status = "Invalid host reply; reconnect."; update() }
     }
     /** Deliberate user export only; normal snapshots never contain this journal. */
@@ -650,7 +679,7 @@ class RemoteModel(private val context: Context) {
         }, 300)
     }
 
-    private fun applyState(new: JSONObject, notifyLibraryChange: Boolean = true) {
+    private fun applyState(new: JSONObject, firstFrameAt: Long, notifyLibraryChange: Boolean = true) {
         if (authorized) journal.playback(new.optString("source"), new.opt("playbackState") as? Int,
             new.optJSONObject("capabilities")?.opt("restartCurrent") == true, new.opt("outputRevision") as? String)
         lyricsRequest?.let { if (it.key != new.opt(it.field)) cancelLyrics() }
@@ -678,7 +707,7 @@ class RemoteModel(private val context: Context) {
         playbackArt.select(artKey)
         artworkRead.select(artKey?.takeIf(playbackArt::needs))
         scheduleArtwork()
-        stateReceivedAt = android.os.SystemClock.elapsedRealtime()
+        stateReceivedAt = firstFrameAt
         actionCheck.observedState()
         stateSampleId = UUID.randomUUID().toString()
     }

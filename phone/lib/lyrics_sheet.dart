@@ -142,6 +142,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   String _clock = '', _file = '';
   Object? _nextSong;
   Timer? _settle, _expiry;
+  bool _waitingForMetadata = false;
   Object? _translationRequest;
   void _cancelTranslation() {
     if (_translationRequest == null) return;
@@ -172,12 +173,10 @@ class _LyricsPageState extends State<_LyricsPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.ios) {
-      _readerScope = r.lyricReaderScope;
-      _recording = r.lyricStorageKey;
-      _clock = r.lyricClockKey;
-      _file = r.musicLyricsKey;
-    }
+    _readerScope = r.lyricReaderScope;
+    _recording = r.lyricStorageKey;
+    _clock = r.lyricClockKey;
+    _file = r.musicLyricsKey;
     r.addListener(_changed);
     _receive();
   }
@@ -187,6 +186,7 @@ class _LyricsPageState extends State<_LyricsPage> {
     _expiry?.cancel();
     _settle = _expiry = null;
     _readerScope = _nextSong = null;
+    _waitingForMetadata = false;
   }
 
   // Mango may send a new queue number before its new title. Wait for a
@@ -218,9 +218,15 @@ class _LyricsPageState extends State<_LyricsPage> {
       _stopFollowing();
       return;
     }
-    _expiry ??= Timer(const Duration(seconds: 8), () {
-      if (mounted) setState(_stopFollowing);
-    });
+    // An incomplete recording may last a whole song. Retire the spinner,
+    // but keep observing normal state events in this open, foreground reader.
+    // Nothing is polled or fetched until there is a stable, distinct song.
+    if (!_waitingForMetadata) {
+      _waitingForMetadata = true;
+      _expiry = Timer(const Duration(seconds: 8), () {
+        if (mounted) setState(() => _expiry = null);
+      });
+    }
     final next = _target;
     if (_nextSong == next) return;
     _settle?.cancel();
@@ -709,7 +715,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   }
 
   Widget _expired() {
-    if (_expiry != null) {
+    if (_expiry != null || _settle?.isActive == true) {
       return const Center(child: Text('Checking current song…'));
     }
     final next = r.lyricViewKey;
@@ -1194,8 +1200,9 @@ class _LyricsPageState extends State<_LyricsPage> {
                             if (!current || _panel != _Panel.music) return;
                             _musicChoice = lyrics;
                             _select(lyrics);
-                            if (_rememberMusic)
+                            if (_rememberMusic) {
                               unawaited(_save(firstChoice: true));
+                            }
                           },
                         ),
                         _Panel.options || _Panel.publish => _options(),
@@ -1217,8 +1224,14 @@ class _LyricsPageState extends State<_LyricsPage> {
                     ),
                   ),
                 ),
-              ] else if (reading && active && !short && doc != null) ...[
-                if (!large &&
+              ] else ...[
+                // The live Mango number is independent of the file transfer.
+                // Leave off the sync badge until this recording has a document.
+                if (reading &&
+                    active &&
+                    (doc != null || r.mirrorsMango) &&
+                    !short &&
+                    !large &&
                     screen.width >= 300 &&
                     screen.height >= 500 &&
                     r.progress.hasCurrentPosition)
@@ -1226,7 +1239,7 @@ class _LyricsPageState extends State<_LyricsPage> {
                     padding: const EdgeInsets.fromLTRB(23, 9, 23, 4),
                     child: Row(
                       children: [
-                        if (screen.width >= 335) ...[
+                        if (screen.width >= 335 && doc != null) ...[
                           Text(
                             _timingLabel(doc!),
                             key: const ValueKey('lyric-timing-mode'),
@@ -1242,6 +1255,8 @@ class _LyricsPageState extends State<_LyricsPage> {
                       ],
                     ),
                   ),
+              ],
+              if (!adjusting && reading && active && !short && doc != null) ...[
                 if (_notice.isNotEmpty)
                   Semantics(
                     liveRegion: true,

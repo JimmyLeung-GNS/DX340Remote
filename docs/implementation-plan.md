@@ -1,5 +1,7 @@
 # DX340 Bluetooth Remote Implementation Plan
 
+**26 December 2026 · Windows verification.** [Android timer and lyric results](test-results/2026-12-26-windows-mango.md) cover the tested Pixel and DX340. Next, verify visible timer freshness, automatic next-song lyrics and explicit Watch transfer on the signed physical Apple clients. Preserve the separate outdoor, unplugged, strict offline and wider library coverage gates.
+
 **25 December 2026 · Device switch.** Resume from the [latest evidence](test-results/2026-12-25-device-switch.md). Prioritize correct covers beyond the first sample, complete matching offline lyrics, line and word timing on phones and line following on Watch. Keep the original street, accessory, unplugged sleep and controller gates open.
 
 Prepared 28 October 2026 for an iPhone and Android remote, a DX340 companion, and a later Apple Watch extension.
