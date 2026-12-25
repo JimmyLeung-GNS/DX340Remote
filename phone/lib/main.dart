@@ -2453,7 +2453,7 @@ class _PhoneShellState extends State<PhoneShell>
               'Browse Apple Music over Bluetooth to save covers for offline use. Open an album or playlist to fill a missing cover.',
             ),
             label(
-              'Remote keeps up to 512 previews on this phone. A missing picture may need to load in Apple Music first. Turn off previews in Companion to stop saving new ones.',
+              'Remote keeps up to 512 different previews. Repeated covers can appear in several lists. For blank tiles, use Find missing covers in Playlists or Songs. Turn off previews in Companion to stop saving new ones.',
             ),
             action(
               'Clear saved covers',
@@ -2883,6 +2883,32 @@ class _PhoneShellState extends State<PhoneShell>
   Widget musicList(Object location) {
     final tab = _tab.value;
     final isQueue = tab == 2;
+    if (!isQueue && remote.findingCovers) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator.adaptive(),
+              const SizedBox(height: 16),
+              Text(remote.coverProgress, textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              if (apple)
+                CupertinoButton(
+                  onPressed: remote.stopFindingCovers,
+                  child: const Text('Stop'),
+                )
+              else
+                TextButton(
+                  onPressed: remote.stopFindingCovers,
+                  child: const Text('Stop'),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     if (!isQueue && remote.appleLibrary && remote.showingRun) {
       return AppleLibrary(
         key: ValueKey(location),
@@ -3109,8 +3135,121 @@ class _PhoneShellState extends State<PhoneShell>
     );
   }
 
-  // The shortcut moves only the phone. Starting music or searching the
-  // player's downloads always needs a separate tap.
+  // Reading player pages can wake the screen. Keep the confirmation bound
+  // to the exact library view that was visible when the button was tapped.
+  Widget? _libraryCoverAction() {
+    if (remote.findingCovers) return null;
+    final folders = remote.appleSection == 'Playlists';
+    final songs = remote.appleSection == 'Songs';
+    final total = remote.missingLibraryCovers;
+    final location = remote.listLocation;
+    final identity = remote.listIdentity;
+    if (location == null || total == 0) return null;
+    Future<void> ask() async {
+      if (!identical(location, remote.listLocation) ||
+          !identical(identity, remote.listIdentity)) {
+        return;
+      }
+      final visible = _appleList.visibleRows(location);
+      final proceed = await showAdaptiveDialog<bool>(
+        context: context,
+        builder: (context) {
+          Widget choice(String label, bool go) {
+            void select() => Navigator.pop(context, go);
+            return apple
+                ? CupertinoDialogAction(onPressed: select, child: Text(label))
+                : TextButton(onPressed: select, child: Text(label));
+          }
+
+          return AlertDialog.adaptive(
+            scrollable: true,
+            title: const Text('Find missing covers'),
+            content: Text(
+              folders
+                  ? 'Open ${total == 1 ? "one playlist" : "up to $total playlists"} on the player to save missing pictures. This works offline, can wake the player and returns to the top of Playlists.'
+                  : songs
+                  ? 'Check Downloads for ${total == 1 ? "one title" : "up to $total titles"} and return to your place if the list still matches. This works offline and can wake the player.'
+                  : 'Search Downloads for ${total == 1 ? "one missing cover" : "up to $total missing covers"} and return to your place if the playlist still matches. This works offline and can wake the player.',
+            ),
+            actions: [choice('Cancel', false), choice('Find covers', true)],
+          );
+        },
+      );
+      if (proceed != true ||
+          !mounted ||
+          _tab.value != 1 ||
+          !identical(location, remote.listLocation) ||
+          !identical(identity, remote.listIdentity) ||
+          remote.missingLibraryCovers != total) {
+        return;
+      }
+      var interrupted = false;
+      final count = await remote.findLibraryCovers(
+        location,
+        visible: visible,
+        onInterrupted: () => interrupted = true,
+      );
+      if (!mounted || _tab.value != 1 || count == null && !interrupted) return;
+      final message = switch (count) {
+        null =>
+          'Cover search stopped. Reopen ${songs ? "Songs" : "Playlists"} to check the list.',
+        0 => 'No exact cover matches in Downloads.',
+        1 => 'Found 1 cover.',
+        _ => 'Found $count covers.',
+      };
+      if (apple) {
+        await showAdaptiveDialog<void>(
+          context: context,
+          builder: (dialog) => CupertinoAlertDialog(
+            title: Text(message),
+            actions: [
+              CupertinoDialogAction(
+                onPressed: () => Navigator.pop(dialog),
+                child: const Text('Done'),
+              ),
+            ],
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
+      }
+    }
+
+    final action = remote.busy || remote.libraryLoading ? null : ask;
+    return apple
+        ? CupertinoButton(
+            padding: EdgeInsets.zero,
+            onPressed: action,
+            child: const Icon(
+              CupertinoIcons.photo_on_rectangle,
+              semanticLabel: 'Find missing covers',
+            ),
+          )
+        : IconButton(
+            tooltip: 'Find missing covers',
+            onPressed: action,
+            icon: const Icon(Icons.image_search_outlined),
+          );
+  }
+
+  Widget _sectionCovers() {
+    final repair =
+        remote.appleSection == 'Playlists' || remote.appleSection == 'Songs'
+        ? _libraryCoverAction()
+        : null;
+    final save = SaveCovers(
+      key: ValueKey(remote.listLocation),
+      remote: remote,
+      ios: apple,
+      compact: repair != null,
+    );
+    return repair == null
+        ? save
+        : Row(mainAxisSize: MainAxisSize.min, children: [repair, save]);
+  }
+
   Widget libraryShortcuts(Object location, Widget? covers) =>
       ValueListenableBuilder(
         valueListenable: _appleList,
@@ -3516,6 +3655,8 @@ class _PhoneShellState extends State<PhoneShell>
           : null;
       final sectionAction = location != null
           ? searchActions(location, queue: queue != null)
+          : collection && remote.appleLibrary && remote.appleSection.isEmpty
+          ? _libraryCoverAction()
           : _tab.value == 2 && remote.authorized && remote.queue.isNotEmpty
           ? queueRefresh()
           : collection &&
@@ -3523,11 +3664,7 @@ class _PhoneShellState extends State<PhoneShell>
                 remote.appleLibrary &&
                 remote.can('canReadCovers') &&
                 !remote.libraryInvalidated
-          ? SaveCovers(
-              key: ValueKey(remote.listLocation),
-              remote: remote,
-              ios: apple,
-            )
+          ? _sectionCovers()
           : null;
       final barAction = _tab.value == 0 && remote.authorized
           ? reloadButton(

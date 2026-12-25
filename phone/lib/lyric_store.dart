@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'package:crypto/crypto.dart';
 import 'lyrics.dart';
 
@@ -49,6 +50,87 @@ class LyricStore {
       .cast<File>();
 
   Future<int> count() => _run(-1, (dir) => _files(dir).length);
+
+  // Apple Music on the DX340 sometimes drops the fractional second after a
+  // restart. Keep the stored identities intact. Try the other representation
+  // only for a fully identified album track, never two nearby precise lengths.
+  Future<String?> roundedAppleKey(
+    SongQuery song,
+    String player,
+    String source,
+  ) async {
+    if (source != 'com.apple.android.music' ||
+        song.album.trim().isEmpty ||
+        song.durationMs < 1000 ||
+        song.storageKey(player, source) == null) {
+      return null;
+    }
+    final keys = await _run(<String>{}, (dir) async {
+      final files = <String>{};
+      await for (final file in _files(dir)) {
+        if (files.length >= limit) return <String>{};
+        files.add(file.uri.pathSegments.last.substring(0, 64));
+      }
+      return files;
+    });
+    if (keys.isEmpty || keys.contains(song.storageKey(player, source))) {
+      return null;
+    }
+    if (song.durationMs % 1000 != 0 &&
+        !keys.contains(
+          SongQuery(
+            song.title,
+            song.artist,
+            song.album,
+            song.durationMs ~/ 1000 * 1000,
+          ).storageKey(player, source),
+        )) {
+      return null;
+    }
+    return _compareOffThread(keys, song, player, source);
+  }
+
+  static Future<String?> _compareOffThread(
+    Set<String> keys,
+    SongQuery song,
+    String player,
+    String source,
+  ) async {
+    // Compare bounded fingerprints off the UI thread. Never probe hundreds
+    // of filesystem paths, persist tags or rename a user's existing copy.
+    try {
+      return await Isolate.run(
+        () => _matchingAppleKey(keys, song, player, source),
+      );
+    } on Exception {
+      return null;
+    }
+  }
+
+  static String? _matchingAppleKey(
+    Set<String> keys,
+    SongQuery song,
+    String player,
+    String source,
+  ) {
+    final start = song.durationMs ~/ 1000 * 1000;
+    String? match;
+    for (var delta = 0; delta < 1000; delta++) {
+      final candidate = SongQuery(
+        song.title,
+        song.artist,
+        song.album,
+        start + delta,
+      ).storageKey(player, source);
+      if (candidate == null || !keys.contains(candidate)) continue;
+      if (match != null || (delta != 0 && song.durationMs != start)) {
+        return null;
+      }
+      match = candidate;
+    }
+    return match;
+  }
+
   Future<SavedLyrics?> read(String key) =>
       _run<SavedLyrics?>(null, (dir) async {
         if (!_key.hasMatch(key)) return null;

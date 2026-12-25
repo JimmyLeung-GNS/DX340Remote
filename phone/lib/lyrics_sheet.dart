@@ -14,8 +14,8 @@ import 'playback_shortcut.dart';
 import 'player_volume.dart';
 import 'remote.dart';
 
-/// No restorable route or text in native snapshots. One user tap scopes both
-/// the source-panel reply and all local lookups to this exact song/session.
+/// No restorable route or text in native snapshots. Opening the reader only
+/// checks offline sources. The player panel requires a second deliberate tap.
 Future<void> showTrackLyrics(
   BuildContext context,
   Remote remote,
@@ -244,7 +244,7 @@ class _LyricsPageState extends State<_LyricsPage> {
       // Files may have backgrounded Remote and cleared the in-memory view.
       // Re-check even after rejection so a paste cannot silently replace it.
       if (_saved == null && canStore) {
-        final existing = await r.savedLyrics!.read(r.lyricStorageKey!);
+        final existing = await r.readSavedLyrics(widget.session);
         if (!mounted || !current) return;
         _saved = existing;
       }
@@ -343,6 +343,57 @@ class _LyricsPageState extends State<_LyricsPage> {
     }
   }
 
+  Future<void> _sendWatch() async {
+    final words = doc;
+    if (_busy ||
+        !current ||
+        !widget.ios ||
+        !r.canShareLyrics ||
+        !own ||
+        words == null) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final result = await r.bridge
+          .call('sendWatchLyrics', {
+            'key': r.state['lyricsClockKey'],
+            'offset': _offset,
+            'lines': [
+              for (final line in words.lines)
+                {
+                  if (line.atMs != null) 'ms': line.atMs,
+                  'text': _translation && line.translation.isNotEmpty
+                      ? '${line.text}\n${line.translation}'
+                      : line.text,
+                },
+            ],
+          })
+          .timeout(const Duration(seconds: 12));
+      if (!mounted || !current) return;
+      setState(() {
+        _notice = switch (result) {
+          'shown' => 'Lyrics opened on your Watch.',
+          'large' =>
+            'This version is too large to send. Try hiding the second line.',
+          'busy' => 'Wait for the last Watch request to finish.',
+          'timeout' => 'Your Watch didn’t confirm. Check its Lyrics screen.',
+          _ =>
+            'Connect both devices to this player and open Lyrics on your Watch first.',
+        };
+      });
+    } catch (_) {
+      if (mounted && current) {
+        setState(
+          () =>
+              _notice = 'Couldn’t reach Apple Watch. Check its Lyrics screen.',
+        );
+      }
+    } finally {
+      if (mounted && current) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _share() async {
     if (_busy ||
         !current ||
@@ -397,11 +448,29 @@ class _LyricsPageState extends State<_LyricsPage> {
       !r.busy &&
       !r.libraryLoading;
 
+  bool get _canAskPanel =>
+      r.panelLyricsKey == widget.track &&
+      !live &&
+      !r.fetchingLyrics &&
+      _apple == null &&
+      _saved == null;
+
+  Widget _panelAction() => _row(
+    CupertinoIcons.music_note,
+    'Read Apple Music lyrics',
+    r.busy || r.libraryLoading
+        ? null
+        : () => widget.reopen(widget.track, panelOnly: true),
+    hint: 'Shows visible lines only. This can wake the player.',
+  );
+
   void _refresh() {
     if (_canRefresh) widget.reopen(widget.track, panelOnly: _apple != null);
   }
 
   String get _status => switch (textValue(_received?['code'])) {
+    'PHONE_ONLY' when r.panelLyricsKey.isNotEmpty =>
+      'Add a full LRC or text file and save it on this phone. Reading it offline keeps the player asleep.',
     'PHONE_ONLY' when r.musicLyrics =>
       'Play a song from Music with a matching .lrc file beside it, or add a copy from this phone.',
     'PHONE_ONLY' =>
@@ -418,8 +487,10 @@ class _LyricsPageState extends State<_LyricsPage> {
     'UI_FOREGROUND_REQUIRED' || 'UI_ACTION_INTERRUPTED' =>
       'Apple Music couldn’t open its lyrics panel. Check the player for a prompt.',
     'LYRICS_UNAVAILABLE'
-        when r.canChooseMusicLyrics && r.panelLyricsKey.isEmpty =>
-      'No exact match. Choose the right album in Music or add a file from this phone.',
+        when _received?['fromPanel'] != true && r.canChooseMusicLyrics =>
+      'No exact match. Use Find in Music to choose a recording or add a file from this phone.',
+    'LYRICS_UNAVAILABLE' when _received?['fromPanel'] != true =>
+      'No readable .lrc file matched this song in Music. Add a full LRC or text file and save it for offline use.',
     'LYRICS_UNAVAILABLE' when r.canChooseMusicLyrics =>
       'Apple Music didn’t show lyrics. Use Find in Music to choose a recording, or add a file from this phone.',
     _ when r.musicLyrics || r.panelLyricsKey.isEmpty =>
@@ -611,6 +682,14 @@ class _LyricsPageState extends State<_LyricsPage> {
                   ? 'For this song only.'
                   : 'Update Companion and refresh Player first.',
             ),
+          if (widget.ios && own && r.canShareLyrics)
+            _row(
+              Icons.watch_outlined,
+              'Send to Apple Watch',
+              _busy ? null : _sendWatch,
+              hint:
+                  'Open Lyrics on your paired Watch first. Send this version for one viewing.',
+            ),
           if (doc?.bilingual == true)
             _row(
               CupertinoIcons.text_bubble,
@@ -680,10 +759,18 @@ class _LyricsPageState extends State<_LyricsPage> {
                 const Text(
                   'Stop Live Lyrics before changing timing, version or language.',
                 ),
+              if (r.canSeekLyrics)
+                const Padding(
+                  padding: EdgeInsets.only(top: 4, bottom: 8),
+                  child: Text(
+                    'Tap a timed line, then confirm to jump to it. Scrolling alone keeps the song where it is.',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                ),
             ],
           ],
           const Divider(color: Colors.white24),
-          if (!own && !live && r.lyricsKey == widget.track && !r.fetchingLyrics)
+          if (_canRefresh && (_apple != null || r.musicLyricsKey.isNotEmpty))
             _row(
               CupertinoIcons.refresh,
               doc == null ? 'Try again' : 'Refresh player lyrics',
@@ -703,16 +790,7 @@ class _LyricsPageState extends State<_LyricsPage> {
                 ? 'Check other recordings on LRCLIB.'
                 : 'Reopen your last results for this song.',
           ),
-          if (_received?['local'] != null &&
-              _saved == null &&
-              r.panelLyricsKey == widget.track &&
-              !live)
-            _row(
-              CupertinoIcons.music_note,
-              'Read Apple Music lyrics',
-              () => widget.reopen(widget.track, panelOnly: true),
-              hint: 'View the lines on the player instead. This may wake it.',
-            ),
+          if (_canAskPanel) _panelAction(),
           if (_received?['local'] case final SavedLyrics local)
             if (!identical(_chosen, local) && _saved == null)
               _row(
@@ -778,7 +856,9 @@ class _LyricsPageState extends State<_LyricsPage> {
             ),
           ] else ...[
             Text(
-              _received?['code'] == 'PHONE_ONLY'
+              _canAskPanel && _received?['fromPanel'] != true
+                  ? 'No offline lyrics yet'
+                  : _received?['code'] == 'PHONE_ONLY'
                   ? 'Lyrics for this song'
                   : 'No lyrics from the player',
               style: const TextStyle(
@@ -806,17 +886,20 @@ class _LyricsPageState extends State<_LyricsPage> {
             ),
           if (r.canChooseMusicLyrics && !live && !r.fetchingLyrics)
             _musicVersionsButton(),
-          if (!own && !live && r.lyricsKey == widget.track && !r.fetchingLyrics)
-            _row(
-              CupertinoIcons.refresh,
-              doc == null ? 'Try again' : 'Refresh player lyrics',
-              _canRefresh ? _refresh : null,
-            ),
           _row(
             CupertinoIcons.doc_text,
             'Add lyrics',
             live ? null : () => _open(_Panel.paste),
+            hint: 'A timed LRC follows the song. Plain text scrolls by hand.',
           ),
+          if (_canAskPanel) _panelAction(),
+          if (_canRefresh && r.musicLyricsKey.isNotEmpty)
+            _row(
+              CupertinoIcons.refresh,
+              'Try again',
+              _refresh,
+              hint: 'Check Music again without waking the player.',
+            ),
           _row(
             CupertinoIcons.search,
             _searchAction,
@@ -834,17 +917,14 @@ class _LyricsPageState extends State<_LyricsPage> {
                 ? 'Your lyrics'
                 : 'LRCLIB',
             if (stored) 'Offline',
-            words.timed
-                ? r.progress.hasCurrentPosition
-                      ? 'Synced'
-                      : 'Waiting for timing'
-                : 'Plain text',
+            _timingLabel(words),
           ].join(' · ')
         : _received?['excerpt'] == true
         ? 'Visible lines on the player'
         : 'Apple Music · Plain text';
     return LyricReader(
       remote: r,
+      allowSeek: own && !_busy && !_volumeOpen,
       document: words,
       offset: _offset,
       translation: _translation,
@@ -853,6 +933,12 @@ class _LyricsPageState extends State<_LyricsPage> {
       credits: own ? '' : textValue(_received?['credits']),
       ios: widget.ios,
     );
+  }
+
+  String _timingLabel(LyricDocument words) {
+    if (!words.timed) return 'Plain text';
+    if (!r.progress.hasCurrentPosition) return 'Waiting for timing';
+    return r.progress.ticking ? 'Synced' : 'Timed';
   }
 
   @override
@@ -1010,7 +1096,23 @@ class _LyricsPageState extends State<_LyricsPage> {
                     r.progress.hasCurrentPosition)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(23, 9, 23, 4),
-                    child: ElapsedTime(remote: r, lyrics: true),
+                    child: Row(
+                      children: [
+                        if (screen.width >= 335) ...[
+                          Text(
+                            _timingLabel(doc!),
+                            key: const ValueKey('lyric-timing-mode'),
+                            style: const TextStyle(
+                              color: Color(0xFFB4E9FF),
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
+                        Expanded(child: ElapsedTime(remote: r, lyrics: true)),
+                      ],
+                    ),
                   ),
                 if (_notice.isNotEmpty)
                   Semantics(
@@ -1095,6 +1197,7 @@ class _LyricsPageState extends State<_LyricsPage> {
       },
       child: Theme(
         data: dark.copyWith(
+          platform: Theme.of(context).platform,
           colorScheme: dark.colorScheme.copyWith(
             primary: const Color(0xFFB4E9FF),
           ),

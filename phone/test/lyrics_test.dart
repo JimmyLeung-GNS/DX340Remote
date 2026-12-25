@@ -58,6 +58,24 @@ void main() {
       expect(LyricDocument.decode(doc.toList())!.toList(), doc.toList());
     },
   );
+  test(
+    'enhanced LRC keeps the first explicit word time, tags and short seconds',
+    () {
+      const sample =
+          '[kana: metadata]\n[tool_version: 2]\n[0:1.25]A<00:01.8>B\n<0:3.15>C<0:3.66>D\n[00:07.1]E';
+      final parsed = LyricDocument.parse(sample)!;
+      expect(parsed.lines.map((l) => l.atMs), [1250, 3150, 7100]);
+      expect(parsed.lines.map((l) => l.text), ['AB', 'CD', 'E']);
+      expect(parsed.indexAt(3149), 0);
+      expect(parsed.indexAt(3150), 1);
+      expect(LyricDocument.parse(sample, allowTiming: false)!.timed, isFalse);
+      expect(
+        LyricDocument.parse('Missing<00:01.5> start\n[00:03]B')!.timed,
+        isFalse,
+      );
+      expect(LyricDocument.parse('<00:66>A\n[00:03]B')!.timed, isFalse);
+    },
+  );
   test('plain, mixed timestamps and Apple excerpts never invent timing', () {
     for (final text in ['One\nTwo', '[01:12]One\nTwo', '[01:99.70]Invalid']) {
       final doc = LyricDocument.parse(text)!;
@@ -75,10 +93,100 @@ void main() {
     expect(doc.lines.single.text, 'AB');
     expect(doc.bilingual, isFalse);
     expect(doc.lines.single.atMs, 20123);
+    expect(doc.lines.single.words, [
+      (ms: 20133, start: 0),
+      (ms: 20223, start: 1),
+    ]);
     expect(
       LyricDocument.parse('[00:00.10]A\n[00:01]B\n[offset:2000]')!.timed,
       isFalse,
     );
+  });
+  test('word cues stay within their own line, language and grapheme', () {
+    final doc = LyricDocument.parse(
+      '[00:01]A <0:01.4>杜<0:01.78>🧑‍🎨<0:03>\n'
+      '[00:01]翻<00:02>譯\n'
+      '<0:03>Three<0:04>four\n'
+      '[00:05][00:09]One<00:06>two\n[offset:+100]',
+    )!;
+    expect(doc.lines.first.text, 'A 杜🧑‍🎨');
+    expect(doc.lines.first.translation, '翻譯');
+    expect(doc.lines.first.words, [
+      (ms: 900, start: 0),
+      (ms: 1300, start: 2),
+      (ms: 1680, start: 3),
+      (ms: 2900, start: 'A 杜🧑‍🎨'.length),
+    ]);
+    expect(doc.lines[1].words, [(ms: 2900, start: 0), (ms: 3900, start: 5)]);
+    expect(doc.lines[2].words, isEmpty);
+    expect(doc.lines[3].words, isEmpty);
+    expect(
+      doc.translated(['變', '二', '三', '四'])!.lines.first.words,
+      doc.lines.first.words,
+    );
+    expect(LyricDocument.decode(doc.toList())!.toList(), doc.toList());
+    expect(
+      LyricDocument.parse(
+        '[00:01]A<0:02>B',
+        allowTiming: false,
+      )!.lines.first.words,
+      isEmpty,
+    );
+    for (final row in [
+      'A<0:03>B',
+      'A<0:01>B',
+      '<0:02>A<0:01.5>B',
+      'A<0:02>\u0301B',
+      '🧑<0:02>‍🎨',
+    ]) {
+      final line = LyricDocument.parse('[0:01]$row\n[0:03]Next')!.lines.first;
+      expect(line.atMs, 1000);
+      expect(line.words, isEmpty, reason: row);
+    }
+  });
+  test('damaged word boundaries cannot become saved timing', () {
+    for (final bad in [
+      'string',
+      [],
+      [
+        [900, 0],
+        [1300, 1],
+      ],
+      [
+        [1000, 0],
+        [1300, 1],
+      ],
+      [
+        [1000, 0],
+        [1300, 8],
+      ],
+      [
+        [1000, 0],
+        [1300, 2.0],
+      ],
+      [
+        [1000, 0],
+        [1400, 2],
+        [1350, 3],
+      ],
+      [
+        [1000, 0],
+        [2000, 2],
+      ],
+      [
+        [1000, 0],
+        [2010, 3],
+      ],
+    ]) {
+      expect(
+        LyricDocument.decode([
+          {'ms': 1000, 'text': '🙂B', 'words': bad},
+          {'ms': 2000, 'text': 'C'},
+        ]),
+        isNull,
+        reason: bad.toString(),
+      );
+    }
   });
   test('reject invalid documents and malformed cache structures', () {
     for (final text in [
@@ -168,6 +276,20 @@ void main() {
     late LyricStore store;
     late SavedLyrics saved;
     final key = 'a' * 64;
+    test('offline copies keep exact word positions across restarts', () async {
+      final saved = SavedLyrics(
+        LyricDocument.parse('[0:01]前<0:01.13>後\n[0:03]End')!,
+        'import',
+        offsetMs: 250,
+      );
+      expect(await store.save(key, saved), isTrue);
+      final again = await LyricStore(() async => dir.path).read(key);
+      expect(again!.document.lines.first.words, [
+        (ms: 1000, start: 0),
+        (ms: 1130, start: 1),
+      ]);
+      expect(again.offsetMs, 250);
+    });
     setUp(() async {
       dir = await Directory.systemTemp.createTemp('dx-lyrics-');
       store = LyricStore(() async => dir.path);
@@ -178,6 +300,88 @@ void main() {
       );
     });
     tearDown(() async => dir.delete(recursive: true));
+    test(
+      'a single truncated Apple duration reuses the original full file in both directions',
+      () async {
+        final player = 'f' * 32;
+        final doc = LyricDocument.parse(
+          List.generate(
+            100,
+            (i) =>
+                '[${(i ~/ 60).toString().padLeft(2, '0')}:${(i % 60).toString().padLeft(2, '0')}]Cue $i',
+          ).join('\n'),
+        )!;
+        for (final pair in [(158011, 158000), (158000, 158011)]) {
+          final song = SongQuery(
+            _song.title,
+            _song.artist,
+            _song.album,
+            pair.$1,
+          );
+          final original = song.storageKey(player, Remote.appleMusic)!;
+          expect(
+            await store.save(original, SavedLyrics(doc, 'import')),
+            isTrue,
+          );
+          final frame = _data();
+          frame['state']['duration'] = pair.$2;
+          final bridge = FakeBridge();
+          final remote = Remote(
+            bridge,
+            savedLyrics: LyricStore(() async => dir.path),
+          )..accept(frame);
+          final initial = remote.lyricStorageKey;
+          expect(initial, isNot(original));
+          await remote.requestLyrics(remote.lyricViewKey);
+          expect(bridge.calls, isEmpty);
+          expect(remote.lyricStorageKey, original);
+          final saved = remote.lyrics!['saved'] as SavedLyrics;
+          expect(saved.document.lines.length, 100);
+          expect(saved.document.lines.last.text, 'Cue 99');
+          expect(await store.remove(remote.lyricStorageKey!), isTrue);
+          expect(await store.count(), 0);
+          remote.dismissLyrics();
+          expect(remote.lyricStorageKey, initial);
+          remote.dispose();
+        }
+      },
+    );
+    test(
+      'never guesses a recording from nearby durations, conflicting files or missing tags',
+      () async {
+        final player = 'f' * 32;
+        SongQuery song(int ms, {String album = 'Night'}) =>
+            SongQuery(_song.title, _song.artist, album, ms);
+        Future<String?> alternate(SongQuery track) =>
+            store.roundedAppleKey(track, player, Remote.appleMusic);
+        for (final duration in [158011, 158721]) {
+          expect(
+            await store.save(
+              song(duration).storageKey(player, Remote.appleMusic)!,
+              saved,
+            ),
+            isTrue,
+          );
+          expect(await alternate(song(158012)), isNull);
+          expect(await alternate(song(157000)), isNull);
+          expect(await alternate(song(158000, album: 'Live')), isNull);
+          expect(await alternate(song(158000, album: '')), isNull);
+          expect(
+            await store.roundedAppleKey(song(158000), player, Remote.mango),
+            isNull,
+          );
+          expect(
+            await store.roundedAppleKey(
+              song(158000),
+              'c' * 32,
+              Remote.appleMusic,
+            ),
+            isNull,
+          );
+        }
+        expect(await alternate(song(158000)), isNull);
+      },
+    );
     test(
       'serializes save/remove, persists only authorized origins, protects neighbors',
       () async {

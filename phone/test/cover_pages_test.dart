@@ -95,6 +95,88 @@ void main() {
   });
 
   test(
+    'a full library also retains repeated playlist and search covers',
+    () async {
+      final c = CoverStore(() async => dir.path);
+      await c.start();
+      // 512 different pictures, 256 of them repeated on another list.
+      String playlist(int n) =>
+          CoverStore.slot('Playlists', {'position': n, 'rowKey': '3' * 32});
+      for (int i = 0; i < CoverStore.imageLimit; i++) {
+        _add(c, i);
+        if (i.isOdd) c.accept(player, _hash(i), '', slot: playlist(i));
+      }
+      await c.settled;
+      final reopened = CoverStore(() async => dir.path);
+      await reopened.start();
+      expect(reopened.savedCount, 512);
+      expect(reopened.length, 768);
+      expect(reopened.hasTemporary, isFalse);
+      for (int i = 0; i < CoverStore.imageLimit; i++) {
+        final bytes = reopened.lookup(player, _hash(i));
+        expect(bytes, variant(i));
+        if (i.isOdd) {
+          expect(reopened.lookup(player, '', slot: playlist(i)), same(bytes));
+        }
+        expect(reopened.lookup(other, _hash(i)), isNull);
+      }
+      expect(reopened.known(player), hasLength(96));
+      await reopened.clear();
+      expect(reopened.known(player), isEmpty);
+      expect(dir.listSync(), isEmpty);
+    },
+  );
+
+  test('a single repeated album cannot evict an unrelated picture', () async {
+    final c = store(limit: 2);
+    _add(c, 1);
+    for (int i = 2; i < 20; i++) {
+      _add(c, 2, slot: _hash(i + 20));
+    }
+    await c.settled;
+    expect(c.savedCount, 2);
+    expect(c.length, 8);
+    expect(dir.listSync(), hasLength(8));
+    final reopened = store(limit: 2);
+    await reopened.start();
+    expect(reopened.lookup(player, _hash(1)), variant(1));
+    expect(reopened.lookup(player, '', slot: _hash(32)), isNull);
+    expect(reopened.lookup(player, '', slot: _hash(33)), variant(2));
+    reopened.accept(player, _hash(1), '');
+    _add(reopened, 7);
+    await reopened.settled;
+    expect(reopened.lookup(player, _hash(2)), isNull);
+    expect(dir.listSync(), hasLength(2));
+    expect(reopened.known(player), [_short(7), _short(1)]);
+    expect(reopened.savedCount, 2);
+  });
+
+  test(
+    'replacing a shared picture preserves the other rows and player',
+    () async {
+      final c = store(limit: 4);
+      _add(c, 1, slot: _hash(50));
+      _add(c, 1, slot: _hash(51));
+      _add(c, 1, scope: other, slot: _hash(50));
+      await c.settled;
+      _add(c, 2, slot: _hash(50));
+      await c.settled;
+      final next = store(limit: 4);
+      await next.start();
+      expect(next.lookup(player, '', slot: _hash(50)), variant(2));
+      expect(next.lookup(player, '', slot: _hash(51)), variant(1));
+      expect(next.lookup(other, '', slot: _hash(50)), variant(1));
+      expect(next.lookup(other, _hash(2)), isNull);
+      _add(next, 2, slot: _hash(51));
+      expect(next.lookup(player, _hash(1)), isNull);
+      expect(next.lookup(other, _hash(1)), variant(1));
+      await next.settled;
+      expect(next.savedCount, 2);
+      expect(dir.listSync(), hasLength(3));
+    },
+  );
+
+  test(
     'more than 96 previews survive restart and the requested section has priority',
     () async {
       final c = store();

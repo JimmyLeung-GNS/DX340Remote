@@ -19,6 +19,39 @@ class MusicLyricsTest {
 
     private val song = MusicLyrics.Song("e", "Test", "Band", "Album", 30000, 3, 3)
     private val lookup = MusicLyrics()
+    @Test fun standaloneAppleFileNeedsOneArtistOneAlbumAndTheExactTitle() {
+        fun folder(name: String) = MusicCatalog.Entry(name, true, 0, 0)
+        val folder = listOf("Band", "Album")
+        val binding = MusicLyrics.Binding(null, song, "key")
+        val onlyLyrics = MusicCatalog.Listing(emptyList(), setOf("Test.lrc"))
+        fun read(enabled: Boolean = true, albums: List<String> = listOf("Album"),
+                 contents: MusicCatalog.Listing = onlyLyrics, selected: MusicLyrics.Binding = binding) =
+            MusicLyrics.document(selected, enabled) { path ->
+                when (path) {
+                    emptyList<String>() -> MusicCatalog.Listing(listOf(folder("Band")))
+                    listOf("Band") -> MusicCatalog.Listing(albums.map { folder(it) })
+                    folder -> contents
+                    else -> error("unexpected path")
+                }
+            }
+        val doc = requireNotNull(read())
+        assertEquals(MusicLyrics.Document(folder, "Test.lrc", null), doc)
+        doc.recheck(song, onlyLyrics)
+        assertNull(read(enabled = false))
+        assertNull(read(albums = listOf("Album", "Band - 2024 - Album")))
+        assertNull(read(selected = binding.copy(song = song.copy(artist = "Other"))))
+        assertNull(read(selected = binding.copy(song = song.copy(album = ""))))
+        assertNull(read(selected = binding.copy(song = song.copy(title = "../Test"))))
+        assertNull(read(contents = MusicCatalog.Listing(emptyList(), setOf("01. Test.lrc"))))
+        val competing = MusicCatalog.Listing(listOf(file.entry), setOf("Test.lrc"))
+        assertNull(read(contents = competing))
+        assertTrue(runCatching { doc.recheck(song, competing) }.isFailure)
+        assertTrue(runCatching { doc.recheck(song, MusicCatalog.Listing(emptyList())) }.isFailure)
+        val sibling = MusicCatalog.Listing(listOf(file.entry), setOf("Test.lrc", "03. Test.lrc"))
+        for (enabled in listOf(false, true)) {
+            assertEquals("03. Test.lrc", read(enabled, contents = sibling)?.name)
+        }
+    }
     private val old = song.copy(title = "Other", item = 2)
     private fun start() = lookup.dispatched(file, "e", old, 100)
     @Test fun exactNeighborOnly() {

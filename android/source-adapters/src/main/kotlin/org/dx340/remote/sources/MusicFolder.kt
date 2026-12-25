@@ -111,15 +111,16 @@ class MusicFolder(private val context: Context, private val main: Handler) {
         }
     }
 
-    internal fun lyrics(binding: MusicLyrics.Binding, allowed: () -> Boolean, done: (String?, String?) -> Unit) {
+    internal fun lyrics(binding: MusicLyrics.Binding, allowed: () -> Boolean, allowStandalone: Boolean,
+                        done: (String?, String?) -> Unit) {
         task(null, allowed, { signal ->
             require(shared(context))
-            val file = MusicLyrics.resolve(binding) { listing(it, signal) } ?: error("LYRICS_UNAVAILABLE")
-            val name = MusicLyrics.sidecar(file) ?: error("LYRICS_UNAVAILABLE")
-            // The exact-document URI returns only the audio entry. Check its sibling
-            // in a fresh folder listing before opening the matched lyrics document.
-            listing(file.parent, signal).checkLyrics(file)
-            val id = (listOf(ROOT_ID) + file.parent + name).joinToString("/")
+            val document = MusicLyrics.document(binding, allowStandalone) {
+                listing(it, signal)
+            } ?: error("LYRICS_UNAVAILABLE")
+            val name = document.name
+            document.recheck(binding.song, listing(document.parent, signal))
+            val id = (listOf(ROOT_ID) + document.parent + name).joinToString("/")
             val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
             val resolver = context.contentResolver
             val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,

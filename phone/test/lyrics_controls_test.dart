@@ -96,6 +96,23 @@ Future<(Remote, _Bridge)> _open(
   await t.tap(find.text('Read'));
   await t.pump();
   await t.pump(const Duration(milliseconds: 500));
+  expect(b.calls, isEmpty);
+  final panel = find.text('Read Apple Music lyrics');
+  await t.scrollUntilVisible(
+    panel,
+    96,
+    continuous: true,
+    scrollable: find
+        .descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await t.pumpAndSettle();
+  await t.tap(panel);
+  await t.pump();
+  await t.pump(const Duration(milliseconds: 500));
   if (!loading) await t.pumpAndSettle();
   return (r, b);
 }

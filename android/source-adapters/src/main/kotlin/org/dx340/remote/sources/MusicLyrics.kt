@@ -14,6 +14,12 @@ internal class MusicLyrics {
                     val duration: Long, val item: Long, val number: Long)
     data class Binding(val file: MusicCatalog.File?, val song: Song, val key: String,
                        val albumAnchor: MusicCatalog.File? = null)
+    data class Document(val parent: List<String>, val name: String, val recording: MusicCatalog.File?) {
+        fun recheck(song: Song, contents: MusicCatalog.Listing) {
+            if (recording != null) contents.checkLyrics(recording)
+            else if (standalone(song, parent, contents) != this) error("LYRICS_UNAVAILABLE")
+        }
+    }
     private data class Candidate(val file: MusicCatalog.File, val epoch: String, val previous: Song?,
                                  val deadline: Long)
     private var candidate: Candidate? = null
@@ -122,14 +128,38 @@ internal class MusicLyrics {
 
         /** Only Music/Artist/Album, with the optional Artist - YYYY - prefix.
          * Stop at any ambiguity, even if only one copy has lyrics. */
-        fun find(song: Song, listing: (List<String>) -> MusicCatalog.Listing): MusicCatalog.File? {
+        private fun album(song: Song, listing: (List<String>) -> MusicCatalog.Listing): List<String>? {
             if (!MusicCatalog.validName(song.album)) return null
             val parent = artistDirectory(song, listing) ?: return null
             val folder = listing(listOf(parent)).rows.singleOrNull {
                 it.directory && matchesAlbum(it.name, song)
             }?.name ?: return null
-            val path = listOf(parent, folder)
+            return listOf(parent, folder)
+        }
+
+        fun find(song: Song, listing: (List<String>) -> MusicCatalog.Listing): MusicCatalog.File? {
+            val path = album(song, listing) ?: return null
             return inFolder(song, path, listing(path))
+        }
+
+        // Apple recordings need not have an audio copy in shared Music. Only
+        // accept an exact, provider-listed title.lrc under the one matching
+        // artist and album. A competing recording always rules out this path.
+        private fun standalone(song: Song, path: List<String>, contents: MusicCatalog.Listing): Document? {
+            if (contents.rows.any { !it.directory && matchesTitle(it.name, song.title) }) return null
+            val name = song.title + ".lrc"
+            if (!MusicCatalog.validName(name) || !contents.hasDocument(name)) return null
+            return Document(path, name, null)
+        }
+
+        fun document(binding: Binding, allowStandalone: Boolean,
+                     listing: (List<String>) -> MusicCatalog.Listing): Document? {
+            val file = if (allowStandalone && binding.file == null && binding.albumAnchor == null) {
+                val path = album(binding.song, listing) ?: return null
+                val contents = listing(path)
+                inFolder(binding.song, path, contents) ?: return standalone(binding.song, path, contents)
+            } else resolve(binding, listing) ?: return null
+            return Document(file.parent, sidecar(file) ?: return null, file)
         }
 
         fun resolve(binding: Binding, listing: (List<String>) -> MusicCatalog.Listing): MusicCatalog.File? {

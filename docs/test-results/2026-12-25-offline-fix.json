@@ -1,0 +1,491 @@
+{
+  "date": "2026-12-25",
+  "timeZone": "Asia/Hong_Kong",
+  "baseCommit": "4e9363022a678d43fba231b60f503fd5764e41e0",
+  "devices": {
+    "DX340": {
+      "android": "13",
+      "versionName": "0.1.0",
+      "versionCode": 1,
+      "initialSha256": "bba400f2e926fc780e2ef64fcc1abf80860e69ee9805cdeb1c5a6be8568f6e16",
+      "matchingSignerBeforeEachUpdate": true,
+      "stagesSha256": {
+        "kotlin2": "866ffd2dabcac1a4fdc82dfcfa69a7ef01dc288fd8d115c1152d11c5b3aec8b4"
+      },
+      "installedSha256": "866ffd2dabcac1a4fdc82dfcfa69a7ef01dc288fd8d115c1152d11c5b3aec8b4"
+    },
+    "Pixel 9a": {
+      "android": "17",
+      "versionName": "0.2.0",
+      "versionCode": 2,
+      "initialSha256": "c037201ddd576c3f78c10d86c201789a755fc0e687aff03b55c9d261c3c32f73",
+      "matchingSignerBeforeEachUpdate": true,
+      "stagesSha256": {
+        "flutter1": "d3138e81e1d571dfa8315d17d3966e90f20c324fd21945065cc0817ebe9e9dcc",
+        "flutter2": "7532db25deb6a4ca6df83512c3f84ae03e36ca29f21ec017cb5c4aee772a0eb6",
+        "flutter3": "28792e257f1af47d012b00b468028cecae3b22d7b146ebfc07259fb8132c5db8",
+        "flutter4": "9ae31afffad5f62d2a4de5d48cc8ceb1f5e7117f7e110f1e2f7fd59e8724a974",
+        "flutter5": "515e7b348ef13bab64e16bdad4b6d08832b8d112d12aa6fe8c0d08246e3be956",
+        "flutter6": "f14c62f2841503120669237dd2429ea53c03bfc5ebd48232099be61d30d73c70",
+        "flutter7": "ddcdb12b695b3501e92f49cd73405d8dba5203a5850dfc77ad122ff2ab7be161",
+        "flutter8": "773ddc6ba2619d1d99202d54a99cc6f8cb2a41675ba7d0d2884cf64aa3bf8916",
+        "flutter9": "d095cc0326713bcef01a9375afd32e7fe8c8308b3729141d4d75568e845cc0ad"
+      },
+      "installedSha256": "d095cc0326713bcef01a9375afd32e7fe8c8308b3729141d4d75568e845cc0ad"
+    }
+  },
+  "physical": {
+    "offlineAtSamples": {
+      "wifi": false,
+      "bluetooth": true,
+      "defaultNetwork": false,
+      "pixelDataSwitch": true,
+      "pixelDataSubscription": false,
+      "pixelCellConnection": false,
+      "dxDataSwitch": false,
+      "strictCellularOffT01": false
+    },
+    "sourceVersions": {
+      "mango": "4.1.37",
+      "apple": "7.1.0"
+    },
+    "restarts": {
+      "final9-pl-restart": {
+        "newProcess": true,
+        "dxStayedAsleep": true,
+        "observedBySeconds": 4.42,
+        "commands": {
+          "HELLO": 1,
+          "AUTHORIZE": 1
+        }
+      },
+      "final9-songs-restart": {
+        "newProcess": true,
+        "dxStayedAsleep": true,
+        "observedBySeconds": 4.42,
+        "commands": {
+          "HELLO": 1,
+          "AUTHORIZE": 1
+        }
+      },
+      "restart9-lyrics": {
+        "newProcess": true,
+        "dxStayedAsleep": true,
+        "observedBySeconds": 4.34,
+        "commands": {
+          "HELLO": 1,
+          "AUTHORIZE": 1
+        }
+      }
+    },
+    "coverRepairByRemoteStage": {
+      "flutter1": {
+        "initialSongsSampled": 7,
+        "missingBefore": 2,
+        "missingAfterRestart": 0
+      },
+      "flutter2": {
+        "firstPlaylistMissingBefore": 2,
+        "missingAfter": 0,
+        "comparison": {
+          "compared": 4,
+          "minCorrelation": 0.9359,
+          "maxCorrelation": 0.9471
+        }
+      },
+      "flutter3": {
+        "playlistOverview": {
+          "compared": 15,
+          "minCorrelation": 0.9851,
+          "maxCorrelation": 0.999
+        }
+      },
+      "flutter4": {
+        "missingOnBack": [
+          0,
+          0,
+          0
+        ]
+      },
+      "flutter6": {
+        "songs": [
+          {
+            "sampled": 8,
+            "blanksBefore": 2,
+            "blanksAfter": 0,
+            "sameOrderAndBounds": true,
+            "browseRequests": 9,
+            "seconds": 38.4
+          },
+          {
+            "sampled": 8,
+            "blanksBefore": 1,
+            "blanksAfter": 0,
+            "sameOrderAndBounds": true,
+            "browseRequests": 7,
+            "seconds": 41.0
+          }
+        ]
+      },
+      "flutter7": {
+        "playlistSongs": [
+          {
+            "sampled": 6,
+            "blanksBefore": 1,
+            "blanksAfter": 0,
+            "sameOrderAndBounds": true,
+            "browseRequests": 8
+          },
+          {
+            "sampled": 9,
+            "blanksBefore": 1,
+            "blanksAfter": 0,
+            "sameOrderAndBounds": true,
+            "browseRequests": 8
+          }
+        ]
+      }
+    },
+    "finalRemote": {
+      "stage": "flutter9",
+      "preexistingAndRepairedCache": true,
+      "playlistsUnchangedPixelCrops": 6,
+      "playlistSongs": {
+        "compared": 25,
+        "minCorrelation": 0.9037,
+        "maxCorrelation": 0.9474,
+        "correlationsInOrder": [
+          0.9374,
+          0.9409,
+          0.9451,
+          0.9471,
+          0.946,
+          0.9349,
+          0.9172,
+          0.9054,
+          0.91,
+          0.9134,
+          0.9172,
+          0.9054,
+          0.9046,
+          0.9092,
+          0.9129,
+          0.9474,
+          0.9378,
+          0.9419,
+          0.9413,
+          0.912,
+          0.916,
+          0.9037,
+          0.9082,
+          0.912,
+          0.916
+        ],
+        "dxDisplayOnForComparison": true
+      },
+      "allSongs": {
+        "compared": 29,
+        "minCorrelation": 0.9014,
+        "maxCorrelation": 0.9938,
+        "correlationsInOrder": [
+          0.9649,
+          0.965,
+          0.9421,
+          0.9558,
+          0.9262,
+          0.9615,
+          0.9782,
+          0.9809,
+          0.97,
+          0.9291,
+          0.9279,
+          0.9282,
+          0.9047,
+          0.9607,
+          0.9808,
+          0.9014,
+          0.9938,
+          0.9867,
+          0.9833,
+          0.9781,
+          0.966,
+          0.9919,
+          0.9738,
+          0.9293,
+          0.9923,
+          0.9844,
+          0.981,
+          0.9575,
+          0.9494
+        ],
+        "dxDisplayOnForComparison": true,
+        "duplicateLabelsByFirstRowOneBased": {
+          "13": [
+            [
+              0.9047,
+              0.3158
+            ],
+            [
+              0.2934,
+              0.9607
+            ]
+          ],
+          "16": [
+            [
+              0.9014,
+              0.0064
+            ],
+            [
+              0.0149,
+              0.9938
+            ]
+          ],
+          "24": [
+            [
+              0.9293,
+              0.3889
+            ],
+            [
+              0.3726,
+              0.9923
+            ]
+          ]
+        }
+      },
+      "savedPreviewCount": 344,
+      "lyrics": {
+        "dxSleepAndWakeTimesUnchanged": true,
+        "startHKT": "2026-12-25 05:22:16",
+        "endHKT": "2026-12-25 05:29:48",
+        "apple": {
+          "input": "temporary enhanced LRC numbered markers",
+          "lengthBytes": 1952,
+          "read": {
+            "absent": {
+              "commands": [
+                "GET_LYRICS"
+              ],
+              "panelButton": true,
+              "timed": false,
+              "asleep": true
+            },
+            "sharedMusic": {
+              "commands": [
+                "GET_LYRICS"
+              ],
+              "panelButton": false,
+              "timed": true,
+              "asleep": true
+            },
+            "savedAfterRestart": {
+              "commands": [],
+              "panelButton": false,
+              "timed": true,
+              "asleep": true
+            },
+            "reopened": {
+              "commands": [],
+              "panelButton": false,
+              "timed": true,
+              "asleep": true
+            },
+            "afterCleanup": {
+              "commands": [
+                "GET_LYRICS"
+              ],
+              "panelButton": true,
+              "timed": false,
+              "asleep": true
+            }
+          },
+          "verifiedNumbersBeforeRestart": 61,
+          "verifiedNumbersAfterRestart": 61,
+          "currentNumber": 36,
+          "currentAtMs": 176000,
+          "underlineXInCurrentLineAtOffsets0Plus2000AndRestored": [
+            52.0,
+            260.92,
+            52.0
+          ],
+          "pausedLineTaps": [
+            {
+              "confirmed": false,
+              "targetNumber": 33,
+              "resultNumber": 36,
+              "afterMs": 176000,
+              "commands": []
+            },
+            {
+              "confirmed": true,
+              "targetNumber": 33,
+              "resultNumber": 33,
+              "afterMs": 161000,
+              "commands": [
+                "SEEK",
+                "GET_STATE"
+              ]
+            },
+            {
+              "confirmed": true,
+              "targetNumber": 36,
+              "resultNumber": 36,
+              "afterMs": 176000,
+              "commands": [
+                "SEEK",
+                "GET_STATE"
+              ]
+            }
+          ],
+          "temporaryFolderAndPhoneCopyRemoved": true
+        },
+        "mango": {
+          "input": "existing saved timed lyrics compared with the shared Music file",
+          "cues": 75,
+          "positionMs": 118287,
+          "cueIndexZeroBased": 25,
+          "visibleExactMatches": 9,
+          "correctHighlight": true,
+          "commandsIncludingSourceReturn": [
+            "SELECT_SOURCE",
+            "SELECT_SOURCE"
+          ]
+        }
+      }
+    },
+    "after": {
+      "queue": {
+        "trackCount": 43,
+        "sameRevision": false,
+        "sameTitles": true,
+        "sleepOff": true
+      },
+      "applePositionMs": 176000,
+      "mangoPositionMs": 118287,
+      "onlySessionFieldChanged": "Apple Music update time",
+      "sdCardSelected": true,
+      "mounted": true,
+      "wifiRestoredBoth": true,
+      "approvalAndAccessUnchanged": true,
+      "level": 35,
+      "output": "wired headset",
+      "link": {
+        "commands": [
+          "GET_STATE"
+        ],
+        "controllerStatus": "CONTROLLER_CONNECTED",
+        "connections": [
+          "2"
+        ],
+        "controllerCount": 2,
+        "showsTitle": true,
+        "display": "ON",
+        "pixelService": true,
+        "playerService": true,
+        "sameSession": true,
+        "paused": true,
+        "level": 35
+      }
+    }
+  },
+  "offlineFileAnalysis": {
+    "enhanced": 0,
+    "words": 0,
+    "wordLines": 0,
+    "marked": 0,
+    "total": 1481,
+    "kotlinRejected": 0,
+    "dartRejected": 0,
+    "synced": 1481,
+    "plain": 0,
+    "cacheRoundTrip": 1481,
+    "maxBytes": 33937,
+    "maxWireDart": 34820
+  },
+  "silentAndroidEmulators": {
+    "apple": {
+      "normalSpeedCueIndices": [
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "pausedCueIndices": [
+        41,
+        41
+      ],
+      "oneAndHalfSpeedCueIndices": [
+        15,
+        18
+      ],
+      "followingSamples": 13,
+      "matchingFollowingSamples": 13,
+      "manualDragFollowOffThenOn": true,
+      "followRecheckedSeparately": true,
+      "wordTestHalfSpeed": {
+        "frames": 39,
+        "wordOrder": [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        "endingCueIndex": 22
+      }
+    },
+    "mango": {
+      "normalSpeedCueIndices": [
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "pausedCueIndices": [
+        41,
+        41
+      ],
+      "oneAndHalfSpeedCueIndices": [
+        14,
+        17
+      ],
+      "followingSamples": 12,
+      "matchingFollowingSamples": 12,
+      "manualDragFollowOffThenOn": true,
+      "followRecheckedSeparately": false,
+      "wordTestHalfSpeed": {
+        "frames": 39,
+        "wordOrder": [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        "endingCueIndex": 22
+      }
+    }
+  },
+  "localChecks": {
+    "kotlinPassed": {
+      "controller-core": 19,
+      "host-app": 236,
+      "source-adapters": 344,
+      "core-protocol": 150,
+      "library-cache": 7
+    },
+    "flutterPassed": 1660,
+    "flutterAnalyze": "clean",
+    "pythonPassed": 111,
+    "builds": [
+      "Android Companion debug",
+      "Flutter Android release"
+    ],
+    "appleBuildOrPhysicalTest": false,
+    "githubCI": "not run for local changes",
+    "flutterAdditionalCase": "Bilingual enhanced LRC sample, added after the installed APK build. No production files changed."
+  }
+}

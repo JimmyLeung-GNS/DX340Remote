@@ -28,7 +28,9 @@ class _LibraryRun {
   final bool assisted;
   final String parent;
   // A saved folder may retain its scroll offset, never a pending interaction.
-  final scrollLocation = Object();
+  Object scrollLocation = Object();
+  _PlaylistPreviews? playlistPreviews;
+  bool filtering = false;
   Object location = Object();
   Object gesture = Object();
   String get continuation =>

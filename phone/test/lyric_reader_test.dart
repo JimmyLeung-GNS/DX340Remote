@@ -116,6 +116,24 @@ Json _musicState() {
   return sample;
 }
 
+Json _seekState({
+  int position = 3200,
+  bool apple = false,
+  bool playing = false,
+  String route = 'a',
+  String title = 'Test recording',
+}) {
+  final state = _state(
+    apple: apple,
+    position: position,
+    play: playing,
+    title: title,
+  );
+  state['state']['capabilities']['canSeek'] = true;
+  state['state']['outputRevision'] = route * 32;
+  return state;
+}
+
 Json _appleWithMusic({bool panel = true}) {
   final sample = _state(apple: true);
   sample['state']['capabilities']['canReadMusicLyrics'] = true;
@@ -732,7 +750,7 @@ void main() {
     );
 
     testWidgets(
-      '$platform a clean local miss falls through once and Refresh only reads Apple',
+      '$platform a local miss keeps Apple asleep until an explicit panel request',
       (t) async {
         final (_, b, store) = await _mount(
           t,
@@ -742,8 +760,13 @@ void main() {
               ? {'code': 'LYRICS_UNAVAILABLE'}
               : {'key': '3' * 64, 'text': 'Player excerpt', 'excerpt': true},
         );
-        expect(b.calls, hasLength(2));
+        expect(b.calls, hasLength(1));
         expect(b.calls.first.$2, {'key': '7' * 64, 'musicFile': true});
+        expect(find.text('No offline lyrics yet'), findsOneWidget);
+        expect(find.textContaining('wake the player'), findsOneWidget);
+        expect(find.text('Player excerpt'), findsNothing);
+        await _tap(t, find.text('Read Apple Music lyrics'));
+        expect(b.calls, hasLength(2));
         expect(b.calls.last.$2, {'key': '3' * 64});
         expect(find.text('Player excerpt'), findsOneWidget);
         await _tap(t, find.byTooltip('Refresh player lyrics'));
@@ -808,6 +831,8 @@ void main() {
       '$platform Apple excerpt refresh is manual and never writes to disk',
       (t) async {
         final (r, b, store) = await _mount(t, platform, apple: true);
+        expect(b.calls, isEmpty);
+        await _tap(t, find.text('Read Apple Music lyrics'));
         final session = r.lyricSession;
         expect(b.calls, hasLength(1));
         b.response = {'key': '3' * 64, 'text': 'Second view', 'excerpt': true};
@@ -920,6 +945,236 @@ void main() {
       },
     );
 
+    for (final apple in [true, false]) {
+      testWidgets(
+        '$platform follows the playback clock, seeks, pauses and resumes after reading (Apple $apple)',
+        (t) async {
+          var now = 0;
+          final words = List.generate(
+            58,
+            (i) => '[0:${i.toString().padLeft(2, '0')}.00]Cue $i',
+          ).join('\n');
+          final (r, bridge, _) = await _mount(
+            t,
+            platform,
+            text: words,
+            now: () => now,
+            apple: apple,
+            playing: true,
+          );
+          final line = find.byKey(const ValueKey('lyric-current'));
+          final viewport = find.byKey(const ValueKey('lyric-words'));
+          void visible(int index) {
+            expect(t.widget<Text>(line).data, 'Cue $index');
+            expect(t.getRect(viewport).contains(t.getCenter(line)), isTrue);
+          }
+
+          Future<void> advance(int ms) async {
+            now += ms;
+            await t.pump(Duration(milliseconds: ms));
+            await t.pumpAndSettle();
+          }
+
+          visible(3);
+          expect(
+            t
+                .widget<Text>(find.byKey(const ValueKey('lyric-timing-mode')))
+                .data,
+            'Synced',
+          );
+          final start = t.getTopLeft(find.text('Cue 3'));
+          await advance(15000);
+          visible(18);
+          expect(t.getTopLeft(find.text('Cue 3')).dy, lessThan(start.dy));
+          await t.drag(viewport, const Offset(0, -420));
+          await t.pumpAndSettle();
+          expect(find.text('Follow'), findsOneWidget);
+          await advance(2500);
+          expect(find.text('Follow'), findsOneWidget);
+          await advance(4000);
+          expect(find.text('Follow'), findsNothing);
+          visible(24);
+          r.accept(_state(position: 42300, apple: apple));
+          await t.pumpAndSettle();
+          await advance(10000);
+          visible(42);
+          expect(
+            t
+                .widget<Text>(find.byKey(const ValueKey('lyric-timing-mode')))
+                .data,
+            'Timed',
+          );
+          await t.drag(viewport, const Offset(0, 380));
+          await t.pumpAndSettle();
+          await advance(8000);
+          expect(find.text('Follow'), findsOneWidget);
+          r.accept(_state(position: 10100, play: true, apple: apple));
+          await t.pumpAndSettle();
+          await advance(6200);
+          visible(16);
+          r.accept(_state(position: 1200, play: true, apple: apple));
+          await t.pumpAndSettle();
+          visible(1);
+          expect(bridge.calls, isEmpty);
+          await t.pumpWidget(const SizedBox());
+        },
+      );
+    }
+
+    testWidgets(
+      '$platform enhanced LRC follows words, pause, rate and line changes locally',
+      (t) async {
+        var now = 0;
+        final (r, b, _) = await _mount(
+          t,
+          platform,
+          text:
+              '[00:03.10]One <0:04>二<0:04.500>🎵<0:05>\n'
+              '[00:03.10]Second language\n[0:06]Next',
+          playing: true,
+          now: () => now,
+        );
+        final line = find.byKey(const ValueKey('lyric-current'));
+        void check(String? word) {
+          final label = t.widget<Text>(line);
+          expect(label.semanticsLabel, 'One 二🎵');
+          final chunks = (label.textSpan! as TextSpan).children!
+              .cast<TextSpan>();
+          expect(
+            chunks
+                .where(
+                  (span) => span.style?.decoration == TextDecoration.underline,
+                )
+                .map((span) => span.text)
+                .toList(),
+            [?word],
+          );
+          expect(find.text('Second language'), findsOneWidget);
+        }
+
+        Future<void> advance(int ms) async {
+          now += ms;
+          await t.pump(Duration(milliseconds: ms));
+          await t.pumpAndSettle();
+        }
+
+        check('One ');
+        await advance(850);
+        check('二');
+        r.accept(_state(position: 4100));
+        await advance(4000);
+        check('二');
+        final fast = _state(position: 4100, play: true);
+        fast['state']['playbackSpeed'] = 2;
+        r.accept(fast);
+        await t.pumpAndSettle();
+        await advance(210);
+        check('🎵');
+        await advance(300);
+        check(null);
+        await advance(500);
+        expect(t.widget<Text>(line).data, 'Next');
+        r.accept(_state(position: 3600));
+        await t.pumpAndSettle();
+        check('One ');
+        expect(b.calls, isEmpty);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+    for (final apple in [true, false]) {
+      testWidgets(
+        '$platform timed lines seek only on confirmation and follow the returned time (Apple $apple)',
+        (t) async {
+          final (r, b, store) = await _mount(
+            t,
+            platform,
+            initial: _seekState(apple: apple),
+            text: _bilingual,
+          );
+          final active = find.byKey(const ValueKey('lyric-current'));
+          expect(t.widget<Text>(active).data, 'First cue');
+          await _tap(t, find.text('Second cue'));
+          expect(find.text('Go to 0:05'), findsOneWidget);
+          await _tap(t, find.text('Cancel'));
+          expect(b.calls, isEmpty);
+          await _tap(t, find.byTooltip('Lyrics options'));
+          await _tap(t, find.byTooltip('Show earlier'));
+          await _tap(t, find.byTooltip('Back to lyrics'));
+          await _tap(t, find.text('第二句'));
+          await _tap(t, find.text('Go to 0:04'));
+          expect(b.calls.single.$1, 'send');
+          expect(b.calls.single.$2, {
+            'type': 'SEEK',
+            'args': {'position': 4750, 'outputRevision': 'a' * 32},
+          });
+          expect(active, findsNothing);
+          expect(r.progress.hasCurrentPosition, isFalse);
+          await _tap(t, find.text('First cue'));
+          expect(find.text('Jump to this line?'), findsNothing);
+          r.accept(_seekState(apple: apple, position: 4750));
+          await t.pumpAndSettle();
+          expect(t.widget<Text>(active).data, 'Second cue');
+          expect(b.calls, hasLength(1));
+          expect(store.writes, 0);
+          await t.pumpWidget(const SizedBox());
+        },
+      );
+    }
+    testWidgets(
+      '$platform a pending timed jump cannot cross an output, song or pause change',
+      (t) async {
+        final (r, b, _) = await _mount(
+          t,
+          platform,
+          initial: _seekState(),
+          text: _bilingual,
+        );
+        for (final changed in [
+          _seekState(route: 'b'),
+          _seekState(playing: true),
+          _seekState(title: 'Another song'),
+        ]) {
+          await _tap(t, find.text('Second cue'));
+          expect(find.text('Go to 0:05'), findsOneWidget);
+          r.accept(changed);
+          r.accept(_seekState());
+          await t.pumpAndSettle();
+          expect(find.text('Go to 0:05'), findsNothing);
+          await _tap(t, find.text('Close'));
+          expect(b.calls, isEmpty);
+        }
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets(
+      '$platform dragging, stale presses and unsupported lines never open a jump',
+      (t) async {
+        final (r, b, _) = await _mount(
+          t,
+          platform,
+          initial: _seekState(),
+          text: '[0:01]First cue\n[2:00]Beyond duration',
+        );
+        await _tap(t, find.text('Beyond duration'));
+        expect(find.text('Jump to this line?'), findsNothing);
+        await t.drag(find.text('First cue'), const Offset(0, -160));
+        await t.pumpAndSettle();
+        final finger = await t.startGesture(
+          t.getCenter(find.text('First cue')),
+        );
+        r.accept(_seekState(route: 'b'));
+        await t.pump();
+        await finger.up();
+        await t.pumpAndSettle();
+        expect(find.text('Jump to this line?'), findsNothing);
+        r.accept(_state());
+        await t.pumpAndSettle();
+        await _tap(t, find.text('First cue'));
+        expect(find.text('Jump to this line?'), findsNothing);
+        expect(b.calls, isEmpty);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
     testWidgets(
       '$platform keeps the current cue visible when the reader reflows',
       (t) async {
@@ -1410,6 +1665,7 @@ void main() {
             text: apple ? null : _bilingual,
           );
           final verse = find.text(apple ? 'Temporary verse' : 'First cue');
+          if (apple) await _tap(t, find.text('Read Apple Music lyrics'));
           final prior = r.lyricSession;
           expect(verse, findsOneWidget);
           r.setForeground(false);
@@ -1426,6 +1682,11 @@ void main() {
           expect(r.lyricSession, isNull);
           expect(b.calls.length, apple ? 1 : 0);
           await _tap(t, find.text('Open lyrics again'));
+          if (apple) {
+            expect(verse, findsNothing);
+            expect(b.calls, hasLength(1));
+            await _tap(t, find.text('Read Apple Music lyrics'));
+          }
           expect(verse, findsOneWidget);
           expect(r.lyricSession, isNot(same(prior)));
           expect(b.calls.length, apple ? 2 : 0);
@@ -1440,6 +1701,7 @@ void main() {
       '$platform a song change during a reopen press never triggers a read',
       (t) async {
         final (r, b, _) = await _mount(t, platform, apple: true);
+        await _tap(t, find.text('Read Apple Music lyrics'));
         r.setForeground(false);
         r.setForeground(true);
         await t.pumpAndSettle();
@@ -1551,6 +1813,8 @@ void main() {
       '$platform Apple panel excerpt has no offline or live copy actions',
       (t) async {
         final (r, b, store) = await _mount(t, platform, apple: true);
+        expect(b.calls, isEmpty);
+        await _tap(t, find.text('Read Apple Music lyrics'));
         expect(find.text('Temporary verse'), findsOneWidget);
         expect(find.text('Player only'), findsOneWidget);
         expect(find.byTooltip('Save offline'), findsNothing);

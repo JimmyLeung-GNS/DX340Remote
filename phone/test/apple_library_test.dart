@@ -879,8 +879,8 @@ void main() {
       final b = FakeBridge()..pending = Completer();
       final r = Remote(b)..accept(apple());
       addTearDown(r.dispose);
-      final reading = r.requestLyrics(key);
-      await r.requestLyrics(key);
+      final reading = r.requestLyrics(key, panelOnly: true);
+      await r.requestLyrics(key, panelOnly: true);
       expect(b.calls.single.$2, {'key': key});
       b.pending!.complete(
         jsonEncode({
@@ -902,7 +902,7 @@ void main() {
       r.accept(apple(track: 'e' * 64));
       expect(r.lyrics, isNull);
       expect(r.canOpenLyrics, true);
-      await r.requestLyrics(key);
+      await r.requestLyrics(key, panelOnly: true);
       expect(b.calls, hasLength(1));
     },
   );
@@ -919,7 +919,7 @@ void main() {
     test('ignore delayed lyrics after $reason', () async {
       final b = FakeBridge()..pending = Completer();
       final r = Remote(b)..accept(apple());
-      final reading = r.requestLyrics(key);
+      final reading = r.requestLyrics(key, panelOnly: true);
       switch (reason) {
         case 'track':
           r.accept(apple(track: '7' * 64));
@@ -962,7 +962,7 @@ void main() {
       ]) {
         final b = FakeBridge()..pending = (Completer()..complete(data));
         final r = Remote(b)..accept(apple());
-        await r.requestLyrics(key);
+        await r.requestLyrics(key, panelOnly: true);
         expect(r.lyrics?.containsKey('text'), false);
         r.dismissLyrics();
         expect(r.lyrics, isNull);
@@ -974,7 +974,7 @@ void main() {
   testWidgets('lyrics time out without a retry', (t) async {
     final b = FakeBridge()..pending = Completer();
     final r = Remote(b)..accept(apple());
-    final reading = r.requestLyrics(key);
+    final reading = r.requestLyrics(key, panelOnly: true);
     await t.pump(const Duration(seconds: 15));
     await reading;
     expect(r.lyrics?['code'], 'SOURCE_TIMEOUT');
@@ -1742,6 +1742,9 @@ void main() {
           ),
         );
         await t.tap(find.text('Read'));
+        await t.pumpAndSettle();
+        expect(b.calls, isEmpty);
+        await t.tap(find.text('Read Apple Music lyrics'));
         await t.pumpAndSettle();
         expect(find.text('Visible lines on the player'), findsOneWidget);
         expect(find.text('test excerpt'), findsOneWidget);

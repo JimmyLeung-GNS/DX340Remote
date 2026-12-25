@@ -132,6 +132,9 @@ void main() {
           });
         await t.tap(find.byTooltip('Current song lyrics'));
         await t.pumpAndSettle();
+        expect(b.calls, isEmpty);
+        await t.tap(find.text('Read Apple Music lyrics'));
+        await t.pumpAndSettle();
         expect(find.text('Visible sample'), findsOneWidget);
         expect(b.calls.single.$2, {'key': 'f' * 64});
         expect(find.byTooltip('Save offline'), findsNothing);

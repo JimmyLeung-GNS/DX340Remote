@@ -144,6 +144,38 @@ class StateChangesTest {
         assertEquals(revision, watch.read(restricted, revision).getString("watchRevision"))
     }
 
+    @Test fun lyricsWatchHasOnlyAnAuthorizedFileKeyAndInvalidatesShortRepliesOnChange() {
+        val watch = StateChanges(watchUpdates = true, watchLyrics = true)
+        val legacy = StateChanges(true)
+        fun song(key: String, access: Boolean = true, playback: Int = 3) = StateSample(
+            state(1000).put("source", "com.apple.android.music").put("playbackState", playback)
+                .put("capabilities", JSONObject().put("canReadMusicLyrics", access))
+                .put("musicLyricsKey", key).put("lyricsKey", "panel").put("lyricsClockKey", "clock")
+                .put("text", "private").put("artworkKey", "cover"), 1000, 42)
+        val a = song("a".repeat(64))
+        val original = watch.full(a)
+        assertEquals("a".repeat(64), original.getString("musicLyricsKey"))
+        for (field in listOf("lyricsKey", "lyricsClockKey", "text", "artworkKey")) assertFalse(original.has(field))
+        assertFalse(legacy.full(a).has("musicLyricsKey"))
+        assertTrue(StateChanges().full(a).has("lyricsKey"))
+        val revision = original.getString("watchRevision")
+        assertEquals(2, watch.read(a, revision).length())
+        watch.dim()
+        val b = song("b".repeat(64))
+        assertNull(watch.push(b))
+        assertEquals("b".repeat(64), watch.read(b, revision).getJSONObject("state").getString("musicLyricsKey"))
+        assertFalse(watch.push(song("b".repeat(64), false))!!.has("musicLyricsKey"))
+        assertFalse(watch.full(song("x".repeat(64))).has("musicLyricsKey"))
+        assertFalse(watch.full(song("c".repeat(64), playback = 1)).has("musicLyricsKey"))
+        assertTrue(watch.full(song("c".repeat(64), playback = 2)).has("musicLyricsKey"))
+        val clock = song("d".repeat(64), false)
+        clock.state.put("lyricsClockKey", "f".repeat(64))
+        val phoneOffer = watch.full(StateSample(clock.state, 1000, 42))
+        assertFalse(phoneOffer.has("musicLyricsKey"))
+        assertEquals("f".repeat(64), phoneOffer.getString("lyricsClockKey"))
+        assertFalse(legacy.full(clock).has("lyricsClockKey"))
+    }
+
     @Test fun mangoAdjacencyAndEveryWatchActionGuardSurviveTheSmallerSnapshot() {
         val watch = StateChanges(true)
         val actions = listOf("canPlay", "canPause", "canNext", "canPrevious", "restartCurrent",

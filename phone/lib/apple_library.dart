@@ -8,9 +8,15 @@ import 'ios_style.dart';
 /// Only reads the open Apple Music section. Progress stays in the navigation
 /// bar so the song under a finger never moves when a page finishes.
 class SaveCovers extends StatefulWidget {
-  const SaveCovers({super.key, required this.remote, required this.ios});
+  const SaveCovers({
+    super.key,
+    required this.remote,
+    required this.ios,
+    this.compact = false,
+  });
   final Remote remote;
   final bool ios;
+  final bool compact;
 
   @override
   State<SaveCovers> createState() => _SaveCoversState();
@@ -62,6 +68,7 @@ class _SaveCoversState extends State<SaveCovers> {
         : 'Save covers from up to four more pages of ${remote.appleSection}';
     final title = working ? 'Stop $progress' : _result ?? 'Save covers';
     final compact =
+        widget.compact ||
         (remote.hasSongSearch && widget.ios) ||
         MediaQuery.sizeOf(context).width <
             360 + (remote.hasSongSearch ? 48 : 0) ||
@@ -387,6 +394,45 @@ class AppleListController extends ValueNotifier<Object?> {
 
   final _list = ScrollController();
   final _focus = FocusNode();
+  // Read only the mounted rows when the owner requests artwork. A tall
+  // title, text scaling or a partially visible row changes the offset, so
+  // estimating the first song from a fixed row height isn't reliable.
+  final _tiles = <int, GlobalKey>{};
+  Object? _visibleList;
+
+  Key _tile(Object? location, int index) {
+    if (_visibleList != location) {
+      _visibleList = location;
+      _tiles.clear();
+    }
+    return _tiles.putIfAbsent(index, GlobalKey.new);
+  }
+
+  List<int> visibleRows(Object location) {
+    if (location != _visibleList || _list.positions.length != 1) {
+      return const [];
+    }
+    final result = <int>[];
+    for (final entry in _tiles.entries) {
+      final context = entry.value.currentContext;
+      final box = context?.findRenderObject();
+      if (context == null ||
+          box is! RenderBox ||
+          !box.attached ||
+          !box.hasSize) {
+        continue;
+      }
+      final viewport = Scrollable.maybeOf(context)?.context.findRenderObject();
+      if (viewport is! RenderBox || !viewport.attached || !viewport.hasSize) {
+        continue;
+      }
+      final y = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      if (y < viewport.size.height && y + box.size.height > 0) {
+        result.add(entry.key);
+      }
+    }
+    return result..sort();
+  }
 
   void _observe(Object? location, ScrollMetrics metrics) {
     value = metrics.extentBefore > 64 ? location : null;
@@ -419,6 +465,7 @@ class AppleListController extends ValueNotifier<Object?> {
 
   @override
   void dispose() {
+    _tiles.clear();
     _list.dispose();
     _focus.dispose();
     super.dispose();
@@ -481,8 +528,8 @@ class _AppleLibraryState extends State<AppleLibrary> {
   }
 
   void _filter(String value) {
-    remote.editAppleFilter(_location);
     final next = value.trim();
+    remote.editAppleFilter(_location, filtering: next != remote.songQuery);
     setState(() {
       _query = next == remote.songQuery ? '' : next.toLowerCase();
       // Hold the hint steady while the source moves during a lookup.
@@ -616,6 +663,56 @@ class _AppleLibraryState extends State<AppleLibrary> {
           borderRadius: BorderRadius.circular(12),
         ),
       ),
+    );
+  }
+
+  Widget _songSearchField() {
+    final query =
+        _showSongSearch &&
+            _search.text.isEmpty &&
+            remote.missingLibraryCovers == 0
+        ? remote.missingCoverQuery
+        : '';
+    if (!_showSongSearch) return _field();
+    final identity = remote.listIdentity;
+    // A shortcut only prepares an editable local filter. The existing
+    // Search downloads button is the sole way to send it to the player.
+    void prepare() {
+      if (!mounted ||
+          !identical(remote.listIdentity, identity) ||
+          !identical(remote.listLocation, _location) ||
+          _search.text.isNotEmpty ||
+          remote.missingCoverQuery != query) {
+        return;
+      }
+      _search.value = TextEditingValue(
+        text: query,
+        selection: TextSelection.collapsed(offset: query.length),
+      );
+      _filter(query);
+    }
+
+    final action = remote.canSearchSongs ? prepare : null;
+    return Row(
+      children: [
+        Expanded(child: _field()),
+        if (query.isNotEmpty) const SizedBox(width: 4),
+        if (query.isNotEmpty && widget.ios)
+          CupertinoButton(
+            padding: EdgeInsets.zero,
+            onPressed: action,
+            child: const Icon(
+              CupertinoIcons.photo_on_rectangle,
+              semanticLabel: 'Find missing covers',
+            ),
+          )
+        else if (query.isNotEmpty)
+          IconButton(
+            tooltip: 'Find missing covers',
+            onPressed: action,
+            icon: const Icon(Icons.image_search_outlined),
+          ),
+      ],
     );
   }
 
@@ -970,7 +1067,7 @@ class _AppleLibraryState extends State<AppleLibrary> {
       if (showSearch)
         Padding(
           padding: const EdgeInsets.only(bottom: 12, top: 6),
-          child: _field(),
+          child: _songSearchField(),
         ),
       if (_showSongSearch && (filtered || remote.songQuery.isNotEmpty))
         _searchActions(),
@@ -1071,6 +1168,13 @@ class _AppleLibraryState extends State<AppleLibrary> {
                   );
                 }
                 return Column(
+                  key:
+                      (_showSongSearch || _detail || _playlists) &&
+                          !filtered &&
+                          remote.songQuery.isEmpty &&
+                          rows.length <= 350
+                      ? widget.listController?._tile(_location, index(k))
+                      : null,
                   children: [
                     _row(index(k)),
                     Divider(

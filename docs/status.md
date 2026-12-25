@@ -1,5 +1,25 @@
 # Implementation status
 
+## 25 December 2026 · 17:37 HKT · Device switch requested
+
+Feature development paused. [Latest evidence, package hashes and next steps](test-results/2026-12-25-device-switch.md) supersede older current-state instructions. Windows built both Android candidates with the recorded signers. The devices still have the earlier builds from 05:32. Android tests (757), lint, Flutter analysis and release build, and portable Swift tests (82) passed. Check GitHub by exact revision for the Apple and phone jobs.
+
+The reported missing covers and offline lyrics remain open. The 29 songs were a sample. The new conditional preview scroll, iPhone transfer and Watch build 5 lyric reader await hardware verification. Recheck later lists, local and saved recording matches and timing during actual playback. Preserve existing approvals, volume, Apple Music SD Card downloads and all earlier physical evidence.
+
+## 25 December 2026 · 05:32 HKT · Offline cover repair and timed lyrics
+
+**Installed and verified on Android.** [Report and repeat steps](test-results/2026-12-25-offline-fix.md) · [Measurements and APK hashes](test-results/2026-12-25-offline-fix.json). The DX340 runs Companion `866ffd2d…` and the Pixel 9a runs Remote `d095cc03…`. Three offline restarts reconnected while the DX340 stayed asleep. Six playlist tiles retained identical images. All 25 sampled playlist songs and 29 All songs rows matched their source pictures after restart, including three pairs of duplicate labels. The phone already held previews. **Find missing covers** and fresh assisted browsing can wake the player.
+
+**Lyrics.** Opening Lyrics now checks the saved phone copy and shared Music without automatically reading the Apple Music panel. A numbered test file delivered all 61 cues before and after removing the file and restarting Remote. Confirmed paused seeks moved the highlight and restored the original position. An existing Mango file matched the visible text and selected cue. Both lyric checks kept the player asleep. All 1,481 local files parsed with line timing. None contained word timestamps. Continuous line and word motion used silent emulators. Full offline Apple Music lyrics require a matching file or saved copy.
+
+**Cleanup and scope.** Both sources paused, wired level 35, approvals unchanged, Wi-Fi restored on both, SD Card confirmed. All 43 queue titles matched in order. The revision changed. Temporary lyric copies were removed. Local checks passed 1,660 Flutter, 756 Android/JVM and 111 Python tests. Physical continuous playback, iPhone/Watch verification, street and strict cellular-off tests remain separate. The earlier results below apply to their recorded builds.
+
+## 25 December 2026 · 01:00 HKT · Pixel offline Apple Music trial
+
+**Verified on the physical Pixel 9a.** [Report and repeat steps](test-results/2026-12-25-pixel-offline-apple.md) · [Measurements](test-results/2026-12-25-pixel-offline-apple.json). Companion `bba400f2…` and Remote `c037201d…` were already installed. With no default network, three Remote restarts reconnected while the DX340 stayed asleep. Opening Apple Music lyrics woke it on all three songs. The Pixel matched 14 temporary lines. **Save covers** completed 16 browse requests. Saved previews rose from 342 to 350 during the trial. In the first views, 22 of 24 library pictures matched Apple Music and returned after restart.
+
+**Partial in Songs.** Two blank tiles showed the correct covers under **Search downloads** but stayed blank in **All songs**. A matching local lyric file for an Apple Music recording remains untested. Both Wi-Fi connections returned, SD Card remained selected, the original 43 queue titles matched in order and both players were paused at level 35. Apple Music returned to within 341 ms of its original position. The Watch refresh, street and strict cellular-off trials remain separate.
+
 ## 24 December 2026 · 20:34 HKT · Paused for device switch
 
 The handoff branch is `codex/source-recovery-checkpoint` in `JimmyLeung-GNS/DX340Remote`. This checkpoint builds on `af52815cb030dfcb6be9453cf5963e1e36409bda`. Use the full pushed commit in the handoff message or the private bundle manifest. Preserve any newer commits and local edits.

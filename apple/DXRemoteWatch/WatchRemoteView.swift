@@ -5,6 +5,7 @@ struct WatchRemoteView: View {
     let connection: RemoteConnection
     @Environment(\.scenePhase) private var phase
     @State private var editing: WatchControls.Volume?
+    @State private var lyrics: WatchLyricsView.Track?
     @State private var restart: String?
     @State private var notice: String?
 
@@ -40,6 +41,17 @@ struct WatchRemoteView: View {
                     } else if let message = playerMessage {
                         Text(message).font(.caption).foregroundStyle(.secondary)
                     }
+                    if let track = WatchLyricsView.Track(connection.state), current.live {
+                        Button {
+                            guard track.matches(connection.state), connection.authorized,
+                                  connection.watchStateVerified, phase == .active,
+                                  !connection.stateReadPending, !connection.mutationPending else { return }
+                            lyrics = track
+                        } label: {
+                            Label("Lyrics", systemImage: "text.quote")
+                        }
+                        .disabled(connection.stateReadPending || connection.mutationPending || !connection.watchStateVerified)
+                    }
                     Button {
                         notice = nil
                         connection.send("GET_STATE")
@@ -55,6 +67,9 @@ struct WatchRemoteView: View {
             .multilineTextAlignment(.center)
         }
         .disabled(phase != .active)
+        .sheet(item: $lyrics) { track in
+            WatchLyricsView(connection: connection, track: track)
+        }
         .sheet(item: $editing) { value in
             VolumeEditor(volume: value) { target, confirmed in
                 editing = nil
@@ -70,12 +85,13 @@ struct WatchRemoteView: View {
             Text("Mango may restart this track.")
         }
         .onChange(of: current.sample) { _, _ in
+            if lyrics?.matches(connection.state) == false || !connection.authorized { lyrics = nil }
             if editing != nil { notice = "Player changed. Check the new level." }
             editing = nil
             restart = nil
         }
         .onChange(of: phase) { _, value in
-            if value != .active { editing = nil; restart = nil; notice = nil }
+            if value != .active { editing = nil; lyrics = nil; restart = nil; notice = nil }
         }
     }
 

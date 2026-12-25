@@ -11,6 +11,8 @@ import 'lyric_lookup.dart';
 
 part 'continuous_library.dart';
 part 'music_lyrics.dart';
+part 'song_covers.dart';
+part 'playlist_covers.dart';
 
 typedef Json = Map<String, dynamic>;
 typedef DeviceVolume = ({int level, int minimum, int maximum, String token});
@@ -102,8 +104,37 @@ class Remote extends ChangeNotifier {
     textValue(state['album']),
     state['duration'] is int ? state['duration'] : 0,
   );
-  String? get lyricStorageKey =>
+  String? _savedLyricKey;
+  String? get _exactLyricKey =>
       lyricSong.storageKey(_coverScope, textValue(state['source']));
+  String? get lyricStorageKey => _savedLyricKey ?? _exactLyricKey;
+
+  Future<SavedLyrics?> readSavedLyrics(Object session) async {
+    final store = savedLyrics;
+    final key = _exactLyricKey;
+    if (session != _lyricRequest || store == null || key == null) return null;
+    bool current() =>
+        !_disposed &&
+        session == _lyricRequest &&
+        _lyricTrack == lyricViewKey &&
+        key == _exactLyricKey;
+    final exact = await store.read(key);
+    if (!current()) return null;
+    if (exact != null) {
+      _savedLyricKey = key;
+      return exact;
+    }
+    final alternate = await store.roundedAppleKey(
+      lyricSong,
+      _coverScope,
+      textValue(state['source']),
+    );
+    if (alternate == null || !current()) return null;
+    final saved = await store.read(alternate);
+    if (saved == null || !current()) return null;
+    _savedLyricKey = alternate;
+    return saved;
+  }
 
   // Keep the player’s one-shot lyrics key separate from the phone reader identity. The
   // latter never authorizes an accessibility action or an arbitrary BLE read.
@@ -261,6 +292,7 @@ class Remote extends ChangeNotifier {
     }
     _readingPanel = false;
     _lyricRequest = null;
+    _savedLyricKey = null;
     _lyricTrack = null;
     _lyrics = null;
     if (notify && !_disposed) {
@@ -280,13 +312,13 @@ class Remote extends ChangeNotifier {
     _cancelQueueUpdate();
     final ticket = Object();
     _lyricRequest = ticket;
+    _savedLyricKey = null;
     _lyricTrack = key;
     notifyListeners();
     bool current() =>
         !_disposed && ticket == _lyricRequest && lyricViewKey == key;
-    final file = lyricStorageKey;
-    if (savedLyrics != null && file != null) {
-      final saved = await savedLyrics!.read(file);
+    if (!panelOnly && savedLyrics != null && lyricStorageKey != null) {
+      final saved = await readSavedLyrics(ticket);
       if (!current()) return;
       if (saved != null) {
         _lyrics = {'saved': saved};
@@ -300,76 +332,65 @@ class Remote extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    // Prefer the shared Music folder even for Apple Music. Only a definite
-    // miss can fall through to the panel on the same user tap. Never retry
-    // a timeout, loss of authorization or a stale/malformed reply.
-    final local = panelOnly ? '' : musicLyricsKey;
-    final panel = panelLyricsKey;
-    final order = [if (local.isNotEmpty) true, if (panel.isNotEmpty) false];
-    for (final fromMusic in order) {
-      final target = fromMusic ? local : panel;
-      if (!current() ||
-          target != (fromMusic ? musicLyricsKey : panelLyricsKey)) {
-        return;
-      }
-      if (busy || libraryLoading) {
-        _lyrics = {'code': 'UI_BUSY'};
-        break;
-      }
-      _readingPanel = true;
-      _readingMusicFile = fromMusic;
+    // Only the separate panel button may wake Apple Music. An ordinary
+    // Lyrics tap always ends after the saved copy or one local file read.
+    final fromMusic = !panelOnly;
+    final target = fromMusic ? musicLyricsKey : panelLyricsKey;
+    if (target.isEmpty) {
+      _lyrics = {'code': 'PHONE_ONLY'};
       notifyListeners();
-      if (!current()) return;
-      try {
-        final raw = await bridge
-            .call('lyrics', {'key': target, if (fromMusic) 'musicFile': true})
-            .timeout(Duration(seconds: fromMusic ? 32 : 14));
-        if (!current()) return;
-        _readingPanel = false;
-        final data = object(
-          raw is String && raw.length < 65536 ? jsonDecode(raw) : raw,
-        );
-        final text = textValue(data['text']);
-        final credits = textValue(data['credits']);
-        final valid =
-            data['key'] == target &&
-            !data.containsKey('code') &&
-            text.trim().isNotEmpty;
-        if (fromMusic) {
-          if (panel.isNotEmpty &&
-              data.length == 1 &&
-              data['code'] == 'LYRICS_UNAVAILABLE') {
-            continue;
-          }
-          // Only the user-owned sidecar may be saved. Apple panel text is
-          // always temporary even if its contents resemble timed LRC.
-          final localFile = _validMusicText(data, target);
-          final doc = localFile ? LyricDocument.parse(text) : null;
-          _lyrics = doc != null
-              ? {'local': SavedLyrics(doc, 'import')}
-              : {'code': textValue(data['code'])};
-        } else if (valid &&
-            !data.containsKey('format') &&
-            utf8.encode(text).length <= 18000 &&
-            credits.length <= 512 &&
-            data['excerpt'] is bool) {
-          _lyrics = {
-            'text': text,
-            'credits': credits,
-            'excerpt': data['excerpt'],
-          };
-        } else {
-          _lyrics = {'code': textValue(data['code'])};
-        }
-      } catch (_) {
-        if (!current()) return;
-        unawaited(
-          bridge.call('cancelLyrics').then<void>((_) {}, onError: (_) {}),
-        );
-        _lyrics = {'code': 'SOURCE_TIMEOUT'};
-      }
-      break;
+      return;
     }
+    _readingPanel = true;
+    _readingMusicFile = fromMusic;
+    notifyListeners();
+    if (!current() || target != (fromMusic ? musicLyricsKey : panelLyricsKey)) {
+      return;
+    }
+    try {
+      final raw = await bridge
+          .call('lyrics', {'key': target, if (fromMusic) 'musicFile': true})
+          .timeout(Duration(seconds: fromMusic ? 32 : 14));
+      if (!current()) return;
+      _readingPanel = false;
+      final data = object(
+        raw is String && raw.length < 65536 ? jsonDecode(raw) : raw,
+      );
+      final text = textValue(data['text']);
+      final credits = textValue(data['credits']);
+      final valid =
+          data['key'] == target &&
+          !data.containsKey('code') &&
+          text.trim().isNotEmpty;
+      if (fromMusic) {
+        // Only a user-owned lyric file may be saved. Apple panel text is
+        // always temporary even if its contents resemble timed LRC.
+        final localFile = _validMusicText(data, target);
+        final doc = localFile ? LyricDocument.parse(text) : null;
+        _lyrics = doc != null
+            ? {'local': SavedLyrics(doc, 'import')}
+            : {'code': textValue(data['code'])};
+      } else if (valid &&
+          !data.containsKey('format') &&
+          utf8.encode(text).length <= 18000 &&
+          credits.length <= 512 &&
+          data['excerpt'] is bool) {
+        _lyrics = {
+          'text': text,
+          'credits': credits,
+          'excerpt': data['excerpt'],
+        };
+      } else {
+        _lyrics = {'code': textValue(data['code'])};
+      }
+    } catch (_) {
+      if (!current()) return;
+      unawaited(
+        bridge.call('cancelLyrics').then<void>((_) {}, onError: (_) {}),
+      );
+      _lyrics = {'code': 'SOURCE_TIMEOUT'};
+    }
+    if (panelOnly && _lyrics != null) _lyrics!['fromPanel'] = true;
     _readingPanel = false;
     notifyListeners();
   }
@@ -381,6 +402,13 @@ class Remote extends ChangeNotifier {
         : null,
   );
   String? _thumbRevision;
+  _PreviewPages? _previewPages;
+  _SongCoverSearch? _coverSearch;
+  _CoverBatch? _coverBatchRead;
+  void _notifyCoverResult() {
+    if (!_disposed) notifyListeners();
+  }
+
   String? _lastClear;
   Future<void>? _saving;
   String? get coverNotice => _lastClear;
@@ -509,16 +537,22 @@ class Remote extends ChangeNotifier {
   }
 
   String _previewSlot(Json row) {
+    if (appleSection == 'Songs' && songQuery.isNotEmpty) return '';
+    if ((appleSection == 'Playlists' || appleSection == 'Songs') &&
+        row['position'] == null) {
+      return _previewPages?.slot(_run, row) ?? '';
+    }
     if (appleSection.isNotEmpty) return CoverStore.slot(appleSection, row);
     if (!_matchesCollection ||
         _collectionCover?['section'] != 'Playlists' ||
         library['albumTracks'] == true) {
       return '';
     }
-    return CoverStore.playlistTrackSlot(
-      textValue(_collectionCover?['slot']),
-      row,
-    );
+    final parent = textValue(_collectionCover?['slot']);
+    if (row['position'] == null) {
+      return _run?.playlistPreviews?.slot(parent, row) ?? '';
+    }
+    return CoverStore.playlistTrackSlot(parent, row);
   }
 
   Uint8List? thumbnail(Json row) {
@@ -779,7 +813,22 @@ class Remote extends ChangeNotifier {
     if (_matchesCollection) {
       _collectionCover!['collectionId'] = frame['collectionId'];
     }
-    final rows = objects(frame['items']).take(50);
+    final rows = objects(frame['items']).take(50).toList();
+    if (appleSection == 'Playlists' || appleSection == 'Songs') {
+      (_previewPages ??= _PreviewPages()).capture(this, rows);
+    }
+    if (_matchesCollection &&
+        _collectionCover?['section'] == 'Playlists' &&
+        frame['albumTracks'] != true &&
+        frame['scopeSource'] == appleMusic &&
+        frame['scopeEpoch'] == state['sourceEpoch'] &&
+        textValue(state['sourceEpoch']).isNotEmpty) {
+      final run = _run!;
+      final parent = textValue(_collectionCover?['slot']);
+      if (run.fromBeginning && parent.isNotEmpty) {
+        (run.playlistPreviews ??= _PlaylistPreviews(parent)).capture(run);
+      }
+    }
     for (final row in rows) {
       covers.accept(
         _coverScope,
@@ -788,6 +837,9 @@ class Remote extends ChangeNotifier {
         slot: _previewSlot(row),
       );
     }
+    final search = _coverSearch;
+    _coverSearch = null;
+    search?.fill(this, frame, rows);
     final key = textValue(frame['thumbKey']);
     if (key.isNotEmpty && appleSection.isEmpty && appleLayout == 'tracks') {
       final hit = _matchesCollection;
@@ -803,13 +855,16 @@ class Remote extends ChangeNotifier {
         'title': frame['title'],
         'collectionId': frame['collectionId'],
         if (hit) 'section': _collectionCover?['section'],
+        if (hit) 'playlistPage': _collectionCover?['playlistPage'],
         if (hit) 'artist': _collectionCover?['artist'],
         'thumbKey': thumb,
         'headerKey': key,
         'slot': slot,
       };
     }
-    final group = appleSection.isNotEmpty
+    final group = songQuery.isNotEmpty
+        ? ''
+        : appleSection.isNotEmpty
         ? appleSection
         : _matchesCollection
         ? textValue(_collectionCover?['slot'])
@@ -841,6 +896,9 @@ class Remote extends ChangeNotifier {
   }
 
   Future<void> clearCovers() async {
+    _endCoverRead();
+    _previewPages = null;
+    _coverSearch = null;
     _cancelCoverBatch();
     _lastClear = null;
     _clearSelectionArt();
@@ -857,7 +915,9 @@ class Remote extends ChangeNotifier {
   Future<bool> _requestBrowse(Json args) {
     if (!_previews) return invoke('browse', args);
     final section = textValue(args['section']);
-    final group = section.isNotEmpty
+    final group = args['songQuery'] == ''
+        ? 'Songs'
+        : section.isNotEmpty
         ? section
         : appleSection.isNotEmpty
         ? appleSection
@@ -868,17 +928,22 @@ class Remote extends ChangeNotifier {
         args['parent'] == _collectionCover?['id'];
     final continuingAlbum =
         appleLayout == 'tracks' && library['albumTracks'] == true;
+    // A repair searches for an unknown picture. Avoid sending up to 96
+    // unrelated hashes with each short query. A missed hint simply sends
+    // the JPEG again. Returning to the main list still uses its page hints.
+    final targeted = findingCovers && textValue(args['songQuery']).isNotEmpty;
+    final known = covers.known(
+      _coverScope,
+      group: group,
+      albumTracks:
+          section.isEmpty &&
+          appleSection.isEmpty &&
+          (openingAlbum || continuingAlbum),
+      page: args['page'] as int? ?? 0,
+    );
     return invoke('browse', {
       ...args,
-      'knownCovers': covers.known(
-        _coverScope,
-        group: group,
-        albumTracks:
-            section.isEmpty &&
-            appleSection.isEmpty &&
-            (openingAlbum || continuingAlbum),
-        page: args['page'] as int? ?? 0,
-      ),
+      'knownCovers': targeted ? known.take(8).toList() : known,
     });
   }
 
@@ -1051,6 +1116,7 @@ class Remote extends ChangeNotifier {
   // This filter is available only on a live Songs view in Downloaded.
   // Typing still filters locally. A deliberate submit may change the player.
   String get songQuery => textValue(library['appleSongQuery']);
+  String get missingCoverQuery => _SongCoverSearch.suggest(this);
   bool get hasSongSearch =>
       appleLibrary &&
       canWake &&
@@ -1087,7 +1153,7 @@ class Remote extends ChangeNotifier {
 
   // The field may still have focus during a lookup. Even a result that
   // matches both drafts needs a new tap. Never cancel a dispatched Play.
-  void editAppleFilter(Object? location) {
+  void editAppleFilter(Object? location, {bool filtering = false}) {
     final run = _run;
     if (_disposed ||
         !_foreground ||
@@ -1101,7 +1167,13 @@ class Remote extends ChangeNotifier {
     run.gesture = Object();
     _libraryIntent = false;
     final queued = _navigation?.songSearch == true;
-    final changed = queued || savingSection || locating || listIssue != null;
+    final changed =
+        queued ||
+        savingSection ||
+        locating ||
+        listIssue != null ||
+        run.filtering != filtering;
+    run.filtering = filtering;
     _cancelCoverBatch();
     if (queued) _navigation = null;
     listIssue = null;
@@ -1155,7 +1227,10 @@ class Remote extends ChangeNotifier {
     _parents.clear();
     _collectionCover = null;
     _lastSection = 'Songs';
-    await _browse({'parent': _LibraryRun.searchSongs, 'songQuery': query});
+    await _browse({
+      'parent': _LibraryRun.searchSongs,
+      'songQuery': query,
+    }, _SongCoverSearch.begin(this, query));
   }
 
   Future<void> _openingPage() =>
@@ -1704,6 +1779,7 @@ class Remote extends ChangeNotifier {
   }
 
   void _clearList() {
+    _coverSearch = null;
     _clearFolderSearch();
     _emptyLocation = Object();
     _cancelCoverBatch();
@@ -1717,6 +1793,7 @@ class Remote extends ChangeNotifier {
   }
 
   void _expireList() {
+    _coverSearch = null;
     _clearFolderSearch();
     _cancelCoverBatch();
     _clearSelectionArt();
@@ -2733,6 +2810,7 @@ class Remote extends ChangeNotifier {
 
   bool get busy => _finishingSongRead != null || _busyExceptSongRead;
   bool get _busyExceptSongRead =>
+      _coverBatchRead != null ||
       _navigation != null ||
       locating ||
       _opening != null ||
@@ -2796,7 +2874,7 @@ class Remote extends ChangeNotifier {
     }, capability);
   }
 
-  bool get canSeekBackward =>
+  bool get _canSeek =>
       action('canSeek') &&
       progress.hasCurrentPosition &&
       ((state['playbackState'] == 2 && state['playing'] == false) ||
@@ -2804,15 +2882,44 @@ class Remote extends ChangeNotifier {
               state['playing'] == true &&
               progress.estimated));
 
+  bool get canSeekBackward => _canSeek;
+
+  bool get canSeekLyrics =>
+      _canSeek &&
+      _lyricRequest != null &&
+      lyrics != null &&
+      !libraryLoading &&
+      !readingPlayerLyrics;
+
+  Future<void> seekLyricLine(
+    int position, {
+    required Object session,
+    required Object track,
+    required Object output,
+  }) async {
+    if (!identical(session, _lyricRequest) ||
+        !currentTransport(track) ||
+        !identical(output, _playbackGesture) ||
+        !canSeekLyrics ||
+        position < 0 ||
+        position >= progress.durationMs!) {
+      return;
+    }
+    await _seekTo(position);
+  }
+
   Future<void> seekBackward() async {
     // Recheck at activation: an old gesture callback may outlive a foreground sample.
     if (!canSeekBackward) return;
-    final position = progress.positionMs!;
+    await _seekTo(
+      (progress.positionMs! - 10000).clamp(0, progress.durationMs!),
+    );
+  }
+
+  Future<void> _seekTo(int position) async {
     // Do not derive another seek from the sample already used by this request.
     progress.invalidate();
-    await command('SEEK', {
-      'position': (position - 10000).clamp(0, progress.durationMs!),
-    }, 'canSeek');
+    await command('SEEK', {'position': position}, 'canSeek');
   }
 
   Json get volume => object(state['volume']);
@@ -3225,6 +3332,9 @@ class Remote extends ChangeNotifier {
       }
       _mangoStopped = data['mangoStopped'] == true;
       if (reset || !can('canReadCovers')) {
+        _endCoverRead();
+        _previewPages = null;
+        _coverSearch = null;
         _cancelCoverBatch();
         _clearSelectionArt();
         _thumbRevision = null;
@@ -3247,6 +3357,7 @@ class Remote extends ChangeNotifier {
           !libraryInvalidated) {
         _readCovers(received);
       }
+      _coverBatchRead?.observe(this, nextLibrary);
       final previousRevision = queueRevision;
       final previousTotal = queueTotal;
       _acceptQueue(data, reset);
@@ -3346,6 +3457,7 @@ class Remote extends ChangeNotifier {
   }
 
   void _retireConnection() {
+    _endCoverRead();
     _playbackEncoding = null;
     _playbackArt = null;
     _interruptedFolder = null;
@@ -3468,6 +3580,8 @@ class Remote extends ChangeNotifier {
       _finishVolumeReceipt();
     }
     if (_foreground && !value) {
+      _endCoverRead();
+      _coverSearch = null;
       _emptyLocation = Object();
       _clearQueueSearch();
       _clearFolderSearch();
@@ -3751,6 +3865,8 @@ class Remote extends ChangeNotifier {
   /// Sync navigation after restoration without replaying an action.
   void restoreTab(int index) {
     if (_tab == index || index < 0 || index > 3) return;
+    _endCoverRead();
+    _coverSearch = null;
     _emptyLocation = Object();
     _interruptedFolder = null;
     _browsingVolume = null;
@@ -3771,6 +3887,8 @@ class Remote extends ChangeNotifier {
   /// requires the player's explicit wake option and section support.
   Future<void> enterTab(int index) async {
     if (_tab != index) {
+      _endCoverRead();
+      _coverSearch = null;
       _emptyLocation = Object();
       _interruptedFolder = null;
       _browsingVolume = null;
@@ -3828,10 +3946,14 @@ class Remote extends ChangeNotifier {
     if (tab == 2) _queueIntent = true;
   }
 
-  Future<bool> _browse([Json args = const {}]) async {
+  Future<bool> _browse([
+    Json args = const {},
+    _SongCoverSearch? coverSearch,
+  ]) async {
     if (_dispatchingBrowse) return false;
     if (_run != null || (appleLibrary && libraryInvalidated)) library = {};
     _clearList();
+    _coverSearch = coverSearch;
     _libraryIntent = _foreground && _tab == 1;
     _forgetAppleStart();
     final section = textValue(args['section']);
@@ -3861,7 +3983,10 @@ class Remote extends ChangeNotifier {
     notifyListeners();
     try {
       final sent = await _requestBrowse(args);
-      if (!sent) _forgetAppleStart();
+      if (!sent) {
+        _coverSearch = null;
+        _forgetAppleStart();
+      }
       return sent;
     } finally {
       _dispatchingBrowse = false;
@@ -4078,11 +4203,12 @@ class Remote extends ChangeNotifier {
       _lastSection = recoverySection;
       _collectionCover = {
         'title': item['title'],
+        if (appleSection == 'Playlists' && fromBeginning) 'playlistPage': page,
         'artist': item['subtitle'],
         'id': id,
         'section': appleSection,
         'thumbKey': item['thumbKey'],
-        'slot': CoverStore.slot(appleSection, item),
+        'slot': _previewSlot(item),
       };
     }
     await _browse({'parent': id});
@@ -4241,6 +4367,7 @@ class Remote extends ChangeNotifier {
 
   @override
   void dispose() {
+    _endCoverRead();
     _browsingVolume = null;
     _interruptedFolder = null;
     _finishVolumeReceipt();

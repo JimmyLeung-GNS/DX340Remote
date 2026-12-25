@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 @MainActor final class PhoneBridge: NSObject, FlutterStreamHandler, UIDocumentPickerDelegate {
     private let remote: RemoteConnection
     private let live: LiveLyrics
+    private let watchLyrics = WatchLyricSender()
     private var translation: Task<Void, Never>?
     private var fileReply: FlutterResult?
     private weak var lyricsPicker: UIDocumentPickerViewController?
@@ -16,6 +17,7 @@ import UniformTypeIdentifiers
         remote = connection
         live = LiveLyrics(remote: connection)
         super.init()
+        watchLyrics.prepare()
     }
     private var events: FlutterEventSink?
     private var commands: FlutterMethodChannel?
@@ -185,6 +187,9 @@ import UniformTypeIdentifiers
                 try path.setResourceValues(properties)
                 result(path.path)
             } catch { result(nil) }
+            return
+        case "sendWatchLyrics":
+            watchLyrics.send(args, remote: remote) { message in result(message) }
             return
         case "startLiveLyrics":
             live.start(args) { success in result(success) }

@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D34500000000000000000011 /* WatchLyrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = D34500000000000000000001 /* WatchLyrics.swift */; };
+		D34500000000000000000012 /* WatchLyricsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D34500000000000000000002 /* WatchLyricsView.swift */; };
 		0C0B6CFD6F4B78AF733F8CE77B86A377 /* WatchControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2C76C9F2C0733BA15F07F251BE016EA /* WatchControls.swift */; };
 		1FF7E81B58785A598F1F9563DA86EA91 /* DXWatchLauncher.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = FCB6F9EE639774D82A137A2CE972D26C /* DXWatchLauncher.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2C03EDA62E682410734831CA70F056DA /* DXRemoteWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A9B9159AAD166A9302EA2082C2F094 /* DXRemoteWatchApp.swift */; };
@@ -47,6 +49,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		D34500000000000000000001 /* WatchLyrics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchLyrics.swift; sourceTree = "<group>"; };
+		D34500000000000000000002 /* WatchLyricsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchLyricsView.swift; sourceTree = "<group>"; };
 		16844BA7DE25CFD8A4313F17711A9EB4 /* RemoteConnection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RemoteConnection.swift; sourceTree = "<group>"; };
 		17637400450625519E389963AE3389D4 /* PlaybackView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackView.swift; sourceTree = "<group>"; };
 		29B6FDA19AA179789DDB2058FD6DFF10 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -89,6 +93,7 @@
 				35A9B9159AAD166A9302EA2082C2F094 /* DXRemoteWatchApp.swift */,
 				17637400450625519E389963AE3389D4 /* PlaybackView.swift */,
 				C6984306351F00DC7E1303A8F080AACA /* WatchRemoteView.swift */,
+				D34500000000000000000002 /* WatchLyricsView.swift */,
 				A2A27EFABD2E78AF237E66C4A7EA2453 /* Assets.xcassets */,
 			);
 			name = DXRemoteWatch;
@@ -123,6 +128,7 @@
 				B4435EDEA16550DD46B27360CCF9A70D /* PlaybackArtwork.swift */,
 				446E752EDAE51C778E4095B6394697E2 /* LyricTimeline.swift */,
 				D2C76C9F2C0733BA15F07F251BE016EA /* WatchControls.swift */,
+				D34500000000000000000001 /* WatchLyrics.swift */,
 			);
 			name = ProtocolModels;
 			path = ProtocolModels;
@@ -272,6 +278,8 @@
 				FCE399A8EF56EBBE4FE355B6697AAEE6 /* PlaybackArtwork.swift in Sources */,
 				FC647CA61B389A73B565C8FCA64FF7E6 /* LyricTimeline.swift in Sources */,
 				0C0B6CFD6F4B78AF733F8CE77B86A377 /* WatchControls.swift in Sources */,
+				D34500000000000000000011 /* WatchLyrics.swift in Sources */,
+				D34500000000000000000012 /* WatchLyricsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -390,7 +398,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DX340_APP_ID = org.dx340.remote.ios;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -484,7 +492,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DX340_APP_ID = org.dx340.remote.ios;
 				ENABLE_NS_ASSERTIONS = NO;

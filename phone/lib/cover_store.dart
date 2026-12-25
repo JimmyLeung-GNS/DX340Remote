@@ -7,11 +7,16 @@ import 'package:crypto/crypto.dart';
 /// raw Bluetooth identifiers, directory paths or transcripts. Native bridges
 /// provide private storage excluded from backup and the old purgeable cache.
 class CoverStore {
-  CoverStore(this.directory, {this.previousDirectory, this.limit = 512})
+  CoverStore(this.directory, {this.previousDirectory, this.limit = imageLimit})
     : assert(limit > 0);
+  static const imageLimit = 512;
   final Future<String?> Function() directory;
   final Future<String?> Function()? previousDirectory;
   final int limit;
+  // A filtered result, All songs and multiple playlists can show one JPEG.
+  // Bound the distinct scoped images and the row files separately. Keeping
+  // the old file format preserves existing previews and isolates corruption.
+  int get _rowLimit => limit * 4;
   static final _scope = RegExp(r'^[a-f0-9]{32}$');
   static final _hash = RegExp(r'^[a-f0-9]{64}$');
   static final _name = RegExp(
@@ -19,6 +24,7 @@ class CoverStore {
   );
   static final _legacy = RegExp(r'^[a-f0-9]{64}\.jpg$');
   final _items = <String, ({String hash, Uint8List bytes})>{};
+  final _images = <(String, String), Set<String>>{};
   Directory? _disk;
   Future<void>? _started;
   Future<void> _writes = Future.value();
@@ -30,6 +36,53 @@ class CoverStore {
   final _onDisk = <String>{};
   int get savedCount => _onDisk.map((id) => _items[id]!.hash).toSet().length;
   bool get hasTemporary => _onDisk.length < _items.length;
+
+  // Only called with a checked scope-slot ID. Recency follows verified
+  // source references, never widget rebuilds or speculative cache lookups.
+  void _put(String id, String key, Uint8List bytes) {
+    final scope = id.substring(0, 32);
+    final prior = _items.remove(id);
+    if (prior != null && prior.hash != key) {
+      _unlink(id, prior.hash);
+    }
+    final rows = _images.remove((scope, key)) ?? <String>{};
+    rows.remove(id);
+    if (rows.isNotEmpty) bytes = _items[rows.first]!.bytes;
+    rows.add(id);
+    _images[(scope, key)] = rows;
+    _items[id] = (hash: key, bytes: bytes);
+  }
+
+  void _unlink(String id, String key) {
+    final image = (id.substring(0, 32), key);
+    final rows = _images[image]!..remove(id);
+    if (rows.isEmpty) _images.remove(image);
+    _onDisk.remove(id);
+  }
+
+  List<(String, String)> _trim() {
+    final stale = <(String, String)>[];
+    void remove(String id) {
+      final key = _items.remove(id)!.hash;
+      _unlink(id, key);
+      stale.add((id, key));
+    }
+
+    while (_images.length > limit) {
+      for (final id in _images.values.first.toList()) {
+        remove(id);
+      }
+    }
+    // Repeated references must never displace an unrelated, unique image.
+    while (_items.length > _rowLimit) {
+      remove(
+        _items.keys.firstWhere(
+          (id) => _images[(id.substring(0, 32), _items[id]!.hash)]!.length > 1,
+        ),
+      );
+    }
+    return stale;
+  }
 
   // Use only identities from the same installed player and top-level section.
   // A changed position or a different full source label misses on purpose.
@@ -78,14 +131,8 @@ class CoverStore {
       return _hash.hasMatch(slot) ? _items['$scope-$slot']?.bytes : null;
     }
     if (!_hash.hasMatch(key)) return null;
-    final hit = _items['$scope-$key'];
-    if (hit != null && hit.hash == key) return hit.bytes;
-    for (final e in _items.entries) {
-      if (e.value.hash == key && e.key.startsWith('$scope-')) {
-        return e.value.bytes;
-      }
-    }
-    return null;
+    final rows = _images[(scope, key)];
+    return rows == null ? null : _items[rows.first]!.bytes;
   }
 
   // A phone holds more images than it can name in one request. A page hint
@@ -122,11 +169,11 @@ class CoverStore {
     bool albumTracks = false,
   }) {
     if (!_scope.hasMatch(scope)) return [];
-    final available = _items.entries
+    final available = _images.keys
         .toList()
         .reversed
-        .where((e) => e.key.startsWith('$scope-'))
-        .map((e) => e.value.hash.substring(0, 16))
+        .where((e) => e.$1 == scope)
+        .map((e) => e.$2.substring(0, 16))
         .toSet();
     // Numbered album pages usually have one header or no pictures. Keep
     // its saved detail ahead of unrelated covers even after index eviction.
@@ -384,7 +431,7 @@ class CoverStore {
         try {
           if (match == null ||
               restored.containsKey(match[1]) ||
-              restored.length >= limit ||
+              restored.length >= _rowLimit ||
               await file.length() > 4096) {
             if (_generation == generation) await file.delete();
             continue;
@@ -405,6 +452,7 @@ class CoverStore {
       // Do not let a slow directory read replace a new cover or change its age.
       final fresh = Map.of(_items);
       _items.clear();
+      _images.clear();
       final stale = <File>[];
       for (final id in restored.keys.toList().reversed) {
         final value = restored[id]!;
@@ -415,15 +463,15 @@ class CoverStore {
             stale.add(_file(dir, id, value.hash));
           }
         } else {
-          _items[id] = value;
+          _put(id, value.hash, value.bytes);
           _onDisk.add(id);
         }
       }
-      _items.addAll(fresh);
-      while (_items.length > limit) {
-        final id = _items.keys.first;
-        _onDisk.remove(id);
-        stale.add(_file(dir, id, _items.remove(id)!.hash));
+      for (final entry in fresh.entries) {
+        _put(entry.key, entry.value.hash, entry.value.bytes);
+      }
+      for (final (id, hash) in _trim()) {
+        stale.add(_file(dir, id, hash));
       }
       for (final file in stale) {
         if (_generation != generation) break;
@@ -461,8 +509,7 @@ class CoverStore {
     final id = '$scope-${_hash.hasMatch(slot) ? slot : key}';
     final current = _items[id];
     if (current != null && current.hash == key) {
-      _items.remove(id);
-      _items[id] = current;
+      _put(id, key, current.bytes);
       if (!_onDisk.contains(id)) _save(id, key, const []);
       return;
     }
@@ -476,17 +523,11 @@ class CoverStore {
       }
       if (!_valid(key, bytes)) return;
     }
-    _items.remove(id);
-    _onDisk.remove(id);
-    _items[id] = (hash: key, bytes: bytes);
+    _put(id, key, bytes);
     final obsolete = <(String, String)>[
       if (current != null) (id, current.hash),
+      ..._trim(),
     ];
-    if (_items.length > limit) {
-      final old = _items.keys.first;
-      _onDisk.remove(old);
-      obsolete.add((old, _items.remove(old)!.hash));
-    }
     _save(id, key, obsolete);
   }
 
@@ -560,6 +601,7 @@ class CoverStore {
     _generation++;
     _onDisk.clear();
     _items.clear();
+    _images.clear();
     _pages.clear();
     _pageRevision = _savedPageRevision = 0;
     final task = _writes.then((_) async {

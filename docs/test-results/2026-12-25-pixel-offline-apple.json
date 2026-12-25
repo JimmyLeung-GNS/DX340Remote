@@ -1,0 +1,166 @@
+{
+  "date": "2026-12-25",
+  "timeZone": "Asia/Hong_Kong",
+  "checkout": "4e9363022a678d43fba231b60f503fd5764e41e0",
+  "devices": [
+    {
+      "model": "DX340",
+      "android": "13",
+      "app": "Companion",
+      "version": "0.1.0",
+      "versionCode": 1,
+      "installedApkSha256": "bba400f2e926fc780e2ef64fcc1abf80860e69ee9805cdeb1c5a6be8568f6e16"
+    },
+    {
+      "model": "Pixel 9a",
+      "android": "17",
+      "app": "Remote",
+      "version": "0.2.0",
+      "versionCode": 2,
+      "installedApkSha256": "c037201ddd576c3f78c10d86c201789a755fc0e687aff03b55c9d261c3c32f73"
+    }
+  ],
+  "appleMusic": "7.1.0 (1635)",
+  "mangoPlayer": "4.1.37 (240)",
+  "offline": {
+    "firstRecorded": "00:25:31",
+    "lastRecorded": "00:58:32",
+    "bluetoothOnBoth": true,
+    "wifiOffBoth": true,
+    "activeDefaultNetworkOnEither": false,
+    "pixelDataToggleOn": true,
+    "pixelActiveDataSubscription": false,
+    "strictCellularOffT01": false
+  },
+  "lyrics": {
+    "surface": "Apple Music visible panel",
+    "trials": [
+      {
+        "at": "00:44:39",
+        "artist": "Artist A",
+        "track": "Sample 1",
+        "positionMs": 0,
+        "panelPreviouslyOpen": true,
+        "linesMatchedTwice": 4,
+        "readRequests": 2,
+        "wokePlayer": true,
+        "clearedOnClose": true
+      },
+      {
+        "at": "00:45:42",
+        "artist": "Artist A",
+        "track": "Sample 2",
+        "positionMs": 0,
+        "panelPreviouslyOpen": false,
+        "linesMatchedTwice": 5,
+        "readRequests": 2,
+        "wokePlayer": true,
+        "clearedOnClose": true
+      },
+      {
+        "at": "00:47:20",
+        "artist": "Artist A",
+        "track": "Sample 3",
+        "positionMs": 176000,
+        "panelPreviouslyOpen": false,
+        "linesMatchedTwice": 5,
+        "readRequests": 2,
+        "wokePlayer": true,
+        "clearedOnClose": true
+      }
+    ],
+    "temporary": true,
+    "clearedOnBackground": true,
+    "initialComparison": "Interrupted during concurrent player UI inspection",
+    "exactLocalRecording": "Untested"
+  },
+  "library": {
+    "sections": {
+      "Playlists": {
+        "fullyVisible": 6,
+        "sourceMatched": 6,
+        "sameAfterRestart": 6,
+        "blank": 0,
+        "saveBrowseRequests": 4,
+        "saveMessageObservedSeconds": 15.19,
+        "phoneTotalAtMessage": 342
+      },
+      "Albums": {
+        "fullyVisible": 4,
+        "sourceMatched": 4,
+        "sameAfterRestart": 4,
+        "blank": 0,
+        "saveBrowseRequests": 4,
+        "saveMessageObservedSeconds": 18.28,
+        "phoneTotalAtMessage": 342
+      },
+      "Artists": {
+        "fullyVisible": 7,
+        "sourceMatched": 7,
+        "sameAfterRestart": 7,
+        "blank": 0,
+        "saveBrowseRequests": 4,
+        "saveMessageObservedSeconds": 26.47,
+        "phoneTotalAtMessage": 342
+      },
+      "Songs": {
+        "fullyVisible": 7,
+        "sourceMatched": 5,
+        "sameAfterRestart": 5,
+        "blank": 2,
+        "saveBrowseRequests": 4,
+        "saveMessageObservedSeconds": 19.77,
+        "phoneTotalAtMessage": 347
+      }
+    },
+    "distinctPreviewsOnPhone": {
+      "initial": 342,
+      "afterBatches": 347,
+      "restart1": 347,
+      "afterSearch": 350,
+      "restart2": 350,
+      "restart3": 350
+    },
+    "searchDownloads": {
+      "queryDescription": "Shared title fragment of both missing rows",
+      "matchingPreviews": 5,
+      "matchingAfterRestart": 5,
+      "thumbnailsFirst": 4,
+      "thumbnailsOnReopen": 0,
+      "allSongsPlaceholderRows": [
+        6,
+        7
+      ],
+      "sameLabelsInResults": [
+        2,
+        3
+      ],
+      "allSongsStillBlank": true
+    }
+  },
+  "remoteRelaunch": {
+    "observedBySeconds": [
+      4.12,
+      3.98,
+      4.09
+    ],
+    "playerStayedAsleep": true,
+    "eventsThroughReconnect": [
+      "HELLO",
+      "AUTHORIZE"
+    ]
+  },
+  "after": {
+    "wifiConnectedBoth": true,
+    "appleMusicDownloads": "SD Card",
+    "headsetLevel": 35,
+    "mangoSessionUnchanged": true,
+    "appleMusicPaused": true,
+    "appleMusicPositionBeforeMs": 176341,
+    "appleMusicPositionAfterMs": 176000,
+    "sameQueueTitlesInOrder": 43,
+    "sameQueueRevision": true,
+    "approvalSettingsUnchanged": true,
+    "reinstalled": false
+  }
+}

@@ -1,6 +1,7 @@
 package org.dx340.remote.host
 
 import android.accessibilityservice.AccessibilityService
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import android.os.Build
 import android.graphics.Rect
 import android.os.Handler
@@ -278,7 +279,13 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 .put("id", n.id).put("text", n.text).put("description", n.description)
                 .put("class", n.className).put("enabled", n.enabled).put("clickable", n.clickable).put("selected", n.selected).put("forward", n.forward)
                 .put("backward", n.backward).put("row", n.row).put("column", n.column)
-                .put("count", n.count))
+                .put("count", n.count).apply {
+                    if (n.id == "$PACKAGE:id/library_details_list" && (n.forward || n.backward)) {
+                        val actions = runCatching { liveControl(current, n.path).actionList.map { it.id } }.getOrNull()
+                        if (actions != null) put("scrollToPosition",
+                            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_TO_POSITION.id in actions)
+                    }
+                })
         } })
     }
     private fun liveControl(tree: Tree, path: String, expectedSignature: String? = null): AccessibilityNodeInfo {
@@ -293,6 +300,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         return live
     }
     private fun perform(tree: Tree, path: String, kind: String, expectedSignature: String? = null,
+                        previewScroll: Boolean = false,
                         beforeClick: ((AccessibilityNodeInfo) -> Unit)? = null) {
         val live = liveControl(tree, path, expectedSignature)
         val action = when (kind) {
@@ -301,7 +309,17 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             else -> AccessibilityNodeInfo.ACTION_CLICK
         }
         beforeClick?.invoke(live)
-        val accepted = live.performAction(action)
+        // A full-page advance can skip the images behind the title bar and
+        // mini player. Ask the same live list for overlapping viewports where
+        // it explicitly implements fractional scrolling. No gestures or retry.
+        val granular = previewScroll && (kind == "scroll" || kind == "previous") &&
+            live.className?.toString() == "androidx.recyclerview.widget.RecyclerView" &&
+            live.viewIdResourceName in setOf("$PACKAGE:id/library_details_list", "$PACKAGE:id/recycler_view") &&
+            live.isScrollable && !live.isEditable && !live.isPassword &&
+            AccessibilityNodeInfoCompat.wrap(live).isGranularScrollingSupported
+        val accepted = if (granular) live.performAction(action, android.os.Bundle().apply {
+            putFloat(AccessibilityNodeInfoCompat.ACTION_ARGUMENT_SCROLL_AMOUNT_FLOAT, .58f)
+        }) else live.performAction(action)
         if (!accepted) {
             // Bounded public-UI evidence for the debug receiver; never relax/replay an action.
             val node = tree.nodes.single { it.path == path }
@@ -1759,7 +1777,12 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 started = SystemClock.uptimeMillis()
                 val before = last!!.parsed.fingerprint
                 require(stillAuthorized()) { "AUTHORIZATION_DENIED" }
-                perform(current, action.path, action.kind, action.signature) { live ->
+                val previewScroll = continued?.let { frame ->
+                    known != null && songStep == null && returnWindow == null &&
+                        (frame.searchable || frame.parsed.playlist || frame.parsed.title == "Playlists") &&
+                        AppleCovers.enabled(this) && AppleCovers.supported(this)
+                } == true
+                perform(current, action.path, action.kind, action.signature, previewScroll) { live ->
                     if (songStep != null) {
                         require(!finished && last === songStep.from && action.kind == "scroll" &&
                             live.windowId == returnWindow && live.packageName?.toString() == PACKAGE &&

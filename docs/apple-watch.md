@@ -31,10 +31,18 @@ Keep existing pairings and approvals. The [physical trial](test-results/2026-12-
 
 * **First test** — With playback paused and a level above the minimum, tap **−** once. Wait for the DX340 and Watch to show one step lower. Tap **+** once to return to the original number. A button press alone is insufficient evidence. Check the actual player level.
 * **Volume** — Tap the level between **−** and **+**, choose a value on the slider, then tap **Set**. Large increases above five steps require confirmation. Closing the editor drops the proposal. A locally limited output allows only checked one-step adjustments. If the player reports a read-only level, check the output in Companion.
-* **Playback** — Use the middle button to play or pause. Previous and next depend on the selected music app. A paused Mango neighbor can start playing. Mango may ask you to restart a stopped track. Select a different music app, browse a library or open lyrics on the phone.
+* **Playback** — Use the middle button to play or pause. Previous and next depend on the selected music app. A paused Mango neighbor can start playing. Mango may ask you to restart a stopped track. Use the phone to change music apps and browse the library. Build 4 also needs the phone to read lyrics.
 * **Return to the app** — Starting with build 3, the Watch asks watchOS to keep the approved Bluetooth link while the screen sleeps. Build 4 also asks the updated Companion to pause Watch updates until you return. The Watch then checks the current track and level. When only progress has advanced, a short reply is enough. The controls stay dimmed until the player replies. If necessary, tap **Refresh**. If the link dropped or the app was closed, reconnecting can still take a few seconds. Build 2 released its link every time it entered the background.
 * **Share control** — Connect your approved phone and Watch in either order. They share one track, output and level. Wait for a change to appear before sending the next one. If you see **Use This Watch**, the older Companion requires a handoff. You can keep both saved approvals.
 * **Watch face** — Edit a compatible Watch face, choose a circular, rectangular or inline complication slot and select **DX340 Remote**. It opens the app. It does not show a cached track or issue a command.
+
+## Read lyrics on Watch build 5
+
+This reader awaits a signed Watch test. The last physical installation used build 4. Use the updated Companion and leave the Watch connected to the player.
+
+1. With a song playing or paused, open **Lyrics** on the Watch. If the player offers a matching file in shared Music, the Watch requests it directly over Bluetooth. **Try Music again** repeats this read on demand.
+2. For a saved phone version, keep Lyrics open on the Watch. On the paired iPhone, open the same song in Remote, then **Lyrics → Lyrics options → Send to Apple Watch**. Both remotes must be approved, awake and connected to that player. Temporary Apple Music panel excerpts cannot be sent.
+3. Timed lines follow playback. Scroll to read ahead and tap **Follow** to return. Plain text scrolls manually. The Watch does not keep a copy for later. Reopen Lyrics after a track change, disconnect or dim. A failed transfer is never queued.
 
 ## Developer setup on Mac
 

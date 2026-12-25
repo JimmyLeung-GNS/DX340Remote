@@ -598,7 +598,8 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                 binding.copy(file = file, albumAnchor = null)
             }
             val valid = { current() && (version == null || choice() == selectedFile.file) }
-            return music.lyrics(selectedFile, valid) { text, issue ->
+            return music.lyrics(selectedFile, valid,
+                allowStandalone = selected == PACKAGES.last() && version == null) { text, issue ->
                 if (!valid()) done(null, "EXPIRED_ITEM")
                 else if (text == null || issue != null) done(null, issue ?: "LYRICS_UNAVAILABLE")
                 else {

@@ -138,6 +138,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     func watchDidDim() {
         guard wrist.dim() else { return }
+        cancelLyrics()
         // Retire only state reads. A timeout or stale reply from the previous
         // wake must neither close a healthy link nor validate a new gesture.
         for id in pending.compactMap({ $0.value == "GET_STATE" ? $0.key : nil }) {
@@ -691,7 +692,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         let id = requestSequence.next(bootstrap: bootstrap)
         var payload = args
         #if os(watchOS)
-        if type == "AUTHORIZE" || type == "REQUEST_CONTROL" { payload["watchUpdates"] = true }
+        if type == "AUTHORIZE" || type == "REQUEST_CONTROL" {
+            payload["watchUpdates"] = true
+            payload["watchLyrics"] = true
+        }
         if type == "GET_STATE" { payload["watchRevision"] = watchUpdates.request(id) }
         #endif
         if type == "PLAY_ITEM", assistedReady, library["uiAssisted"] as? Bool == true,

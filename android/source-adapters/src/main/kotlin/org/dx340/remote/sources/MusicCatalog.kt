@@ -29,6 +29,7 @@ internal class MusicCatalog {
     /** Computed on the directory worker. Include off-screen entries, since
      * insertion or replacement can shift a later page without changing total. */
     class Listing(entries: List<Entry>, private val sidecars: Set<String> = emptySet()) {
+        fun hasDocument(name: String) = name in sidecars
         fun hasLyrics(entry: Entry) = entry.playable &&
             entry.name.substringBeforeLast('.') + ".lrc" in sidecars
         fun checkLyrics(file: File) {

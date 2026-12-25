@@ -17,8 +17,8 @@ class StateSample internal constructor(
         }
     }.toString(), position, updatedAt)
 
-    // Phone-only browsing, cover and lyric availability may change as an
-    // accessibility service reconnects. Never wake a Watch to refresh them.
+    // Browsing, panel lyrics and covers can change as accessibility reconnects.
+    // Neither Watch profile should receive those fields or wake for them.
     // Restrict both comparison and outgoing state to the same exact fields.
     internal val watch by lazy(LazyThreadSafetyMode.NONE) {
         val compact = JSONObject(state, WATCH_FIELDS)
@@ -34,7 +34,25 @@ class StateSample internal constructor(
         StateSample(compact, position, updatedAt)
     }
 
+    // Opt in per connection. The clock identity binds a one-shot iPhone
+    // transfer even without folder access. Never include a panel key or text.
+    internal val watchWithLyrics by lazy(LazyThreadSafetyMode.NONE) {
+        if (state.opt("playbackState") !in setOf(2, 3)) return@lazy watch
+        fun handle(name: String) = (state.opt(name) as? String)?.takeIf(MUSIC_KEY::matches)
+        val local = handle("musicLyricsKey")?.takeIf {
+            state.optJSONObject("capabilities")?.opt("canReadMusicLyrics") == true
+        }
+        val clock = handle("lyricsClockKey")
+        if (local == null && clock == null) watch else {
+            val compact = JSONObject(watch.state, watch.state.keys().asSequence().toList().toTypedArray())
+            if (local != null) compact.put("musicLyricsKey", local)
+            if (clock != null) compact.put("lyricsClockKey", clock)
+            StateSample(compact, position, updatedAt)
+        }
+    }
+
     private companion object {
+        val MUSIC_KEY = Regex("[a-f0-9]{64}")
         val WATCH_FIELDS = arrayOf("source", "sourceEpoch", "title", "artist", "album",
             "duration", "position", "playbackSpeed", "playing", "playbackState", "mangoAdjacent",
             "outputRevision", "volume", "accessError")
@@ -47,7 +65,7 @@ class StateSample internal constructor(
  * Delivery history belongs to one authorized connection. A new grant or a
  * refresh on another screen must never move this controller's baseline.
  */
-class StateChanges(val watchUpdates: Boolean = false) {
+class StateChanges(val watchUpdates: Boolean = false, private val watchLyrics: Boolean = false) {
     private var previous: StateSample.Key? = null
     private var revision: String? = null
     private var idle = false
@@ -56,7 +74,11 @@ class StateChanges(val watchUpdates: Boolean = false) {
         if (watchUpdates) idle = true
     }
 
-    private fun view(sample: StateSample) = if (watchUpdates) sample.watch else sample
+    private fun view(sample: StateSample) = when {
+        !watchUpdates -> sample
+        watchLyrics -> sample.watchWithLyrics
+        else -> sample.watch
+    }
 
     /** Explicit replies always carry a fresh sample, even when the wrist dims. */
     fun full(sample: StateSample): JSONObject = deliver(view(sample))

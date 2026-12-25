@@ -27,6 +27,33 @@ class _SlowPlayer extends LyricCaptureBridge {
 
 void main() {
   test(
+    'word demo keeps the sample text and highlights each pair in order',
+    () async {
+      final raw = await File(
+        'test_support/Glass-Harbor-words.lrc',
+      ).readAsString();
+      final doc = LyricDocument.parse(raw)!;
+      final example = (await LyricCaptureStore().read('example'))!.document;
+      expect(doc.lines.length, example.lines.length);
+      for (final (i, line) in doc.lines.indexed) {
+        final original = example.lines[i];
+        expect(line.text, original.text);
+        expect(line.translation, original.translation);
+        expect(line.atMs, 1000 + i * 3000);
+        if (line.text.isEmpty) {
+          expect(line.words, isEmpty);
+          continue;
+        }
+        expect(line.words, [
+          (ms: line.atMs!, start: 0),
+          (ms: line.atMs! + 1500, start: line.text.indexOf(' ') + 1),
+        ]);
+      }
+      expect(LyricDocument.decode(doc.toList())!.toList(), doc.toList());
+    },
+  );
+
+  test(
     'the downloadable bilingual LRC matches the simulator and ends with a rest',
     () async {
       final raw = await File('test_support/Glass-Harbor.lrc').readAsString();

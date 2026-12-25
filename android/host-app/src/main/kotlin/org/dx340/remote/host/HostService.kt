@@ -400,7 +400,9 @@ class HostService : Service() {
     private fun grantState(lease: AuthorizationSession.Lease, request: JSONObject): JSONObject {
         val ordered = authorization.ordered(lease)
         val delivery = updates.getOrPut(lease) {
-            StateChanges(watchUpdates = request.optJSONObject("args")?.opt("watchUpdates") == true)
+            val args = request.optJSONObject("args")
+            StateChanges(watchUpdates = args?.opt("watchUpdates") == true,
+                watchLyrics = args?.opt("watchLyrics") == true)
         }
         return JSONObject().put("authorized", true).put("state", delivery.full(sources.observeState()))
             .put("requestSeries", ordered.series).put("requestCursor", ordered.cursor.toString())

@@ -1,5 +1,23 @@
 # Development handoff
 
+## 25 December 2026 · 17:37 HKT · Switch to another device
+
+Use the [device-switch record](test-results/2026-12-25-device-switch.md) first. The exporting branch is `codex/source-recovery-checkpoint`. Compare its full SHA with the outgoing prompt, keep any newer work and inventory the destination before building. The [previous offline trial](test-results/2026-12-25-offline-fix.md) identifies the installed Companion `866ffd2d…` and Pixel Remote `d095cc03…`. The newer Windows candidates `208d64a0…` and `20ac7720…` were built only. Watch build 4 remains the last physical record.
+
+Continue with real gaps beyond 29 songs, offline lyric availability and synchronized iPhone and Watch testing. Use the [Watch reader steps](apple-watch.md#read-lyrics-on-watch-build-5). Separate new Apple Music UI reads that can wake the DX340 from reused previews, shared files and saved phone lyrics. Hardware was being disconnected. No volume, approval, radio or storage changes are required for transfer.
+
+## 25 December 2026 · 05:32 HKT · Android cover repair and lyric timing
+
+Start with [offline repair and timing](test-results/2026-12-25-offline-fix.md) and [exact installed hashes](test-results/2026-12-25-offline-fix.json). Local changes on top of `4e9363022a678d43fba231b60f503fd5764e41e0` include the new Dart parts `playlist_covers.dart` and `song_covers.dart` and their tests. The physical DX340 runs Companion `866ffd2d…` and the Pixel 9a runs Remote `d095cc03…`. Keep both installations, the original signer, shared controllers, SD Card downloads and existing phone previews. Both Wi-Fi connections were restored. Apple Music and Mango stayed paused at wired level 35. Two controllers were connected at the final GATT check. A legacy helper that expects exactly one connection reports false in that state.
+
+Recheck the live builds before testing. The earlier two missing Songs tiles are fixed in the sample. Check different playlists, later pages and fresh artwork with an empty cache only on a separate test device. For full lyrics, prefer a saved timed copy or a matching file in shared Music. Ordinary Lyrics and a miss should leave the DAP asleep. Only a separate panel action requests visible Apple Music lines. Validate continuous highlighting during owner-started playback, first using a known real recording and then an enhanced file with explicit word timestamps. The offline Pixel check used paused seeks and temporary numbered Apple markers plus an existing Mango file. Continuous motion was verified separately with simulated clocks. Keep the iPhone build, Watch refresh, street accessory, unplugged sleep and strict cellular-off checks open.
+
+## 25 December 2026 · 01:00 HKT · Pixel and DX340
+
+Read the [physical Apple Music trial](test-results/2026-12-25-pixel-offline-apple.md) first on Android. Windows resumed at `4e9363022a678d43fba231b60f503fd5764e41e0`. No apps were replaced. Remote `c037201d…` reconnected three times from a fresh process to shared Companion `bba400f2…` while the DX340 stayed asleep. The Pixel verified temporary Apple Music lyrics on three songs and 22/24 first-view covers offline. Both Wi-Fi connections were restored, the queue and approvals were preserved, and Apple Music displayed SD Card.
+
+To reproduce the remaining gap, compare Songs rows 6 and 7 with **Search downloads** for `About` and then **All songs**. Verify the row labels first because the library can change. Search restored both pictures, including after a restart. Avoid matching by title alone. Test an exact local lyric recording separately. Read the DX340 screen before starting a phone request because concurrent UI Automator dumps can interrupt assisted access. Keep the earlier Watch checks below open.
+
 ## 24 December 2026 · 20:34 HKT · Resume on another device
 
 Development paused at the owner's request. The checkpoint is on [codex/source-recovery-checkpoint](https://github.com/JimmyLeung-GNS/DX340Remote/tree/codex/source-recovery-checkpoint), based on `af52815cb030dfcb6be9453cf5963e1e36409bda`. Match the full commit from the handoff message or `checkpoint.json`. Use `git status -sb` before fetching. Preserve local edits and newer work. Fast-forward only if appropriate.
