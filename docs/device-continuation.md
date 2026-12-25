@@ -1,5 +1,7 @@
 # Continue on the next Windows PC
 
+**25 December 2026 · 22:56 HKT.** The owner confirmed Windows as the destination. Follow the [current device inventory and focused PowerShell checks](test-results/2026-12-25-windows-resume.md). Preserve the already installed Companion `12f78fc3…` and every existing approval. Previous PC paths are historical. Do not repeat volume tests.
+
 **24 December 2026, 20:34 HKT.** Start with [the latest handoff](development-handoff.md) and [shared control results](test-results/2026-12-24-watch-pairing.md). The DX340 was upgraded in place to Companion `bba400f2…`. The approved iPhone and Series 8 can stay connected together. Keep all approvals. The earlier Windows packages below predate this update.
 
 **22 December 2026, 19:44 HKT.** Start with [the latest device switch](test-results/2026-12-22-player-volume.md) and the verified `codex/source-recovery-checkpoint` revision. The DX340 already has the full-scale Companion. Windows can validate the shared phone source. A Mac with the existing team profiles is needed for the iPhone install.

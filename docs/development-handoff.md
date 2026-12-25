@@ -1,5 +1,21 @@
 # Development handoff
 
+## 25 December 2026 · 22:56 HKT · Paused for Windows
+
+Use [the Windows PC handoff](test-results/2026-12-25-windows-resume.md) and the verified branch `codex/source-recovery-checkpoint`. The original-signed Companion update was installed. Recover.Me still runs the earlier build 2 and the Series 8 runs build 6. Verify the new Flutter reader on Windows first. The latest Apple builds, live timer comparison, next-song follow, offline choice reuse and Watch transfer remain open. No volume testing.
+
+## 25 December 2026 · 22:44 HKT · Active work
+
+Start with the [three-device trial](test-results/2026-12-25-song-changes.md). The installed Watch is on build 6. The owner finished listening and Mango is paused at 00:48 of 00:59 on item 21. Companion `12f78fc3…` is installed. Keep this track for both Apple updates and the transition test. Recheck all signing identities and approvals. No resets, music writes, volume checks, automatic Apple panel reads or online lyric requests.
+
+## 25 December 2026 · 19:58 HKT · Lyrics
+
+[Physical trial on the Series 8, DX340 and Recover.Me](test-results/2026-12-25-watch-build-5.md). Keep the original signing identities and all approved controllers. Companion `69f58f36…` resolved the verified recording automatically. Continue with timing and interactive delivery only. The owner stopped volume testing.
+
+## 25 December 2026 · 18:30 HKT · Watch volume verified
+
+The [wrist-down test](test-results/2026-12-25-watch-wake-volume.md) closed the 24 December full-read check. The Series 8 displayed 34 and 35 automatically after separate iPhone changes while the Watch was idle. Keep the existing approvals. No update or re-pairing was needed. The later build 5 trial supersedes this result.
+
 ## 25 December 2026 · 17:37 HKT · Switch to another device
 
 Use the [device-switch record](test-results/2026-12-25-device-switch.md) first. The exporting branch is `codex/source-recovery-checkpoint`. Compare its full SHA with the outgoing prompt, keep any newer work and inventory the destination before building. The [previous offline trial](test-results/2026-12-25-offline-fix.md) identifies the installed Companion `866ffd2d…` and Pixel Remote `d095cc03…`. The newer Windows candidates `208d64a0…` and `20ac7720…` were built only. Watch build 4 remains the last physical record.

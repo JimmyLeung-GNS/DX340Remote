@@ -2,6 +2,61 @@ import XCTest
 @testable import DXProtocol
 
 final class FramingTests: XCTestCase {
+    func testMangoTimeOnlyForLiveMatchingRecordingAndEpoch() throws {
+        let key = String(repeating: "a", count: 64)
+        let track: [String: Any] = ["source": "com.ibasso.music", "sourceEpoch": "1",
+                                    "playing": true, "playbackState": 3,
+                                    "duration": 594_000, "position": 594_000, "lyricsClockKey": key]
+        let packet: [String: Any] = ["v": 1, "type": "MANGO_TIME", "id": "", "hostEpoch": "host",
+                                     "data": ["key": key, "position": 410_000]]
+        func read(_ change: [String: Any] = [:], state: [String: Any] = [:], enabled: Bool = true,
+                  age: Duration = .zero) -> MangoTimerReading? {
+            MangoTimerReading.accept(packet.merging(change) { _, new in new },
+                state: track.merging(state) { _, new in new }, host: "host", enabled: enabled, age: age)
+        }
+        XCTAssertEqual(read()?.position, 410_000)
+        XCTAssertEqual(read(age: .milliseconds(2900))?.stale, false)
+        XCTAssertNil(read(enabled: false))
+        XCTAssertNil(read(age: .seconds(3)))
+        XCTAssertNil(read(["hostEpoch": "retired"]))
+        XCTAssertNil(read(["id": "pending"]))
+        XCTAssertNil(read(["type": "STATE_CHANGED"]))
+        XCTAssertNil(read(["v": true]))
+        XCTAssertNil(read(state: ["source": "com.apple.android.music"]))
+        XCTAssertNil(read(state: ["playing": 1]))
+        XCTAssertNil(read(state: ["playbackState": 2]))
+        XCTAssertNil(read(state: ["sourceEpoch": ""]))
+        XCTAssertNil(read(state: ["lyricsClockKey": String(repeating: "b", count: 64)]))
+        XCTAssertNil(read(["data": ["key": "other", "position": 1000]]))
+        XCTAssertNil(read(["data": ["key": key, "position": 1000, "text": "other"]]))
+        for bad in [true, false, -1, 1500, 595_000, 2000.4, "1000"] as [Any] {
+            XCTAssertNil(read(["data": ["key": key, "position": bad]]))
+        }
+        XCTAssertEqual(read(["data": ["key": key, "position": 0]])?.position, 0)
+    }
+
+    func testPlaybackAgeUsesTheFirstFrameOfThisMessageOnly() throws {
+        var now = 2.0
+        let assembler = Reassembler(now: { now })
+        let state = Data(repeating: 1, count: 22)
+        let a = try Wire.frames(state, capacity: 20, id: 1)
+        let b = try Wire.frames(state, capacity: 20, id: 2)
+        XCTAssertNil(try assembler.acceptTimed(a[0]))
+        now += 0.25
+        XCTAssertNil(try assembler.acceptTimed(b[0]))
+        now += 0.125
+        let complete = try XCTUnwrap(assembler.acceptTimed(a[1]))
+        XCTAssertEqual(complete.bytes, state)
+        XCTAssertEqual(complete.assembly, 0.375)
+        XCTAssertEqual(try assembler.acceptTimed(b[1])?.assembly, 0.125)
+        now += 2
+        let single = try Wire.frames(Data([1]), capacity: 20, id: 1)
+        XCTAssertEqual(try assembler.acceptTimed(single[0])?.assembly, 0)
+        XCTAssertNil(try assembler.acceptTimed(b[0]))
+        assembler.clear()
+        XCTAssertThrowsError(try assembler.acceptTimed(b[1]))
+    }
+
     func testOnlyACleanErrorMayTriggerLocalLyricFallback() {
         let key = String(repeating: "7", count: 64)
         let miss = ["code": "LYRICS_UNAVAILABLE"]

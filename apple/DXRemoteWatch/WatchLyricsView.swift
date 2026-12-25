@@ -9,13 +9,19 @@ final class WatchLyricInbox: NSObject, WCSessionDelegate {
     private var owner: UUID?
     private var receive: ((Data) -> Bool)?
 
-    func open(_ id: UUID, receive: @escaping (Data) -> Bool) {
+    // Start the session while the player is visible. Messages are still
+    // rejected unless the matching reader is actually open.
+    func prepare() {
         guard WCSession.isSupported() else { return }
-        owner = id
-        self.receive = receive
         let session = WCSession.default
         session.delegate = self
-        session.activate()
+        if session.activationState == .notActivated { session.activate() }
+    }
+
+    func open(_ id: UUID, receive: @escaping (Data) -> Bool) {
+        prepare()
+        owner = id
+        self.receive = receive
     }
 
     func close(_ id: UUID) {
@@ -34,25 +40,49 @@ final class WatchLyricInbox: NSObject, WCSessionDelegate {
 }
 
 struct WatchLyricsView: View {
-    struct Track: Identifiable, Equatable {
-        let id = UUID()
-        let clock: String?
-        let file: String?
-        init?(_ state: [String: Any]) {
-            clock = WatchLyrics.clockKey(state)
-            file = WatchLyrics.fileKey(state)
-            if clock == nil && file == nil { return nil }
-        }
-        func matches(_ state: [String: Any]) -> Bool {
-            clock == WatchLyrics.clockKey(state) && file == WatchLyrics.fileKey(state)
-        }
-    }
-
     let connection: RemoteConnection
-    let track: Track
+    let track: WatchLyricTrack
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
+
+    private var active: Bool {
+        phase == .active && connection.authorized && track.sameSession(connection.state)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if active, connection.watchStateVerified, let live = track.reader(for: connection.state) {
+                    WatchSongReader(connection: connection, track: live, changed: live != track)
+                        .id(live)
+                } else {
+                    ProgressView("Checking player…")
+                }
+            }
+            .privacySensitive()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close", systemImage: "xmark", role: .cancel) { dismiss() }
+                        .labelStyle(.iconOnly)
+                }
+            }
+        }
+        .onChange(of: active) { _, active in
+            if !active { dismiss() }
+        }
+    }
+}
+
+/// A new recording gets fresh request ownership, inbox, scroll and timing state.
+private struct WatchSongReader: View {
+    let connection: RemoteConnection
+    let track: WatchLyricTrack
+    let changed: Bool
+    @Environment(\.scenePhase) private var phase
+    @State private var owner = UUID()
+    @State private var attempt = 0
     @State private var document: WatchLyrics?
+    @State private var timing = WatchLyricTiming()
     @State private var reading = false
     @State private var open = false
     @State private var notice = ""
@@ -63,79 +93,92 @@ struct WatchLyricsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if current, let document, document.matches(connection.state) {
-                    WatchVerseView(document: document, connection: connection)
-                } else if current {
-                    ScrollView {
-                        VStack(spacing: 10) {
-                            if reading { ProgressView("Checking Music…") }
-                            if !notice.isEmpty {
-                                Text(notice).font(.footnote).foregroundStyle(.secondary)
-                            }
-                            if track.clock != nil {
-                                Image(systemName: "iphone.and.arrow.forward").foregroundStyle(Color.watchAccent)
-                                Text("On iPhone, open Lyrics options and tap Send to Apple Watch.")
-                                    .font(.footnote)
-                            }
-                            if track.file != nil && !reading {
-                                Button("Try Music again", action: readFile)
-                            }
-                        }.multilineTextAlignment(.center)
+        Group {
+            if current, let document, document.matches(connection.state) {
+                WatchVerseView(document: document, connection: connection, timing: $timing)
+                    .id(document.key)
+            } else if current {
+                ScrollView {
+                    VStack(spacing: 10) {
+                        if reading { ProgressView("Checking Music…") }
+                        if !notice.isEmpty {
+                            Text(notice).font(.footnote).foregroundStyle(.secondary)
+                        }
+                        if track.clock != nil {
+                            Image(systemName: "iphone.and.arrow.forward").foregroundStyle(Color.watchAccent)
+                            Text("On iPhone, open Lyrics options and tap Send to Apple Watch.")
+                                .font(.footnote)
+                        }
+                        if track.file != nil && !reading {
+                            Button("Try Music again", action: readFile)
+                        }
+                    }.multilineTextAlignment(.center)
+                }
+            } else {
+                Text("Checking player…").font(.caption)
+            }
+        }
+        .navigationTitle(document?.fromPhone == true ? "iPhone" : "Lyrics")
+        .task(id: attempt) {
+            if !open {
+                open = true
+                guard current else { return }
+                if track.clock != nil {
+                    WatchLyricInbox.shared.open(owner) { data in
+                        guard current, let incoming = WatchLyrics(transfer: data, state: connection.state) else { return false }
+                        show(incoming)
+                        return true
                     }
-                } else {
-                    Text("Checking player…").font(.caption)
                 }
             }
-            .privacySensitive()
-            .navigationTitle("Lyrics")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark", role: .cancel) { dismiss() }
-                        .labelStyle(.iconOnly)
-                }
+            guard current, track.file != nil, document == nil else { return }
+            // Let separately arriving queue/metadata changes settle. Only retry
+            // a busy local request; a miss must not loop or wake another app.
+            reading = true
+            let delay = attempt == 0 ? (changed ? 700 : 0) : Self.retryDelays[attempt - 1]
+            if delay > 0 {
+                do { try await Task.sleep(for: .milliseconds(delay)) } catch { return }
             }
-        }
-        .onAppear {
-            guard !open else { return }
-            open = true
-            guard current else { dismiss(); return }
-            if track.clock != nil {
-                WatchLyricInbox.shared.open(track.id) { data in
-                    guard current, let incoming = WatchLyrics(transfer: data, state: connection.state) else { return false }
-                    document = incoming
-                    return true
-                }
-            }
-            if track.file != nil { readFile() }
-        }
-        .onChange(of: current) { _, active in
-            if !active { close(); dismiss() }
+            guard !Task.isCancelled, current, document == nil else { return }
+            readFile()
         }
         .onDisappear { close() }
     }
 
     private func close() {
-        WatchLyricInbox.shared.close(track.id)
+        WatchLyricInbox.shared.close(owner)
         open = false
         document = nil
-        if reading { reading = false; connection.cancelLyrics() }
+        if reading { reading = false; connection.cancelLyrics(for: owner) }
     }
 
+    private func show(_ lyrics: WatchLyrics) {
+        let player = connection.connectionSetup["coverScope"] as? String ?? ""
+        timing = WatchLyricTiming(document: lyrics, state: connection.state, player: player)
+        document = lyrics
+    }
+
+    private static let retryDelays = [350, 700, 1_400, 2_800, 4_000, 4_000]
+
     private func readFile() {
-        guard current, !reading, let key = track.file else { return }
+        guard current, document == nil, let key = track.file else { return }
         reading = true
         notice = ""
-        connection.readLyrics(key, musicFile: true) { reply in
+        connection.readLyrics(key, musicFile: true, owner: owner) { reply in
             guard current else { return }
             reading = false
             guard document == nil else { return }
             if let value = WatchLyrics(reply: reply, state: connection.state) {
-                document = value
+                show(value)
             } else {
                 switch reply["code"] as? String {
-                case "UI_BUSY", "SOURCE_BUSY": notice = "Player busy. Try again."
+                case "UI_BUSY", "SOURCE_BUSY":
+                    if changed && attempt < Self.retryDelays.count {
+                        reading = true
+                        attempt += 1
+                    } else {
+                        notice = "Player busy. Try again."
+                    }
                 case "SOURCE_TIMEOUT": notice = "Player didn’t reply."
                 default: notice = "No matching LRC in Music."
                 }
@@ -147,52 +190,133 @@ struct WatchLyricsView: View {
 private struct WatchVerseView: View {
     let document: WatchLyrics
     let connection: RemoteConnection
+    @Binding var timing: WatchLyricTiming
     @State private var follow = true
+    @State private var adjusting = false
+    @State private var current: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private struct Schedule: Equatable {
+        let sample: String
+        let anchor: WatchCueAnchor?
+        let document: WatchLyrics
+        let earlierMs: Int
+    }
+
     var body: some View {
-        TimelineView(.periodic(from: .now, by: document.timed ? 0.5 : 60)) { _ in
-            let current = document.current(state: connection.state, ageMs: connection.stateAgeMs)
-            ScrollViewReader { reader in
-                VStack(spacing: 3) {
-                    if document.timed {
-                        Button {
-                            follow.toggle()
-                            if follow, let current { reader.scrollTo(current, anchor: .center) }
-                        } label: {
-                            Label(follow ? "Following" : "Follow", systemImage: follow ? "waveform" : "scope")
-                                .font(.caption2)
+        let schedule = Schedule(sample: connection.stateSampleId, anchor: connection.mangoCueAnchor,
+                                document: document, earlierMs: timing.earlierMs)
+        ScrollViewReader { reader in
+            VStack(spacing: 4) {
+                if document.timed {
+                    if adjusting {
+                        WatchTimingControls(timing: $timing) { adjusting = false }
+                    } else {
+                        HStack(spacing: 4) {
+                            Button {
+                                follow.toggle()
+                                if follow, let current { reader.scrollTo(current, anchor: .center) }
+                            } label: {
+                                Label(follow ? "Following" : "Follow", systemImage: follow ? "waveform" : "scope")
+                                    .frame(minHeight: 32)
+                            }
+                            .accessibilityHint(follow ? "Pause automatic scrolling" : "Return to the current line")
+                            Button {
+                                follow = true
+                                adjusting = true
+                                if let current { reader.scrollTo(current, anchor: .center) }
+                            } label: {
+                                Image(systemName: "timer").frame(width: 36, height: 32)
+                            }
+                            .accessibilityLabel("Lyric timing")
+                            .accessibilityValue(timing.label)
                         }
+                        .font(.caption2)
                         .buttonStyle(.plain)
                         .foregroundStyle(Color.watchAccent)
-                        .accessibilityHint(follow ? "Pause automatic scrolling" : "Return to the current line")
-                    }
-                    ScrollView {
-                        LazyVStack(spacing: 10) {
-                            ForEach(document.lines.indices, id: \.self) { i in
-                                let line = document.lines[i]
-                                if !line.text.isEmpty {
-                                    Text(verbatim: line.text)
-                                        .font(.body.weight(.semibold))
-                                        .foregroundStyle(current == i ? Color.watchAccent :
-                                                            (current == nil ? Color.primary : Color.secondary))
-                                        .multilineTextAlignment(.center)
-                                        .accessibilityAddTraits(current == i ? .isSelected : [])
-                                        .fixedSize(horizontal: false, vertical: true)
-                                        .id(i)
-                                }
-                            }
-                        }.padding(.vertical, 10)
                     }
                 }
-                .onChange(of: current, initial: true) { before, index in
-                    guard follow, let index else { return }
-                    withAnimation(reduceMotion || before == nil ? nil : .easeInOut(duration: 0.24)) {
-                        reader.scrollTo(index, anchor: .center)
-                    }
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        ForEach(document.lines.indices, id: \.self) { i in
+                            let line = document.lines[i]
+                            if !line.text.isEmpty {
+                                Text(verbatim: line.text)
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(current == i ? Color.watchAccent :
+                                                        (current == nil ? Color.primary : Color.secondary))
+                                    .multilineTextAlignment(.center)
+                                    .accessibilityAddTraits(current == i ? .isSelected : [])
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .id(i)
+                            }
+                        }
+                    }.padding(.vertical, 10)
+                }
+            }
+            .onChange(of: current, initial: true) { before, index in
+                guard follow, let index else { return }
+                let adjacent = before.map { $0 + 1 == index } ?? false
+                withAnimation(reduceMotion || !adjacent ? nil : .easeOut(duration: 0.15)) {
+                    reader.scrollTo(index, anchor: .center)
+                }
+            }
+            .onChange(of: adjusting) { _, _ in
+                if let current { reader.scrollTo(current, anchor: .center) }
+            }
+            .task(id: schedule) {
+                while !Task.isCancelled, schedule.sample == connection.stateSampleId {
+                    let cue = document.cue(state: connection.state, ageMs: connection.stateAgeMs,
+                                           earlierMs: schedule.earlierMs, anchor: schedule.anchor)
+                    current = cue.index
+                    guard let wait = cue.waitMs else { return }
+                    do {
+                        try await Task.sleep(for: .milliseconds(wait), tolerance: .milliseconds(5))
+                    } catch { return }
                 }
             }
         }
+    }
+}
+
+private extension WatchLyricTiming {
+    var label: String {
+        if earlierMs == 0 { return "0 s" }
+        let seconds = String(format: "%.2f", Double(abs(earlierMs)) / 1000)
+        return seconds + (earlierMs > 0 ? " s earlier" : " s later")
+    }
+}
+
+private struct WatchTimingControls: View {
+    @Binding var timing: WatchLyricTiming
+    let done: () -> Void
+
+    var body: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 4) {
+                Button("Earlier") { timing.set(timing.earlierMs + WatchLyricTiming.step) }
+                    .disabled(timing.earlierMs == WatchLyricTiming.range.upperBound)
+                    .accessibilityHint("Show the words a quarter second earlier")
+                Button("Later") { timing.set(timing.earlierMs - WatchLyricTiming.step) }
+                    .disabled(timing.earlierMs == WatchLyricTiming.range.lowerBound)
+                    .accessibilityHint("Show the words a quarter second later")
+            }
+            .controlSize(.small)
+            HStack(spacing: 4) {
+                Button { timing.set(0) } label: {
+                    Text(timing.label).monospacedDigit().frame(maxWidth: .infinity, minHeight: 32)
+                }
+                .accessibilityLabel("Reset lyric timing")
+                .accessibilityValue(timing.label)
+                Button(action: done) {
+                    Image(systemName: "checkmark").frame(width: 36, height: 32)
+                }
+                .foregroundStyle(Color.watchAccent)
+                .accessibilityLabel("Done")
+            }
+            .buttonStyle(.plain)
+        }
+        .font(.caption2)
     }
 }
 
@@ -205,7 +329,7 @@ private struct WatchVerseView: View {
                                 "position": 4_500, "duration": 90_000]
     if let doc = WatchLyrics(reply: ["key": key, "format": "music-lrc", "excerpt": false,
                                      "text": "[00:00]One\n[00:04]Two\n[00:08]Three"], state: connection.state) {
-        WatchVerseView(document: doc, connection: connection)
+        WatchVerseView(document: doc, connection: connection, timing: .constant(WatchLyricTiming()))
     }
 }
 #endif

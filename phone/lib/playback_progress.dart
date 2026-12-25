@@ -43,6 +43,23 @@ class PlaybackProgress {
       _base != null &&
       durationMs != null;
 
+  // Only the lyric scheduler interpolates between real Mango readings.
+  // If Android returned the previous track's end, use the displayed second
+  // as a new anchor. Leave a valid fractional sample alone.
+  bool reconcileMango(int position) {
+    if (!hasCurrentPosition ||
+        !estimated ||
+        position < 0 ||
+        position > durationMs! ||
+        position % 1000 != 0 ||
+        (positionMs! - position).abs() <= 1500) {
+      return false;
+    }
+    _base = position;
+    _anchor = _nowMs();
+    return true;
+  }
+
   void _freeze() {
     _base = positionMs;
     _anchor = _nowMs();

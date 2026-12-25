@@ -13,6 +13,107 @@ final class WatchLyricsTests: XCTestCase {
         ["key": file, "format": "music-lrc", "excerpt": false, "text": text]
     }
 
+    func testMangoTimerNeverDisplaysTheClampedSessionOrAdvancesFromAge() throws {
+        var song = state
+        song["source"] = "com.ibasso.music"
+        song["position"] = 594_000
+        song["duration"] = 594_000
+        song["playbackSpeed"] = 1.0
+        let live = MangoTimerReading(key: clock, position: 410_000, stale: false)
+        XCTAssertEqual(WatchPlaybackTime.mangoLabel(state: song, reading: nil), "–:––")
+        XCTAssertEqual(WatchPlaybackTime.mangoLabel(state: song, reading: live), "06:50")
+        XCTAssertEqual(WatchPlaybackTime.mangoLabel(state: song, reading: live.last), "Last 06:50")
+        XCTAssertTrue(try XCTUnwrap(WatchPlaybackTime(state: song, ageMs: 301)).needsCorrection(live))
+
+        let now = ContinuousClock.now
+        let anchor = WatchCueAnchor(reading: live, received: now - .milliseconds(250))
+        let cues = try XCTUnwrap(WatchPlaybackTime(state: song, ageMs: 100_000, anchor: anchor, now: now))
+        XCTAssertEqual(cues.position, 410_250, accuracy: 0.1)
+        XCTAssertFalse(cues.needsCorrection(live))
+        XCTAssertEqual(WatchPlaybackTime.mangoLabel(state: song, reading: live), "06:50")
+        let doc = try XCTUnwrap(WatchLyrics(reply: reply("[06:49]A\n[06:55]B"), state: song))
+        XCTAssertNil(doc.cue(state: song, ageMs: 400).index)
+        XCTAssertEqual(doc.cue(state: song, ageMs: 400, anchor: anchor).index, 0)
+        song["lyricsClockKey"] = String(repeating: "b", count: 64)
+        XCTAssertEqual(WatchPlaybackTime.mangoLabel(state: song, reading: live), "–:––")
+        XCTAssertEqual(WatchPlaybackTime(state: song, ageMs: 10, anchor: anchor, now: now)?.position, 594_000)
+        song["playbackState"] = 2
+        song["playing"] = false
+        song["position"] = 423_321
+        XCTAssertEqual(WatchPlaybackTime.mangoLabel(state: song, reading: live), "07:03")
+    }
+
+    func testElapsedTimeAndLyricsShareTheSameMovingClock() throws {
+        var s = state
+        s["duration"] = 594_000
+        s["position"] = 409_750
+        s["playbackSpeed"] = 1.0
+        let doc = try XCTUnwrap(WatchLyrics(reply: reply("[06:50]A"), state: s))
+        let time = try XCTUnwrap(WatchPlaybackTime(state: s, ageMs: 250))
+        XCTAssertEqual(time.elapsed, "06:50")
+        XCTAssertEqual(time.nextSecondMs, 1_000)
+        XCTAssertNil(doc.cue(state: s, ageMs: 249).index)
+        XCTAssertEqual(doc.cue(state: s, ageMs: 250).index, 0)
+        XCTAssertEqual(doc.cue(state: s, ageMs: 0, earlierMs: 250).index, 0)
+        XCTAssertEqual(WatchPlaybackTime(state: s, ageMs: 0)?.elapsed, "06:49")
+        XCTAssertEqual(WatchPlaybackTime(state: s, ageMs: 300_000)?.elapsed, "09:54")
+        XCTAssertNil(WatchPlaybackTime(state: s, ageMs: 300_000)?.nextSecondMs)
+        s["playing"] = false
+        s["playbackState"] = 2
+        XCTAssertEqual(WatchPlaybackTime(state: s, ageMs: 7_000)?.elapsed, "06:49")
+        XCTAssertNil(WatchPlaybackTime(state: s, ageMs: 7_000)?.nextSecondMs)
+        XCTAssertNil(WatchPlaybackTime(state: s, ageMs: nil))
+        s["position"] = -1
+        XCTAssertNil(WatchPlaybackTime(state: s, ageMs: 0))
+    }
+
+    func testOpenReaderFollowsRecordingsButNotSessionChanges() throws {
+        for source in ["com.ibasso.music", "com.apple.android.music"] {
+            var next = state
+            next["source"] = source
+            let reader = try XCTUnwrap(WatchLyricTrack(next))
+            next["position"] = 21_000
+            next["playbackState"] = 2
+            XCTAssertEqual(reader.reader(for: next), reader)
+            next["playbackState"] = 6
+            XCTAssertNil(reader.reader(for: next))
+            XCTAssertTrue(reader.sameSession(next))
+            next["playbackState"] = 3
+            next["musicLyricsKey"] = nil
+            next["lyricsClockKey"] = nil
+            XCTAssertNil(reader.reader(for: next))
+            next["musicLyricsKey"] = String(repeating: "b", count: 64)
+            next["lyricsClockKey"] = String(repeating: "e", count: 64)
+            let replacement = try XCTUnwrap(reader.reader(for: next))
+            XCTAssertNotEqual(reader.id, replacement.id)
+            XCTAssertFalse(reader.matches(next))
+            XCTAssertTrue(replacement.matches(next))
+            XCTAssertNil(WatchLyrics(reply: reply("[00:01]Old"), state: next))
+            var valid = reply("[00:01]New")
+            valid["key"] = replacement.file
+            XCTAssertNotNil(WatchLyrics(reply: valid, state: next))
+            next["sourceEpoch"] = "other"
+            XCTAssertNil(reader.reader(for: next))
+            next["sourceEpoch"] = "1"
+            next["source"] = source == "com.ibasso.music" ? "com.apple.android.music" : "com.ibasso.music"
+            XCTAssertNil(reader.reader(for: next))
+        }
+    }
+
+    func testNextSongWithNoFileCanOnlyReceiveItsOwnPhoneTransfer() throws {
+        let first = try XCTUnwrap(WatchLyricTrack(state))
+        var next = state
+        next["musicLyricsKey"] = nil
+        next["lyricsClockKey"] = String(repeating: "f", count: 64)
+        let destination = try XCTUnwrap(first.reader(for: next))
+        XCTAssertNil(destination.file)
+        func message(_ key: String) throws -> Data {
+            try JSONSerialization.data(withJSONObject: ["key": key, "offset": 0, "lines": [["ms": 0, "text": "Test"]]] as [String: Any])
+        }
+        XCTAssertNil(try WatchLyrics(transfer: message(clock), state: next))
+        XCTAssertNotNil(try WatchLyrics(transfer: message(XCTUnwrap(destination.clock)), state: next))
+    }
+
     func testOnlyFullFilesForTheSameRecording() throws {
         let input = reply("[00:03]A")
         let doc = try XCTUnwrap(WatchLyrics(reply: input, state: state))
@@ -69,6 +170,88 @@ final class WatchLyricsTests: XCTestCase {
                     String(repeating: String(repeating: "A", count: 99) + "\n", count: 450)] {
             XCTAssertNil(WatchLyrics(reply: reply(bad), state: state))
         }
+    }
+
+    func testWakesAtCueBoundariesIncludingRestsAndEndWithoutPolling() throws {
+        var player = state
+        player["playbackSpeed"] = 1.0
+        player["duration"] = 2400
+        let doc = try XCTUnwrap(WatchLyrics(reply: reply("[0:00.503]A\n[0:00.603]B\n[0:01.1]\n[0:02]C"), state: player))
+        func at(_ elapsed: Int64) -> WatchLyrics.Cue { doc.cue(state: player, ageMs: elapsed) }
+        XCTAssertEqual(at(0), .init(index: nil, waitMs: 3))
+        XCTAssertEqual(at(3), .init(index: 0, waitMs: 100))
+        // A delayed update should go directly to the right line, then wait only
+        // for the remaining time to the next boundary.
+        XCTAssertEqual(at(120), .init(index: 1, waitMs: 480))
+        XCTAssertEqual(at(600), .init(index: nil, waitMs: 900))
+        XCTAssertEqual(at(1500), .init(index: 3, waitMs: 400))
+        XCTAssertEqual(at(1900), .idle)
+        player["position"] = 608
+        player["playing"] = false
+        player["playbackState"] = 2
+        XCTAssertEqual(at(6000), .init(index: 1, waitMs: nil))
+        player["musicLyricsKey"] = clock
+        XCTAssertEqual(at(0), .idle)
+    }
+
+    func testEarlierLaterAtFractionalSpeedAndAfterASeek() throws {
+        var player = state
+        let doc = try XCTUnwrap(WatchLyrics(reply: reply("[0:01]A\n[0:02]B"), state: player))
+        func at(_ age: Int64, _ adjustment: Int) -> WatchLyrics.Cue {
+            doc.cue(state: player, ageMs: age, earlierMs: adjustment)
+        }
+        XCTAssertEqual(at(0, 0), .init(index: nil, waitMs: 334))
+        XCTAssertEqual(at(0, 250).waitMs, 167)
+        XCTAssertEqual(at(166, 250).index, nil)
+        XCTAssertEqual(at(167, 250), .init(index: 0, waitMs: 667))
+        XCTAssertEqual(at(499, -250).waitMs, 1)
+        XCTAssertEqual(at(500, -250), .init(index: 0, waitMs: 667))
+        XCTAssertEqual(at(500, 15_001), .idle)
+        player["position"] = 1900
+        XCTAssertEqual(at(0, 250).index, 1)
+        player["position"] = 100
+        XCTAssertEqual(at(0, 250).index, nil)
+        player["playbackSpeed"] = 0
+        XCTAssertEqual(at(0, 0), .idle)
+        player["playbackSpeed"] = Double.leastNonzeroMagnitude
+        XCTAssertEqual(at(0, 0).waitMs, 86_400_000)
+    }
+
+    func testWatchCorrectionIsBoundToTheRecordingAndScheduleWithoutSavingWords() throws {
+        let suite = "WatchTimingTests." + UUID().uuidString
+        let prefs = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { prefs.removePersistentDomain(forName: suite) }
+        var player = state
+        player["title"] = "Timing fixture"
+        player["artist"] = "Test artist"
+        player["album"] = "Test album"
+        let scope = String(repeating: "4", count: 32)
+        func load(_ source: String, _ identity: String) throws -> WatchLyricTiming {
+            let doc = try XCTUnwrap(WatchLyrics(reply: reply(source), state: player))
+            return WatchLyricTiming(document: doc, state: player, player: identity, defaults: prefs)
+        }
+        let file = "[0:01]Private cue"
+        var timing = try load(file, scope)
+        timing.set(250, defaults: prefs)
+        timing.set(251, defaults: prefs)
+        timing.set(15_250, defaults: prefs)
+        XCTAssertEqual(try load(file, scope).earlierMs, 250)
+        XCTAssertEqual(try load(file, String(repeating: "3", count: 32)).earlierMs, 0)
+        XCTAssertEqual(try load("[0:00.75]Private cue", scope).earlierMs, 0)
+        player["album"] = "Another recording"
+        XCTAssertEqual(try load(file, scope).earlierMs, 0)
+        player["album"] = ""
+        var temporary = try load(file, scope)
+        temporary.set(-250, defaults: prefs)
+        XCTAssertEqual(temporary.earlierMs, -250)
+        XCTAssertEqual(try load(file, scope).earlierMs, 0)
+        player["album"] = "Test album"
+        let persisted = String(describing: prefs.persistentDomain(forName: suite))
+        for value in ["Private cue", "Timing fixture", "Test artist", "Test album", scope] {
+            XCTAssertFalse(persisted.contains(value))
+        }
+        timing.set(0, defaults: prefs)
+        XCTAssertEqual(try load(file, scope).earlierMs, 0)
     }
 
     func testPairedPhoneCanSendOneBoundedDocumentWithoutFolderAccess() throws {

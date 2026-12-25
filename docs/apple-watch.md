@@ -36,13 +36,29 @@ Keep existing pairings and approvals. The [physical trial](test-results/2026-12-
 * **Share control** — Connect your approved phone and Watch in either order. They share one track, output and level. Wait for a change to appear before sending the next one. If you see **Use This Watch**, the older Companion requires a handoff. You can keep both saved approvals.
 * **Watch face** — Edit a compatible Watch face, choose a circular, rectangular or inline complication slot and select **DX340 Remote**. It opens the app. It does not show a cached track or issue a command.
 
-## Read lyrics on Watch build 5
+## Read lyrics on Watch build 5 and later
 
-This reader awaits a signed Watch test. The last physical installation used build 4. Use the updated Companion and leave the Watch connected to the player.
+Use the updated Companion and keep the Watch connected to the DX340. The [Series 8 test](test-results/2026-12-25-watch-build-5.md) uses the signed build 5. Older Companion versions can show the track without providing a Lyrics button.
 
 1. With a song playing or paused, open **Lyrics** on the Watch. If the player offers a matching file in shared Music, the Watch requests it directly over Bluetooth. **Try Music again** repeats this read on demand.
-2. For a saved phone version, keep Lyrics open on the Watch. On the paired iPhone, open the same song in Remote, then **Lyrics → Lyrics options → Send to Apple Watch**. Both remotes must be approved, awake and connected to that player. Temporary Apple Music panel excerpts cannot be sent.
-3. Timed lines follow playback. Scroll to read ahead and tap **Follow** to return. Plain text scrolls manually. The Watch does not keep a copy for later. Reopen Lyrics after a track change, disconnect or dim. A failed transfer is never queued.
+2. To send a version from your iPhone, open **Player → Lyrics** for the same song. If there are several performances, use **Find in Music** to pick the right one. Keep Lyrics open on the Watch and tap **Lyrics options → Send to Apple Watch** on the iPhone. Both remotes must be approved, awake and connected to the same player. The updated iPhone shows the reply under the action. **Lyrics opened on your Watch** means the Watch accepted the version. See [how the iPhone remembers a local choice](connection-guide.md).
+3. Timed lines follow playback. Tap **Following** to pause automatic scrolling, scroll to read ahead and tap **Follow** to return. Plain text scrolls manually. The Watch does not keep a copy for later. On builds 5 and 6, reopen Lyrics after a track change. On every build, reopen it after a disconnect or when the Watch dims. A failed transfer is never queued.
+
+**No matching LRC in Music** means the Watch could not open a complete matching file. A track can have lyrics inside Apple Music without a separate LRC in shared Music. Temporary Apple Music screen excerpts cannot be sent to the Watch. For Mango, keep the matching `.lrc` beside the FLAC or WAV with the same base name. The updated Companion can check the recording's tags when a concert folder and album name differ. If the match remains ambiguous, choose a version on the iPhone.
+
+### Follow the next song on Watch build 7
+
+Leave **Lyrics** open with the Watch awake. When a new track starts in the same player session, the previous lines clear. Companion checks for a matching file in the shared Music folder. The Watch starts following that file automatically. If the new track has only an iPhone copy, use **Send to Apple Watch** again for that song. Changing music apps, losing the connection or dimming ends the open reader.
+
+Beside **Playing**, the Watch shows the second it last read from Mango. Keep the DX340 unlocked on Mango’s full player to see it update. **Last 06:50** means the Watch has gone three seconds without a fresh reading. A dash means it has no confirmed time for this track. The app leaves the player asleep if you turn off its display. **Paused** uses the position reported when playback stopped. An **≈** marks an estimate for another music app.
+
+The words can move between readings. A large disagreement with Mango resets their timing automatically. **Earlier** and **Later** adjust only the words.
+
+### Timing on Watch build 6
+
+The title shows **Lyrics** for a direct copy and **iPhone** after a phone transfer. On a timed song, tap the **timer** beside **Following**. Tap **Earlier** if you hear the words first, or **Later** if you see them first. Each tap moves the words by a quarter second. Tap the time to reset it or the checkmark to return. Adjusting the words never seeks or changes playback.
+
+The Watch remembers up to 64 adjustments for identified recordings. A different player, source, album, track length or set of timestamps starts with its own timing. If the player does not identify the recording completely, an adjustment lasts for this view only. The Watch stores a number and a fingerprint, without the words or file path.
 
 ## Developer setup on Mac
 

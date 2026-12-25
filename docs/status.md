@@ -1,5 +1,21 @@
 # Implementation status
 
+## 25 December 2026 · 22:56 HKT · Windows PC handoff
+
+**Paused for the device switch.** [Latest evidence, package identities, commands and next steps](test-results/2026-12-25-windows-resume.md). The installed Companion passed 70 focused tests. The last iPhone test command was interrupted before it began. Updated iPhone code and Watch 7 are uninstalled and their end-to-end behavior is unverified. The target for continuation is a Windows PC. The next check is the scoped Flutter reader suite. Preserve the existing player, grants, approvals, pairings, downloads and backups. Volume testing is closed.
+
+## 25 December 2026 · 22:44 HKT · Direct Mango time and song changes
+
+[Physical discrepancies and current development](test-results/2026-12-25-song-changes.md). A sequential Mango playback error was reproduced across six changes. Companion `12f78fc3…` passed 70 focused tests and was installed in place on the DX340. Both sessions and all approvals stayed intact. The Series 8 is on build 6. The iPhone still has the original 0.2.0 (2) release from `4bd117e`. Both Apple updates and physical timer and lyric checks are pending.
+
+## 25 December 2026 · 19:58 HKT · Watch lyrics on the DX340
+
+[Watch build 5 hardware results and Mango fix](test-results/2026-12-25-watch-build-5.md). Direct timed lyrics now open on the Series 8 for the verified concert recording with Companion `69f58f36…`. The owner reported late highlighting and no result after sending from Recover.Me. The owner approved a timing update to Watch build 6 and iPhone changes to remember a chosen local file and show the acknowledgment. The owner ended volume testing.
+
+## 25 December 2026 · 18:30 HKT · Watch volume on wake
+
+**Passed in both directions.** With the Watch screen off, the owner used the iPhone to change the wired level from 35 to 34, then back to 35 in a second trial. The DX340 logged both changes between `WATCH_IDLE` and `WATCH_READ_FULL`. The Watch showed the correct level automatically after each wake. Both controllers stayed authorized and both players remained paused. See [the exact builds and event times](test-results/2026-12-25-watch-wake-volume.md). This was the installed Watch build 4 with Companion `866ffd2d…`. This run preceded the separate build 5 trial.
+
 ## 25 December 2026 · 17:37 HKT · Device switch requested
 
 Feature development paused. [Latest evidence, package hashes and next steps](test-results/2026-12-25-device-switch.md) supersede older current-state instructions. Windows built both Android candidates with the recorded signers. The devices still have the earlier builds from 05:32. Android tests (757), lint, Flutter analysis and release build, and portable Swift tests (82) passed. Check GitHub by exact revision for the Apple and phone jobs.

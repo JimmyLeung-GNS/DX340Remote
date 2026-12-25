@@ -9,6 +9,7 @@ import android.os.storage.StorageManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import org.dx340.remote.sources.MangoBrowseBudget
+import org.dx340.remote.sources.MangoTime
 import org.dx340.remote.sources.MangoMusicPath
 import org.dx340.remote.sources.MangoStorageAvailability
 import org.dx340.remote.sources.RemovableStorageState
@@ -79,6 +80,44 @@ class MangoAccessibilityService : AccessibilityService() {
         AssistedSource.MANGO.installationIssue(this)?.let { return it }
         return if (LibraryWake.awake(this)) null else "UI_SCREEN_UNLOCK_REQUIRED"
     }
+    internal var timerStatus = "idle"
+        private set
+
+    // Only the named timer and identity labels on the full player. Mango can
+    // keep another, hidden, copy of this layout under its current drawer.
+    internal fun visibleTime(track: MangoTime): Long? {
+        timerStatus = "unavailable"
+        if (busy || !LibraryWake.awake(this) || readiness() != null) return null
+        val root = (if (Build.VERSION.SDK_INT >= 33) getRootInActiveWindow(0) else rootInActiveWindow) ?: return null
+        timerStatus = "window"
+        if (root.packageName?.toString() != PACKAGE) return null
+        val window = root.windowId
+        requireUnobscured(window)
+        fun label(id: String): String? {
+            val full = "$PACKAGE:id/$id"
+            val visible = root.findAccessibilityNodeInfosByViewId(full).filter { it.isVisibleToUser }
+            if (visible.isEmpty()) return null
+            val node = visible.single()
+            require(node.windowId == window && node.packageName?.toString() == PACKAGE &&
+                node.viewIdResourceName == full && !node.isPassword && !node.isEditable)
+            return node.text?.toString()?.takeIf { it.length <= 512 }
+        }
+        timerStatus = "elapsed"
+        val elapsed = label("play_current_position_tv") ?: return null
+        timerStatus = "duration"
+        val duration = label("play_duration_tv") ?: return null
+        timerStatus = "title"
+        val title = label("controller_music_title_tv") ?: return null
+        timerStatus = "recording"
+        val result = track.read(elapsed, duration, title,
+            label("controller_music_artist_tv"), label("controller_music_album_tv")) ?: return null
+        timerStatus = "recheck"
+        if (busy || !LibraryWake.awake(this)) return null
+        requireUnobscured(window)
+        timerStatus = "matched"
+        return result
+    }
+
     fun hasForegroundWindow() = rootInActiveWindow?.packageName?.toString() == PACKAGE
     private fun windowStates() = windows.map { UiWindow(it.id, it.type, it.layer, it.isActive, it.isFocused) }
     private fun requireUnobscured(window: Int) { require(UiWindowGuard.permits(window, windowStates())) { "UI_UNEXPECTED_SCREEN" } }

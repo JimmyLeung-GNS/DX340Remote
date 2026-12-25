@@ -21,6 +21,7 @@ struct PlaybackView: View {
     let player: WatchControls
     let action: (WatchControls.Action) -> Void
     let edit: (WatchControls.Volume) -> Void
+    var connection: RemoteConnection? = nil
 
     var body: some View {
         VStack(spacing: 4) {
@@ -50,9 +51,15 @@ struct PlaybackView: View {
                 Label("Volume \(level) · Read only", systemImage: "speaker.wave.2.fill")
                     .font(.caption2).foregroundStyle(.secondary)
             }
-            Text(player.source + (player.playing ? " · Playing" : " · Paused"))
-                .font(.caption2).foregroundStyle(.secondary)
-                .accessibilityIdentifier("watch-source-state")
+            HStack(spacing: 5) {
+                Text(player.source + (player.playing ? " · Playing" : " · Paused"))
+                    .accessibilityIdentifier("watch-source-state")
+                if let connection, connection.watchStateVerified {
+                    ElapsedTime(connection: connection)
+                }
+            }
+            .font(.caption2).foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
         }
     }
 
@@ -82,6 +89,33 @@ struct PlaybackView: View {
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.4)
         .accessibilityLabel(label)
+    }
+}
+
+private struct ElapsedTime: View {
+    let connection: RemoteConnection
+    @State private var label = ""
+
+    var body: some View {
+        let mango = connection.state["source"] as? String == "com.ibasso.music"
+        let text = mango ? WatchPlaybackTime.mangoLabel(state: connection.state, reading: connection.mangoTime) : label
+        Text(verbatim: text)
+            .monospacedDigit()
+            .fixedSize()
+            .accessibilityLabel("Elapsed time")
+            .accessibilityValue(text == "–:––" ? "Mango timer unavailable" : text)
+            .accessibilityHidden(text.isEmpty)
+            .task(id: connection.stateSampleId) {
+                guard !mango else { label = ""; return }
+                let sample = connection.stateSampleId
+                while !Task.isCancelled, connection.authorized, connection.watchStateVerified,
+                      sample == connection.stateSampleId {
+                    let time = WatchPlaybackTime(state: connection.state, ageMs: connection.stateAgeMs)
+                    label = time.map { ($0.rate > 0 ? "≈" : "") + $0.elapsed } ?? ""
+                    guard let wait = time?.nextSecondMs else { return }
+                    do { try await Task.sleep(for: .milliseconds(wait)) } catch { return }
+                }
+            }
     }
 }
 

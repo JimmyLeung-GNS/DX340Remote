@@ -31,6 +31,10 @@ internal fun debugGridReturn(source: String, parent: String?, page: Int, revisio
 /** Debug APK only; sender must hold signature/privileged DUMP permission (ADB shell). No network. */
 class DebugUiProbeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.getStringExtra("operation") == "MANGO_TIMER_STATUS") {
+            if (isOrderedBroadcast) resultData = HostService.instance?.mangoTimerDiagnostic() ?: "inactive"
+            return
+        }
         val pending = goAsync()
         val main = Handler(Looper.getMainLooper())
         val startedAt = android.os.SystemClock.elapsedRealtime()

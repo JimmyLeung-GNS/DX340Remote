@@ -14,7 +14,9 @@ struct DXRemoteWatchApp: App {
             .tint(Color.watchAccent)
             .onChange(of: phase, initial: true) { _, next in
                 switch next {
-                case .active: connection.watchDidOpen()
+                case .active:
+                    connection.watchDidOpen()
+                    WatchLyricInbox.shared.prepare()
                 case .inactive: connection.watchDidDim()
                 case .background: connection.watchDidClose()
                 @unknown default: connection.watchDidDim()

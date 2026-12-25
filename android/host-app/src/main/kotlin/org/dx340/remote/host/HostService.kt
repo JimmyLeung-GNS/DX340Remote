@@ -75,6 +75,33 @@ class HostService : Service() {
         val cancel: () -> Unit = { main.removeCallbacks(task) }
         cancel
     }
+    private var lastTimerMs: Long? = null
+    private var lastTimerAt = 0L
+    private val mangoTimer = MangoTimeFeed<AuthorizationSession.Lease>(
+        target = { sources.mangoTimeTarget() },
+        read = { track -> MangoAccessibilityService.instance?.visibleTime(track) },
+        ready = { lease -> ble.controller(lease.controller)?.let { authorized(it, lease) && ble.canUpdateClock(it) } == true },
+        send = { lease, key, time ->
+            ble.controller(lease.controller)?.let { device ->
+                reply(device, JSONObject(), "MANGO_TIME", JSONObject().put("key", key).put("position", time), lease)
+                lastTimerMs = time
+                lastTimerAt = SystemClock.elapsedRealtime()
+            }
+        }
+    ) { delay, tick ->
+        val task = Runnable { tick() }
+        main.postDelayed(task, delay)
+        val cancel: () -> Unit = { main.removeCallbacks(task) }
+        cancel
+    }
+
+    // For the existing DUMP-protected debug receiver only. No file, track
+    // name, key, controller identity, extra UI read or source selection.
+    internal fun mangoTimerDiagnostic(): String {
+        val age = if (lastTimerMs == null) -1L else SystemClock.elapsedRealtime() - lastTimerAt
+        val status = MangoAccessibilityService.instance?.timerStatus ?: "inactive"
+        return "readers=${mangoTimer.size} lastMs=${lastTimerMs ?: -1L} ageMs=$age status=$status"
+    }
     private var transportRecoveryTask: Runnable? = null
     val recovering get() = transportRecoveryTask != null
     val transportNeedsRestart get() = started && !ble.isRunning && !recovering
@@ -193,6 +220,7 @@ class HostService : Service() {
         val lease = authorization.current(address) ?: return
         authorization.revoke(address)
         clocks.remove(lease)?.clear()
+        mangoTimer.set(lease, false)
         updates.remove(lease)
         val last = activeControllers.isEmpty()
         sources.controllerLeft(lease, last)
@@ -360,7 +388,7 @@ class HostService : Service() {
         if ((requiredLease == null || requiredLease === current) && ReplyAccess.maySend(type, bonded(device),
                 approved.contains(device.address), current != null && ble.controller(device.address) == device)) {
             ble.send(device, safeResult.toByteArray(Charsets.UTF_8), ReplyPriority.forOperation(request.optString("type")),
-                watchUpdate = type == "STATE_CHANGED" && current != null && updates[current]?.watchUpdates == true)
+                watchUpdate = (type == "STATE_CHANGED" || type == "MANGO_TIME") && current != null && updates[current]?.watchUpdates == true)
         }
         return safeResult
     }
@@ -368,6 +396,7 @@ class HostService : Service() {
     private fun onSourceChanged() {
         if (!::sources.isInitialized) return
         clocks.values.toList().forEach { it.changed() }
+        mangoTimer.changed()
         export(); observer?.invoke()
         if (activeControllers.isNotEmpty()) scheduleState()
     }
@@ -404,9 +433,12 @@ class HostService : Service() {
             StateChanges(watchUpdates = args?.opt("watchUpdates") == true,
                 watchLyrics = args?.opt("watchLyrics") == true)
         }
+        val timer = request.optJSONObject("args")?.opt("mangoTime") as? Boolean
+        if (timer != null) mangoTimer.set(lease, timer)
         return JSONObject().put("authorized", true).put("state", delivery.full(sources.observeState()))
             .put("requestSeries", ordered.series).put("requestCursor", ordered.cursor.toString())
             .apply {
+                if (timer != null) put("mangoTime", true)
                 if (delivery.watchUpdates) put("watchUpdates", true)
                 else put("sources", sources.sources(includeProbe = false))
             }
@@ -481,6 +513,7 @@ class HostService : Service() {
                 val ordered = authorization.ordered(requestLease)
                 if (ordered.begin(id, text) == null) {
                     delivery.dim()
+                    mangoTimer.set(requestLease, false)
                     ble.discardWaitingWatchUpdates(device)
                     ordered.finish(id, "")
                     android.util.Log.d("DX340Remote", "WATCH_IDLE")
@@ -515,6 +548,11 @@ class HostService : Service() {
                     })
                 }
                 "GET_STATE", "SUBSCRIBE_STATE" -> {
+                    if (op == "SUBSCRIBE_STATE" && args.opt("mangoTime") == false && !args.has("lyricsClock")) {
+                        mangoTimer.set(requestLease, false)
+                        result(JSONObject().put("mangoTime", false))
+                        return
+                    }
                     if (op == "SUBSCRIBE_STATE" && args.has("lyricsClock")) {
                         val token = args.opt("lyricsClock") as? String ?: error("INVALID_ARGUMENT")
                         require(token.matches(Regex("[a-f0-9]{32}"))) { "INVALID_ARGUMENT" }
@@ -557,6 +595,10 @@ class HostService : Service() {
                     val changed = sources.refreshApps()
                     if (!changed) sources.refresh()
                     val response = delivery.read(sources.observeState(), args.opt("watchRevision") as? String)
+                    if (op == "GET_STATE") {
+                        val visible = args.opt("mangoTime") as? Boolean
+                        if (visible != null) mangoTimer.set(requestLease, visible)
+                    }
                     if (delivery.watchUpdates) {
                         android.util.Log.d("DX340Remote", if (response.has("state")) "WATCH_READ_FULL" else "WATCH_READ_CURRENT")
                     } else if (changed) response.put("sources", sources.sources(includeProbe = false))

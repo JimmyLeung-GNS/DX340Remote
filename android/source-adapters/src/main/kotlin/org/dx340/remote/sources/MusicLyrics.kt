@@ -89,6 +89,9 @@ internal class MusicLyrics {
         private fun normalized(name: String) =
             Normalizer.normalize(name.trim(), Normalizer.Form.NFC).lowercase(Locale.ROOT)
 
+        fun sameTag(actual: String?, expected: String) =
+            !actual.isNullOrBlank() && normalized(actual) == normalized(expected)
+
         fun matchesTitle(name: String, title: String): Boolean {
             val expected = normalized(title)
             val stem = name.substringBeforeLast('.')
@@ -101,7 +104,14 @@ internal class MusicLyrics {
         fun lookupKey(source: String, song: Song): String? {
             // A missing album can still offer the explicit version picker.
             // It can never authorize an inferred folder or a title-only match.
-            if (!eligible(song) || (song.album.isNotBlank() && !MusicCatalog.validName(song.album))) return null
+            if (song.album.isNotBlank() && !MusicCatalog.validName(song.album)) return null
+            if (!eligible(song)) {
+                // A slash in Mango's *metadata* can never be a provider path.
+                // Keep the original title in the key and require tag verification.
+                if (source != "com.ibasso.music" || song.album.isBlank()) return null
+                val stem = MangoLyricMatch.filenameTitle(song.title) ?: return null
+                if (!eligible(song.copy(title = stem))) return null
+            }
             return LyricClockSample.key("music-lrc:$source", song.epoch, song.title, song.artist,
                 song.album, song.duration, song.item, song.number)
         }

@@ -26,12 +26,14 @@ final class WatchLyricSender: NSObject, WCSessionDelegate {
         else { done("unavailable"); return }
         guard bytes.count <= 60 * 1024 else { done("large"); return }
         let session = WCSession.default
-        guard session.activationState == .activated, session.isPaired,
-              session.isWatchAppInstalled, session.isReachable else {
+        guard session.activationState == .activated else {
             prepare()
-            done("unreachable")
+            done("activating")
             return
         }
+        guard session.isPaired else { done("notPaired"); return }
+        guard session.isWatchAppInstalled else { done("notInstalled"); return }
+        guard session.isReachable else { done("unreachable"); return }
         let id = UUID()
         request = id
         completion = done

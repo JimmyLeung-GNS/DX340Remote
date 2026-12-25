@@ -12,6 +12,46 @@ func isBoolean(_ number: NSNumber) -> Bool {
     #endif
 }
 
+/// A value actually displayed by Mango. Never derive this number from a media-session
+/// timestamp. The receiver has to retire it on suspension, track change or disconnect.
+struct MangoTimerReading: Equatable {
+    let key: String
+    let position: Int
+    let stale: Bool
+    static let lifetime = Duration.seconds(3)
+
+    private static func number(_ value: Any?) -> Int? {
+        guard let raw = value as? NSNumber, !isBoolean(raw), let n = Int(exactly: raw),
+              (0...86_400_000).contains(n) else { return nil }
+        return n
+    }
+
+    static func activeKey(_ state: [String: Any]) -> String? {
+        guard state["source"] as? String == "com.ibasso.music",
+              let epoch = state["sourceEpoch"] as? String, !epoch.isEmpty,
+              let playing = state["playing"] as? NSNumber, isBoolean(playing), playing.boolValue,
+              number(state["playbackState"]) == 3, let key = state["lyricsClockKey"] as? String,
+              key.utf8.count == 64, key.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
+        else { return nil }
+        return key
+    }
+
+    static func accept(_ reply: [String: Any], state: [String: Any], host: String,
+                       enabled: Bool, age: Duration) -> Self? {
+        guard enabled, !host.isEmpty, age >= .zero, age < lifetime,
+              number(reply["v"]) == 1, reply["type"] as? String == "MANGO_TIME",
+              reply["id"] as? String == "", reply["hostEpoch"] as? String == host,
+              let data = reply["data"] as? [String: Any], data.count == 2,
+              let key = activeKey(state), data["key"] as? String == key,
+              let duration = number(state["duration"]), duration > 0,
+              let position = number(data["position"]), position <= duration, position % 1_000 == 0
+        else { return nil }
+        return Self(key: key, position: position, stale: false)
+    }
+
+    var last: Self { Self(key: key, position: position, stale: true) }
+}
+
 /// Only an explicit miss can open the Apple Music panel after a local read.
 /// Reject mismatched results and mixed error/text payloads before bridging.
 func lyricReply(_ type: String, data: [String: Any], key: String) -> [String: Any] {
@@ -551,8 +591,13 @@ public final class Reassembler {
     public init(now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) { self.now = now }
     public func clear() { partials.removeAll() }
     public func accept(_ data: Data) throws -> Data? {
+        try acceptTimed(data)?.bytes
+    }
+    /// The playback snapshot predates even its first fragment. Account for
+    /// measured assembly time without guessing at radio or source latency.
+    public func acceptTimed(_ data: Data) throws -> (bytes: Data, assembly: TimeInterval)? {
         let time = now(); partials = partials.filter { time >= $0.value.lastProgress && time - $0.value.lastProgress < 10 && time - $0.value.start < 60 }
-        guard (9...512).contains(data.count) else { throw WireError.malformed }
+        guard time.isFinite, (9...512).contains(data.count) else { throw WireError.malformed }
         let b = [UInt8](data)
         guard b[0] == 0x44, b[1] == 1 else { throw WireError.incompatible }
         let id = Int(b[2]) * 256 + Int(b[3]), index = Int(b[4]) * 256 + Int(b[5]), count = Int(b[6]) * 256 + Int(b[7])
@@ -567,7 +612,7 @@ public final class Reassembler {
         }
         p.bytes.append(contentsOf: b.dropFirst(8)); p.pieces += 1
         p.lastProgress = time
-        if p.pieces == count { partials[id] = nil; return p.bytes }
+        if p.pieces == count { partials[id] = nil; return (p.bytes, time - p.start) }
         partials[id] = p; return nil
     }
 }

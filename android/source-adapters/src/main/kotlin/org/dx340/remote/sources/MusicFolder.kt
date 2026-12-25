@@ -2,6 +2,7 @@ package org.dx340.remote.sources
 
 import android.content.Context
 import android.content.Intent
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.CancellationSignal
 import android.os.Handler
@@ -111,13 +112,46 @@ class MusicFolder(private val context: Context, private val main: Handler) {
         }
     }
 
-    internal fun lyrics(binding: MusicLyrics.Binding, allowed: () -> Boolean, allowStandalone: Boolean,
+    /** Read tags from a provider-listed local recording on the directory worker.
+     * Never accept a path from the remote or open an Apple Music download. */
+    private fun recordingTags(file: MusicCatalog.File, signal: CancellationSignal): MangoLyricMatch.Tags? {
+        signal.throwIfCanceled()
+        val entry = file.entry
+        if (!file.matches(children(file.parent, entry.name, signal).singleOrNull())) error("STALE_LIBRARY")
+        val id = (listOf(ROOT_ID) + file.path).joinToString("/")
+        val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+        val descriptor = context.contentResolver.openFileDescriptor(uri, "r", signal) ?: return null
+        return descriptor.use { fd ->
+            if (fd.statSize != entry.bytes) error("STALE_LIBRARY")
+            MediaMetadataRetriever().use { reader ->
+                reader.setDataSource(fd.fileDescriptor)
+                signal.throwIfCanceled()
+                MangoLyricMatch.Tags(
+                    reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE),
+                    reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST),
+                    reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM),
+                    reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+                )
+            }
+        }
+    }
+
+    internal fun lyrics(binding: MusicLyrics.Binding, allowed: () -> Boolean, explicitChoice: Boolean, allowStandalone: Boolean,
                         done: (String?, String?) -> Unit) {
+        val unboundMango = !allowStandalone && binding.file == null && binding.albumAnchor == null
+        val deadline = SystemClock.elapsedRealtime() + VERSION_SCAN_MS
         task(null, allowed, { signal ->
             require(shared(context))
-            val document = MusicLyrics.document(binding, allowStandalone) {
-                listing(it, signal)
-            } ?: error("LYRICS_UNAVAILABLE")
+            val list = { path: List<String> -> listing(path, signal) }
+            val direct = MusicLyrics.document(binding, allowStandalone, list)
+            if (!explicitChoice && !allowStandalone && direct?.recording != null) {
+                val tags = recordingTags(direct.recording, signal)
+                if (tags == null || !MangoLyricMatch.consistent(binding.song, tags)) error("LYRICS_UNAVAILABLE")
+            }
+            val document = direct ?: if (unboundMango) MangoLyricMatch.find(binding,
+                    { signal.isCanceled || SystemClock.elapsedRealtime() >= deadline }, list
+                ) { recordingTags(it, signal) } else null
+            if (document == null) error("LYRICS_UNAVAILABLE")
             val name = document.name
             document.recheck(binding.song, listing(document.parent, signal))
             val id = (listOf(ROOT_ID) + document.parent + name).joinToString("/")
@@ -134,11 +168,14 @@ class MusicFolder(private val context: Context, private val main: Handler) {
             signal.throwIfCanceled()
             val descriptor = resolver.openFileDescriptor(uri, "r", signal) ?: error("STALE_LIBRARY")
             android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
-                try { MusicLyrics.decode(input, size) } catch (_: java.nio.charset.CharacterCodingException) {
+                val text = try { MusicLyrics.decode(input, size) } catch (_: java.nio.charset.CharacterCodingException) {
                     null
                 } ?: error("LYRICS_UNAVAILABLE")
+                if (!explicitChoice && !MangoLyricMatch.consistentHeaders(binding.song, text))
+                    error("LYRICS_UNAVAILABLE")
+                text
             }
-        }) { text, issue ->
+        }, timeoutMs = if (unboundMango) VERSION_TIMEOUT_MS else 4_500L) { text, issue ->
             when {
                 !shared(context) -> done(null, "EXPIRED_ITEM")
                 issue == null && text != null -> done(text, null)

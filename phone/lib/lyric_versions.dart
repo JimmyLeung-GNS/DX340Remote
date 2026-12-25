@@ -10,10 +10,12 @@ class LyricVersionsOnPlayer extends StatefulWidget {
     super.key,
     required this.remote,
     required this.session,
+    required this.rememberChoice,
     required this.onSelect,
   });
   final Remote remote;
   final Object session;
+  final bool rememberChoice;
   final ValueChanged<SavedLyrics> onSelect;
 
   @override
@@ -99,9 +101,11 @@ class _VersionsOnPlayerState extends State<LyricVersionsOnPlayer> {
             style: const TextStyle(fontSize: 16, color: Color(0xffbaeaff)),
           ),
         const SizedBox(height: 8),
-        const Text(
-          'Choose lyrics for this recording. Playback stays the same.',
-          style: TextStyle(color: Colors.white70, fontSize: 16),
+        Text(
+          widget.rememberChoice
+              ? 'Your choice is saved offline for this recording on this iPhone.'
+              : 'Choose lyrics for this recording. Playback stays the same.',
+          style: const TextStyle(color: Colors.white70, fontSize: 16),
         ),
         const SizedBox(height: 18),
         if (busy && _opening == null) ...[

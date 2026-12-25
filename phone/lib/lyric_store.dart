@@ -4,7 +4,7 @@ import 'dart:isolate';
 import 'package:crypto/crypto.dart';
 import 'lyrics.dart';
 
-/// Only an explicitly saved import or chosen LRCLIB result may reach this store.
+/// Offline copies come from a file the user chose or an explicit save.
 /// Player-panel text stays in memory. File names are exact song fingerprints.
 class SavedLyrics {
   const SavedLyrics(this.document, this.source, {this.offsetMs = 0});
@@ -162,47 +162,60 @@ class LyricStore {
             : SavedLyrics(doc, data['source'], offsetMs: data['offset']);
       });
 
-  Future<bool> save(String key, SavedLyrics data) => _run(false, (dir) async {
-    if (!_key.hasMatch(key) ||
-        !_source.hasMatch(data.source) ||
-        data.offsetMs.abs() > 15000) {
-      return false;
-    }
-    final file = _path(dir, '$key.json');
-    final exists = await FileSystemEntity.type(file.path, followLinks: false);
-    if (exists != FileSystemEntityType.file &&
-        (exists != FileSystemEntityType.notFound ||
-            await _files(dir).length >= limit)) {
-      return false;
-    }
-    final lines = data.document.toList();
-    final digest = sha256.convert(
-      utf8.encode(jsonEncode([key, data.source, data.offsetMs, lines])),
-    );
-    final bytes = utf8.encode(
-      jsonEncode({
-        'version': 1,
-        'key': key,
-        'lines': lines,
-        'source': data.source,
-        'offset': data.offsetMs,
-        'digest': digest.toString(),
-      }),
-    );
-    if (bytes.length > _maxFile) return false;
-    final temp = _path(dir, '$key.tmp');
-    if (await FileSystemEntity.type(temp.path, followLinks: false) ==
-        FileSystemEntityType.link) {
-      return false;
-    }
-    try {
-      await temp.writeAsBytes(bytes, flush: true);
-      await temp.rename(file.path);
-      return true;
-    } finally {
-      if (await temp.exists()) await temp.delete();
-    }
-  });
+  Future<bool> save(String key, SavedLyrics data) =>
+      _write(key, data, replace: true);
+
+  /// Check inside the same serialized operation as the write. A choice in
+  /// Find in Music must never silently replace an earlier offline copy.
+  Future<bool> saveIfAbsent(String key, SavedLyrics data) =>
+      _write(key, data, replace: false);
+
+  Future<bool> _write(String key, SavedLyrics data, {required bool replace}) =>
+      _run(false, (dir) async {
+        if (!_key.hasMatch(key) ||
+            !_source.hasMatch(data.source) ||
+            data.offsetMs.abs() > 15000) {
+          return false;
+        }
+        final file = _path(dir, '$key.json');
+        final exists = await FileSystemEntity.type(
+          file.path,
+          followLinks: false,
+        );
+        if (!replace && exists != FileSystemEntityType.notFound) return false;
+        if (exists != FileSystemEntityType.file &&
+            (exists != FileSystemEntityType.notFound ||
+                await _files(dir).length >= limit)) {
+          return false;
+        }
+        final lines = data.document.toList();
+        final digest = sha256.convert(
+          utf8.encode(jsonEncode([key, data.source, data.offsetMs, lines])),
+        );
+        final bytes = utf8.encode(
+          jsonEncode({
+            'version': 1,
+            'key': key,
+            'lines': lines,
+            'source': data.source,
+            'offset': data.offsetMs,
+            'digest': digest.toString(),
+          }),
+        );
+        if (bytes.length > _maxFile) return false;
+        final temp = _path(dir, '$key.tmp');
+        if (await FileSystemEntity.type(temp.path, followLinks: false) ==
+            FileSystemEntityType.link) {
+          return false;
+        }
+        try {
+          await temp.writeAsBytes(bytes, flush: true);
+          await temp.rename(file.path);
+          return true;
+        } finally {
+          if (await temp.exists()) await temp.delete();
+        }
+      });
 
   Future<bool> remove(String key) => _run(false, (dir) async {
     if (!_key.hasMatch(key)) return false;

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:dx340_phone/elapsed_time.dart' show ElapsedTime;
 import 'package:dx340_phone/lyric_lookup.dart';
 import 'package:dx340_phone/lyric_store.dart';
 import 'package:dx340_phone/lyrics.dart';
@@ -60,9 +61,16 @@ Json _state({
 class _MemoryStore extends LyricStore {
   _MemoryStore(this.saved) : super(() async => null);
   SavedLyrics? saved;
+  final copies = <String, SavedLyrics>{};
   int writes = 0;
   @override
-  Future<SavedLyrics?> read(String key) async => saved;
+  Future<SavedLyrics?> read(String key) async => copies[key] ?? saved;
+  @override
+  Future<bool> saveIfAbsent(String key, SavedLyrics data) async {
+    if (saved != null) return false;
+    return save(key, data);
+  }
+
   @override
   Future<bool> save(String key, SavedLyrics data) async {
     writes++;
@@ -184,10 +192,15 @@ class _Bridge extends FakeBridge {
   Json? response;
   Future<Json> Function(Json)? read;
   Completer<dynamic>? translate;
+  Completer<String>? watch;
   bool allowActivity = true;
   var file = Completer<dynamic>();
   @override
   Future<dynamic> call(String method, [Json args = const {}]) async {
+    if (method == 'sendWatchLyrics') {
+      calls.add((method, args));
+      return watch!.future;
+    }
     if (method == 'pickLyricsFile') {
       calls.add((method, args));
       return file.future;
@@ -279,7 +292,439 @@ Future<(Remote, _Bridge, _MemoryStore)> _mount(
   return (r, b, store);
 }
 
+Json _nextSong(String title, String clock, String? file, {bool apple = false}) {
+  final sample = apple ? _appleWithMusic() : _musicState();
+  sample['stateSampleId'] = title + clock;
+  final state = sample['state'] as Json;
+  state['title'] = title;
+  state['lyricsClockKey'] = clock * 64;
+  if (apple) state['lyricsKey'] = 'a' * 64;
+  state['musicLyricsKey'] = file == null ? null : file * 64;
+  return sample;
+}
+
 void main() {
+  testWidgets(
+    'iPhone Player keeps the last Mango second if the event stream stops',
+    (t) async {
+      final remote = Remote(_Bridge());
+      addTearDown(remote.dispose);
+      final song = _state(position: 594000, play: true)
+        ..['mangoTimeDirect'] = true;
+      song['state']['duration'] = 594000;
+      remote.accept(song);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.iOS),
+          home: Scaffold(body: ElapsedTime(remote: remote)),
+        ),
+      );
+      expect(
+        find.text('--:-- / 9:54 · Mango timer unavailable'),
+        findsOneWidget,
+      );
+      void observe(int position) => remote.accept({
+        'bridgeVersion': 1,
+        'kind': 'mangoTime',
+        'stateSampleId': song['stateSampleId'],
+        'key': _key,
+        'position': position,
+        'stale': false,
+      });
+      observe(410000);
+      await t.pump();
+      expect(find.text('6:50 / 9:54 · Mango'), findsOneWidget);
+      await t.pump(const Duration(milliseconds: 2900));
+      expect(find.text('6:50 / 9:54 · Mango'), findsOneWidget);
+      observe(413000);
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('6:53 / 9:54 · Mango'), findsOneWidget);
+      await t.pump(const Duration(milliseconds: 2800));
+      expect(find.text('6:53 / 9:54 · last seen on Mango'), findsOneWidget);
+      remote.setForeground(false);
+      await t.pump();
+      expect(
+        find.text('--:-- / 9:54 · Mango timer unavailable'),
+        findsOneWidget,
+      );
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'Mango mirrors seconds, catches wrong end time and marks a frozen reading',
+    (t) async {
+      var now = 10;
+      final song = _state(position: 594000, play: true);
+      song['state']['duration'] = 594000;
+      song['mangoTimeDirect'] = true;
+      final (r, b, _) = await _mount(
+        t,
+        TargetPlatform.iOS,
+        initial: song,
+        now: () => now,
+        text: '[06:48]First\n[06:50]Second\n[06:52]Third',
+      );
+      Json observation(int ms, {bool stale = false}) => {
+        'kind': 'mangoTime',
+        'bridgeVersion': 1,
+        'position': ms,
+        'stale': stale,
+        'stateSampleId': song['stateSampleId'],
+        'key': _key,
+      };
+      String? cue() =>
+          t.widget<Text>(find.byKey(const ValueKey('lyric-current'))).data;
+      expect(find.text('--:--'), findsOneWidget);
+      expect(find.text('9:54'), findsOneWidget);
+      r.accept(observation(410000));
+      await t.pump();
+      await t.pump();
+      expect(find.text('6:50'), findsOneWidget);
+      expect(cue(), 'Second');
+      expect(r.progress.positionMs, 410000);
+      expect(r.state['position'], 594000);
+      expect(
+        t
+            .widget<LinearProgressIndicator>(
+              find.byKey(const ValueKey('lyrics-progress')),
+            )
+            .value,
+        closeTo(410 / 594, .000001),
+      );
+      now += 2100;
+      await t.pump(const Duration(milliseconds: 2100));
+      await t.pump();
+      expect(find.text('6:50'), findsOneWidget);
+      expect(cue(), 'Third');
+      r.accept(observation(410000, stale: true));
+      await t.pump();
+      expect(find.text('Last 6:50'), findsOneWidget);
+      r.accept(observation(412000));
+      await t.pump();
+      expect(find.text('6:52'), findsOneWidget);
+      expect(r.progress.positionMs, 412100);
+      final paused = _state(position: 413921)..['mangoTimeDirect'] = true;
+      paused['state']['duration'] = 594000;
+      r.accept(paused);
+      await t.pump();
+      expect(r.mangoTimer.value, isNull);
+      expect(find.text('6:53'), findsOneWidget);
+      expect(b.calls, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  test(
+    'Mango timer drops mismatched, late, inactive or invalid events without replacing the snapshot',
+    () {
+      final r = Remote(_Bridge());
+      addTearDown(r.dispose);
+      final song = _state(position: 3500, play: true)
+        ..['mangoTimeDirect'] = true;
+      r.accept(song);
+      final event = <String, dynamic>{
+        'kind': 'mangoTime',
+        'bridgeVersion': 1,
+        'stateSampleId': song['stateSampleId'],
+        'key': _key,
+        'position': 3000,
+        'stale': false,
+      };
+      for (final bad in [
+        {'key': 'c' * 64},
+        {'stateSampleId': 'old'},
+        {'stale': true},
+        {'stale': 1},
+        {'position': true},
+        {'position': 3.2},
+        {'position': -1000},
+        {'position': 140000},
+        {'position': 3120},
+        {'bridgeVersion': 2},
+      ]) {
+        r.accept({...event, ...bad});
+        expect(r.mangoTimer.value, isNull);
+        expect(r.authorized, isTrue);
+      }
+      r.accept(event);
+      expect(r.mangoTimer.value?.position, 3000);
+      final newer = _state(title: 'Next', play: true)
+        ..['mangoTimeDirect'] = true;
+      newer['state']['lyricsClockKey'] = 'd' * 64;
+      r.accept(newer);
+      r.accept(event);
+      expect(r.mangoTimer.value, isNull);
+      final next = {
+        ...event,
+        'stateSampleId': newer['stateSampleId'],
+        'key': 'd' * 64,
+      };
+      r.accept(next);
+      expect(r.mangoTimer.value?.position, 3000);
+      r.setForeground(false);
+      r.accept(next);
+      expect(r.mangoTimer.value, isNull);
+      r.setForeground(true);
+      r.accept(next);
+      expect(r.mangoTimer.value, isNull);
+      r.accept(_state(play: true, apple: true)..['mangoTimeDirect'] = true);
+      r.accept(event);
+      expect(r.mirrorsMango, isFalse);
+      expect(r.mangoTimer.value, isNull);
+      r.accept(
+        _state(play: true, connected: false)..['mangoTimeDirect'] = true,
+      );
+      r.accept(event);
+      expect(r.mangoTimer.value, isNull);
+    },
+  );
+
+  testWidgets(
+    'iPhone player seconds and lyrics advance together at the 6:50 boundary',
+    (t) async {
+      var now = 0;
+      final s = _state(position: 409650, play: true);
+      s['state']['duration'] = 594000;
+      s['stateAgeMs'] = 200;
+      final (r, bridge, _) = await _mount(
+        t,
+        TargetPlatform.iOS,
+        initial: s,
+        now: () => now,
+        text: '[06:48]Before\n[06:50]After',
+      );
+      String? cue() =>
+          t.widget<Text>(find.byKey(const ValueKey('lyric-current'))).data;
+      expect(r.progress.positionMs, 409850);
+      expect(find.text('6:49'), findsOneWidget);
+      expect(find.text('9:54'), findsOneWidget);
+      expect(cue(), 'Before');
+      // Re-anchor at a known instant after the route's opening animation.
+      s['stateSampleId'] = 'fresh';
+      r.accept(s);
+      await t.pump();
+      now = 150;
+      await t.pump(const Duration(milliseconds: 150));
+      await t.pump();
+      expect(r.progress.positionMs, 410000);
+      expect(find.text('6:50'), findsOneWidget);
+      expect(cue(), 'After');
+      expect(bridge.calls, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  for (final apple in [false, true]) {
+    testWidgets(
+      'iPhone follows the new recording once without a panel or network search, Apple $apple',
+      (t) async {
+        final (r, bridge, store) = await _mount(
+          t,
+          TargetPlatform.iOS,
+          initial: apple ? _appleWithMusic() : _musicState(),
+          read: (args) async => _local(
+            args['key'] == '7' * 64 ? '[00:01]Old cue' : '[00:01]New cue',
+          )..['key'] = args['key'],
+        );
+        expect(find.text('Old cue'), findsOneWidget);
+        final before = r.lyricSession;
+        final next = _nextSong('Next recording', 'd', '8', apple: apple);
+        r.accept(next);
+        await t.pump();
+        expect(find.text('Old cue'), findsNothing);
+        expect(find.text('Open current lyrics'), findsNothing);
+        await t.pump(const Duration(milliseconds: 400));
+        r.accept(next);
+        await t.pump(const Duration(milliseconds: 350));
+        await t.pumpAndSettle();
+        expect(r.lyricSession, isNotNull);
+        expect(r.lyricSession, isNot(same(before)));
+        expect(find.text('New cue'), findsOneWidget);
+        expect(find.text('Open current lyrics'), findsNothing);
+        expect(bridge.calls.map((e) => e.$1), ['lyrics', 'lyrics']);
+        expect(bridge.calls.last.$2, {'key': '8' * 64, 'musicFile': true});
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
+  testWidgets('iPhone drops late A while skipping mixed metadata and B for C', (
+    t,
+  ) async {
+    final late = Completer<Json>();
+    final (r, bridge, _) = await _mount(
+      t,
+      TargetPlatform.iOS,
+      initial: _musicState(),
+      response: _local(),
+    );
+    bridge.read = (args) async => args['key'] == '8' * 64
+        ? late.future
+        : (_local('[00:01]Final cue')..['key'] = args['key']);
+    r.accept(_nextSong('Test recording', 'a', '6'));
+    await t.pump(const Duration(milliseconds: 800));
+    expect(
+      bridge.calls,
+      hasLength(1),
+      reason: 'New ordinal, still old metadata',
+    );
+    r.accept(_nextSong('Song A', 'c', '8'));
+    await t.pump(const Duration(milliseconds: 720));
+    await t.pump();
+    expect(bridge.calls.last.$2['key'], '8' * 64);
+    r.accept(_nextSong('Song B', 'd', '9'));
+    await t.pump(const Duration(milliseconds: 400));
+    r.accept(_nextSong('Song C', 'e', '5'));
+    await t.pump(const Duration(milliseconds: 720));
+    await t.pumpAndSettle();
+    late.complete(_local('[00:01]Too late')..['key'] = '8' * 64);
+    await t.pumpAndSettle();
+    expect(find.text('Too late'), findsNothing);
+    expect(find.text('Final cue'), findsOneWidget);
+    expect(
+      bridge.calls.where((e) => e.$1 == 'lyrics').map((e) => e.$2['key']),
+      ['7' * 64, '8' * 64, '5' * 64],
+    );
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('iPhone uses only the new exact saved copy before Music', (
+    t,
+  ) async {
+    final (r, bridge, store) = await _mount(
+      t,
+      TargetPlatform.iOS,
+      initial: _musicState(),
+      response: _local(),
+    );
+    final next = _nextSong('Saved song', 'c', '9');
+    final key = const SongQuery(
+      'Saved song',
+      'Audio test',
+      'First album',
+      120000,
+    ).storageKey('5' * 32, Remote.mango)!;
+    store.copies[key] = SavedLyrics(
+      LyricDocument.parse('[00:01]Offline cue')!,
+      'import',
+    );
+    r.accept(next);
+    await t.pump(const Duration(milliseconds: 750));
+    await t.pumpAndSettle();
+    expect(find.text('Offline cue'), findsOneWidget);
+    expect(find.text('First cue'), findsNothing);
+    expect(bridge.calls, hasLength(1));
+    expect(store.writes, 0);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'iPhone keeps following after a missing file and rejects stale reply keys',
+    (t) async {
+      final (r, bridge, _) = await _mount(
+        t,
+        TargetPlatform.iOS,
+        initial: _musicState(),
+        response: _local(),
+      );
+      r.accept(_nextSong('No file', '2', null));
+      await t.pump(const Duration(milliseconds: 720));
+      await t.pumpAndSettle();
+      expect(find.text('First cue'), findsNothing);
+      expect(find.text('Open current lyrics'), findsNothing);
+      expect(bridge.calls, hasLength(1));
+      r.accept(_nextSong('Wrong response', '3', 'a'));
+      await t.pump(const Duration(milliseconds: 720));
+      await t.pumpAndSettle();
+      expect(find.text('First cue'), findsNothing);
+      expect(bridge.calls, hasLength(2));
+      bridge.response = _local('[00:01]Recovered')..['key'] = '9' * 64;
+      r.accept(_nextSong('Following song', '4', '9'));
+      await t.pump(const Duration(milliseconds: 720));
+      await t.pumpAndSettle();
+      expect(find.text('Recovered'), findsOneWidget);
+      expect(bridge.calls, hasLength(3));
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('iPhone retries only a busy Music handoff and cancels on close', (
+    t,
+  ) async {
+    final (r, bridge, _) = await _mount(
+      t,
+      TargetPlatform.iOS,
+      initial: _musicState(),
+      response: _local(),
+    );
+    bridge.response = {'code': 'UI_BUSY'};
+    r.accept(_nextSong('New recording', 'a', '8'));
+    await t.pump(const Duration(milliseconds: 720));
+    await t.pump();
+    expect(bridge.calls, hasLength(2));
+    bridge.response = _local('[00:01]Ready now')..['key'] = '8' * 64;
+    await t.pump(const Duration(milliseconds: 360));
+    await t.pumpAndSettle();
+    expect(find.text('Ready now'), findsOneWidget);
+    expect(bridge.calls, hasLength(3));
+    bridge.response = {'code': 'SOURCE_BUSY'};
+    r.accept(_nextSong('Another recording', 'c', '9'));
+    await t.pump(const Duration(milliseconds: 720));
+    await t.pump();
+    await t.tap(find.byTooltip('Close lyrics'));
+    await t.pumpAndSettle();
+    await t.pump(const Duration(seconds: 12));
+    expect(bridge.calls.where((e) => e.$1 == 'lyrics'), hasLength(4));
+    expect(r.lyricSession, isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'iPhone cannot follow across suspension, source, player or reader changes',
+    (t) async {
+      for (final step in [
+        'background',
+        'source',
+        'epoch',
+        'player',
+        'disconnect',
+        'close',
+        'options',
+      ]) {
+        final (r, bridge, _) = await _mount(
+          t,
+          TargetPlatform.iOS,
+          initial: _musicState(),
+          response: _local(),
+        );
+        final next = _nextSong(
+          'New recording',
+          'c',
+          '8',
+          apple: step == 'source',
+        );
+        if (step == 'epoch') next['state']['sourceEpoch'] = 'other';
+        if (step == 'player') next['connectionSetup']['coverScope'] = '1' * 32;
+        if (step == 'options') await _tap(t, find.byTooltip('Lyrics options'));
+        r.accept(next);
+        await t.pump();
+        if (step == 'background') {
+          r.setForeground(false);
+          r.setForeground(true);
+        }
+        if (step == 'disconnect') r.accept(_state(connected: false));
+        if (step == 'close') await t.tap(find.byTooltip('Close lyrics'));
+        await t.pump(const Duration(seconds: 1));
+        await t.pumpAndSettle();
+        expect(bridge.calls, hasLength(1), reason: step);
+        expect(r.lyricSession, isNull, reason: step);
+        await t.pumpWidget(const SizedBox());
+      }
+    },
+  );
+
   testWidgets('reader reuses a tiny color sample for unchanged artwork', (
     t,
   ) async {
@@ -514,9 +959,106 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Watch send reports a reply beside the action on a small iPhone',
+    (t) async {
+      final (_, bridge, store) = await _mount(
+        t,
+        TargetPlatform.iOS,
+        text: _bilingual,
+        size: const Size(320, 568),
+      );
+      await _tap(t, find.byTooltip('Lyrics options'));
+      final send = find.text('Send to Apple Watch');
+      expect(send.hitTestable(), findsOneWidget);
+      for (final reply in {
+        'unreachable': 'Keep Lyrics open',
+        'notInstalled': 'Check that DX340 Remote',
+        'notPaired': 'no paired Watch',
+        'activating': 'Watch connection starting',
+        'changed': 'Open Lyrics for the same song',
+        'timeout': 'No reply.',
+        'shown': 'Lyrics opened on your Watch.',
+      }.entries) {
+        bridge.watch = Completer<String>();
+        await t.tap(send);
+        await t.pump();
+        expect(
+          find.text('Sending to your Watch…').hitTestable(),
+          findsOneWidget,
+        );
+        final count = bridge.calls.length;
+        await t.tap(send);
+        await t.pump();
+        expect(bridge.calls.length, count);
+        bridge.watch!.complete(reply.key);
+        await t.pumpAndSettle();
+        final status = find.textContaining(reply.value);
+        expect(status.hitTestable(), findsOneWidget);
+        final tile = find.ancestor(of: send, matching: find.byType(ListTile));
+        expect(find.descendant(of: tile, matching: status), findsOneWidget);
+        expect(t.getRect(status).bottom, lessThan(568));
+        expect(find.text('Sending to your Watch…'), findsNothing);
+        expect(bridge.calls.last.$1, 'sendWatchLyrics');
+        expect(bridge.calls.last.$2['key'], _key);
+      }
+      expect(store.writes, 0);
+      await _tap(t, find.byTooltip('Back to lyrics'));
+      await _tap(t, find.byTooltip('Lyrics options'));
+      expect(find.text('Lyrics opened on your Watch.'), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'Watch send discards an acknowledgement after the track changes',
+    (t) async {
+      final (remote, bridge, _) = await _mount(
+        t,
+        TargetPlatform.iOS,
+        text: _bilingual,
+      );
+      await _tap(t, find.byTooltip('Lyrics options'));
+      bridge.watch = Completer<String>();
+      await t.tap(find.text('Send to Apple Watch'));
+      await t.pump();
+      remote.accept(_state(title: 'Another recording'));
+      bridge.watch!.complete('shown');
+      await t.pumpAndSettle();
+      expect(find.text('Lyrics opened on your Watch.'), findsNothing);
+      expect(find.textContaining('Sending to your Watch'), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'iPhone local choice needs an album and protects an intervening save',
+    (t) async {
+      for (final hasAlbum in [false, true]) {
+        final initial = _versionsState();
+        if (!hasAlbum) initial['state']['album'] = '';
+        final (_, _, store) = await _mount(
+          t,
+          TargetPlatform.iOS,
+          initial: initial,
+          read: _versionsResponse,
+        );
+        await _tap(t, find.text('Find in Music'));
+        if (hasAlbum)
+          store.saved = SavedLyrics(LyricDocument.parse(_bilingual)!, 'import');
+        final original = store.saved;
+        await _tap(t, find.text('Concert 1'));
+        expect(find.text('Chosen version'), findsOneWidget);
+        expect(store.saved, same(original));
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      }
+    },
+  );
+
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
     testWidgets(
-      '$platform version choice from Music is offline and only saves after a tap',
+      '$platform version choice from Music is remembered on iPhone and explicit on Android',
       (t) async {
         final (r, b, store) = await _mount(
           t,
@@ -529,11 +1071,21 @@ void main() {
         expect(find.text('Concert 1'), findsOneWidget);
         expect(find.text('Disc 2 · 02. Test recording.flac'), findsOneWidget);
         expect(find.text('Current album · First album'), findsOneWidget);
+        expect(store.writes, 0);
+        expect(
+          find.textContaining('Your choice is saved offline'),
+          platform == TargetPlatform.iOS ? findsOneWidget : findsNothing,
+        );
         await _tap(t, find.text('Concert 2'));
         expect(find.text('Chosen version'), findsOneWidget);
         expect(find.textContaining('Music folder'), findsOneWidget);
-        expect(store.saved, isNull);
-        await _tap(t, find.byTooltip('Save offline'));
+        if (platform == TargetPlatform.iOS) {
+          expect(store.saved, isNotNull);
+          expect(find.textContaining('Offline'), findsOneWidget);
+        } else {
+          expect(store.saved, isNull);
+          await _tap(t, find.byTooltip('Save offline'));
+        }
         await _tap(t, find.byTooltip('Close lyrics'));
         await _tap(t, find.text('Open reader'));
         expect(find.text('Chosen version'), findsOneWidget);
@@ -656,7 +1208,7 @@ void main() {
         expect(find.textContaining('Only part of this artist'), findsNothing);
         await _tap(t, find.text('Concert 1'));
         expect(find.text('Chosen version'), findsOneWidget);
-        expect(store.writes, 0);
+        expect(store.writes, platform == TargetPlatform.iOS ? 1 : 0);
         expect(searches, 3);
         expect(b.calls.every((c) => c.$1 == 'lyrics'), isTrue);
         await t.pumpWidget(const SizedBox());

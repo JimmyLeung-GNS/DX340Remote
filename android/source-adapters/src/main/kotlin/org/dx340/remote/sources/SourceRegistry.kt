@@ -41,6 +41,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     private val tokens = mutableMapOf<String, android.media.session.MediaSession.Token>()
     private val callbacks = mutableMapOf<String, MediaController.Callback>()
     private val callbackGuard = SourceCallbackGuard()
+    private var mangoClock: MangoPlaybackClock? = null
     private val appleQueue = AppleQueue()
     private var watchedAppleEpoch: String? = null
     private val appleSessionStart = AppleSessionStart()
@@ -169,6 +170,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         PACKAGES.forEach(nativePages::invalidate)
         outputVolume.close()
         callbackGuard.close()
+        mangoClock = null
         browseRequests.toList().forEach { it.cancel("SOURCE_NOT_READY") }
         main.removeCallbacksAndMessages(null)
         sessionAccess.close()
@@ -217,9 +219,27 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         epochs[pkg] = nextEpoch; tokens[pkg] = controller.sessionToken
         items.remove(pkg); proofs.remove(pkg); nativePages.invalidate(pkg)
         controllers[pkg] = controller
+        val clock = if (pkg == PACKAGES.first()) {
+            mangoClock = if (runCatching { supportedMangoVersion() }.getOrDefault(false)) MangoPlaybackClock() else null
+            mangoClock
+        } else null
+        fun observe(state: PlaybackState?) {
+            clock ?: return
+            val tick = state?.mangoTick()
+            val track = if (tick == null) null else controller.metadata?.let { song(pkg, it, state) }
+            clock.playback(tick, track, android.os.SystemClock.elapsedRealtime())
+        }
         val cb = object : MediaController.Callback() {
-            override fun onPlaybackStateChanged(state: PlaybackState?) = callbackGuard.dispatch(lease, changed)
-            override fun onMetadataChanged(metadata: android.media.MediaMetadata?) = callbackGuard.dispatch(lease, changed)
+            override fun onPlaybackStateChanged(state: PlaybackState?) = callbackGuard.dispatch(lease) {
+                observe(state)
+                changed()
+            }
+            override fun onMetadataChanged(metadata: android.media.MediaMetadata?) = callbackGuard.dispatch(lease) {
+                if (clock != null && metadata != null) controller.playbackState?.let {
+                    clock.metadata(song(pkg, metadata, it), android.os.SystemClock.elapsedRealtime())
+                }
+                changed()
+            }
             override fun onQueueChanged(queue: MutableList<android.media.session.MediaSession.QueueItem>?) =
                 callbackGuard.queueChanged(lease, queue != null) {
                     if (pkg == PACKAGES.first()) adjacent.clear()
@@ -243,10 +263,14 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             }
         }
         callbacks[pkg] = cb; controller.registerCallback(cb, main)
+        if (clock != null) observe(controller.playbackState)
     }
     private fun detach(pkg: String) {
         val old = controllers.remove(pkg) ?: return
-        if (pkg == PACKAGES.first()) localLyrics.clear()
+        if (pkg == PACKAGES.first()) {
+            mangoClock = null
+            localLyrics.clear()
+        }
         if (pkg == selected) lyricVersions.clear()
         callbackGuard.invalidate(pkg)
         callbacks.remove(pkg)?.let { runCatching { old.unregisterCallback(it) } }
@@ -282,6 +306,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         // Stop pending native callbacks even if permission is restored before they arrive.
         browseRequests.toList().forEach { it.cancel("PERMISSION_REVOKED") }
         callbackGuard.invalidateAll()
+        mangoClock = null
         controllers.forEach { (pkg, controller) -> callbacks[pkg]?.let { runCatching { controller.unregisterCallback(it) } } }
         controllers.clear(); tokens.clear(); callbacks.clear(); items.clear(); proofs.clear(); rootSamples.clear()
         PACKAGES.forEach(nativePages::invalidate)
@@ -431,6 +456,18 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             .apply { if (includeProbe) put("rootProbe", rootSamples[pkg] ?: JSONObject.NULL) }
             .put("capabilities", capabilities(pkg)))
     } }
+    /** Bind one visible time observation to a complete, still-playing Mango recording. */
+    fun mangoTimeTarget(): MangoTime? {
+        if (closed || selected != PACKAGES.first() || mangoClock == null || accessError != null || !available(selected)) return null
+        val controller = controllers[selected] ?: return null
+        val p = controller.playbackState ?: return null
+        if (p.state != PlaybackState.STATE_PLAYING) return null
+        val m = controller.metadata ?: return null
+        val sample = clockSample(m, p) ?: return null
+        val current = song(selected, m, p)
+        return MangoTime(sample.key, current.title, current.artist, current.album, current.duration)
+    }
+
     /** No artwork, accessibility work or host writes on an opt-in lock-screen clock tick. */
     fun lyricClock(): LyricClockSample? {
         if (closed || accessError != null || !available(selected)) return null
@@ -440,14 +477,31 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         return clockSample(m, p)
     }
 
+    private fun PlaybackState.mangoTick() =
+        if (state == PlaybackState.STATE_PLAYING && playbackSpeed == 1f)
+            MangoPlaybackClock.Tick(activeQueueItemId, position, lastPositionUpdateTime) else null
+
+    private fun progress(m: android.media.MediaMetadata?, p: PlaybackState?, duration: Long): PlaybackPosition {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (selected == PACKAGES.first() && m != null && p != null) {
+            p.mangoTick()?.let { tick ->
+                mangoClock?.estimate(song(selected, m, p), tick, now)?.let { return it }
+            }
+        }
+        return PlaybackPosition.snapshot(p?.position ?: -1, duration,
+            p?.playbackSpeed?.toDouble() ?: 0.0, p?.state == PlaybackState.STATE_PLAYING,
+            p?.lastPositionUpdateTime ?: 0, now)
+    }
+
     private fun clockSample(m: android.media.MediaMetadata, p: PlaybackState): LyricClockSample? {
         if (p.state !in setOf(PlaybackState.STATE_PLAYING, PlaybackState.STATE_PAUSED)) return null
         val duration = m.getLong("android.media.metadata.DURATION")
         val title = m.getString("android.media.metadata.TITLE").orEmpty()
         if (duration !in 1..86_400_000L || title.isBlank() || title.length > 511) return null
         val playing = p.state == PlaybackState.STATE_PLAYING
-        val position = PlaybackPosition.snapshot(p.position, duration, p.playbackSpeed.toDouble(),
-            playing, p.lastPositionUpdateTime, android.os.SystemClock.elapsedRealtime())
+        if (selected == PACKAGES.first() && mangoClock?.changing(song(selected, m, p),
+                android.os.SystemClock.elapsedRealtime()) == true) return null
+        val position = progress(m, p, duration)
         if (position.position < 0 || playing && position.speed <= 0) return null
         val key = LyricClockSample.key(selected, epoch(selected), title,
             m.getString("android.media.metadata.ARTIST").orEmpty(),
@@ -466,9 +520,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     private fun state(p: PlaybackState?): JSONObject {
         val c = controllers[selected]; val m = c?.metadata
         val duration = (m?.getLong("android.media.metadata.DURATION") ?: 0).coerceAtLeast(0)
-        val progress = PlaybackPosition.snapshot(p?.position ?: -1, duration,
-            p?.playbackSpeed?.toDouble() ?: 0.0, p?.state == PlaybackState.STATE_PLAYING,
-            p?.lastPositionUpdateTime ?: 0, android.os.SystemClock.elapsedRealtime())
+        val progress = progress(m, p, duration)
         val track = currentAppleTrack()
         val artKey = artwork.remember(selected, m?.getBitmap("android.media.metadata.ART") ?: m?.getBitmap("android.media.metadata.ALBUM_ART") ?: m?.description?.iconBitmap)
         val volume = outputVolume.state()
@@ -563,8 +615,9 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             (p.state != PlaybackState.STATE_PLAYING && p.state != PlaybackState.STATE_PAUSED)) return null
         val current = song(selected, m, p)
         if (selected == PACKAGES.first()) {
-            return localLyrics.request(selected, current, p.state == PlaybackState.STATE_PLAYING,
-                android.os.SystemClock.elapsedRealtime())
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (mangoClock?.changing(current, now) == true) return null
+            return localLyrics.request(selected, current, p.state == PlaybackState.STATE_PLAYING, now)
         }
         return MusicLyrics.lookupKey(selected, current)?.let { MusicLyrics.Binding(null, current, it) }
     }
@@ -598,7 +651,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                 binding.copy(file = file, albumAnchor = null)
             }
             val valid = { current() && (version == null || choice() == selectedFile.file) }
-            return music.lyrics(selectedFile, valid,
+            return music.lyrics(selectedFile, valid, explicitChoice = version != null,
                 allowStandalone = selected == PACKAGES.last() && version == null) { text, issue ->
                 if (!valid()) done(null, "EXPIRED_ITEM")
                 else if (text == null || issue != null) done(null, issue ?: "LYRICS_UNAVAILABLE")

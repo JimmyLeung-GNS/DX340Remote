@@ -15,6 +15,7 @@ part 'song_covers.dart';
 part 'playlist_covers.dart';
 
 typedef Json = Map<String, dynamic>;
+typedef MangoReading = ({String key, int position, bool stale});
 typedef DeviceVolume = ({int level, int minimum, int maximum, String token});
 Json object(dynamic value) =>
     value is Map ? Map<String, dynamic>.from(value) : {};
@@ -193,6 +194,20 @@ class Remote extends ChangeNotifier {
   );
   Object? _lyricRequest;
   Object? get lyricSession => _lyricRequest;
+  // An open reader may follow a recording change within this session only.
+  // In particular, a return from another app never starts a new read.
+  Object? get lyricReaderScope =>
+      !_disposed &&
+          _foreground &&
+          authorized &&
+          !_cancelling &&
+          !currentAppUnavailable &&
+          RegExp(r'^[0-9a-f]{32}$').hasMatch(_coverScope) &&
+          textValue(state['sourceEpoch']).isNotEmpty &&
+          {mango, appleMusic}.contains(state['source'])
+      ? (_coverScope, scope, _tab)
+      : null;
+  String get lyricClockKey => textValue(state['lyricsClockKey']);
   bool _readingPanel = false;
   Object? _versionRead;
   Object? _filePicker;
@@ -268,6 +283,16 @@ class Remote extends ChangeNotifier {
   bool get readingPlayerLyrics => _readingPanel || _versionRead != null;
   bool _readingMusicFile = false;
   bool get readingMusicFile => _readingPanel && _readingMusicFile;
+  Timer? _lyricRetry;
+  Completer<void>? _lyricWait;
+  void _endLyricWait() {
+    _lyricRetry?.cancel();
+    _lyricRetry = null;
+    final ready = _lyricWait;
+    _lyricWait = null;
+    ready?.complete();
+  }
+
   bool get canOpenLyrics =>
       (_tab == 0 ||
           ((_tab == 1 || _tab == 2) &&
@@ -280,6 +305,7 @@ class Remote extends ChangeNotifier {
       _lyricRequest == null;
   void dismissLyrics({bool notify = true}) {
     if (_lyricRequest == null) return;
+    _endLyricWait();
     _volumeGesture = Object();
     _resumePicker();
     _filePicker = null;
@@ -301,11 +327,15 @@ class Remote extends ChangeNotifier {
     }
   }
 
-  Future<void> requestLyrics(String key, {bool panelOnly = false}) async {
+  Future<void> requestLyrics(
+    String key, {
+    bool panelOnly = false,
+    bool following = false,
+  }) async {
     if (_disposed ||
         !canOpenLyrics ||
         key != lyricViewKey ||
-        (panelOnly && panelLyricsKey != key)) {
+        (panelOnly && (following || panelLyricsKey != key))) {
       return;
     }
     _volumeGesture = Object();
@@ -348,14 +378,35 @@ class Remote extends ChangeNotifier {
       return;
     }
     try {
-      final raw = await bridge
-          .call('lyrics', {'key': target, if (fromMusic) 'musicFile': true})
-          .timeout(Duration(seconds: fromMusic ? 32 : 14));
-      if (!current()) return;
+      // A cancelled file read may still be finishing on the BLE connection.
+      // Only retry an explicit busy response to the new song's local read.
+      const waits = [350, 700, 1400, 2800, 4000, 4000];
+      late Json data;
+      for (var attempt = 0; ; attempt++) {
+        final raw = await bridge
+            .call('lyrics', {'key': target, if (fromMusic) 'musicFile': true})
+            .timeout(Duration(seconds: fromMusic ? 32 : 14));
+        if (!current()) return;
+        data = object(
+          raw is String && raw.length < 65536 ? jsonDecode(raw) : raw,
+        );
+        if (!following ||
+            !fromMusic ||
+            attempt >= waits.length ||
+            data.length != 1 ||
+            !{'UI_BUSY', 'SOURCE_BUSY'}.contains(data['code'])) {
+          break;
+        }
+        final ready = _lyricWait = Completer<void>();
+        _lyricRetry = Timer(
+          Duration(milliseconds: waits[attempt]),
+          _endLyricWait,
+        );
+        await ready.future;
+        if (!current()) return;
+        if (target != musicLyricsKey || busy || libraryLoading) break;
+      }
       _readingPanel = false;
-      final data = object(
-        raw is String && raw.length < 65536 ? jsonDecode(raw) : raw,
-      );
       final text = textValue(data['text']);
       final credits = textValue(data['credits']);
       final valid =
@@ -1236,6 +1287,65 @@ class Remote extends ChangeNotifier {
   Future<void> _openingPage() =>
       appleLibrary && _tab == 1 ? openSection('Playlists') : root();
   final PlaybackProgress progress;
+  final mangoTimer = ValueNotifier<MangoReading?>(null);
+  bool _directTimer = false;
+  String _timerSample = '';
+  Timer? _readingExpiry;
+
+  void _clearTimerReading() {
+    _readingExpiry?.cancel();
+    _readingExpiry = null;
+    mangoTimer.value = null;
+  }
+
+  // The native Apple bridge opts in to Mango's visible clock. A missing
+  // observation never authorizes showing Android's projected position.
+  bool get mirrorsMango =>
+      _directTimer &&
+      state['source'] == mango &&
+      !(state['playbackState'] == 2 && state['playing'] == false);
+
+  bool get _canReadTimer =>
+      mirrorsMango &&
+      _foreground &&
+      authorized &&
+      !_cancelling &&
+      progress.hasCurrentPosition &&
+      _timerSample.isNotEmpty &&
+      state['playbackState'] == 3 &&
+      state['playing'] == true &&
+      textValue(state['sourceEpoch']).isNotEmpty &&
+      RegExp(r'^[0-9a-f]{64}$').hasMatch(lyricClockKey);
+
+  void _acceptTimer(Map<dynamic, dynamic> event) {
+    final position = event['position'];
+    final stale = event['stale'];
+    if (!_canReadTimer ||
+        event['bridgeVersion'] != 1 ||
+        event['stateSampleId'] != _timerSample ||
+        event['key'] != lyricClockKey ||
+        stale is! bool ||
+        position is! int ||
+        position < 0 ||
+        position % 1000 != 0 ||
+        position > progress.durationMs! ||
+        (stale && mangoTimer.value?.position != position)) {
+      return;
+    }
+    _readingExpiry?.cancel();
+    final key = lyricClockKey;
+    mangoTimer.value = (key: key, position: position, stale: stale);
+    if (stale) return;
+    // The native deadline includes Bluetooth frame time. Also expire locally
+    // if the stream is interrupted, without advancing the displayed value.
+    _readingExpiry = Timer(const Duration(seconds: 3), () {
+      if (!_disposed && _canReadTimer && key == lyricClockKey) {
+        mangoTimer.value = (key: key, position: position, stale: true);
+      }
+    });
+    if (progress.reconcileMango(position)) notifyListeners();
+  }
+
   StreamSubscription<dynamic>? _subscription;
   String status = 'Preparing Bluetooth remote…';
   bool get routineStatus =>
@@ -3236,6 +3346,10 @@ class Remote extends ChangeNotifier {
 
   void accept(dynamic raw) {
     if (_disposed) return;
+    if (raw is Map && raw['kind'] == 'mangoTime') {
+      _acceptTimer(raw);
+      return;
+    }
     _nativeEvents++;
     try {
       final data = object(raw is String ? jsonDecode(raw) : raw);
@@ -3450,6 +3564,14 @@ class Remote extends ChangeNotifier {
         ageMs: data['stateAgeMs'],
         authorized: authorized,
       );
+      _directTimer = data['mangoTimeDirect'] == true;
+      _timerSample = textValue(data['stateSampleId']);
+      if (!_canReadTimer ||
+          previousScope != scope ||
+          previousPlayer != _coverScope ||
+          mangoTimer.value?.key != lyricClockKey) {
+        _clearTimerReading();
+      }
       notifyListeners();
     } catch (issue) {
       _bridgeFailed(issue);
@@ -3457,6 +3579,8 @@ class Remote extends ChangeNotifier {
   }
 
   void _retireConnection() {
+    _clearTimerReading();
+    _timerSample = '';
     _endCoverRead();
     _playbackEncoding = null;
     _playbackArt = null;
@@ -3591,6 +3715,7 @@ class Remote extends ChangeNotifier {
       _retirePlaybackGestures();
     }
     _foreground = value;
+    if (!value) _clearTimerReading();
     if (value && _filePicker != null) {
       if (_lyricTrack != lyricViewKey) dismissLyrics(notify: false);
       _resumePicker();
@@ -4381,6 +4506,8 @@ class Remote extends ChangeNotifier {
     _disposed = true;
     _selection = null;
     _subscription?.cancel();
+    _readingExpiry?.cancel();
+    mangoTimer.dispose();
     super.dispose();
   }
 }

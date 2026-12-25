@@ -25,6 +25,47 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     var canRequestControl: Bool { !authorized && controlProposal.available && !pending.values.contains("REQUEST_CONTROL") }
     var state: [String: Any] = [:]
     var stateSampleId = ""
+    private(set) var mangoTime: MangoTimerReading?
+    @ObservationIgnored var onMangoTime: ((MangoTimerReading?) -> Void)?
+    @ObservationIgnored private var mangoTimeExpiry: Task<Void, Never>?
+    @ObservationIgnored private var mangoTimeSupported = false
+
+    private func clearMangoTime() {
+        mangoTimeExpiry?.cancel()
+        mangoTimeExpiry = nil
+        #if os(watchOS)
+        mangoCueAnchor = nil
+        #endif
+        if mangoTime != nil {
+            mangoTime = nil
+            onMangoTime?(nil)
+        }
+    }
+
+    private func receivedTime(_ reply: [String: Any], firstFrame: ContinuousClock.Instant) {
+        let age = firstFrame.duration(to: .now)
+        guard let value = MangoTimerReading.accept(reply, state: state, host: hostEpoch,
+            enabled: authorized && visible && mangoTimeSupported, age: age) else { return }
+        mangoTimeExpiry?.cancel()
+        mangoTime = value
+        #if os(watchOS)
+        // A wrong Android start position must not pin the verses to the end.
+        // Keep fractional cue scheduling when the two clocks already agree.
+        if let clock = WatchPlaybackTime(state: state, ageMs: stateAgeMs, anchor: mangoCueAnchor),
+           clock.needsCorrection(value) {
+            mangoCueAnchor = WatchCueAnchor(reading: value, received: firstFrame)
+        }
+        #endif
+        onMangoTime?(value)
+        mangoTimeExpiry = Task { @MainActor [weak self] in
+            do { try await Task.sleep(until: firstFrame + MangoTimerReading.lifetime, clock: .continuous) }
+            catch { return }
+            guard let self, !Task.isCancelled, self.mangoTime == value else { return }
+            self.mangoTime = value.last
+            self.onMangoTime?(value.last)
+        }
+    }
+
     private var stateReceivedAt: ContinuousClock.Instant?
     var stateAgeMs: Int64? {
         guard let received = stateReceivedAt else { return nil }
@@ -124,6 +165,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         #endif
     }
     #if os(watchOS)
+    private(set) var mangoCueAnchor: WatchCueAnchor?
     private var wrist = WatchLinkLifecycle()
     private var watchUpdates = WatchStateRefresh()
     private var visible: Bool { wrist.foreground }
@@ -138,6 +180,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     func watchDidDim() {
         guard wrist.dim() else { return }
+        clearMangoTime()
         cancelLyrics()
         // Retire only state reads. A timeout or stale reply from the previous
         // wake must neither close a healthy link nor validate a new gesture.
@@ -338,6 +381,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         }
     }
     private func clearConnection(phase: String) {
+        mangoTimeSupported = false
+        clearMangoTime()
         #if os(watchOS)
         wrist.lostLink()
         watchUpdates = WatchStateRefresh()
@@ -382,6 +427,12 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     // Only this last availability request belongs to the visible phone app.
     // Keep the normal background budget and any established connection intact.
     @objc private func leavingRemote(_ notification: Notification) {
+        #if os(iOS)
+        clearMangoTime()
+        if authorized, mangoTimeSupported, !servicesInvalidated, peripheral?.state == .connected {
+            send("SUBSCRIBE_STATE", args: ["mangoTime": false])
+        }
+        #endif
         if visibleWait { finishRecovery("Open Remote to reconnect.") }
     }
     private func beginConnection(_ device: CBPeripheral, step: PlayerLinkRecovery.Step = .direct,
@@ -623,13 +674,14 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     // Deliver directly to the requesting view, never through state restoration.
     private struct LyricsRequest {
+        let owner: UUID?
         let id: String
         let key: String
         let field: String
         let reply: ([String: Any]) -> Void
     }
     @ObservationIgnored private var lyricsRequest: LyricsRequest?
-    func readLyrics(_ key: String, musicFile: Bool = false, version: String? = nil, reply: @escaping ([String: Any]) -> Void) {
+    func readLyrics(_ key: String, musicFile: Bool = false, version: String? = nil, owner: UUID? = nil, reply: @escaping ([String: Any]) -> Void) {
         let field = musicFile ? "musicLyricsKey" : "lyricsKey"
         guard authorized, key == state[field] as? String,
               key.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil else {
@@ -650,10 +702,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         guard let id = pending.first(where: { $0.value == "GET_LYRICS" })?.key else {
             reply(["code": "SOURCE_NOT_READY"]); return
         }
-        lyricsRequest = LyricsRequest(id: id, key: key, field: field, reply: reply)
+        lyricsRequest = LyricsRequest(owner: owner, id: id, key: key, field: field, reply: reply)
     }
-    func cancelLyrics() {
-        guard let request = lyricsRequest else { return }
+    func cancelLyrics(for owner: UUID? = nil) {
+        guard let request = lyricsRequest, owner == nil || request.owner == owner else { return }
         lyricsRequest = nil
         request.reply(["code": "EXPIRED_ITEM"])
     }
@@ -691,6 +743,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if type == "ADJUST_VOLUME" && volumeReadPending { status = "Checking player volume…"; return }
         let id = requestSequence.next(bootstrap: bootstrap)
         var payload = args
+        if type == "AUTHORIZE" || type == "REQUEST_CONTROL" || type == "GET_STATE" {
+            payload["mangoTime"] = visible
+        }
         #if os(watchOS)
         if type == "AUTHORIZE" || type == "REQUEST_CONTROL" {
             payload["watchUpdates"] = true
@@ -824,7 +879,11 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         guard peripheral === self.peripheral, characteristic === tx else { return }
         guard error == nil, let bytes = characteristic.value else { recover(peripheral, reason: "Bluetooth read failed."); return }
-        do { if let value = try assembler.accept(bytes) { try receive(value) } }
+        do {
+            if let value = try assembler.acceptTimed(bytes) {
+                try receive(value.bytes, firstFrame: ContinuousClock.now - .seconds(value.assembly))
+            }
+        }
         catch { disconnect(); status = "Invalid Bluetooth reply. Reconnect." }
     }
     func authorize() {
@@ -895,7 +954,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         report["privacy"] = "Current model instance only. No music metadata, arguments, Bluetooth identities or credentials. Process restart clears this history."
         return try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys])
     }
-    private func receive(_ value: Data) throws {
+    private func receive(_ value: Data, firstFrame: ContinuousClock.Instant) throws {
         if expireSetupIfNeeded() { return }
         guard let reply = try JSONSerialization.jsonObject(with: value) as? [String: Any], reply["v"] as? Int == 1,
               let type = reply["type"] as? String, let payload = reply["data"] as? [String: Any] else { throw WireError.malformed }
@@ -905,6 +964,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         let data = payload
         #endif
         let id = reply["id"] as? String ?? "", operation = pending[id], location = browseLocations[id]
+        if type == "MANGO_TIME" {
+            receivedTime(reply, firstFrame: firstFrame)
+            return
+        }
         if type == "LYRICS_CLOCK" {
             if authorized, reply["id"] as? String == "", !hostEpoch.isEmpty,
                reply["hostEpoch"] as? String == hostEpoch { onLyricClock?(data) }
@@ -991,6 +1054,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 status = errorMessage(code); journal.markTerminalApplied(id: id); return
             case .granted:
                 authorized = true; cancelSetupDeadline(); cancelApprovalCheck()
+                mangoTimeSupported = (data["mangoTime"] as? NSNumber).map { isBoolean($0) && $0.boolValue } == true
                 #if os(watchOS)
                 watchUpdates.grant(data)
                 wrist.receivedGrant(withState: data["state"] is [String: Any])
@@ -1000,12 +1064,14 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 wantsConnection = true; status = "Connected to player"
                 #if os(watchOS)
                 if !wrist.active { pauseWatchUpdates() }
+                #elseif os(iOS)
+                if !visible && mangoTimeSupported { send("SUBSCRIBE_STATE", args: ["mangoTime": false]) }
                 #endif
             }
         }
         if type == "ERROR" {
             if reply["hostEpoch"] as? String == hostEpoch, let fresh = data["state"] as? [String: Any] {
-                applyState(fresh, notifyLibraryChange: false)
+                applyState(fresh, firstFrame: firstFrame, notifyLibraryChange: false)
                 if let list = data["sources"] as? [[String: Any]] { sources = list }
             }
             if operation == "GET_ARTWORK" { journal.markTerminalApplied(id: id); return }
@@ -1025,8 +1091,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         }
         if type == "ACCEPTED" { status = "Waiting for source…"; return }
         guard reply["hostEpoch"] as? String == hostEpoch else { disconnect(); return }
-        if let new = data["state"] as? [String: Any] { applyState(new, notifyLibraryChange: !["AUTHORIZE", "REQUEST_CONTROL"].contains(operation ?? "")) }
-        if type == "STATE_CHANGED" { applyState(data) }
+        if let new = data["state"] as? [String: Any] {
+            applyState(new, firstFrame: firstFrame, notifyLibraryChange: !["AUTHORIZE", "REQUEST_CONTROL"].contains(operation ?? ""))
+        }
+        if type == "STATE_CHANGED" { applyState(data, firstFrame: firstFrame) }
         #if os(watchOS)
         if type == "RESULT", operation == "GET_STATE" {
             if data["state"] is [String: Any] {
@@ -1111,7 +1179,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         #endif
     }
 
-    private func applyState(_ new: [String: Any], notifyLibraryChange: Bool = true) {
+    private func applyState(_ new: [String: Any], firstFrame: ContinuousClock.Instant, notifyLibraryChange: Bool = true) {
         #if os(watchOS)
         var new = new
         watchUpdates.observe(&new)
@@ -1137,6 +1205,14 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             mangoStopped = false
             if status == Self.mangoStoppedStatus { status = "Player state refreshed." }
         }
+        if let reading = mangoTime, MangoTimerReading.activeKey(new) != reading.key {
+            clearMangoTime()
+        }
+        #if os(watchOS)
+        // A real state event (seek, pause, etc.) takes precedence. A later
+        // visible reading can correct a bad media session sample again.
+        mangoCueAnchor = nil
+        #endif
         state = new
         retireCoveredPage()
         let artKey = new["artworkKey"] as? String
@@ -1145,7 +1221,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         artworkRead.select(artKey.flatMap { playbackArt.needs($0) ? $0 : nil })
         scheduleArtwork()
         #endif
-        stateReceivedAt = ContinuousClock.now
+        stateReceivedAt = firstFrame
         actionCheck.observedState()
         stateSampleId = UUID().uuidString
         onLyricStateChanged?()

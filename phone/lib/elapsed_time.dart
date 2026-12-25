@@ -18,6 +18,7 @@ class _ElapsedTimeState extends State<ElapsedTime> {
   void initState() {
     super.initState();
     widget.remote.addListener(_remoteChanged);
+    widget.remote.mangoTimer.addListener(_remoteChanged);
     _syncTimer();
   }
 
@@ -26,7 +27,9 @@ class _ElapsedTimeState extends State<ElapsedTime> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.remote != widget.remote) {
       oldWidget.remote.removeListener(_remoteChanged);
+      oldWidget.remote.mangoTimer.removeListener(_remoteChanged);
       widget.remote.addListener(_remoteChanged);
+      widget.remote.mangoTimer.addListener(_remoteChanged);
     }
     _syncTimer();
   }
@@ -47,20 +50,25 @@ class _ElapsedTimeState extends State<ElapsedTime> {
   }
 
   void _syncTimer() {
-    if (!_visible || !widget.remote.progress.ticking) {
-      _timer?.cancel();
-      _timer = null;
-    } else {
-      _timer ??= Timer.periodic(const Duration(seconds: 1), (_) {
-        _syncTimer();
-        if (mounted) setState(() {});
-      });
-    }
+    _timer?.cancel();
+    _timer = null;
+    final progress = widget.remote.progress;
+    if (!_visible || widget.remote.mirrorsMango || !progress.ticking) return;
+    final now = progress.positionMs!;
+    final boundary = (now ~/ 1000 + 1) * 1000;
+    final ms = (boundary.clamp(0, progress.durationMs!) - now) / progress.rate;
+    // Wake at the player's next second, including after a seek or fresh state.
+    // A delayed frame must not shift every later tick.
+    _timer = Timer(Duration(milliseconds: ms.clamp(1, 30000).ceil()), () {
+      _syncTimer();
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
     widget.remote.removeListener(_remoteChanged);
+    widget.remote.mangoTimer.removeListener(_remoteChanged);
     _timer?.cancel();
     super.dispose();
   }
@@ -68,17 +76,31 @@ class _ElapsedTimeState extends State<ElapsedTime> {
   @override
   Widget build(BuildContext context) {
     final progress = widget.remote.progress;
+    final direct = widget.remote.mirrorsMango;
+    final timer = direct ? widget.remote.mangoTimer.value : null;
+    final position = direct ? timer?.position : progress.positionMs;
+    final current = time(position);
+    final duration = time(progress.durationMs);
+    final fraction = position != null && progress.hasCurrentPosition
+        ? (position / progress.durationMs!).clamp(0.0, 1.0)
+        : 0.0;
     final kind = !widget.remote.authorized
         ? 'cached'
+        : direct
+        ? timer == null
+              ? 'Mango timer unavailable'
+              : timer.stale
+              ? 'last seen on Mango'
+              : 'Mango'
         : progress.needsRefresh
         ? 'refresh for current time'
         : progress.estimated
         ? 'estimated'
         : 'last reported';
     if (widget.lyrics) {
-      if (!progress.hasCurrentPosition) return const SizedBox.shrink();
-      final current = time(progress.positionMs),
-          duration = time(progress.durationMs);
+      if (!progress.hasCurrentPosition && !direct) {
+        return const SizedBox.shrink();
+      }
       const style = TextStyle(
         fontSize: 12,
         color: Colors.white70,
@@ -89,7 +111,10 @@ class _ElapsedTimeState extends State<ElapsedTime> {
         child: ExcludeSemantics(
           child: Row(
             children: [
-              Text(current, style: style),
+              Text(
+                timer?.stale == true ? 'Last $current' : current,
+                style: style,
+              ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -99,10 +124,7 @@ class _ElapsedTimeState extends State<ElapsedTime> {
                     borderRadius: BorderRadius.circular(4),
                     backgroundColor: Colors.white24,
                     color: const Color(0xffc3f3ff),
-                    value: (progress.positionMs! / progress.durationMs!).clamp(
-                      0.0,
-                      1.0,
-                    ),
+                    value: fraction,
                   ),
                 ),
               ),
@@ -115,10 +137,9 @@ class _ElapsedTimeState extends State<ElapsedTime> {
     final ios = Theme.of(context).platform == TargetPlatform.iOS;
     final ink = PhoneInk(context);
     final elapsed = Text(
-      '${time(progress.positionMs)} / ${time(progress.durationMs)} · $kind',
+      '$current / $duration · $kind',
       // A running clock should not interrupt screen-reader speech each second.
-      semanticsLabel:
-          'Elapsed ${time(progress.positionMs)} of ${time(progress.durationMs)}, $kind',
+      semanticsLabel: 'Elapsed $current of $duration, $kind',
       style: ios
           ? TextStyle(
               fontSize: 13,
@@ -144,12 +165,7 @@ class _ElapsedTimeState extends State<ElapsedTime> {
               borderRadius: BorderRadius.circular(5),
               backgroundColor: ink.line,
               color: ink.accent,
-              value: progress.hasCurrentPosition
-                  ? (progress.positionMs! / progress.durationMs!).clamp(
-                      0.0,
-                      1.0,
-                    )
-                  : 0,
+              value: fraction,
             ),
           ),
           const SizedBox(height: 5),

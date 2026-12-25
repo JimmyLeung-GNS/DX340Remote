@@ -1,5 +1,13 @@
 # DX340 Remote · continue with another AI
 
+**25 December 2026 · 22:56 HKT · Paused for Windows PC.** Read [the Windows handoff and exact pending checks](test-results/2026-12-25-windows-resume.md) first. Resume on Windows from the verified `codex/source-recovery-checkpoint` SHA. Companion `12f78fc3…` is installed. The phone is on the earlier release and the Watch is on build 6. Start with the pending Flutter checks for direct Mango time and automatic lyrics. Leave Apple signing and physical installs for Xcode. Do not test volume.
+
+**25 December 2026 · 22:44 HKT.** [Mango timer and automatic song changes](test-results/2026-12-25-song-changes.md) supersede the earlier scope. The owner wants the actual player’s elapsed time, a stale label and the next recording’s lyrics without another tap. Companion `12f78fc3…` is installed and Mango is paused near a transition. The owner approved both remaining Apple updates as direct installs only. Do not resume volume testing.
+
+**25 December 2026 · 19:58 HKT.** Read the [Watch build 5 and Companion results](test-results/2026-12-25-watch-build-5.md). Automatic direct lyrics passed for Mango. The owner approved Watch 6 timing and iPhone local choice and send feedback changes. Do not resume volume checks.
+
+**25 December 2026 · 18:30 HKT.** [Watch volume on wake passed](test-results/2026-12-25-watch-wake-volume.md) on the installed build 4. The iPhone and DX340 changed level while the Watch was idle. Both wakes returned the new level on the existing connection. This run predates the build 5 trial.
+
 **25 December 2026 · 17:37 HKT · Device switch.** Start with the [newest evidence and open issues](test-results/2026-12-25-device-switch.md). The new Android packages and Watch build 5 source have not been installed. The 29-song comparison measured one sample. The later Pixel check reproduced a missing offline lyric. Verify GitHub on the exported revision and use the [Watch steps](apple-watch.md#read-lyrics-on-watch-build-5) on a Mac.
 
 25 December 2026, Hong Kong time. The latest dated evidence takes precedence. Historical pauses, device states and commands belong to their recorded builds.

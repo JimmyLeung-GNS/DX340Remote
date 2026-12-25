@@ -1,4 +1,104 @@
 import Foundation
+import CryptoKit
+
+/// The open sheet belongs to one media session. Its reader belongs to
+/// exactly one pair of recording handles, independently of position updates.
+struct WatchLyricTrack: Hashable, Identifiable {
+    let source: String
+    let epoch: String
+    let clock: String?
+    let file: String?
+    var id: Self { self }
+
+    init?(_ state: [String: Any]) {
+        guard let source = state["source"] as? String, let epoch = state["sourceEpoch"] as? String else { return nil }
+        self.source = source
+        self.epoch = epoch
+        clock = WatchLyrics.clockKey(state)
+        file = WatchLyrics.fileKey(state)
+        if clock == nil && file == nil { return nil }
+    }
+
+    func sameSession(_ state: [String: Any]) -> Bool {
+        source == state["source"] as? String && epoch == state["sourceEpoch"] as? String
+    }
+
+    func matches(_ state: [String: Any]) -> Bool { Self(state) == self }
+
+    func reader(for state: [String: Any]) -> Self? {
+        guard sameSession(state) else { return nil }
+        return Self(state)
+    }
+}
+
+struct WatchCueAnchor: Equatable {
+    let reading: MangoTimerReading
+    let received: ContinuousClock.Instant
+}
+
+/// Only the cue index applies a lyric offset. Mango's visible elapsed label
+/// is deliberately independent of this rate-based clock.
+struct WatchPlaybackTime {
+    let position: Double
+    let duration: Int
+    let rate: Double
+
+    init?(state: [String: Any], ageMs: Int64?, anchor: WatchCueAnchor? = nil,
+          now: ContinuousClock.Instant = .now) {
+        guard let end = WatchLyrics.number(state["duration"]), end > 0,
+              let start = WatchLyrics.number(state["position"]), start <= end,
+              let playing = state["playing"] as? NSNumber, isBoolean(playing),
+              WatchLyrics.number(state["playbackState"]) == (playing.boolValue ? 3 : 2),
+              let ageMs, (0...86_400_000).contains(ageMs) else { return nil }
+        if playing.boolValue {
+            guard let speed = state["playbackSpeed"] as? NSNumber, !isBoolean(speed),
+                  speed.doubleValue > 0, speed.doubleValue <= 16 else { return nil }
+            rate = speed.doubleValue
+        } else {
+            rate = 0
+        }
+        duration = end
+        if let anchor, !anchor.reading.stale, rate > 0,
+           anchor.reading.key == MangoTimerReading.activeKey(state), anchor.received <= now {
+            let age = anchor.received.duration(to: now).components
+            let ms = Double(age.seconds) * 1_000 + Double(age.attoseconds) / 1e15
+            position = min(Double(end), Double(anchor.reading.position) + ms * rate)
+        } else {
+            position = min(Double(end), Double(start) + Double(ageMs) * rate)
+        }
+    }
+
+    func needsCorrection(_ reading: MangoTimerReading) -> Bool {
+        !reading.stale && rate > 0 && abs(position - Double(reading.position)) > 1_500
+    }
+
+    static func mangoLabel(state: [String: Any], reading: MangoTimerReading?) -> String {
+        if state["playbackState"] as? Int == 2,
+           let paused = Self(state: state, ageMs: 0), paused.rate == 0 {
+            return paused.elapsed
+        }
+        guard let reading, reading.key == MangoTimerReading.activeKey(state) else { return "–:––" }
+        return (reading.stale ? "Last " : "") + format(reading.position)
+    }
+
+    var elapsed: String { Self.format(Int(position)) }
+
+    private static func format(_ ms: Int) -> String {
+        let seconds = ms / 1_000
+        if seconds >= 3600 {
+            return String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+        }
+        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    }
+
+    func wait(until boundary: Int) -> Int? {
+        guard rate > 0, position < Double(duration) else { return nil }
+        let ms = ((Double(min(boundary, duration)) - position) / rate).rounded(.up)
+        return Int(min(86_400_000, max(1, ms)))
+    }
+
+    var nextSecondMs: Int? { wait(until: (Int(position) / 1_000 + 1) * 1_000) }
+}
 
 /// A Watch never opens a player panel. The only accepted BLE result is a
 /// complete shared Music file for the current, authorized recording.
@@ -71,30 +171,36 @@ struct WatchLyrics: Equatable {
         (fromPhone ? Self.clockKey(state) : Self.fileKey(state)) == key
     }
 
-    private static func number(_ value: Any?) -> Int? {
+    fileprivate static func number(_ value: Any?) -> Int? {
         guard let value = value as? NSNumber, !isBoolean(value), let n = Int(exactly: value),
               (0...86_400_000).contains(n) else { return nil }
         return n
     }
 
-    /// Advance locally while visible. A state change resets the elapsed time.
-    /// Do not guess a line for a stale clock, an intro, a rest or plain text.
+    struct Cue: Equatable {
+        let index: Int?
+        let waitMs: Int?
+        static let idle = Cue(index: nil, waitMs: nil)
+    }
+
     func current(state: [String: Any], ageMs: Int64?) -> Int? {
-        guard timed, matches(state),
-              let duration = Self.number(state["duration"]), duration > 0,
-              let position = Self.number(state["position"]), position < duration,
-              let playing = state["playing"] as? NSNumber, isBoolean(playing),
-              playing.boolValue == (Self.number(state["playbackState"]) == 3),
-              let ageMs, (0...86_400_000).contains(ageMs) else { return nil }
-        var now = position
-        if playing.boolValue {
-            guard let speed = state["playbackSpeed"] as? NSNumber, !isBoolean(speed),
-                  speed.doubleValue > 0, speed.doubleValue <= 16 else { return nil }
-            now += Int(Double(ageMs) * speed.doubleValue)
-        }
-        guard now < duration else { return nil }
-        let index = lines.partitioningIndex(after: now) - 1
-        return index >= 0 && !lines[index].text.isEmpty ? index : nil
+        cue(state: state, ageMs: ageMs).index
+    }
+
+    /// Read the current line and schedule just the next timestamp. Recompute
+    /// from the player's sample on every wake so late wakeups never accumulate.
+    func cue(state: [String: Any], ageMs: Int64?, earlierMs: Int = 0,
+             anchor: WatchCueAnchor? = nil) -> Cue {
+        guard timed, matches(state), (-15_000...15_000).contains(earlierMs),
+              let time = WatchPlaybackTime(state: state, ageMs: ageMs, anchor: anchor),
+              time.position < Double(time.duration) else { return .idle }
+        let next = lines.partitioningIndex(after: Int(time.position) + earlierMs)
+        let index = next > 0 && !lines[next - 1].text.isEmpty ? next - 1 : nil
+        // Empty lines mark rests. Wake both at their start and at the next
+        // sung line. Apply the offset to cues, never to the end of playback.
+        let nextTime = next < lines.count ? lines[next].time : nil
+        let boundary = nextTime.map { $0 - earlierMs } ?? time.duration
+        return Cue(index: index, waitMs: time.wait(until: boundary))
     }
 
     private static let stamp = try! NSRegularExpression(pattern: #"^(?:\[(\d{1,3}):([0-5]?\d)(?:[.:](\d{1,3}))?\]|<(\d{1,3}):([0-5]?\d)(?:[.:](\d{1,3}))?>)"#)
@@ -171,6 +277,50 @@ struct WatchLyrics: Equatable {
             result.append(Line(time: adjusted, text: groups[time]!.joined(separator: "\n")))
         }
         return result
+    }
+}
+
+/// Remember only a numeric correction for this player, recording and cue
+/// schedule. A different cut or an already adjusted iPhone version starts fresh.
+struct WatchLyricTiming {
+    static let step = 250
+    static let range = -15_000...15_000
+    private static let preference = "watchLyricTiming.v1"
+    private let key: String?
+    private(set) var earlierMs = 0
+
+    init() { key = nil }
+
+    init(document: WatchLyrics, state: [String: Any], player: String,
+         defaults: UserDefaults = .standard) {
+        guard document.timed, document.matches(state), player.utf8.count == 32,
+              let source = state["source"] as? String,
+              let title = state["title"] as? String, let artist = state["artist"] as? String,
+              let album = state["album"] as? String,
+              [title, artist, album].allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
+              let duration = WatchLyrics.number(state["duration"]), duration > 0,
+              let input = try? JSONSerialization.data(withJSONObject:
+                [player, source, title, artist, album, duration, document.lines.compactMap(\.time)] as [Any])
+        else { key = nil; return }
+        let fingerprint = SHA256.hash(data: input).map { String(format: "%02x", $0) }.joined()
+        key = fingerprint
+        if let value = Self.entries(defaults).first(where: { $0[fingerprint] != nil })?[fingerprint],
+           Self.range.contains(value), value.isMultiple(of: Self.step) {
+            earlierMs = value
+        }
+    }
+
+    private static func entries(_ defaults: UserDefaults) -> [[String: Int]] {
+        defaults.array(forKey: preference) as? [[String: Int]] ?? []
+    }
+
+    mutating func set(_ value: Int, defaults: UserDefaults = .standard) {
+        guard Self.range.contains(value), value.isMultiple(of: Self.step) else { return }
+        earlierMs = value
+        guard let key else { return }
+        var entries = Self.entries(defaults).filter { $0[key] == nil }
+        if value != 0 { entries.insert([key: value], at: 0) }
+        defaults.set(Array(entries.prefix(64)), forKey: Self.preference)
     }
 }
 

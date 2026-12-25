@@ -17,6 +17,13 @@ import UniformTypeIdentifiers
         remote = connection
         live = LiveLyrics(remote: connection)
         super.init()
+        // Send a tiny event rather than serializing artwork, lists and actions
+        // for every new second. The Dart side checks the same live sample.
+        connection.onMangoTime = { [weak self] reading in
+            guard let self, let reading else { return }
+            self.events?(["bridgeVersion": 1, "kind": "mangoTime", "stateSampleId": self.remote.stateSampleId,
+                          "key": reading.key, "position": reading.position, "stale": reading.stale] as [String: Any])
+        }
         watchLyrics.prepare()
     }
     private var events: FlutterEventSink?
@@ -37,7 +44,7 @@ import UniformTypeIdentifiers
     private func snapshot() -> String {
         let value: [String: Any] = [
             "bridgeVersion": 1, "status": remote.status, "authorized": remote.authorized,
-            "liveLyricKey": live.activeKey,
+            "mangoTimeDirect": true, "liveLyricKey": live.activeKey,
             "mutationPending": remote.mutationPending, "state": remote.state,
             "volumeReadPending": remote.volumeReadPending,
             "stateReadPending": remote.stateReadPending,

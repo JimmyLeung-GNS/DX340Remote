@@ -301,6 +301,35 @@ void main() {
     });
     tearDown(() async => dir.delete(recursive: true));
     test(
+      'first Music choice survives a restart and never replaces a file',
+      () async {
+        final alternative = SavedLyrics(
+          LyricDocument.parse('Alternative')!,
+          'import',
+        );
+        expect(
+          await Future.wait([
+            store.saveIfAbsent(key, saved),
+            store.saveIfAbsent(key, alternative),
+          ]),
+          [true, false],
+        );
+        final afterRestart = LyricStore(() async => dir.path);
+        expect(await afterRestart.saveIfAbsent(key, alternative), isFalse);
+        expect((await afterRestart.read(key))!.offsetMs, saved.offsetMs);
+        expect(await afterRestart.read('b' * 64), isNull);
+        final damaged = File('${dir.path}/${'b' * 64}.json');
+        await damaged.writeAsString('preserve');
+        expect(await afterRestart.saveIfAbsent('b' * 64, saved), isFalse);
+        expect(await damaged.readAsString(), 'preserve');
+        expect(await afterRestart.save(key, alternative), isTrue);
+        expect(
+          (await afterRestart.read(key))!.document.lines.single.text,
+          'Alternative',
+        );
+      },
+    );
+    test(
       'a single truncated Apple duration reuses the original full file in both directions',
       () async {
         final player = 'f' * 32;

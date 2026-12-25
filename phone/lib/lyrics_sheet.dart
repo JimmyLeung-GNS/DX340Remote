@@ -44,12 +44,13 @@ Future<void> showTrackLyrics(
             session: session!,
             ios: ios,
             lookup: lookup ?? remote.lyricLookup,
-            reopen: (expected, {panelOnly = false}) {
-              // Changing views must never wake the player or start a search.
-              // A fresh tap gets a new, separately disposable reader.
+            reopen: (expected, {panelOnly = false, following = false}) {
+              // A fresh reader never inherits text or search results. Only a
+              // separate tap on the Apple button can request the player panel.
               if (!context.mounted ||
                   ModalRoute.of(context)?.isCurrent != true ||
                   expected != remote.lyricViewKey ||
+                  (following && (panelOnly || remote.lyricSession != null)) ||
                   (panelOnly && expected != remote.panelLyricsKey) ||
                   remote.busy ||
                   remote.libraryLoading ||
@@ -60,7 +61,13 @@ Future<void> showTrackLyrics(
                 remote.dismissLyrics(notify: false);
               }
               if (!remote.canOpenLyrics) return;
-              unawaited(remote.requestLyrics(expected, panelOnly: panelOnly));
+              unawaited(
+                remote.requestLyrics(
+                  expected,
+                  panelOnly: panelOnly,
+                  following: following,
+                ),
+              );
               final next = remote.lyricSession;
               if (next == null) return;
               replace(() {
@@ -102,7 +109,7 @@ class _LyricsPage extends StatefulWidget {
   });
   final Remote remote;
   final String track;
-  final void Function(String key, {bool panelOnly}) reopen;
+  final void Function(String key, {bool panelOnly, bool following}) reopen;
   final Object session;
   final bool ios;
   final LyricLookup lookup;
@@ -130,6 +137,11 @@ class _LyricsPageState extends State<_LyricsPage> {
   bool _translation = true;
   bool _volumeOpen = false;
   bool _busy = false;
+  Object? _readerScope;
+  String? _recording;
+  String _clock = '', _file = '';
+  Object? _nextSong;
+  Timer? _settle, _expiry;
   Object? _translationRequest;
   void _cancelTranslation() {
     if (_translationRequest == null) return;
@@ -143,6 +155,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   int _offset = 0;
   double _size = 28;
   String _notice = '';
+  String _watchNotice = '';
   bool get live =>
       r.liveLyricKey.isNotEmpty && r.liveLyricKey == r.state['lyricsClockKey'];
   bool get stored =>
@@ -151,15 +164,82 @@ class _LyricsPageState extends State<_LyricsPage> {
       _saved?.offsetMs == _offset;
   bool get own => _chosen != null;
   bool get canStore => r.savedLyrics != null && r.lyricStorageKey != null;
+  bool get _rememberMusic =>
+      widget.ios &&
+      canStore &&
+      _saved == null &&
+      r.lyricSong.album.trim().isNotEmpty;
   @override
   void initState() {
     super.initState();
+    if (widget.ios) {
+      _readerScope = r.lyricReaderScope;
+      _recording = r.lyricStorageKey;
+      _clock = r.lyricClockKey;
+      _file = r.musicLyricsKey;
+    }
     r.addListener(_changed);
     _receive();
   }
 
+  void _stopFollowing() {
+    _settle?.cancel();
+    _expiry?.cancel();
+    _settle = _expiry = null;
+    _readerScope = _nextSong = null;
+  }
+
+  // Mango may send a new queue number before its new title. Wait for a
+  // stable recording instead of reopening the old song with the new number.
+  Object? get _target {
+    if (!r.canOpenLyrics ||
+        r.lyricClockKey == _clock ||
+        !RegExp(r'^[0-9a-f]{64}$').hasMatch(r.lyricClockKey) ||
+        (_file.isNotEmpty && r.musicLyricsKey == _file) ||
+        r.lyricStorageKey == null ||
+        r.lyricStorageKey == _recording) {
+      return null;
+    }
+    return (
+      r.lyricViewKey,
+      r.lyricClockKey,
+      r.musicLyricsKey,
+      r.lyricStorageKey,
+    );
+  }
+
+  void _followSongChange() {
+    if (_readerScope == null) return;
+    if (_readerScope != r.lyricReaderScope ||
+        r.lyricSession != null ||
+        _panel != _Panel.reader ||
+        _busy ||
+        _volumeOpen) {
+      _stopFollowing();
+      return;
+    }
+    _expiry ??= Timer(const Duration(seconds: 8), () {
+      if (mounted) setState(_stopFollowing);
+    });
+    final next = _target;
+    if (_nextSong == next) return;
+    _settle?.cancel();
+    _nextSong = next;
+    if (next == null) return;
+    _settle = Timer(const Duration(milliseconds: 700), () {
+      if (!mounted ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          _readerScope != r.lyricReaderScope ||
+          next != _target) {
+        return;
+      }
+      widget.reopen(r.lyricViewKey, following: true);
+    });
+  }
+
   void _receive() {
     final reply = r.lyrics;
+    if (!current) _followSongChange();
     if (!current || r.deviceVolume == null) _volumeOpen = false;
     if (!current) {
       widget.lookup.cancel();
@@ -169,6 +249,7 @@ class _LyricsPageState extends State<_LyricsPage> {
       _versions = null;
       _saved = _chosen = _musicChoice = null;
       _translated = _apple = null;
+      _watchNotice = '';
       _notice = '';
       return;
     }
@@ -194,6 +275,7 @@ class _LyricsPageState extends State<_LyricsPage> {
 
   @override
   void dispose() {
+    _stopFollowing();
     widget.lookup.cancel();
     _cancelTranslation();
     r.removeListener(_changed);
@@ -208,6 +290,7 @@ class _LyricsPageState extends State<_LyricsPage> {
     setState(() {
       _panel = panel;
       _volumeOpen = false;
+      _watchNotice = '';
       _notice = '';
     });
   }
@@ -218,6 +301,7 @@ class _LyricsPageState extends State<_LyricsPage> {
     setState(() {
       _panel = _Panel.reader;
       _notice = '';
+      _watchNotice = '';
       _chosen = value;
       _translated = null;
       _translation = true;
@@ -268,17 +352,37 @@ class _LyricsPageState extends State<_LyricsPage> {
     }
   }
 
-  Future<void> _save({bool remove = false}) async {
+  Future<void> _save({bool remove = false, bool firstChoice = false}) async {
     if (_busy || !current || !canStore || _chosen == null) return;
+    if (firstChoice && (!_rememberMusic || !identical(_chosen, _musicChoice))) {
+      return;
+    }
     final file = r.lyricStorageKey!;
-    final data = SavedLyrics(
-      _chosen!.document,
-      _chosen!.source,
-      offsetMs: _offset,
-    );
+    final choice = _chosen!;
+    final data = choice.offsetMs == _offset
+        ? choice
+        : SavedLyrics(choice.document, choice.source, offsetMs: _offset);
     setState(() => _busy = true);
+    if (firstChoice) {
+      // Opening the player panel can skip the normal offline lookup. Protect
+      // existing copies even when Apple reports a rounded duration this time.
+      final previous = await r.readSavedLyrics(widget.session);
+      if (!mounted || !current) return;
+      if (previous != null || file != r.lyricStorageKey || _chosen != choice) {
+        setState(() {
+          _busy = false;
+          if (previous != null) {
+            _saved = previous;
+            _notice = 'Your offline copy is unchanged.';
+          }
+        });
+        return;
+      }
+    }
     final success = remove
         ? await r.savedLyrics!.remove(file)
+        : firstChoice
+        ? await r.savedLyrics!.saveIfAbsent(file, data)
         : await r.savedLyrics!.save(file, data);
     if (!mounted || !current) return;
     setState(() {
@@ -353,7 +457,10 @@ class _LyricsPageState extends State<_LyricsPage> {
         words == null) {
       return;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _watchNotice = 'Sending to your Watch…';
+    });
     try {
       final result = await r.bridge
           .call('sendWatchLyrics', {
@@ -370,24 +477,27 @@ class _LyricsPageState extends State<_LyricsPage> {
             ],
           })
           .timeout(const Duration(seconds: 12));
-      if (!mounted || !current) return;
+      if (!mounted || !current || _panel != _Panel.options) return;
       setState(() {
-        _notice = switch (result) {
+        _watchNotice = switch (result) {
           'shown' => 'Lyrics opened on your Watch.',
-          'large' =>
-            'This version is too large to send. Try hiding the second line.',
-          'busy' => 'Wait for the last Watch request to finish.',
-          'timeout' => 'Your Watch didn’t confirm. Check its Lyrics screen.',
-          _ =>
-            'Connect both devices to this player and open Lyrics on your Watch first.',
+          'large' => 'This version is too large to send.',
+          'busy' => 'Wait for the last send to finish.',
+          'activating' => 'Watch connection starting. Try again in a moment.',
+          'notPaired' => 'This iPhone has no paired Watch.',
+          'notInstalled' =>
+            'Check that DX340 Remote is installed on your paired Watch.',
+          'unreachable' =>
+            'Keep Lyrics open on your awake Watch and try again.',
+          'changed' =>
+            'Open Lyrics for the same song on your Watch and try again.',
+          'timeout' => 'No reply. Check Lyrics on your Watch.',
+          _ => 'Reconnect to the player and try again.',
         };
       });
     } catch (_) {
-      if (mounted && current) {
-        setState(
-          () =>
-              _notice = 'Couldn’t reach Apple Watch. Check its Lyrics screen.',
-        );
+      if (mounted && current && _panel == _Panel.options) {
+        setState(() => _watchNotice = 'No reply. Check Lyrics on your Watch.');
       }
     } finally {
       if (mounted && current) setState(() => _busy = false);
@@ -518,25 +628,33 @@ class _LyricsPageState extends State<_LyricsPage> {
     hint: 'Match by album or concert. Works offline.',
   );
 
-  Widget _row(IconData icon, String name, VoidCallback? tap, {String? hint}) =>
-      ListTile(
-        textColor: Colors.white,
-        iconColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-        minLeadingWidth: 24,
-        leading: Icon(icon, size: 22),
-        title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: hint == null
-            ? null
-            : Text(hint, style: const TextStyle(color: Colors.white70)),
-        trailing: const Icon(
-          CupertinoIcons.chevron_forward,
-          color: Colors.white54,
-          size: 17,
-        ),
-        enabled: tap != null && !_busy,
-        onTap: _busy ? null : tap,
-      );
+  Widget _row(
+    IconData icon,
+    String name,
+    VoidCallback? tap, {
+    String? hint,
+    bool announce = false,
+  }) => ListTile(
+    textColor: Colors.white,
+    iconColor: Colors.white,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+    minLeadingWidth: 24,
+    leading: Icon(icon, size: 22),
+    title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
+    subtitle: hint == null
+        ? null
+        : Semantics(
+            liveRegion: announce,
+            child: Text(hint, style: const TextStyle(color: Colors.white70)),
+          ),
+    trailing: const Icon(
+      CupertinoIcons.chevron_forward,
+      color: Colors.white54,
+      size: 17,
+    ),
+    enabled: tap != null && !_busy,
+    onTap: _busy ? null : tap,
+  );
 
   Widget _readerAction(
     IconData icon,
@@ -591,6 +709,9 @@ class _LyricsPageState extends State<_LyricsPage> {
   }
 
   Widget _expired() {
+    if (_expiry != null) {
+      return const Center(child: Text('Checking current song…'));
+    }
     final next = r.lyricViewKey;
     final same = next.isNotEmpty && next == widget.track;
     return ListView(
@@ -655,6 +776,18 @@ class _LyricsPageState extends State<_LyricsPage> {
             'Lyrics options',
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
           ),
+          if (widget.ios && own)
+            _row(
+              Icons.watch_outlined,
+              'Send to Apple Watch',
+              r.canShareLyrics ? _sendWatch : null,
+              announce: _watchNotice.isNotEmpty,
+              hint: _watchNotice.isNotEmpty
+                  ? _watchNotice
+                  : r.canShareLyrics
+                  ? 'Open Lyrics on your Watch for this song first.'
+                  : 'Refresh Player to get the song timing.',
+            ),
           if (r.canChooseMusicLyrics && !live) _musicVersionsButton(),
           if (own && canStore)
             _row(
@@ -681,14 +814,6 @@ class _LyricsPageState extends State<_LyricsPage> {
               hint: r.canShareLyrics
                   ? 'For this song only.'
                   : 'Update Companion and refresh Player first.',
-            ),
-          if (widget.ios && own && r.canShareLyrics)
-            _row(
-              Icons.watch_outlined,
-              'Send to Apple Watch',
-              _busy ? null : _sendWatch,
-              hint:
-                  'Open Lyrics on your paired Watch first. Send this version for one viewing.',
             ),
           if (doc?.bilingual == true)
             _row(
@@ -1064,10 +1189,13 @@ class _LyricsPageState extends State<_LyricsPage> {
                         _Panel.music => LyricVersionsOnPlayer(
                           remote: r,
                           session: widget.session,
+                          rememberChoice: _rememberMusic,
                           onSelect: (lyrics) {
                             if (!current || _panel != _Panel.music) return;
                             _musicChoice = lyrics;
                             _select(lyrics);
+                            if (_rememberMusic)
+                              unawaited(_save(firstChoice: true));
                           },
                         ),
                         _Panel.options || _Panel.publish => _options(),

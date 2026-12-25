@@ -5,7 +5,7 @@ struct WatchRemoteView: View {
     let connection: RemoteConnection
     @Environment(\.scenePhase) private var phase
     @State private var editing: WatchControls.Volume?
-    @State private var lyrics: WatchLyricsView.Track?
+    @State private var lyrics: WatchLyricTrack?
     @State private var restart: String?
     @State private var notice: String?
 
@@ -29,7 +29,7 @@ struct WatchRemoteView: View {
                             } else {
                                 perform(action, issuedFor: current.sample)
                             }
-                        }, edit: { editing = $0 })
+                        }, edit: { editing = $0 }, connection: connection)
                         .id(current.sample)
                     } else {
                         Text(connection.stateReadPending ? "Updating player…" : "Last known track")
@@ -41,7 +41,7 @@ struct WatchRemoteView: View {
                     } else if let message = playerMessage {
                         Text(message).font(.caption).foregroundStyle(.secondary)
                     }
-                    if let track = WatchLyricsView.Track(connection.state), current.live {
+                    if let track = WatchLyricTrack(connection.state), current.live {
                         Button {
                             guard track.matches(connection.state), connection.authorized,
                                   connection.watchStateVerified, phase == .active,
@@ -85,7 +85,7 @@ struct WatchRemoteView: View {
             Text("Mango may restart this track.")
         }
         .onChange(of: current.sample) { _, _ in
-            if lyrics?.matches(connection.state) == false || !connection.authorized { lyrics = nil }
+            if lyrics?.sameSession(connection.state) == false || !connection.authorized { lyrics = nil }
             if editing != nil { notice = "Player changed. Check the new level." }
             editing = nil
             restart = nil
