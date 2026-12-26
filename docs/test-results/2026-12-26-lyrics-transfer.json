@@ -1,0 +1,264 @@
+{
+  "date": "2026-12-26",
+  "timeZone": "Asia/Hong_Kong",
+  "parentBeforeChanges": "de474860c62bfa0eecd6096087aebaae1c4a7056",
+  "installedApkSha256": {
+    "DX340 Android 13 Companion": "83342745d14aa954dd3019498016657cba354150ccdb5e66d3ff098e735b0acd",
+    "Pixel 9a Android 17 Flutter 0.2.0 (6)": "1b175886f8906b03327fea8ce939c8fdc60fca04161caeaaaadb987aa0dbd237"
+  },
+  "scope": "USB observation. Bluetooth commands and public Music files. Wi-Fi available on both. Pixel cellular enabled. No hearing or physical Apple client test.",
+  "firstAttempt": "First diagnostic stopped before playback at a connection and paused-state assertion after the first file. Cause not isolated.",
+  "bluetooth": {
+    "beforeControllers": 1,
+    "beforeClockSubscriptions": 1,
+    "duringControllers": 2,
+    "duringClockSubscriptions": 2,
+    "windowsProtection": "ENCRYPTION_AND_AUTHENTICATION",
+    "windowsMtu": 517
+  },
+  "pairedClocksSeconds": {
+    "columns": [
+      "sampled",
+      "equal",
+      "withinOneSecondExcludingEqual",
+      "greaterThanOneSecond",
+      "unreadable"
+    ],
+    "total": [83, 56, 26, 0, 1],
+    "regular": [63, 45, 17, 0, 1],
+    "near0650": [10, 6, 4, 0, 0],
+    "wake": [10, 5, 5, 0, 0],
+    "pairsInOrder": [
+      "Mango",
+      "Pixel"
+    ],
+    "regularByItem": {
+      "7": [
+        [6, 6],
+        [18, 17],
+        [29, 29],
+        [40, 40],
+        [54, 54],
+        [65, 65],
+        [77, 76],
+        [88, 88],
+        [100, 99],
+        [112, 112],
+        [124, 123],
+        [136, 136],
+        [150, 150],
+        [163, 163],
+        [175, 175],
+        [187, 186],
+        [198, 197],
+        [215, 214],
+        [227, 227],
+        [239, 239]
+      ],
+      "8": [
+        [4, null],
+        [19, 19],
+        [29, 28],
+        [39, 38],
+        [48, 48],
+        [59, 59],
+        [69, 68],
+        [79, 78],
+        [92, 92],
+        [102, 102],
+        [112, 112],
+        [131, 130],
+        [141, 141],
+        [150, 150],
+        [160, 160],
+        [170, 169],
+        [180, 180],
+        [192, 192],
+        [202, 202],
+        [212, 212],
+        [222, 221],
+        [232, 232],
+        [242, 242],
+        [256, 255],
+        [265, 265],
+        [275, 275],
+        [287, 287],
+        [297, 297],
+        [307, 307],
+        [317, 317],
+        [327, 327],
+        [337, 337],
+        [351, 351],
+        [361, 360],
+        [371, 371],
+        [381, 380],
+        [475, 475],
+        [485, 485],
+        [495, 495],
+        [510, 510],
+        [520, 520],
+        [530, 530],
+        [540, 540]
+      ]
+    },
+    "near0650Pairs": [
+      [402, 401],
+      [403, 402],
+      [404, 404],
+      [405, 405],
+      [406, 406],
+      [407, 407],
+      [408, 407],
+      [409, 409],
+      [410, 410],
+      [411, 410]
+    ],
+    "wakePairs": [
+      [456, 456],
+      [458, 457],
+      [459, 458],
+      [459, 459],
+      [461, 460],
+      [462, 461],
+      [463, 463],
+      [464, 464],
+      [465, 464],
+      [466, 466]
+    ],
+    "maxBurstMidpointGapMs": 140.5,
+    "ocrReview": [
+      {
+        "reported": [null, 99],
+        "checked": [100, 99]
+      },
+      {
+        "reported": [4, null],
+        "checked": [4, null]
+      },
+      {
+        "reported": [null, 192],
+        "checked": [192, 192]
+      }
+    ]
+  },
+  "pixelLyrics": {
+    "noUiSample": 1,
+    "matchingTitleAndArtist": 38,
+    "matchingVisibleWords": 36,
+    "readingWithNoOldWords": 2,
+    "foreignMatches": 0,
+    "duringSleepThroughSecondChange": true,
+    "manualReopen": false,
+    "firstMatchingSnapshotSecondsFromObservedChange": {
+      "8": 12.52,
+      "9": 11.89
+    },
+    "firstAfterChange": [
+      {
+        "item": 8,
+        "rawMediaSessionMs": 263311,
+        "pixelClock": "Elapsed 0:01 of 9:54, Mango"
+      },
+      {
+        "item": 9,
+        "rawMediaSessionMs": 593380,
+        "pixelClock": "Elapsed --:-- of 3:12, Mango timer unavailable"
+      }
+    ],
+    "sleepColumns": [
+      "windowsGET_STATEms",
+      "pixelHighlightedCueMs",
+      "portableSwiftLast",
+      "portableSwiftCueMs"
+    ],
+    "asleepAfterLast0652": [
+      [
+        421552,
+        422330,
+        "Last 06:52",
+        422330
+      ],
+      [
+        432622,
+        431760,
+        "Last 06:52",
+        431760
+      ],
+      [
+        444079,
+        446220,
+        "Last 06:52",
+        446220
+      ]
+    ],
+    "secondSleepLastDirectMs": 543000,
+    "item9SamplesWithNoTimer": 6
+  },
+  "windowsBLELocalReads": [
+    {
+      "row": 7,
+      "ms": 6578,
+      "exact": true,
+      "localBytes": 1745,
+      "zBytes": 894
+    },
+    {
+      "row": 8,
+      "ms": 9422,
+      "exact": true,
+      "localBytes": 18066,
+      "zBytes": 7388
+    },
+    {
+      "row": 9,
+      "ms": 4313,
+      "exact": true,
+      "localBytes": 1684,
+      "zBytes": 747
+    }
+  ],
+  "portableSwiftReplay": {
+    "rows": [7, 8, 9],
+    "frames": 848,
+    "messages": 786,
+    "cleared": 2,
+    "timerCount": 760,
+    "invalidTimer": 0,
+    "labelChecks": 760,
+    "timedRows": [49, 188, 42],
+    "pausedItem9Ms": 49326,
+    "pausedLabel": "00:49"
+  },
+  "restored": {
+    "mangoPausedItem": 21,
+    "mangoBeforeMs": 41275,
+    "mangoAfterMs": 40154,
+    "appleMusicStayedPausedMs": 33185,
+    "checkedSettingsAndApprovalsMatch": true,
+    "displayOff": true
+  },
+  "duringFile": {
+    "row": 8,
+    "fragments": 21,
+    "firstToLastMs": 5281,
+    "columns": [
+      "receivedFragments",
+      "deltaFromFirstFragmentMs",
+      "MangoTimerMs"
+    ],
+    "observed": [
+      [9, 2344, 10000],
+      [18, 4859, 13000]
+    ],
+    "matchingClockKeys": true
+  },
+  "earlierPixelRestart": {
+    "priorCompanionSha256": "b391220a5d7d81c7dd81bcb5bfdae3e6308d3e90051ff65772283632c9878c65",
+    "naturalChange": [21, 22],
+    "newLyricRequestsForSavedSong": 0,
+    "firstReadyCheckSeconds": 4.12,
+    "sameSavedLinesAfterRestart": 5,
+    "pausedPositionMs": 6771,
+    "displayStayedOff": true
+  }
+}

@@ -6,6 +6,7 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 import zlib
 
@@ -74,6 +75,29 @@ class RestartChecks(unittest.TestCase):
 
 
 class WatchChecks(unittest.TestCase):
+    def test_missing_screen_is_required_before_loading_the_next_song(self):
+        follow = watch['follow_songs']
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            seen = []
+
+            def check(_, stage):
+                seen.append(stage)
+                if stage == 'missing':
+                    self.assertTrue((folder / 'missing').is_file())
+                    self.assertFalse((folder / 'next').exists())
+                    raise RuntimeError('old words still visible')
+
+            def marker(_, folder, name):
+                seen.append(name)
+
+            with patch.dict(follow.__globals__, wait_for=marker, capture=check):
+                with self.assertRaisesRegex(RuntimeError, 'old words still visible'):
+                    follow('simulator', folder)
+            self.assertEqual(seen, ['loaded-0', 'start', 'loaded-1', 'expired', 'changed',
+                                    'accepted', 'offer', 'missing-rejected-late', 'missing'])
+            self.assertFalse((folder / 'next').exists())
+
     def test_newest_regular_watch_with_an_available_runtime(self):
         def model(name, available=True):
             return dict(name=name, isAvailable=available, deviceTypeIdentifier='type-' + name)

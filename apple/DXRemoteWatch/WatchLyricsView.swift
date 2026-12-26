@@ -100,8 +100,16 @@ struct WatchLyricsView: View {
             .privacySensitive()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark", role: .cancel) { dismiss() }
-                        .labelStyle(.iconOnly)
+                    Button(role: .cancel) { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 34, height: 34)
+                            .background(Color(white: 0.18), in: Circle())
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close lyrics")
                 }
             }
         }

@@ -81,9 +81,19 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
     if heading.hasPrefix("watch-") {
         let markers = ["watch-start": "paper boats", "watch-changed": "signal fires",
                        "watch-offer": "saved version", "watch-next": "morning bell"]
-        guard let expected = markers[heading] else { return (false, 0, tabs) }
         let present = markers.values.filter { lines.contains($0) }
-        return (present.count == 1 && present.first == expected, present.count, false)
+        let joined = lines.joined(separator: " ")
+        let expired = joined.contains("last 06:50")
+        let missing = joined.contains("no matching lrc in music")
+        if heading == "watch-missing" {
+            let prior = ["blue water", "open channel", "last marker"].contains { joined.contains($0) }
+            return (missing && !prior && !expired && present.isEmpty, present.count, false)
+        }
+        guard let expected = markers[heading] else { return (false, 0, tabs) }
+        let longSong = heading == "watch-changed" || heading == "watch-offer"
+        let elapsed = longSong ? expired && !joined.contains("09:54") :
+            !expired && joined.contains("00:04")
+        return (!missing && elapsed && present.count == 1 && present.first == expected, present.count, false)
     }
     if heading == "lyrics-change" {
         // The reader must replace the first file without a second tap.
@@ -163,13 +173,20 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
         ("offline", ["Night Crossing", "Lyrics options", "Remove offline copy", "Send to Apple Watch"], "lyrics-reopen", true),
         ("no simulated acknowledgement", ["Night Crossing", "Lyrics options", "Remove offline copy", "Send to Apple Watch", "Lyrics opened on your Watch."], "lyrics-reopen", false),
         ("unsaved", ["Night Crossing", "Lyrics options", "Save offline", "Send to Apple Watch"], "lyrics-reopen", false),
-        ("first watch song", ["Paper boats"], "watch-start", true),
-        ("watch changed", ["Signal fires", "Blue water"], "watch-changed", true),
-        ("watch mixing", ["Paper boats", "Signal fires"], "watch-changed", false),
-        ("chosen words", ["Saved version"], "watch-offer", true),
-        ("old reply", ["Signal fires"], "watch-offer", false),
-        ("third song", ["Morning bell"], "watch-next", true),
-        ("late reply", ["Morning bell", "Saved version"], "watch-next", false),
+        ("first watch song", ["00:04", "Paper boats"], "watch-start", true),
+        ("watch changed", ["Last 06:50", "Signal fires", "Blue water"], "watch-changed", true),
+        ("watch mixing", ["Last 06:50", "Paper boats", "Signal fires"], "watch-changed", false),
+        ("stale shown as live", ["06:50", "Signal fires"], "watch-changed", false),
+        ("stale replaced with end", ["09:54", "Signal fires"], "watch-changed", false),
+        ("chosen words", ["Last 06:50", "Saved version"], "watch-offer", true),
+        ("old reply", ["Last 06:50", "Signal fires"], "watch-offer", false),
+        ("missing file", ["00:04", "No matching LRC", "in Music."], "watch-missing", true),
+        ("stale choice on miss", ["No matching LRC in Music.", "Saved version"], "watch-missing", false),
+        ("old lines on miss", ["No matching LRC in Music.", "Open channel"], "watch-missing", false),
+        ("busy is not missing", ["Checking Music…"], "watch-missing", false),
+        ("next song", ["00:04", "Morning bell"], "watch-next", true),
+        ("old time", ["Last 06:50", "Morning bell"], "watch-next", false),
+        ("late reply", ["00:04", "Morning bell", "Saved version"], "watch-next", false),
         ("fresh album choice", recovered + tabs, "apple-return", true),
         ("section icons", Array(recovered.prefix(3)) + ["• Playlists >", "Artists", "♪ Songs"] + tabs, "apple-return", true),
         ("joined music note", rendered + tabs, "apple-return", true),

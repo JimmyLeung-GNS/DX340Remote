@@ -21,6 +21,47 @@ class MangoTimeFeedTest {
     }
     private fun run() { assertEquals(1, waiting.size); waiting.removeAt(0).invoke() }
 
+    @Test fun ackOpportunityReadsOnlyForTheBusySubscribedReaderAndNeverReplays() {
+        feed.set("phone", true)
+        feed.set("watch", true)
+        idle.remove("watch")
+        run()
+        feed.lyricProgress("watch") { true }
+        feed.lyricProgress("watch") { true }
+        assertEquals(listOf("phone", "watch"), sent.map { it.first })
+        elapsed = 414000
+        feed.lyricProgress("watch") { true }
+        assertEquals(Triple("watch", "k", 414000L), sent.last())
+        idle.add("watch")
+        run()
+        assertEquals(listOf("phone", "watch", "watch", "phone"), sent.map { it.first })
+        assertEquals(1, waiting.size)
+    }
+
+    @Test fun ackOpportunityRejectsSleepPauseRevocationAndTrackOrLeaseChangeDuringRead() {
+        feed.set("watch", true)
+        feed.lyricProgress("watch") { false }
+        feed.lyricProgress("other") { true }
+        track = null
+        feed.lyricProgress("watch") { true }
+        assertEquals(0, reads)
+        track = first
+        elapsed = null
+        feed.lyricProgress("watch") { true }
+        elapsed = 410000
+        var approved = true
+        afterRead = { approved = false }
+        feed.lyricProgress("watch") { approved }
+        afterRead = { track = first.copy(key = "other") }
+        feed.lyricProgress("watch") { true }
+        afterRead = { feed.set("watch", false) }
+        feed.lyricProgress("watch") { true }
+        feed.lyricProgress("watch") { true }
+        assertEquals(4, reads)
+        assertTrue(sent.isEmpty())
+        assertTrue(waiting.isEmpty())
+    }
+
     @Test fun oneReadPerTickIndependentVisibilityAndNoDuplicateSeconds() {
         feed.changed()
         assertTrue(waiting.isEmpty())

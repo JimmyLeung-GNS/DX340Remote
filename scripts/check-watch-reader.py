@@ -70,6 +70,22 @@ def wait_for(device, folder, name):
     raise RuntimeError('Watch reader stopped before ' + name)
 
 
+def follow_songs(device, folder):
+    # Wait for the view to request each file and independently check its screen.
+    # A miss must clear the iPhone version before the next track is published.
+    for command, markers, stage in [
+            (None, ('loaded-0',), 'start'),
+            ('advance', ('loaded-1', 'expired'), 'changed'),
+            ('offer', ('accepted',), 'offer'),
+            ('missing', ('missing-rejected-late',), 'missing'),
+            ('next', ('rejected-late',), 'next')]:
+        if command:
+            (folder / command).touch(exist_ok=False)
+        for marker in markers:
+            wait_for(device, folder, marker)
+        capture(device, stage)
+
+
 def exercise(device, receipt, data):
     result = {
         'status': 'started', 'offerSha256': receipt['offerSha256'],
@@ -90,20 +106,9 @@ def exercise(device, receipt, data):
     (folder / 'offer.bin').write_bytes(data)
     (folder / 'long.b64').write_bytes(long_file())
     sim('launch', device, APP, '--capture-lyrics')
-    wait_for(device, folder, 'loaded-0')
-    capture(device, 'start')
-    (folder / 'advance').touch()
-    wait_for(device, folder, 'loaded-1')
-    wait_for(device, folder, 'expired')
-    capture(device, 'changed')
-    (folder / 'offer').touch()
-    wait_for(device, folder, 'accepted')
-    capture(device, 'offer')
-    (folder / 'next').touch()
-    wait_for(device, folder, 'rejected-late')
-    capture(device, 'next')
-    result.update(status='passed', files=3, naturalChangesSimulated=2, expiredClock='06:50',
-                  cueRows=135, offerAcceptedOnlyForMatchingSong=True)
+    follow_songs(device, folder)
+    result.update(status='passed', files=3, naturalChangesSimulated=3, expiredClock='06:50',
+                  cueRows=135, offerAcceptedOnlyForMatchingSong=True, missingThenRecovered=True)
     return result
 
 

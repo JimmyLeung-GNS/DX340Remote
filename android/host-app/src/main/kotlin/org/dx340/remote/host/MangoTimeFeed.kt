@@ -2,7 +2,7 @@ package org.dx340.remote.host
 
 import org.dx340.remote.sources.MangoTime
 
-/** A single passive read for all interested, idle links. No per-client polling or persistent samples. */
+/** One passive read per tick for idle links. No per-client polling or persistent samples. */
 internal class MangoTimeFeed<L : Any>(
     private val target: () -> MangoTime?,
     private val read: (MangoTime) -> Long?,
@@ -29,6 +29,14 @@ internal class MangoTimeFeed<L : Any>(
 
     fun changed() = arm(200)
 
+    /** A confirmed fragment released the transport. Only this reader may use
+     * this slot. Do not start another timer, replay an old value or wake Mango. */
+    fun lyricProgress(lease: L, authorized: (L) -> Boolean) {
+        if (lease !in readers || !authorized(lease)) return
+        val track = runCatching { target() }.getOrNull() ?: return
+        observe(track, listOf(lease), authorized)
+    }
+
     private fun arm(ms: Long) {
         if (cancel != null || readers.isEmpty()) return
         cancel = schedule(ms) {
@@ -46,21 +54,25 @@ internal class MangoTimeFeed<L : Any>(
         }
         val links = readers.keys.toList().filter { ready(it) }
         if (links.isEmpty()) return arm(450)
+        arm(if (observe(track, links, ready)) 400 else 1_500)
+    }
+
+    private fun observe(track: MangoTime, links: List<L>, eligible: (L) -> Boolean): Boolean {
         val value = runCatching { read(track) }.getOrNull()
         if (value == null) {
             // Hidden or locked. Never try to open the screen. A future visible
             // reading, even of the same second, can establish freshness again.
             readers.keys.toList().forEach { readers[it] = null }
-            return arm(1_500)
+            return false
         }
         if (value in 0..track.duration && value % 1000 == 0L && runCatching { target() }.getOrNull() == track) {
             val reading = track.key to value
             for (link in links) {
-                if (link !in readers || readers[link] == reading || !ready(link)) continue
+                if (link !in readers || readers[link] == reading || !eligible(link)) continue
                 readers[link] = reading
                 send(link, track.key, value)
             }
         }
-        arm(400)
+        return true
     }
 }

@@ -20,10 +20,16 @@ class PeerIndicationQueue<P>(
     private val failed: (P, String) -> Unit,
     private val peerLimit: Int = 2,
     private val frameLimit: Int = 12000,
-    private val timeoutMs: Long = 10000
+    private val timeoutMs: Long = 10000,
+    private val now: () -> Long = { System.nanoTime() / 1_000_000L },
+    private val lyricProgress: (P) -> Unit = {}
 ) {
     private class WatchUpdate { var started = false }
-    private data class Frame<P>(val peer: P, val bytes: ByteArray, val watch: WatchUpdate?)
+    // Only long, local lyric replies can offer a gap for a short visible timer.
+    // The marker belongs to this transfer, never to a peer's next response.
+    private class Transfer(val start: Long) { var lastOffer = start }
+    private data class Frame<P>(val peer: P, val bytes: ByteArray, val watch: WatchUpdate?,
+                                val transfer: Transfer?, val offerAfterAck: Boolean)
     private class Flight<P>(val frame: Frame<P>, var cancel: (() -> Unit)? = null)
     private val peers = mutableSetOf<P>()
     private val controls = ArrayDeque<Frame<P>>()
@@ -48,9 +54,10 @@ class PeerIndicationQueue<P>(
         peers.add(peer); return true
     }
     fun enqueue(peer: P, frames: List<ByteArray>, priority: ReplyPriority = ReplyPriority.CONTROL,
-                watchUpdate: Boolean = false): Boolean {
+                watchUpdate: Boolean = false, localLyrics: Boolean = false): Boolean {
         if (peer !in peers) return false
         require(!watchUpdate || priority == ReplyPriority.CONTROL)
+        require(!localLyrics || priority == ReplyPriority.CONTENT)
         if (frames.size > frameLimit - pendingCount) { fail(peer, "OUTGOING_LIMIT"); return false }
         val target = when (priority) {
             ReplyPriority.CONTROL -> controls
@@ -58,7 +65,19 @@ class PeerIndicationQueue<P>(
             ReplyPriority.ARTWORK -> artwork
         }
         val update = if (watchUpdate) WatchUpdate() else null
-        frames.forEach { target.addLast(Frame(peer, it, update)) }
+        // A v1 timer fits one large indication or two at typical iPhone MTUs.
+        // Skip narrow links and reserve at least three file frames per extra frame.
+        val stride = when {
+            !localLyrics || frames.isEmpty() -> 0
+            frames.first().size >= 208 -> 3
+            frames.first().size >= 112 -> 6
+            else -> 0
+        }
+        val transfer = if (stride > 0 && frames.size > stride) Transfer(now()) else null
+        frames.forEachIndexed { index, bytes ->
+            val offer = transfer != null && (index + 1) % stride == 0 && index != frames.lastIndex
+            target.addLast(Frame(peer, bytes, update, transfer, offer))
+        }
         pump(); return peer in peers
     }
 
@@ -106,7 +125,20 @@ class PeerIndicationQueue<P>(
         val current = flight ?: return
         if (current.frame.peer != peer) return
         clearFlight()
-        if (error != null && peer in peers) fail(peer, error) else pump()
+        if (error != null && peer in peers) return fail(peer, error)
+        val frame = current.frame
+        val transfer = frame.transfer
+        if (error == null && frame.offerAfterAck && transfer != null && peer in peers &&
+            controls.isEmpty() && content.firstOrNull()?.transfer === transfer &&
+            frameLimit - pendingCount >= 2) {
+            val at = now()
+            // No timer backlog. Leave headroom for the 30 s local-file deadline.
+            if (at - transfer.lastOffer >= 1_600L && at - transfer.start < 18_000L) {
+                transfer.lastOffer = at
+                runCatching { lyricProgress(peer) }
+            }
+        }
+        pump()
     }
     fun stop() {
         notices.keys.toList().forEach(::cancelNotice)

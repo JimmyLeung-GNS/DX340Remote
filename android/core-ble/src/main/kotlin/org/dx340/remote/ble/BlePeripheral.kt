@@ -30,6 +30,7 @@ class BlePeripheral(
     // the real deadline after a deliberately ignored successful callback.
     private val ignoreCompletion: (Any, Boolean) -> Boolean = { _, _ -> false },
     private val withholdWriteResponse: (Any, () -> Unit) -> Boolean = { _, _ -> false },
+    private val lyricProgress: (BluetoothDevice) -> Unit = {},
     private val transportClosed: (Boolean) -> Unit = {}
 ) {
     private class Link(val device: BluetoothDevice) {
@@ -67,6 +68,10 @@ class BlePeripheral(
         },
         peerLimit = PeerAdmission.MAX_CONTROLLERS,
         submit = ::sendFrame,
+        now = SystemClock::elapsedRealtime,
+        lyricProgress = { link ->
+            if (peers[link.device] === link && canSendUpdate(link)) lyricProgress(link.device)
+        },
         failed = { link, reason ->
             if (reason == "INDICATION_TIMEOUT") {
                 closeTransport("BLE_REPLY_TIMEOUT: playback unchanged", true)
@@ -235,9 +240,12 @@ class BlePeripheral(
             if (peers[device] === link && link.subscribed && !link.controlling) send()
         }
     }
+    private fun canSendUpdate(link: Link) =
+        server != null && link.controlling && link.subscribed && !link.inputHeld
+
     fun canUpdateClock(device: BluetoothDevice): Boolean {
         val link = peers[device] ?: return false
-        return server != null && link.controlling && link.subscribed && !link.inputHeld && outgoing.idle(link)
+        return canSendUpdate(link) && outgoing.idle(link)
     }
     /** Opaque link identity; never grants access or alters the indication queue. */
     fun idleControllerToken(device: BluetoothDevice): Any? = peers[device]?.takeIf {
@@ -247,9 +255,10 @@ class BlePeripheral(
         peers[device]?.let(outgoing::discardWaitingWatchUpdates)
     }
     fun send(device: BluetoothDevice, bytes: ByteArray, priority: ReplyPriority = ReplyPriority.CONTROL,
-             watchUpdate: Boolean = false) {
+             watchUpdate: Boolean = false, localLyrics: Boolean = false) {
         val link = peers[device]?.takeIf { it.subscribed } ?: return
-        outgoing.enqueue(link, Wire.frames(bytes, link.capacity, link.serial++ and 65535), priority, watchUpdate)
+        outgoing.enqueue(link, Wire.frames(bytes, link.capacity, link.serial++ and 65535), priority,
+            watchUpdate, localLyrics)
     }
     private fun sendFrame(link: Link, bytes: ByteArray): String? {
         if (peers[link.device] !== link || !link.subscribed) return "NOT_SUBSCRIBED"

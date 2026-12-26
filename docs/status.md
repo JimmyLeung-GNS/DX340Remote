@@ -1,5 +1,11 @@
 # Implementation status
 
+## 26 December 2026 · 14:03 HKT · Mango timer during local lyric transfers
+
+[Measurements and Apple handoff](test-results/2026-12-26-lyrics-transfer.md). The DX340 now runs original-signer Companion `83342745…`. Pixel 9a stayed on Remote 0.2.0 (6) `1b175886…`. The approved Windows reader received two Mango observations inside a 21-fragment file. Both physical screens showed 06:50 together. All 82 readable clock comparisons were within one second. One pair was incomplete. The Pixel followed two natural changes without a tap, including one with the player asleep. A separate process restart reopened the saved lyrics. Both players are paused again.
+
+Windows passed 131 Android tests, debug build and lint with 41 warnings, 36 Mac preparation tests and 117 capture checks plus four status bar cases. All three hosted checks passed on the preceding `de474860`. Check the exact new SHA separately. The last confirmed physical Apple installations remain iPhone 2 and Watch 6. Use signed iPhone and LyricsLive 6 and Watch 7 on the Mac. Repeat the missed-file and timing checks there. Preserve the earlier failures, including the unresolved Apple Music recording without a local match.
+
 ## 26 December 2026 · 13:06 HKT · Long track across sleep and iPhone resume
 
 [Measurements, CI failures and next Apple checks](test-results/2026-12-26-lyrics-sleep.md). Pixel build 6 followed 7 → 8 → 9 with Lyrics open. The second transition happened with the DX340 screen off. All 83 readable pairs were within one second, with one incomplete capture. Existing Android installations were preserved. Both players are paused again.

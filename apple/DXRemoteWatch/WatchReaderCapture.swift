@@ -35,12 +35,12 @@ struct WatchReaderCapture: View {
     private static func sample(_ number: Int) -> [String: Any] {
         let isLong = number == 1
         return [
-            "source": "com.ibasso.music", "sourceEpoch": "capture", "title": ["First", "Long", "Third"][number],
+            "source": "com.ibasso.music", "sourceEpoch": "capture", "title": ["First", "Long", "Missing", "Next"][number],
             "artist": "Studio", "album": "Demo", "duration": isLong ? 594_000 : 90_000,
             "position": isLong ? 594_000 : 4_000, "playing": isLong,
             "playbackState": isLong ? 3 : 2, "playbackSpeed": isLong ? 1.0 : 0.0,
-            "musicLyricsKey": String(repeating: ["7", "8", "9"][number], count: 64),
-            "lyricsClockKey": String(repeating: ["a", "d", "e"][number], count: 64),
+            "musicLyricsKey": String(repeating: ["7", "8", "9", "0"][number], count: 64),
+            "lyricsClockKey": String(repeating: ["a", "d", "e", "f"][number], count: 64),
         ]
     }
 
@@ -53,18 +53,23 @@ struct WatchReaderCapture: View {
     var stateAgeMs: Int64? { 0 }
     var mangoTime: MangoTimerReading?
     var mangoCueAnchor: WatchCueAnchor?
-    private var files = 0
+    private var requests = 0
 
     func cancelLyrics(for owner: UUID?) {}
 
     func readLocalFile(_ key: String, owner: UUID, reply: @escaping ([String: Any]) -> Void) {
-        guard files < 3, WatchLyrics.fileKey(Self.sample(files)) == key else {
+        guard requests < 4, WatchLyrics.fileKey(Self.sample(requests)) == key else {
             reply(["code": "EXPIRED_ITEM"])
             try? Self.mark("failed")
             return
         }
-        let current = files
-        files += 1
+        let current = requests
+        requests += 1
+        if current == 2 {
+            reply(["code": "LYRICS_UNAVAILABLE"])
+            try? Self.mark("no-match")
+            return
+        }
         var data: [String: Any] = ["key": key, "excerpt": false, "format": "music-lrc"]
         switch current {
         case 0: data["text"] = "[00:00]City lights\n[00:04]Paper boats\n[00:08]Night ferry"
@@ -97,7 +102,7 @@ struct WatchReaderCapture: View {
         try await wait("advance")
         let bytes = try Data(contentsOf: Self.url("offer.bin"))
         // A correct file for the second recording must be rejected on the first.
-        guard files == 1, !WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
+        guard requests == 1, !WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
         state = Self.sample(1)
         stateSampleId = "second"
         let now = ContinuousClock.now
@@ -111,18 +116,24 @@ struct WatchReaderCapture: View {
         mangoCueAnchor = sample.refreshedCueAnchor(previous: state, state: Self.sample(1),
                                                   ageMs: 0, existing: mangoCueAnchor)
         stateSampleId = "repeated-end"
-        guard files == 2, mangoCueAnchor == sample else { throw Failure.invalid }
+        guard requests == 2, mangoCueAnchor == sample else { throw Failure.invalid }
         try Self.mark("expired")
         try await wait("offer")
         guard WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
         try Self.mark("accepted")
-        try await wait("next")
+        try await wait("missing")
         mangoCueAnchor = nil
         mangoTime = nil
         state = Self.sample(2)
-        stateSampleId = "third"
-        try await wait("loaded-2")
-        guard files == 3, !WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
+        stateSampleId = "missing"
+        try await wait("no-match")
+        guard requests == 3, !WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
+        try Self.mark("missing-rejected-late")
+        try await wait("next")
+        state = Self.sample(3)
+        stateSampleId = "next"
+        try await wait("loaded-3")
+        guard requests == 4, !WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
         try Self.mark("rejected-late")
     }
 }

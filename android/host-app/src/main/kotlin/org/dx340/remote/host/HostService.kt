@@ -151,7 +151,14 @@ class HostService : Service() {
             requestWindows.remove(device.address)
             refreshNotice()
             observer?.invoke()
-        }, ::receive, transportFaults::ignoreCompletion, transportFaults::withholdWriteResponse) { retryable ->
+        }, ::receive, transportFaults::ignoreCompletion, transportFaults::withholdWriteResponse,
+            lyricProgress = { device ->
+                if (generation == peripheralGeneration && instance === this) {
+                    authorization.current(device.address)?.let { lease ->
+                        mangoTimer.lyricProgress(lease) { authorized(device, it) }
+                    }
+                }
+            }) { retryable ->
             if (generation == peripheralGeneration && instance === this) {
                 clearTransportAuthorization()
                 radio.startFailed()
@@ -388,8 +395,12 @@ class HostService : Service() {
         val current = authorization.current(device.address)
         if ((requiredLease == null || requiredLease === current) && ReplyAccess.maySend(type, bonded(device),
                 approved.contains(device.address), current != null && ble.controller(device.address) == device)) {
-            ble.send(device, safeResult.toByteArray(Charsets.UTF_8), ReplyPriority.forOperation(request.optString("type")),
-                watchUpdate = (type == "STATE_CHANGED" || type == "MANGO_TIME") && current != null && updates[current]?.watchUpdates == true)
+            val operation = request.optString("type")
+            val localLyrics = operation == "GET_LYRICS" && type == "RESULT" &&
+                (data.opt("format") == "music-lrc" || data.opt("format") == MusicLyricCompression.FORMAT)
+            ble.send(device, safeResult.toByteArray(Charsets.UTF_8), ReplyPriority.forOperation(operation),
+                watchUpdate = (type == "STATE_CHANGED" || type == "MANGO_TIME") && current != null && updates[current]?.watchUpdates == true,
+                localLyrics = localLyrics)
         }
         return safeResult
     }

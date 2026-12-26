@@ -10,16 +10,136 @@ class PeerIndicationQueueTest {
         val tasks = mutableListOf<Task>()
         val sent = mutableListOf<Pair<String, Int>>()
         val failures = mutableListOf<Pair<String, String>>()
+        var progress: (String) -> Unit = {}
         val queue = PeerIndicationQueue<String>({ delay, run ->
             val task = Task(now + delay, run); tasks += task
             val cancel: () -> Unit = { task.cancelled = true }; cancel
-        }, { peer, bytes -> sent += peer to bytes.single().toInt(); null }, { peer, error -> failures += peer to error }, frameLimit = limit)
+        }, { peer, bytes -> sent += peer to bytes.first().toInt(); null }, { peer, error -> failures += peer to error },
+            frameLimit = limit, now = { now }, lyricProgress = { progress(it) })
+        fun lyrics(peer: String, count: Int, capacity: Int = 512, local: Boolean = true) =
+            queue.enqueue(peer, (1..count).map { number -> ByteArray(capacity) { number.toByte() } },
+                ReplyPriority.CONTENT, localLyrics = local)
         fun send(peer: String, vararg bytes: Int, bulk: Boolean = false) = queue.enqueue(peer, bytes.map { byteArrayOf(it.toByte()) },
             if (bulk) ReplyPriority.ARTWORK else ReplyPriority.CONTROL)
         fun page(peer: String, vararg bytes: Int) =
             queue.enqueue(peer, bytes.map { byteArrayOf(it.toByte()) }, ReplyPriority.CONTENT)
         fun advance(ms: Long) { now += ms; tasks.filter { !it.cancelled && it.at <= now }.toList().forEach { it.cancelled = true; it.run() } }
     }
+    @Test fun longLocalFileYieldsOnlyAtAcksAndKeepsEveryFragmentInOrder() {
+        val r = Rig()
+        r.queue.open("watch")
+        r.progress = { r.send(it, 99) }
+        r.lyrics("watch", 10)
+        r.advance(2_000)
+        r.queue.complete("wrong")
+        assertEquals(1, r.sent.size)
+        while (r.queue.pendingCount > 0) {
+            r.advance(600)
+            r.queue.complete("watch")
+        }
+        assertEquals(listOf(1, 2, 3, 99, 4, 5, 6, 99, 7, 8, 9, 99, 10), r.sent.map { it.second })
+        assertTrue(r.failures.isEmpty())
+        assertTrue(r.queue.idle("watch"))
+    }
+
+    @Test fun interleavedTimersAndFileReassembleAtPhoneAndWatchPayloadSizes() {
+        for (capacity in listOf(112, 182, 207, 208, 512)) {
+            var now = 0L
+            val source = ByteArray(10_292) { (it % 241).toByte() }
+            val timer = ByteArray(199) { 42 }
+            val reader = Reassembler { now }
+            val received = mutableListOf<ByteArray>()
+            val failures = mutableListOf<String>()
+            var serial = 1
+            lateinit var queue: PeerIndicationQueue<String>
+            queue = PeerIndicationQueue(
+                schedule = { _, _ -> {} },
+                submit = { _, frame ->
+                    reader.accept(frame)?.let(received::add)
+                    null
+                },
+                failed = { _, reason -> failures.add(reason) },
+                now = { now },
+                lyricProgress = { peer ->
+                    queue.enqueue(peer, Wire.frames(timer, capacity, ++serial), watchUpdate = true)
+                }
+            )
+            queue.open("reader")
+            val parts = Wire.frames(source, capacity, 1)
+            queue.enqueue("reader", parts, ReplyPriority.CONTENT, localLyrics = true)
+            while (queue.pendingCount > 0) {
+                now += 180
+                queue.complete("reader")
+            }
+            assertTrue(failures.isEmpty())
+            assertTrue(received.size > 1)
+            assertEquals(serial, received.size)
+            received.dropLast(1).forEach { assertArrayEquals(timer, it) }
+            assertArrayEquals(source, received.last())
+            assertTrue(now < 30_000L)
+        }
+    }
+
+    @Test fun controlsWinAndDiscardedFilesCannotOfferSlotsToNewOwners() {
+        val r = Rig()
+        r.queue.open("phone")
+        r.queue.open("watch")
+        r.progress = { r.send(it, 99) }
+        r.lyrics("watch", 8)
+        repeat(2) { r.advance(700); r.queue.complete("watch") }
+        r.send("phone", 80)
+        r.advance(700)
+        r.queue.complete("watch")
+        assertEquals("phone" to 80, r.sent.last())
+        r.queue.complete("phone")
+        repeat(2) { r.advance(700); r.queue.complete("watch") }
+        r.queue.close("watch")
+        r.queue.open("watch")
+        r.lyrics("watch", 1)
+        r.queue.complete("watch")
+        r.queue.complete("watch")
+        assertEquals(listOf(1, 2, 3, 80, 4, 5, 6, 1), r.sent.map { it.second })
+        assertTrue(r.queue.idle("watch"))
+    }
+
+    @Test fun noExtraTrafficOnFastSmallNarrowLateOrUnrelatedReplies() {
+        fun offers(count: Int, width: Int, delay: Long, local: Boolean = true): List<Int> {
+            val r = Rig()
+            val events = mutableListOf<Int>()
+            r.queue.open("phone")
+            r.progress = { events += r.sent.last().second }
+            r.lyrics("phone", count, width, local)
+            repeat(count) { r.advance(delay); r.queue.complete("phone") }
+            return events
+        }
+        assertEquals(emptyList<Int>(), offers(3, 512, 1_000))
+        assertEquals(emptyList<Int>(), offers(15, 512, 100))
+        assertEquals(emptyList<Int>(), offers(15, 20, 1_000))
+        assertEquals(emptyList<Int>(), offers(15, 512, 1_000, false))
+        assertEquals(listOf(6, 12), offers(15, 182, 600))
+        assertEquals(listOf(3, 6, 9, 12, 15), offers(21, 512, 1_000))
+        assertEquals(listOf(9, 18), offers(21, 512, 200))
+    }
+
+    @Test fun missingOrFailedAckNeverInvokesCallbackAndBadObservationCannotStallAFile() {
+        for (outcome in listOf("timeout", "error", "read threw")) {
+            val r = Rig()
+            var calls = 0
+            r.queue.open("phone")
+            r.progress = { calls++; error("unavailable") }
+            r.lyrics("phone", 4)
+            repeat(2) { r.advance(900); r.queue.complete("phone") }
+            when (outcome) {
+                "timeout" -> r.advance(10_000)
+                "error" -> r.queue.complete("phone", "failed")
+                else -> repeat(2) { r.queue.complete("phone") }
+            }
+            assertEquals(if (outcome == "read threw") 1 else 0, calls)
+            assertEquals(if (calls == 0) 1 else 0, r.failures.size)
+            assertEquals(0, r.queue.pendingCount)
+        }
+    }
+
     @Test fun clockCanReachOnePeerWhileAnotherLoadsArtwork() {
         val r = Rig()
         assertFalse(r.queue.idle("phone"))
