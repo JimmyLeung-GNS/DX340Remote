@@ -75,7 +75,7 @@ def follow_songs(device, folder):
     # A miss must clear the iPhone version before the next track is published.
     for command, markers, stage in [
             (None, ('loaded-0',), 'start'),
-            ('advance', ('loaded-1', 'expired'), 'changed'),
+            ('advance', ('loaded-1', 'file-before-clock', 'expired'), 'changed'),
             ('offer', ('accepted',), 'offer'),
             ('missing', ('missing-rejected-late',), 'missing'),
             ('next', ('rejected-late',), 'next')]:
@@ -108,7 +108,8 @@ def exercise(device, receipt, data):
     sim('launch', device, APP, '--capture-lyrics')
     follow_songs(device, folder)
     result.update(status='passed', files=3, naturalChangesSimulated=3, expiredClock='06:50',
-                  cueRows=135, offerAcceptedOnlyForMatchingSong=True, missingThenRecovered=True)
+                  cueRows=135, offerAcceptedOnlyForMatchingSong=True, missingThenRecovered=True,
+                  fileBeforeClock=True)
     return result
 
 

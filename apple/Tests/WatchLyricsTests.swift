@@ -215,6 +215,40 @@ final class WatchLyricsTests: XCTestCase {
         XCTAssertNotEqual(phoneOnly.clock, first.clock)
     }
 
+    func testClockCanCompleteAFileWithoutRestartingTheWatchReader() throws {
+        for source in ["com.ibasso.music", "com.apple.android.music"] {
+            var song = state
+            song["source"] = source
+            song["title"] = "First"
+            song["artist"] = "Performer"
+            let previous = try XCTUnwrap(WatchLyricTrack(song))
+            song["title"] = "Next"
+            song["lyricsClockKey"] = nil
+            XCTAssertNil(previous.reader(for: song), "Outgoing file under the new title")
+            song["musicLyricsKey"] = String(repeating: "c", count: 64)
+            let early = try XCTUnwrap(previous.reader(for: song))
+            XCTAssertNotEqual(previous.readerID, early.readerID)
+            XCTAssertNil(early.clock)
+            XCTAssertTrue(early.acceptsFileCompletion(song))
+            let bytes = try JSONSerialization.data(withJSONObject:
+                ["key": String(repeating: "b", count: 64), "lines": [["text": "Chosen", "ms": 1200]], "offset": 0] as [String: Any])
+            XCTAssertNil(WatchLyricTrack.PhoneChoice(transfer: bytes, state: song))
+            song["lyricsClockKey"] = String(repeating: "b", count: 64)
+            let complete = try XCTUnwrap(early.reader(for: song))
+            XCTAssertEqual(early.readerID, complete.readerID)
+            XCTAssertTrue(early.acceptsFileCompletion(song))
+            let choice = try XCTUnwrap(WatchLyricTrack.PhoneChoice(transfer: bytes, state: song))
+            XCTAssertNil(choice.lyrics(for: early))
+            XCTAssertNotNil(choice.lyrics(for: complete))
+            for (field, wrong) in ["title": "Other", "artist": "Different", "sourceEpoch": "changed",
+                                    "lyricsClockKey": clock, "musicLyricsKey": file] {
+                var mismatch = song
+                mismatch[field] = wrong
+                XCTAssertFalse(complete.acceptsFileCompletion(mismatch), field)
+            }
+        }
+    }
+
     func testPhoneChoiceSurvivesALateLocalFileForOnlyOneRecording() throws {
         var song = state
         song["title"] = "First"

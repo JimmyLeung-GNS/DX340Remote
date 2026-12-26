@@ -1,5 +1,25 @@
 # Mac/iPhone test commands
 
+## Check the installed builds first
+
+**26 December 2026.** The current targets are shared Remote and LyricsLive **0.2.0 (7)** and Watch and launcher **0.2.0 (8)**. Start with [the physical checklist](test-results/2026-12-26-file-before-clock.md#physical-apple-checks). Earlier build labels below belong to prior checkpoints.
+
+On the authorized Mac, use the local identifiers from `xcrun devicectl list devices`. Run the following from the repository root before and after installation. Omit the flag for an unavailable device. For an existing custom app ID, add `--bundle-id` with that iPhone bundle ID.
+
+```sh
+python3 scripts/mac-iphone-tests.py installed-versions --iphone "$IPHONE_ID" --watch "$WATCH_ID"
+```
+
+This uses [Apple's device command line](https://developer.apple.com/documentation/xcode/interacting-with-devices-using-the-command-line) with temporary JSON and an app filter for each selected device. It prints the expected and observed releases without starting Flutter, launching apps or changing provisioning. Keep identifiers and build logs local.
+
+* **MATCHING_VERSION** confirms the version and build only. Older commits sometimes reused numbers. For provenance, keep the exact checkout SHA and signed build receipt.
+* **DIFFERENT_VERSION** identifies a different release. Check the approved team and existing app ID before any in-place update.
+* **NOT_LISTED** means the filtered query returned no rows. **UNKNOWN** means the device or result could not be verified. Neither justifies removing an app, changing a pairing or clearing data. The command returns 2 unless all selected versions match.
+
+On phone build 7, open **Setup → Connection help**. On Watch build 8, scroll to the end of the main screen. Compare those labels with the read-back. Earlier releases may have no label.
+
+### Historical build notes
+
 **26 December 2026 · 12:24 HKT.** Use the [current device checklist](test-results/2026-12-26-clock-refresh.md#apple-devices). Build the normal Flutter Release and LyricsLive **0.2.0 (6)** plus Watch **build 7** with its launcher. The last physical iPhone and Watch were builds 2 and 6. Preserve identities, approvals, pairings, permissions and data. Leave volume, music and storage settings alone. No online searches, automatic Apple Music screen reads or uploads. Simulator capture targets are for testing only.
 
 **26 December 2026 · 11:09 HKT.** Start with the [long lyric transfer and Apple device checks](test-results/2026-12-26-long-lyrics.md#apple-devices). The DX340 now has Companion `b391220a…`. The last confirmed iPhone and Watch were builds 2 and 6. Use normal iPhone Release and LyricsLive **0.2.0 (5)** and Watch **build 7** with its launcher. Preserve team, bundle IDs, data, approvals, permissions and downloads. No volume tests, online searches, automatic Apple Music screen reads or store uploads. The earlier versions below are historical.
@@ -97,7 +117,7 @@ Use the successful build run directory from step3:
 python3 scripts/mac-iphone-tests.py device-install --device YOUR_DEVICE_ID --run /absolute/path/to/artifacts/mac-iphone-tests/BUILD_RUN
 ```
 
-The source, app path, selected device, signature/team, bundle ID and ordinary target are rechecked. Install/launch uses Apple's [Xcode command-line tools](https://developer.apple.com/documentation/xcode/xcode-command-line-tool-reference). Success means the commands succeeded; inspect the iPhone screen and handle Bluetooth permission manually before calling the app usable.
+The source, app path, selected device, signature/team, bundle ID, ordinary target and embedded LyricsLive build are rechecked. After installing and launching, the runner reads the installed iPhone release. `INSTALL_LAUNCH_VERSION_CONFIRMED` means those steps succeeded. If the install and launch succeeded but the version is unconfirmed, run the read-only check above again. Inspect the actual app and Bluetooth connection before recording a physical pass.
 
 Installation now requires the recorded app/worktree receipts to match, including a second check after the read-only signing commands. A modified or replaced app, changed worktree, or older build report without these receipts is refused before any device install/launch. Create a new device-build with the current runner rather than editing the report to bypass this check. This does not make the report a trusted distribution signature or prove physical playback. The unsigned simulator route remains separate.
 

@@ -50,13 +50,15 @@ Use the updated Companion and keep the Watch connected to the DX340. The [Series
 
 ### Follow the next song on Watch build 7
 
+For the latest changes, use **Watch 8** with **iPhone 7**. The release label is at the bottom of the Watch main screen and in **Setup → Connection help** on the phone. [Check the installed releases on Mac](mac-iphone-quickstart.md#check-the-installed-builds-first) before diagnosing an older copy.
+
 Leave **Lyrics** open with the Watch awake. When a new track starts in the same player session, the previous lines clear. Companion checks for a matching file in the shared Music folder. The Watch starts following that file automatically. If the new track has only an iPhone copy, use **Send to Apple Watch** again for that song. Changing music apps, losing the connection or dimming ends the open reader.
 
-While the new title and recording details arrive, **Checking player…** keeps the old words off screen. If you already sent a version from iPhone for this song, a delayed Music file should leave that choice in place. The Watch only holds it for this open reader. These build 7 changes still need [physical verification](test-results/2026-12-26-concurrent-lyrics.md#apple-devices).
+While the new title and recording details arrive, **Checking player…** keeps the old words off screen. On build 8, the file can arrive before timing. When the first clock for that exact file arrives, the reader keeps the file and can accept the matching iPhone copy. If you already sent a version from iPhone for this song, a delayed Music file should leave that choice in place. The Watch only holds it for this open reader. These changes still need [physical verification](test-results/2026-12-26-file-before-clock.md#physical-apple-checks).
 
 Beside **Playing**, the Watch shows the second it last read from Mango. Keep the DX340 unlocked on Mango’s full player to see it update. **Last 06:50** means the Watch has gone three seconds without a fresh reading. A dash means it has no confirmed time for this track. The app leaves the player asleep if you turn off its display. **Paused** uses the position reported when playback stopped. An **≈** marks an estimate for another music app.
 
-If Mango repeatedly reports the end of the track while the display sleeps, the reader keeps the timing correction it already received for that recording. This helps the lyrics keep moving. It does not make the **Last** reading current. The [build 7 device check](test-results/2026-12-26-clock-refresh.md#apple-devices) still needs the paired iPhone and Watch.
+If Mango repeatedly reports the end of the track while the display sleeps, the reader keeps the timing correction it already received for that recording. This helps the lyrics keep moving. The **Last** reading stays frozen until Mango's visible timer is available again.
 
 The words can move between readings. A large disagreement with Mango resets their timing automatically. **Earlier** and **Later** adjust only the words.
 
@@ -84,6 +86,8 @@ heavy="${CODEX_HOME:-$HOME/.codex}/tools/heavy-job/run"
 "$heavy" xcodebuild -project apple/DXRemoteWatch.xcodeproj -scheme DXRemoteWatch \
   -configuration Release -destination 'generic/platform=watchOS' \
   -derivedDataPath work/watch-unsigned -jobs 2 CODE_SIGNING_ALLOWED=NO build
+python3 scripts/mac-iphone-tests.py watch-package \
+  --app work/watch-unsigned/Build/Products/Release-watchos/DXRemoteWatch.app
 ```
 
 These checks exercise the Swift models and build the Watch package. Physical testing still needs signed binaries and an approved DX340. Keep device IDs, signing profiles and logs outside Git. See [implementation status](status.md) for the latest evidence.

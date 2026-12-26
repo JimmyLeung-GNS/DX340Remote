@@ -2387,6 +2387,7 @@ class _PhoneShellState extends State<PhoneShell>
           icon: apple ? CupertinoIcons.question_circle : null,
         ),
         if (_connectionHelp) ...[
+          if (remote.remoteRelease case final release?) label(release),
           label(
             'For an approved phone, reopen Companion once if the player stopped it. Leave Bluetooth on. Only new phones need setup and approval.',
           ),

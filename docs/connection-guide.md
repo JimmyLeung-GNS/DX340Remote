@@ -123,6 +123,8 @@ When filtering loaded rows, clear the field to continue scrolling. In an album o
 
 ### Read lyrics on the phone
 
+On phone build 7, **Setup → Connection help** shows the installed release. A local file can open before the first playback time arrives. Timing starts when the player supplies a usable position. The same file stays open. Sharing a version with the Watch still requires a matching recording clock.
+
 With **Lyrics** open, a song change clears the old lines and checks for the next recording. If a second remote asks for the same local file at the same time, the updated Companion can check Music once for both. **Lyrics check timed out** means the check did not finish. Tap **Try again** to repeat a Music lookup with the player asleep. If no matching file exists, add your own LRC or TXT below. Only timed lyrics can follow playback.
 
 For Mango, the elapsed time comes from the player when its timer is visible. **Last seen on Mango** marks a frozen reading. A dash means there is no current timer to show. Timed lines can still move using the playback estimate. Pausing can show a reported position while the screen is off.
@@ -161,7 +163,7 @@ Reading the panel offline [worked on three songs on the Pixel](test-results/2026
 * **For later.** Tap **Save** (the **Save offline** action) after adding your own text or choosing a result. This saves your chosen lyrics and timing preference privately on the phone. Matching requires a known player, source, title, artist, album field and duration. An incomplete or changed recording identity can make a saved copy unavailable. Remove a song with **Lyrics options → Remove offline copy**. **Setup → Manage saved lyrics** shows the count and can clear all copies. The limit is 200 songs. Music files and Apple Music downloads stay on the player.
 * **On iPhone.** With timed phone lyrics open, tap **Live Lyrics → Show on Lock Screen**. The same action is called **Lock Screen & Dynamic Island** in Lyrics options. Anyone who can see that display may see the words. Allow Live Activities on the phone. The player sends timing only while playing. iOS may delay updates when the phone sleeps. If the activity goes stale, reopen Remote. To end it, use **Stop Live Lyrics** or dismiss the activity. It applies to this song only, for up to one hour. Dynamic Island requires a compatible iPhone. See [personal installation](iphone-without-app-store.md).
 
-* **Apple Watch build 5 or later.** Open **Lyrics** on the Watch for a matching file in shared Music. To use your own iPhone copy, leave that reader open and tap **Lyrics options → Send to Apple Watch** on the phone for the same track. The updated phone shows the reply under Send. On build 6 the Watch also offers a timer button to bring late lyrics forward. See [requirements and test status](apple-watch.md#read-lyrics-on-watch-build-5).
+* **Apple Watch build 5 or later.** Open **Lyrics** on the Watch for a matching file in shared Music. To use your own iPhone copy, leave that reader open and tap **Lyrics options → Send to Apple Watch** on the phone for the same track. The updated phone shows the reply under Send. On build 6 the Watch also offers a timer button to bring late lyrics forward. See [requirements and test status](apple-watch.md#read-lyrics-on-watch-build-5-and-later).
 
 ### When playback changes
 

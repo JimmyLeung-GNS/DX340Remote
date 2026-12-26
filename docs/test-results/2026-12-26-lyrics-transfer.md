@@ -44,7 +44,17 @@ The [previous shared iPhone and staged failures](2026-12-26-lyrics-sleep.md#othe
 * [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51900828424) passed 1,722 Flutter tests. The ordinary arm64 iPhoneOS Release used `lib/main.dart`, with Runner and LyricsLive 0.2.0 (6), unsigned. The simulator reopened six saved rows. Its explicit Watch offer hash matched the input to the watchOS 26.5 Series 11 simulator. The four Watch images showed two simulated song changes, **Last 06:50**, the chosen bilingual line and then the next song. This used synthetic bytes through the runner. It did not exercise WatchConnectivity.
 * [Staged Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51900828368) passed preflight and simulator checks with 109 Swift and 1,722 Flutter tests. It independently reopened the saved file.
 
+## Hosted checks for this transfer change
+
+All three GitHub runs and their artifact digests matched [532ae310](https://github.com/JimmyLeung-GNS/DX340Remote/commit/532ae3100fdaeca4d55ead12a89b6566e858caec). These checks cover the previous phone 6 and Watch 7 source.
+
+* [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51906679961) passed 109 Swift tests and the unsigned Watch and launcher build.
+* [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51906679882) passed 1,722 Flutter tests. The ordinary iPhoneOS Release and LyricsLive were unsigned 0.2.0 (6). The synthetic six-row choice reopened after relaunch. Its offer hash matched the Watch simulator input. Five Series 11 watchOS 26.5 screenshots showed the first song, corrected cue and **Last 06:50**, the iPhone version, the missing-file screen without the old words, then the next song. The runner supplied the bytes. WatchConnectivity and physical delivery remain untested.
+* [Staged Mac](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51906679975) passed preflight and simulator checks with 109 Swift and 1,722 Flutter tests. It separately reopened six rows.
+
 ## Physical Apple checks
+
+**Superseded build numbers.** Use the [newer phone 7 and Watch 8 checklist](2026-12-26-file-before-clock.md#physical-apple-checks) for a new installation. The following steps describe this earlier checkpoint.
 
 On the authorized Mac, follow the [device build steps](../mac-iphone-quickstart.md) and [Watch notes](../apple-watch.md). Verify an in-place install of the ordinary personally signed iPhone Release with LyricsLive **0.2.0 (6)** and Watch **7** with its launcher. Keep the existing signing identities, app data, approvals and pairings. Do not use simulator capture targets for personal installations.
 

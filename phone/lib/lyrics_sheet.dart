@@ -163,6 +163,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   bool _hadFreshReading = false;
   bool get _freshReading => r.mangoTimer.value?.stale == false;
   Object? _readerScope;
+  late String _readerClock;
   Object? _nextSong;
   Timer? _settle, _expiry;
   bool _waitingForMetadata = false;
@@ -197,6 +198,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   void initState() {
     super.initState();
     _readerScope = widget.start.scope;
+    _readerClock = widget.start.clock;
     r.addListener(_changed);
     _hadFreshReading = _freshReading;
     r.mangoTimer.addListener(_clockChanged);
@@ -214,22 +216,25 @@ class _LyricsPageState extends State<_LyricsPage> {
   // Mango may send a new queue number before its new title. Wait for a
   // stable recording instead of reopening the old song with the new number.
   Object? get _target {
-    if (!r.canOpenLyrics ||
-        !RegExp(r'^[0-9a-f]{64}$').hasMatch(r.lyricClockKey)) {
-      return null;
-    }
+    if (!r.canOpenLyrics) return null;
     final previous = widget.start;
     final next = _readerStart(r);
     if (next.recording == null) return null;
+    // A usable playback position can arrive after the recording-scoped
+    // file. This authorizes only an offline read, never a screen or timer.
+    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(next.clock) &&
+        (r.state['lyricsClockKey'] != null || next.file.isEmpty)) {
+      return null;
+    }
     if (next.recording == previous.recording) {
       // Buffering can temporarily remove both handles. A local match may
       // also arrive after the clock. Only fill gaps, never substitute a
       // different clock or file under the same recording metadata.
-      if ((previous.clock.isNotEmpty && next.clock != previous.clock) ||
+      if ((_readerClock.isNotEmpty && next.clock != _readerClock) ||
           (previous.file.isNotEmpty && next.file != previous.file)) {
         return null;
       }
-    } else if (next.clock == previous.clock ||
+    } else if ((_readerClock.isNotEmpty && next.clock == _readerClock) ||
         (previous.file.isNotEmpty && next.file == previous.file)) {
       return null;
     }
@@ -291,6 +296,7 @@ class _LyricsPageState extends State<_LyricsPage> {
       _notice = '';
       return;
     }
+    if (_readerClock.isEmpty) _readerClock = r.lyricClockKey;
     if (identical(_received, reply)) return;
     _received = reply;
     if (reply?['saved'] case final SavedLyrics saved) {

@@ -46,6 +46,27 @@ struct WatchLyricTrack: Hashable, Identifiable {
 
     func matches(_ state: [String: Any]) -> Bool { Self(state) == self }
 
+    // A local file may already be in flight before a usable position exists.
+    // Keep the same reader for the first clock on that exact file. A known
+    // clock changing under unchanged metadata is still rejected by reader(for:).
+    private struct ReaderID: Hashable {
+        let source: String
+        let epoch: String
+        let recording: Recording?
+        let file: String?
+        let phoneOnlyClock: String?
+    }
+
+    var readerID: some Hashable {
+        ReaderID(source: source, epoch: epoch, recording: recording, file: file,
+                 phoneOnlyClock: file == nil ? clock : nil)
+    }
+
+    func acceptsFileCompletion(_ state: [String: Any]) -> Bool {
+        guard file != nil, let live = reader(for: state) else { return false }
+        return readerID == live.readerID
+    }
+
     /// An interactive iPhone choice follows the recording clock. A later
     /// Music file must not silently replace the version the user just sent.
     struct PhoneChoice {

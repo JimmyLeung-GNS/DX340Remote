@@ -63,6 +63,12 @@ struct WatchRemoteView: View {
                 } else {
                     ConnectionView(connection: connection)
                 }
+                if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+                   let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String {
+                    Text("Remote \(version) · Build \(build)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
             .multilineTextAlignment(.center)
         }

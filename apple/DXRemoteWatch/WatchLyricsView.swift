@@ -92,7 +92,7 @@ struct WatchLyricsView: View {
                 if let live {
                     WatchSongReader(connection: connection, track: live, changed: live != track,
                                     phoneChoice: $phoneChoice)
-                        .id(live)
+                        .id(live.readerID)
                 } else {
                     ProgressView("Checking player…")
                 }
@@ -137,12 +137,14 @@ private struct WatchSongReader: View {
     @State private var timing = WatchLyricTiming()
     @State private var reading = false
     @State private var open = false
+    @State private var confirmed: WatchLyricTrack?
     @State private var retryDelay = 0
     @State private var notice = ""
 
     private var current: Bool {
-        open && phase == .active && connection.authorized && connection.watchStateVerified &&
-            track.matches(connection.state)
+        guard open, phase == .active, connection.authorized, connection.watchStateVerified else { return false }
+        let expected = confirmed ?? track
+        return expected.matches(connection.state) || expected.acceptsFileCompletion(connection.state)
     }
 
     var body: some View {
@@ -178,21 +180,14 @@ private struct WatchSongReader: View {
             }
         }
         .navigationTitle(document?.fromPhone == true ? "iPhone" : "Lyrics")
+        .onChange(of: track.clock) { _, _ in
+            if open { bindClock() }
+        }
         .task(id: attempt) {
             if !open {
                 open = true
                 guard current else { return }
-                if track.clock != nil {
-                    if let choice = phoneChoice?.lyrics(for: track) { show(choice) }
-                    WatchLyricInbox.shared.open(owner) { data in
-                        guard current,
-                              let choice = WatchLyricTrack.PhoneChoice(transfer: data, state: connection.state),
-                              let incoming = choice.lyrics(for: track) else { return false }
-                        phoneChoice = choice
-                        show(incoming)
-                        return true
-                    }
-                }
+                bindClock()
             }
             guard current, track.file != nil, document == nil else { return }
             // Let separately arriving queue/metadata changes settle. Only retry
@@ -206,6 +201,22 @@ private struct WatchSongReader: View {
             readFile()
         }
         .onDisappear { close() }
+    }
+
+    // Keep the existing file request, scroll and timing when a clock arrives
+    // late. The inbox must still validate a transfer against that exact clock.
+    private func bindClock() {
+        guard current, let live = WatchLyricTrack(connection.state), live.clock != nil else { return }
+        confirmed = live
+        if let choice = phoneChoice?.lyrics(for: live) { show(choice) }
+        WatchLyricInbox.shared.open(owner) { data in
+            guard current, live.matches(connection.state),
+                  let choice = WatchLyricTrack.PhoneChoice(transfer: data, state: connection.state),
+                  let incoming = choice.lyrics(for: live) else { return false }
+            phoneChoice = choice
+            show(incoming)
+            return true
+        }
     }
 
     private func close() {

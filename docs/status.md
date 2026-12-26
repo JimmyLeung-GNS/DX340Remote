@@ -1,5 +1,13 @@
 # Implementation status
 
+## 26 December 2026 · 15:11 HKT · Offline lyrics before the first clock
+
+[Results and next device checks](test-results/2026-12-26-file-before-clock.md). The Pixel now runs Remote **0.2.0 (7)** `22d866ed…`. The DX340 retains Companion `83342745…`. A natural Mango change with the player asleep opened the saved recording. A fresh phone process reused it with zero lyric requests. Ten of twelve short visible clock comparisons matched exactly. Two were a second apart. After screen sleep the last observed 0:14 stayed marked old. Both players are paused.
+
+Four Flutter regressions reproduced a missing file display while waiting for a playback clock. Both phone layouts now use the confirmed file and preserve the reader through the first timing update. Local analysis, 257 focused and 1,651 wider Flutter tests, Android Release and lint, 37 portable Swift tests and 59 Mac preparation, checkpoint and transfer tests passed. All three hosted checks passed on `532ae310`. Verify the next SHA separately.
+
+**Pending on Apple hardware.** Check installed releases before and after the next Mac update. Last confirmed iPhone and Watch builds are **2 and 6**. Targets are **7 and 8**. Test real simultaneous playback timing, automatic song changes and Send to Apple Watch. The unmatched Apple Music recording still has no confirmed local lyrics. No volume tests, online searches, automatic Apple Music screen reads or storage changes.
+
 ## 26 December 2026 · 14:03 HKT · Mango timer during local lyric transfers
 
 [Measurements and Apple handoff](test-results/2026-12-26-lyrics-transfer.md). The DX340 now runs original-signer Companion `83342745…`. Pixel 9a stayed on Remote 0.2.0 (6) `1b175886…`. The approved Windows reader received two Mango observations inside a 21-fragment file. Both physical screens showed 06:50 together. All 82 readable clock comparisons were within one second. One pair was incomplete. The Pixel followed two natural changes without a tap, including one with the player asleep. A separate process restart reopened the saved lyrics. Both players are paused again.

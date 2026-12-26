@@ -9,6 +9,8 @@ import UniformTypeIdentifiers
     private let remote: RemoteConnection
     private let live: LiveLyrics
     private let watchLyrics = WatchLyricSender()
+    private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    private let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
     private var translation: Task<Void, Never>?
     private var fileReply: FlutterResult?
     private weak var lyricsPicker: UIDocumentPickerViewController?
@@ -47,6 +49,7 @@ import UniformTypeIdentifiers
     private func snapshot() -> String {
         let value: [String: Any] = [
             "bridgeVersion": 1, "status": remote.status, "authorized": remote.authorized,
+            "remoteVersion": version, "remoteBuild": build,
             "mangoTimeDirect": true, "liveLyricKey": live.activeKey,
             "mutationPending": remote.mutationPending, "state": remote.state,
             "volumeReadPending": remote.volumeReadPending,
@@ -148,7 +151,7 @@ import UniformTypeIdentifiers
         }
         do {
             guard var report = try JSONSerialization.jsonObject(with: remote.diagnostics()) as? [String: Any] else { throw WireError.malformed }
-            report["app"] = ["id": Bundle.main.bundleIdentifier ?? "", "versionName": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "", "versionCode": Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""]
+            report["app"] = ["id": Bundle.main.bundleIdentifier ?? "", "versionName": version, "versionCode": build]
             report["os"] = ["version": UIDevice.current.systemVersion, "model": UIDevice.current.model]
             let data = try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys])
             guard data.count <= 262144 else { throw CocoaError(.fileWriteOutOfSpace) }

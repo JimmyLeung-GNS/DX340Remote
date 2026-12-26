@@ -14,6 +14,7 @@ import stat
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -21,6 +22,134 @@ REPO = Path(__file__).resolve().parents[1]
 FLUTTER_VERSION = '3.41.4'
 FLUTTER_REVISION = 'ff37bef603469fb030f2b72995ab929ccfc227f0'
 BUNDLE = 'org.dx340.remote.ios'
+BUNDLE_PATTERN = r'[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z0-9-]+)+'
+
+
+def version_pair(version, build):
+    if (not isinstance(version, str) or not re.fullmatch(r'[0-9]+(?:\.[0-9]+){1,2}', version)
+            or not isinstance(build, str) or not re.fullmatch(r'[1-9][0-9]*', build)):
+        raise ValueError('Expected a numeric release and positive build number.')
+    return {'version': version, 'build': build}
+
+
+def remote_versions():
+    """Expected device releases come from the checkout, not a handoff note."""
+    pubspec = (REPO / 'phone/pubspec.yaml').read_text(encoding='utf-8')
+    project = (REPO / 'apple/DXRemoteWatch.xcodeproj/project.pbxproj').read_text(encoding='utf-8')
+    (version, build), = re.findall(r'^version: *([^\s+]+)\+(\S+) *$', pubspec, re.M)
+
+    def setting(name):
+        values = set(re.findall(r'^\s*' + name + r' = ([^;]+);', project, re.M))
+        if len(values) != 1:
+            raise ValueError('Missing or inconsistent Watch release settings for ' + name)
+        return values.pop()
+
+    return {'iPhone': version_pair(version, build),
+            'Watch': version_pair(setting('MARKETING_VERSION'), setting('CURRENT_PROJECT_VERSION'))}
+
+
+def validate_watch_package(app, phone_bundle):
+    """Check the assembled device product including the launcher and phone association."""
+    release = remote_versions()['Watch']
+    watch_bundle = phone_bundle + '.watchkitapp'
+
+    def component(folder, binary, bundle, kind):
+        path = folder / binary
+        info = plistlib.loads((folder / 'Info.plist').read_bytes())
+        expected = {'CFBundleIdentifier': bundle, 'CFBundleExecutable': binary,
+                    'CFBundlePackageType': kind, 'DTPlatformName': 'watchos',
+                    'CFBundleVersion': release['build'], 'CFBundleShortVersionString': release['version']}
+        if not path.is_file() or not path.stat().st_size or not os.access(path, os.X_OK):
+            raise ValueError(binary + ' is missing or not executable.')
+        for key, value in expected.items():
+            if info.get(key) != value:
+                raise ValueError(binary + ' mismatched ' + key)
+        return info
+
+    watch = component(app, 'DXRemoteWatch', watch_bundle, 'APPL')
+    if (watch.get('WKCompanionAppBundleIdentifier') != phone_bundle
+            or watch.get('WKRunsIndependentlyOfCompanionApp') is not True):
+        raise ValueError('Check Watch companion bundle and independent operation.')
+    launcher = component(app / 'PlugIns/DXWatchLauncher.appex', 'DXWatchLauncher',
+                         watch_bundle + '.launcher', 'XPC!')
+    if launcher.get('NSExtension', {}).get('NSExtensionPointIdentifier') != 'com.apple.widgetkit-extension':
+        raise ValueError('Watch launcher is not a WidgetKit extension.')
+    return {'status': 'WATCH_PACKAGE_VERIFIED', 'watch': watch_bundle, 'phone': phone_bundle,
+            'launcher': launcher['CFBundleIdentifier'], **release}
+
+
+def device_rows(command, key):
+    """Transient devicectl JSON only. Never save identifiers, app paths or the user's inventory."""
+    work = REPO / 'work'
+    work.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=work) as temp:
+        path = Path(temp) / 'response.json'
+        subprocess.run(['xcrun', 'devicectl', *command, '--json-output', str(path)],
+                       check=True, timeout=60, stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if path.stat().st_size > 8 * 1024 * 1024:
+            raise ValueError('Unexpected devicectl response size.')
+        data = json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(data, dict) or not isinstance(data.get('info'), dict) or data['info'].get('outcome') != 'success':
+            raise ValueError('Device query did not succeed.')
+        rows = data.get('result')
+        if not isinstance(rows, dict) or not isinstance(rows.get(key), list) or not all(
+                isinstance(row, dict) for row in rows[key]):
+            raise ValueError('Invalid device result.')
+        return rows[key]
+
+
+def selected_device(devices, target, requested):
+    if not re.fullmatch(r'[0-9a-fA-F][0-9a-fA-F-]+', requested):
+        return None
+    matches = []
+    for device in devices:
+        hw = device.get('hardwareProperties')
+        hw = hw if isinstance(hw, dict) else {}
+        if any(isinstance(value, str) and requested.lower() == value.lower()
+               for value in (device.get('identifier'), hw.get('udid'))):
+            matches.append(hw)
+    if len(matches) != 1:
+        return None
+    hw = matches[0]
+    expected_os = 'iOS' if target == 'iPhone' else 'watchOS'
+    if hw.get('platform') != expected_os or not str(hw.get('productType') or hw.get('deviceType')).startswith(target):
+        return None
+    return requested
+
+
+def installed_versions(iphone, watch, phone_bundle):
+    """Read only explicitly selected devices and the two Remote bundle identifiers."""
+    expected = remote_versions()
+    reports = {}
+    errors = (OSError, subprocess.SubprocessError, ValueError)
+    try:
+        inventory = device_rows(['list', 'devices'], 'devices')
+    except errors:
+        inventory = None
+    for target, requested, bundle in [('iPhone', iphone, phone_bundle), ('Watch', watch, phone_bundle + '.watchkitapp')]:
+        if requested is None:
+            continue
+        report = reports[target] = {'expected': expected[target], 'bundle': bundle, 'status': 'UNKNOWN'}
+        if inventory is None:
+            report['reason'] = 'Device list unavailable'
+            continue
+        device = selected_device(inventory, target, requested)
+        if not device:
+            report['reason'] = 'Select one exact identifier for the requested device type'
+            continue
+        try:
+            apps = device_rows(['device', 'info', 'apps', '--device', device, '--bundle-id', bundle], 'apps')
+            if not apps:
+                report['status'] = 'NOT_LISTED'
+                continue
+            if len(apps) != 1 or apps[0].get('bundleIdentifier') != bundle or apps[0].get('appClip', False) is not False:
+                raise ValueError('Expected one matching Remote app.')
+            report['observed'] = version_pair(apps[0].get('version'), apps[0].get('bundleVersion'))
+            report['status'] = 'MATCHING_VERSION' if report['observed'] == expected[target] else 'DIFFERENT_VERSION'
+        except errors:
+            report['reason'] = 'Could not confirm the Remote version on this device'
+    return reports
 
 
 def device_inventory(raw):
@@ -81,6 +210,24 @@ def validate_device_app(app, expected_bundle):
     if info.get('DTPlatformName') != 'iphoneos' or 'iPhoneOS' not in info.get('CFBundleSupportedPlatforms', []):
         raise ValueError('A simulator app cannot be installed as a physical-iPhone test build.')
     return {key: info.get(key) for key in ('CFBundleIdentifier', 'CFBundleShortVersionString', 'CFBundleVersion', 'DTPlatformVersion')}
+
+
+def check_phone_release(metadata):
+    installed = version_pair(metadata.get('CFBundleShortVersionString'), metadata.get('CFBundleVersion'))
+    if installed != remote_versions()['iPhone']:
+        raise ValueError('Release differs from phone/pubspec.yaml. Rebuild the ordinary shared iPhone app.')
+
+
+def check_installed_phone(report, device, bundle):
+    """A successful install command alone doesn't identify the app the user has."""
+    result = installed_versions(device, None, bundle)['iPhone']
+    report['installedVersion'] = result
+    if result['status'] != 'MATCHING_VERSION':
+        report['status'] = 'INSTALL_LAUNCH_SUCCEEDED_VERSION_UNCONFIRMED'
+        print('Install and launch succeeded. Check installed-versions again before testing.', file=sys.stderr)
+        return 2
+    report['status'] = 'INSTALL_LAUNCH_VERSION_CONFIRMED'
+    return 0
 
 
 def app_contents_receipt(app):
@@ -270,6 +417,16 @@ class Session:
 
 
 def run(args):
+    if args.mode == 'installed-versions':
+        if platform.system() != 'Darwin':
+            print('Installed versions require the Mac with Xcode and the selected devices.', file=sys.stderr)
+            return 2
+        reports = installed_versions(args.iphone, args.watch, args.bundle_id)
+        print(json.dumps(reports, indent=2))
+        return 0 if reports and all(row['status'] == 'MATCHING_VERSION' for row in reports.values()) else 2
+    if args.mode == 'watch-package':
+        print(json.dumps(validate_watch_package(Path(args.app), args.bundle_id), indent=2))
+        return 0
     session = Session(args.mode)
     try:
         if not session.inventory():
@@ -313,6 +470,7 @@ def run(args):
             app = derived / 'Build/Products/Release-iphoneos/Runner.app'
             ordinary_target(phone / 'ios/Flutter/Generated.xcconfig', phone)
             session.report['app'] = validate_device_app(app, args.bundle_id)
+            check_phone_release(session.report['app'])
             session.report['liveLyricsExtension'] = verify_lyrics_plugin(app)
             session.call('signature-verification', ['codesign', '--verify', '--deep', '--strict', app])
             _, signature = session.call('signature-details', ['codesign', '-dv', '--verbose=4', app], include_stderr=True)
@@ -333,6 +491,8 @@ def run(args):
             ordinary_target(tree / 'phone/ios/Flutter/Generated.xcconfig', tree / 'phone')
             session.report['app'] = validate_device_app(app, prior['bundleId'])
             verify_install_receipt(app, tree, prior)
+            check_phone_release(session.report['app'])
+            session.report['liveLyricsExtension'] = verify_lyrics_plugin(app)
             session.call('signature-verification', ['codesign', '--verify', '--deep', '--strict', app])
             _, signature = session.call('signature-details', ['codesign', '-dv', '--verbose=4', app], include_stderr=True)
             if ('TeamIdentifier=' + prior['team']) not in signature.splitlines():
@@ -342,6 +502,7 @@ def run(args):
             session.call('install-ordinary-device-app', ['xcrun', 'devicectl', 'device', 'install', 'app', '--device', args.device, app], timeout=180)
             session.call('launch-ordinary-device-app', ['xcrun', 'devicectl', 'device', 'process', 'launch', '--device', args.device, prior['bundleId']], timeout=90)
             session.report.update({'status': 'INSTALL_LAUNCH_COMMANDS_SUCCEEDED', 'installedBuild': str(prior_path), 'onScreenReview': 'PENDING; inspect app/permission prompts on the iPhone'})
+            return check_installed_phone(session.report, args.device, prior['bundleId'])
         return 0
     except Exception as error:
         session.report.update({'status': 'FAILED', 'error': str(error)})
@@ -355,6 +516,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest='mode', required=True)
     modes.add_parser('preflight')
+    versions = modes.add_parser('installed-versions', help='Read the installed Remote releases without installing or launching.')
+    versions.add_argument('--iphone', help='Physical iPhone identifier or UDID')
+    versions.add_argument('--watch', help='Physical Watch identifier or UDID')
+    versions.add_argument('--bundle-id', default=BUNDLE, help='Existing iPhone app identifier, also used as the Watch prefix')
+    package = modes.add_parser('watch-package', help='Verify the local device Watch app and launcher before installation.')
+    package.add_argument('--app', required=True)
+    package.add_argument('--bundle-id', default=BUNDLE)
     sim = modes.add_parser('simulator')
     sim.add_argument('--simulator', required=True)
     device = modes.add_parser('device-build')
@@ -365,6 +533,10 @@ if __name__ == '__main__':
     install.add_argument('--device', required=True)
     install.add_argument('--run', required=True)
     arguments = parser.parse_args()
-    if arguments.mode == 'device-build' and (not re.fullmatch(r'[A-Z0-9]{10}', arguments.team) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z0-9-]+)+', arguments.bundle_id)):
-        parser.error('Use an explicit 10-character team ID and a valid owned bundle identifier.')
+    if arguments.mode == 'installed-versions' and not (arguments.iphone or arguments.watch):
+        parser.error('Select --iphone, --watch or both by their exact identifiers.')
+    if hasattr(arguments, 'bundle_id') and not re.fullmatch(BUNDLE_PATTERN, arguments.bundle_id):
+        parser.error('Use a valid owned bundle identifier.')
+    if arguments.mode == 'device-build' and not re.fullmatch(r'[A-Z0-9]{10}', arguments.team):
+        parser.error('Use an explicit 10-character team ID.')
     raise SystemExit(run(arguments))

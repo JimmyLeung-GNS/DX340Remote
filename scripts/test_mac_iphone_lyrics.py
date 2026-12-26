@@ -94,7 +94,7 @@ class WatchChecks(unittest.TestCase):
             with patch.dict(follow.__globals__, wait_for=marker, capture=check):
                 with self.assertRaisesRegex(RuntimeError, 'old words still visible'):
                     follow('simulator', folder)
-            self.assertEqual(seen, ['loaded-0', 'start', 'loaded-1', 'expired', 'changed',
+            self.assertEqual(seen, ['loaded-0', 'start', 'loaded-1', 'file-before-clock', 'expired', 'changed',
                                     'accepted', 'offer', 'missing-rejected-late', 'missing'])
             self.assertFalse((folder / 'next').exists())
 

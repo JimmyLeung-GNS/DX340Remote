@@ -130,7 +130,7 @@ def check_build():
     phone = ROOT / 'phone'
     app = phone / 'build/ios/iphoneos/Runner.app'
     MAC['ordinary_target'](phone / 'ios/Flutter/Generated.xcconfig', phone)
-    MAC['validate_device_app'](app, MAC['BUNDLE'])
+    MAC['check_phone_release'](MAC['validate_device_app'](app, MAC['BUNDLE']))
     widget = MAC['verify_lyrics_plugin'](app)
     MAC['app_contents_receipt'](app)
     for binary in BINARIES:

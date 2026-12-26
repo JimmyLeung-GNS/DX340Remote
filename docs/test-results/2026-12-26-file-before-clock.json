@@ -1,0 +1,173 @@
+{
+  "dateHongKong": "2026-12-26",
+  "transport": "approved Bluetooth, USB power and observation",
+  "radioIsolation": false,
+  "companionApkSha256": "83342745d14aa954dd3019498016657cba354150ccdb5e66d3ff098e735b0acd",
+  "remoteUpgrade": {
+    "before": "1b175886f8906b03327fea8ce939c8fdc60fca04161caeaaaadb987aa0dbd237",
+    "installed": "22d866ed8e3582851c1b900c138bd28d23adb66242dc2a542e06ca59f1cb58eb",
+    "readyS": 2.0,
+    "asleep": true,
+    "sameInventory": true,
+    "signerMatched": true
+  },
+  "autoChange": [
+    {
+      "row": 21,
+      "visibleLineMatches": 6,
+      "otherRecordingLines": 0,
+      "timing": "Elapsed 0:40 of 0:59, last reported",
+      "readerFlags": [
+        "Timed"
+      ],
+      "cumulativeLyricsRequestsInProcess": 1
+    },
+    {
+      "row": 21,
+      "visibleLineMatches": 4,
+      "otherRecordingLines": 0,
+      "timing": "Elapsed --:-- of 0:59, Mango timer unavailable",
+      "readerFlags": [
+        "Timed"
+      ],
+      "cumulativeLyricsRequestsInProcess": 1
+    },
+    {
+      "row": 22,
+      "visibleLineMatches": 5,
+      "otherRecordingLines": 0,
+      "timing": "Elapsed --:-- of 1:58, Mango timer unavailable",
+      "readerFlags": [
+        "Timed",
+        "Saved offline"
+      ],
+      "cumulativeLyricsRequestsInProcess": 1
+    },
+    {
+      "row": 22,
+      "visibleLineMatches": 5,
+      "otherRecordingLines": 0,
+      "timing": "Elapsed 0:05 of 1:58, last reported",
+      "readerFlags": [
+        "Timed",
+        "Saved offline"
+      ],
+      "cumulativeLyricsRequestsInProcess": 1
+    },
+    {
+      "row": 22,
+      "visibleLineMatches": 5,
+      "otherRecordingLines": 0,
+      "timing": "Elapsed 0:05 of 1:58, last reported",
+      "readerFlags": [
+        "Timed",
+        "Saved offline"
+      ],
+      "cumulativeLyricsRequestsInProcess": 0
+    }
+  ],
+  "naturalChange": {
+    "naturalSwitch": true,
+    "noTap": true,
+    "additionalReads": 0,
+    "displayStayedOff": true
+  },
+  "relaunch": {
+    "freshProcess": true,
+    "automaticReconnect": true,
+    "firstReadyCheckS": 4.66,
+    "sameSession": true,
+    "displayStayedOff": true,
+    "unchangedSettings": true,
+    "beforeOpenRequests": 0
+  },
+  "reopenedAfterRelaunch": {
+    "reopened": true,
+    "elapsedPositionMs": 5363,
+    "sameWords": true,
+    "displayStayedOff": true,
+    "noLyricRequests": true
+  },
+  "visibleClock": {
+    "units": "seconds, DX340 then Pixel",
+    "pairs": [
+      [
+        2,
+        2
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        5,
+        5
+      ],
+      [
+        6,
+        6
+      ],
+      [
+        7,
+        7
+      ],
+      [
+        8,
+        7
+      ],
+      [
+        9,
+        9
+      ],
+      [
+        10,
+        10
+      ],
+      [
+        11,
+        11
+      ],
+      [
+        12,
+        12
+      ],
+      [
+        13,
+        12
+      ]
+    ],
+    "exact": 10,
+    "withinOneSecond": 12
+  },
+  "screenOff": [
+    {
+      "sincePlaySeconds": 25.41,
+      "lastDirectSeconds": 14,
+      "synced": false,
+      "matchingLines": 7,
+      "highlightPresent": false
+    },
+    {
+      "sincePlaySeconds": 31.97,
+      "lastDirectSeconds": 14,
+      "synced": false,
+      "matchingLines": 6,
+      "highlightPresent": true
+    }
+  ],
+  "restored": {
+    "mangoQueueIndex": 21,
+    "paused": true,
+    "mangoStartMs": 40154,
+    "mangoEndMs": 38714,
+    "appleMusicUnchangedMs": 33185,
+    "dx340DisplayOff": true
+  },
+  "physicalApple": "not tested",
+  "headphoneAudio": "not tested",
+  "delayedClockOrder": "synthetic checks only"
+}

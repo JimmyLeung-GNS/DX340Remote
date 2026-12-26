@@ -16,6 +16,7 @@ import org.json.JSONObject
 
 /** UI bridge only: the bound native service owns the connection, epochs and retries. */
 class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
+    private val release by lazy { packageManager.getPackageInfo(packageName, 0) }
     private var model: RemoteModel? = null
     private var connectionService: RemoteService? = null
     private var sink: EventChannel.EventSink? = null
@@ -246,6 +247,7 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
             devices.put(JSONObject().put("id", device.address).put("name", name))
         }
         return JSONObject().put("bridgeVersion", 1).put("status", remote?.status ?: "Preparing Bluetooth remote…")
+            .put("remoteVersion", release.versionName).put("remoteBuild", release.longVersionCode.toString())
             .put("authorized", remote?.authorized ?: false).put("mutationPending", remote?.mutationPending ?: false)
             .put("volumeReadPending", remote?.volumeReadPending ?: false)
             .put("stateReadPending", remote?.stateReadPending ?: false)

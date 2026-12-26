@@ -15,13 +15,37 @@ class ReportBridge implements RemoteBridge {
   @override
   Future<dynamic> call(String method, [Json args = const {}]) async {
     calls.add(method);
-    if (method == 'snapshot') return snapshot(authorized: false);
+    if (method == 'snapshot') {
+      return {
+        ...snapshot(authorized: false),
+        'remoteVersion': '0.2.0',
+        'remoteBuild': '47',
+      };
+    }
     if (method == 'exportDiagnostics') return completion.future;
     return null;
   }
 }
 
 void main() {
+  test('only a local, numeric Remote release is displayed', () {
+    final remote = Remote(ReportBridge());
+    final data = snapshot(authorized: true);
+    data['state']['remoteBuild'] = '47';
+    data['state']['remoteVersion'] = '0.2.0';
+    remote.accept(data);
+    expect(remote.remoteRelease, isNull);
+    for (final invalid in ['-1', '0', '46\nhello', 'test', '']) {
+      remote.accept({
+        ...data,
+        'remoteBuild': invalid,
+        'remoteVersion': '0.2.0',
+      });
+      expect(remote.remoteRelease, isNull);
+    }
+    remote.dispose();
+  });
+
   test(
     'export is explicit and single-flight without changing control state',
     () async {
@@ -100,8 +124,13 @@ void main() {
             ? 'Share connection report'
             : 'Save connection report';
         expect(find.text(label), findsNothing);
+        const release = 'Remote 0.2.0 · Build 47';
+        expect(find.text(release), findsNothing);
         await tester.tap(find.text('Connection help'));
         await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.text(release).hitTestable(), 100);
+        expect(find.text(release).hitTestable(), findsOneWidget);
+        expect(bridge.calls, isNot(contains('exportDiagnostics')));
         // A lazily built row can already exist behind the bottom tab bar.
         await tester.scrollUntilVisible(find.text(label).hitTestable(), 160);
         await tester.pumpAndSettle();

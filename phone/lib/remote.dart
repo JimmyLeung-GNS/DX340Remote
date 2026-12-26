@@ -177,14 +177,14 @@ class Remote extends ChangeNotifier {
     return 'phone-$digest';
   }
 
-  Object get _lyricIdentity => (
+  Object get _lyricIdentity => (_lyricFileIdentity, state['lyricsClockKey']);
+  Object get _lyricFileIdentity => (
     _coverScope,
     scope,
     state['title'],
     state['artist'],
     state['album'],
     state['duration'],
-    state['lyricsClockKey'],
     state['lyricsKey'],
     // A picker can cover the app. Detect even a temporary change of file
     // or permission while it is away, without permitting background reads.
@@ -196,6 +196,7 @@ class Remote extends ChangeNotifier {
     state['appleQueueItem'],
   );
   Object? _lyricRequest;
+  bool _requestedPanel = false;
   Object? get lyricSession => _lyricRequest;
   Object _readerLifetime = Object();
   // An open reader may follow a recording change within this session only.
@@ -330,6 +331,7 @@ class Remote extends ChangeNotifier {
     }
     _readingPanel = false;
     _lyricRequest = null;
+    _requestedPanel = false;
     _savedLyricKey = null;
     _lyricTrack = null;
     _lyrics = null;
@@ -354,6 +356,7 @@ class Remote extends ChangeNotifier {
     _cancelQueueUpdate();
     final ticket = Object();
     _lyricRequest = ticket;
+    _requestedPanel = panelOnly;
     _savedLyricKey = null;
     _lyricTrack = key;
     notifyListeners();
@@ -1394,6 +1397,7 @@ class Remote extends ChangeNotifier {
   bool mutationPending = false;
   bool exportingDiagnostics = false;
   String? diagnosticsNotice;
+  String? remoteRelease;
   bool controlRequestAvailable = false;
   bool _dispatchingControl = false;
   bool _cancelling = false;
@@ -3393,6 +3397,12 @@ class Remote extends ChangeNotifier {
       // A queued snapshot from before Disconnect cannot grant control
       // while the native service is retiring the connection.
       if (_cancelling && data['authorized'] == true) return;
+      final version = textValue(data['remoteVersion']);
+      final build = textValue(data['remoteBuild']);
+      if (RegExp(r'^[0-9]{1,5}(\.[0-9]{1,5}){1,2}$').hasMatch(version) &&
+          RegExp(r'^[1-9][0-9]{0,9}$').hasMatch(build)) {
+        remoteRelease = 'Remote $version · Build $build';
+      }
       final previousScope = scope;
       final previousPage = _emptyAppleTarget;
       final previousPlayer = _coverScope;
@@ -3400,6 +3410,17 @@ class Remote extends ChangeNotifier {
       final previousApps = _appChoices;
       final previousTarget = _transportTarget;
       final previousSong = _lyricIdentity;
+      // A local read can start before the player supplies usable timing.
+      // Only a first clock on the identical file may complete this reader.
+      final awaitingClock =
+          _lyricRequest != null &&
+              !_requestedPanel &&
+              _filePicker == null &&
+              _versionRead == null &&
+              state['lyricsClockKey'] == null &&
+              musicLyricsKey.isNotEmpty
+          ? _lyricFileIdentity
+          : null;
       final previousPosition = state['position'];
       final previousSpeed = state['playbackSpeed'];
       final previousDuration = state['duration'];
@@ -3473,8 +3494,12 @@ class Remote extends ChangeNotifier {
         if (!authorized || _cancelling) _libraryIntent = false;
         _queueIntent = false;
       }
+      final clockArrived =
+          awaitingClock != null &&
+          awaitingClock == _lyricFileIdentity &&
+          RegExp(r'^[0-9a-f]{64}$').hasMatch(lyricClockKey);
       if (reset ||
-          previousSong != _lyricIdentity ||
+          (previousSong != _lyricIdentity && !clockArrived) ||
           ((_filePicker == null || _foreground) &&
               _lyricTrack != lyricViewKey)) {
         dismissLyrics(notify: false);

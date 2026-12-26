@@ -719,6 +719,106 @@ void _followSongTests(TargetPlatform platform) {
 
   for (final apple in [false, true]) {
     testWidgets(
+      '$platform keeps an in-flight Music read across a late clock, Apple $apple',
+      (t) async {
+        final (r, bridge, _) = await _mount(
+          t,
+          platform,
+          initial: apple ? _appleWithMusic() : _musicState(),
+          response: _local(),
+        );
+        final inFlight = Completer<Json>();
+        bridge.read = (_) => inFlight.future;
+        final partial = _nextSong('Music first', 'c', '8', apple: apple);
+        partial['stateSampleId'] = 'pending-position';
+        partial['state'].remove('lyricsClockKey');
+        partial['state']['position'] = -1;
+        r.accept(partial);
+        await t.pump(const Duration(milliseconds: 740));
+        await t.pump();
+        final request = r.lyricSession;
+        expect(request, isNotNull);
+        expect(bridge.calls.last.$2, {'key': '8' * 64, 'musicFile': true});
+        expect(r.readingMusicFile, isTrue);
+        r.accept(_nextSong('Music first', 'c', '8', apple: apple));
+        await t.pump(const Duration(seconds: 3));
+        expect(r.lyricSession, same(request));
+        expect(bridge.calls, hasLength(2));
+        inFlight.complete(_local('[00:01]Single read')..['key'] = '8' * 64);
+        await t.pumpAndSettle();
+        expect(find.text('Single read'), findsOneWidget);
+        expect(find.text('First cue'), findsNothing);
+        expect(bridge.calls, hasLength(2));
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      '$platform follows a new Music file without waiting for a clock, Apple $apple',
+      (t) async {
+        final (r, bridge, store) = await _mount(
+          t,
+          platform,
+          initial: apple ? _appleWithMusic() : _musicState(),
+          response: _local(),
+        );
+        bridge.response = _local('[00:01]Music before time')
+          ..['key'] = '8' * 64;
+        final early = _nextSong('Second recording', 'e', '8', apple: apple);
+        early['stateSampleId'] = 'before-position';
+        early['state'].remove('lyricsClockKey');
+        early['state']['position'] = -1;
+        r.accept(early);
+        await t.pump();
+        expect(find.text('First cue'), findsNothing);
+        await t.pump(const Duration(milliseconds: 750));
+        await t.pumpAndSettle();
+        expect(find.text('Music before time'), findsOneWidget);
+        expect(r.canShareLyrics, isFalse);
+        expect(bridge.calls, hasLength(2));
+        expect(bridge.calls.last.$2, {'key': '8' * 64, 'musicFile': true});
+        final reader = r.lyricSession;
+        final ready = _nextSong('Second recording', 'e', '8', apple: apple);
+        r.accept(ready);
+        await t.pump();
+        expect(find.text('Music before time'), findsOneWidget);
+        await t.pump(const Duration(seconds: 9));
+        expect(r.lyricSession, same(reader));
+        expect(bridge.calls, hasLength(2));
+        expect(r.canShareLyrics, isTrue);
+        expect(store.writes, 0);
+        r.accept(_nextSong('Second recording', 'd', '8', apple: apple));
+        await t.pump(const Duration(seconds: 1));
+        expect(find.text('Music before time'), findsNothing);
+        expect(bridge.calls, hasLength(2));
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets('$platform rejects mixed file-only updates, Apple $apple', (
+      t,
+    ) async {
+      final (r, bridge, _) = await _mount(
+        t,
+        platform,
+        initial: apple ? _appleWithMusic() : _musicState(),
+        response: _local(),
+      );
+      final oldFile = _nextSong('New title', 'd', '7', apple: apple);
+      final oldTitle = _nextSong('Test recording', 'd', '8', apple: apple);
+      final invalid = _nextSong('New title', 'd', '8', apple: apple);
+      invalid['state']['lyricsClockKey'] = 'invalid';
+      for (final sample in [oldFile, oldTitle, invalid]) {
+        if (sample != invalid) sample['state'].remove('lyricsClockKey');
+        r.accept(sample);
+        await t.pump(const Duration(seconds: 1));
+        expect(find.text('First cue'), findsNothing);
+        expect(bridge.calls, hasLength(1));
+      }
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets(
       '$platform follows a late Music handle on the confirmed song, Apple $apple',
       (t) async {
         final (r, bridge, store) = await _mount(

@@ -179,7 +179,29 @@ class LyricChangeCapture implements RemoteBridge {
       await WidgetsBinding.instance.endOfFrame;
       if (remote.lyrics?['local'] == null) continue;
       _changed = true;
+      final early = await _snapshot();
+      early['stateSampleId'] = 'file-before-clock';
+      early['state'].remove('lyricsClockKey');
+      early['state']['position'] = -1;
+      remote.accept(early);
+      for (var i = 0; i < 450 && remote.lyrics?['local'] == null; i++) {
+        await WidgetsBinding.instance.endOfFrame;
+      }
+      final session = remote.lyricSession;
+      if (reads.length != 2 ||
+          remote.lyrics?['local'] == null ||
+          session == null ||
+          remote.canShareLyrics) {
+        throw StateError(
+          'The local file must open before timing is available.',
+        );
+      }
       remote.accept(await _snapshot());
+      if (remote.lyricSession != session || !remote.canShareLyrics) {
+        throw StateError(
+          'A late clock restarted the recording or stayed unavailable.',
+        );
+      }
       remote.accept({
         'bridgeVersion': 1,
         'kind': 'mangoTime',

@@ -7,6 +7,9 @@ on:
       - 'protocol/fixtures/**'
       - 'scripts/build-apple.sh'
       - 'scripts/check-apple-capture.swift'
+      - 'scripts/mac-iphone-tests.py'
+      - 'scripts/test_mac_iphone_versions.py'
+      - 'phone/pubspec.yaml'
       - '.github/workflows/apple-verification.yml'
   pull_request:
     paths:
@@ -14,6 +17,9 @@ on:
       - 'protocol/fixtures/**'
       - 'scripts/build-apple.sh'
       - 'scripts/check-apple-capture.swift'
+      - 'scripts/mac-iphone-tests.py'
+      - 'scripts/test_mac_iphone_versions.py'
+      - 'phone/pubspec.yaml'
       - '.github/workflows/apple-verification.yml'
   workflow_dispatch:
 
@@ -70,6 +76,7 @@ jobs:
           watch=work/watch-unsigned/Build/Products/Release-watchos/DXRemoteWatch.app
           test -x "$watch/DXRemoteWatch"
           test -x "$watch/PlugIns/DXWatchLauncher.appex/DXWatchLauncher"
+          python3 scripts/mac-iphone-tests.py watch-package --app "$watch" > artifacts/watch-package.json
       - name: Preserve verification evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

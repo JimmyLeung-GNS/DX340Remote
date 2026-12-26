@@ -103,6 +103,16 @@ struct WatchReaderCapture: View {
         let bytes = try Data(contentsOf: Self.url("offer.bin"))
         // A correct file for the second recording must be rejected on the first.
         guard requests == 1, !WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
+        // A public file can arrive before the first usable playback sample.
+        // Keep the words while timing starts, without issuing a second read.
+        var early = Self.sample(1)
+        early["lyricsClockKey"] = nil
+        early["position"] = -1
+        state = early
+        stateSampleId = "before-time"
+        try await wait("loaded-1")
+        guard requests == 2, !WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
+        try Self.mark("file-before-clock")
         state = Self.sample(1)
         stateSampleId = "second"
         let now = ContinuousClock.now
@@ -112,7 +122,6 @@ struct WatchReaderCapture: View {
         mangoCueAnchor = sample.cueAnchor(state: state, ageMs: 0, now: now)
         try await Task.sleep(until: now + MangoTimerReading.lifetime, clock: .continuous)
         mangoTime = reading.last
-        try await wait("loaded-1")
         mangoCueAnchor = sample.refreshedCueAnchor(previous: state, state: Self.sample(1),
                                                   ageMs: 0, existing: mangoCueAnchor)
         stateSampleId = "repeated-end"
