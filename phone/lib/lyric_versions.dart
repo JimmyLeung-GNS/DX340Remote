@@ -12,11 +12,13 @@ class LyricVersionsOnPlayer extends StatefulWidget {
     required this.session,
     required this.rememberChoice,
     required this.onSelect,
+    required this.onAdd,
   });
   final Remote remote;
   final Object session;
   final bool rememberChoice;
   final ValueChanged<SavedLyrics> onSelect;
+  final VoidCallback onAdd;
 
   @override
   State<LyricVersionsOnPlayer> createState() => _VersionsOnPlayerState();
@@ -100,13 +102,15 @@ class _VersionsOnPlayerState extends State<LyricVersionsOnPlayer> {
             'Current album · ${song.album}',
             style: const TextStyle(fontSize: 16, color: Color(0xffbaeaff)),
           ),
-        const SizedBox(height: 8),
-        Text(
-          widget.rememberChoice
-              ? 'Your choice is saved offline for this recording on this iPhone.'
-              : 'Choose lyrics for this recording. Playback stays the same.',
-          style: const TextStyle(color: Colors.white70, fontSize: 16),
-        ),
+        if (choices.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            widget.rememberChoice
+                ? 'Your choice is saved offline for this recording on this iPhone.'
+                : 'Choose lyrics for this recording. Playback stays the same.',
+            style: const TextStyle(color: Colors.white70, fontSize: 16),
+          ),
+        ],
         const SizedBox(height: 18),
         if (busy && _opening == null) ...[
           const LinearProgressIndicator(),
@@ -115,19 +119,36 @@ class _VersionsOnPlayerState extends State<LyricVersionsOnPlayer> {
         ],
         if (_message != null)
           Semantics(liveRegion: true, child: Text(_message!)),
-        if (page != null && choices.isEmpty && !page.limited && !busy)
-          const Text(
-            'No matching .lrc files found. Go back to add a file from this phone.',
-          ),
-        if (page?.limited == true)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
+        if (page != null && choices.isEmpty && !busy) ...[
+          Semantics(
+            liveRegion: true,
             child: Text(
-              choices.isEmpty
-                  ? 'The search stopped early. Reload the list or add a file from this phone.'
-                  : 'Only part of this artist’s library was checked.',
-              style: const TextStyle(color: Colors.white70),
+              page.limited
+                  ? 'The search stopped early. No match in the folders checked.'
+                  : 'No matching .lrc file in this artist’s folders.',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             ),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Add a timed .lrc file from this phone for synced lyrics. '
+            'Keep Lyrics open to follow the next song.',
+            style: TextStyle(color: Colors.white70, fontSize: 16, height: 1.4),
+          ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              onPressed: widget.onAdd,
+              icon: const Icon(CupertinoIcons.doc_text),
+              label: const Text('Add from phone'),
+            ),
+          ),
+        ],
+        if (choices.isNotEmpty && page?.limited == true)
+          const Text(
+            'Only part of this artist’s library was checked.',
+            style: TextStyle(color: Colors.white70),
           ),
         if (_message != null ||
             (!busy && (choices.isEmpty || page?.limited == true)))

@@ -14,10 +14,18 @@ internal class MusicLyrics {
                     val duration: Long, val item: Long, val number: Long)
     data class Binding(val file: MusicCatalog.File?, val song: Song, val key: String,
                        val albumAnchor: MusicCatalog.File? = null)
-    data class Document(val parent: List<String>, val name: String, val recording: MusicCatalog.File?) {
+    data class Document(val parent: List<String>, val name: String, val recording: MusicCatalog.File?,
+                        val checkFolder: Boolean = false, val anchor: MusicCatalog.File? = null) {
         fun recheck(song: Song, contents: MusicCatalog.Listing) {
-            if (recording != null) contents.checkLyrics(recording)
-            else if (standalone(song, parent, contents) != this) error("LYRICS_UNAVAILABLE")
+            if (recording == null) {
+                if (standalone(song, parent, contents) != this) error("LYRICS_UNAVAILABLE")
+                return
+            }
+            contents.checkLyrics(recording)
+            if (anchor != null && !anchor.matches(contents.rows.singleOrNull { it.name == anchor.entry.name }))
+                error("STALE_LIBRARY")
+            if (checkFolder && inFolder(song, parent, contents, MangoLyricMatch.Names(song.title)) != recording)
+                error("LYRICS_UNAVAILABLE")
         }
     }
     private data class Candidate(val file: MusicCatalog.File, val epoch: String, val previous: Song?,
@@ -77,7 +85,10 @@ internal class MusicLyrics {
             first.song.title != song.title && first.song.artist.isNotBlank() && first.song.album.isNotBlank() &&
             ((first.song.item >= 0 && song.item >= 0 && song.item != first.song.item) ||
                 (first.song.number > 0 && song.number > 0 && song.number != first.song.number))) {
-            val scoped = lookupKey(source + ":" + first.key, song) ?: return null
+            // Eligibility was checked against the actual package above.
+            // The album token scopes the digest only. Appending it to the
+            // package during validation used to reject Mango medley titles.
+            val scoped = fileKey(source + ":" + first.key, song)
             return Binding(null, song, scoped, first.file)
         }
         return Binding(null, song, key)
@@ -112,9 +123,11 @@ internal class MusicLyrics {
                 val stem = MangoLyricMatch.filenameTitle(song.title) ?: return null
                 if (!eligible(song.copy(title = stem))) return null
             }
-            return LyricClockSample.key("music-lrc:$source", song.epoch, song.title, song.artist,
-                song.album, song.duration, song.item, song.number)
+            return fileKey(source, song)
         }
+
+        private fun fileKey(scope: String, song: Song) = LyricClockSample.key(
+            "music-lrc:$scope", song.epoch, song.title, song.artist, song.album, song.duration, song.item, song.number)
 
         private fun eligible(song: Song) = song.duration in 1..86_400_000L && song.epoch.isNotBlank() &&
             MusicCatalog.validName(song.title) && MusicCatalog.validName(song.artist)
@@ -148,8 +161,9 @@ internal class MusicLyrics {
         }
 
         fun find(song: Song, listing: (List<String>) -> MusicCatalog.Listing): MusicCatalog.File? {
-            val path = album(song, listing) ?: return null
-            return inFolder(song, path, listing(path))
+            val names = MangoLyricMatch.Names(song.title)
+            val path = album(song.copy(title = names.lookupTitle), listing) ?: return null
+            return inFolder(song, path, listing(path), names)
         }
 
         // Apple recordings need not have an audio copy in shared Music. Only
@@ -169,7 +183,8 @@ internal class MusicLyrics {
                 val contents = listing(path)
                 inFolder(binding.song, path, contents) ?: return standalone(binding.song, path, contents)
             } else resolve(binding, listing) ?: return null
-            return Document(file.parent, sidecar(file) ?: return null, file)
+            val checkFolder = !allowStandalone && binding.file == null && MangoLyricMatch.Names(binding.song.title).hasVariants
+            return Document(file.parent, sidecar(file) ?: return null, file, checkFolder, binding.albumAnchor)
         }
 
         fun resolve(binding: Binding, listing: (List<String>) -> MusicCatalog.Listing): MusicCatalog.File? {
@@ -178,12 +193,14 @@ internal class MusicLyrics {
             if (anchor.revision != binding.song.epoch || sidecar(anchor) == null) return null
             val contents = listing(anchor.parent)
             if (!anchor.matches(contents.rows.singleOrNull { it.name == anchor.entry.name })) return null
-            return inFolder(binding.song, anchor.parent, contents)?.takeUnless { it.entry == anchor.entry }
+            val names = MangoLyricMatch.Names(binding.song.title)
+            return inFolder(binding.song, anchor.parent, contents, names)?.takeUnless { it.entry == anchor.entry }
         }
 
-        private fun inFolder(song: Song, path: List<String>, contents: MusicCatalog.Listing): MusicCatalog.File? {
+        private fun inFolder(song: Song, path: List<String>, contents: MusicCatalog.Listing,
+                             names: MangoLyricMatch.Names? = null): MusicCatalog.File? {
             val file = contents.rows.singleOrNull {
-                !it.directory && matchesTitle(it.name, song.title)
+                !it.directory && (names?.accepts(it.name) ?: matchesTitle(it.name, song.title))
             }?.takeIf(contents::hasLyrics) ?: return null
             return MusicCatalog.File(path, file, song.epoch)
         }

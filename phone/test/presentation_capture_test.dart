@@ -185,10 +185,21 @@ void main() {
     final r = Remote(bridge);
     await t.pumpWidget(DX340App(remote: r));
     final changing = bridge.present(r);
-    for (var i = 0; i < 20; i++) {
+    var sawEmptyList = false;
+    for (var i = 0; i < 36; i++) {
       await t.pump(const Duration(milliseconds: 80));
+      if (find.text('Add from phone').evaluate().isNotEmpty) {
+        sawEmptyList = true;
+        expect(find.text('Interlude'), findsOneWidget);
+        expect(find.text('City lights'), findsNothing);
+        expect(find.textContaining('search stopped early'), findsOneWidget);
+      }
     }
-    expect(bridge.reads, ['7' * 64, '8' * 64]);
+    expect(sawEmptyList, isTrue);
+    expect(bridge.lists, 1);
+    expect(bridge.reads, ['7' * 64, '6' * 64, '8' * 64]);
+    expect(find.text('Interlude'), findsNothing);
+    expect(find.text('Add from phone'), findsNothing);
     expect(calls, ['lyricDecodeProbe']);
     expect(find.text('Night Crossing').hitTestable(), findsOneWidget);
     expect(find.text('City lights'), findsNothing);
@@ -203,7 +214,7 @@ void main() {
     await changing;
     await t.pump();
     expect(t.widget<Text>(active).data, 'Signal fires');
-    expect(bridge.reads, ['7' * 64, '8' * 64]);
+    expect(bridge.reads, ['7' * 64, '6' * 64, '8' * 64]);
     expect(find.text('Last 6:50'), findsOneWidget);
     expect(find.text('Synced'), findsNothing);
     expect(find.text('Timed'), findsOneWidget);

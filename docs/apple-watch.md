@@ -50,7 +50,7 @@ Use the updated Companion and keep the Watch connected to the DX340. The [Series
 
 ### Follow the next song on Watch build 7
 
-For the latest changes, use **Watch 8** with **iPhone 7**. The release label is at the bottom of the Watch main screen and in **Setup → Connection help** on the phone. [Check the installed releases on Mac](mac-iphone-quickstart.md#check-the-installed-builds-first) before diagnosing an older copy.
+For the latest changes, use **Watch 8** with **iPhone 8**. The release label is at the bottom of the Watch main screen and in **Setup → Connection help** on the phone. [Check the installed releases on Mac](mac-iphone-quickstart.md#check-the-installed-builds-first) before diagnosing an older copy.
 
 Leave **Lyrics** open with the Watch awake. When a new track starts in the same player session, the previous lines clear. Companion checks for a matching file in the shared Music folder. The Watch starts following that file automatically. If the new track has only an iPhone copy, use **Send to Apple Watch** again for that song. Changing music apps, losing the connection or dimming ends the open reader.
 

@@ -1,5 +1,9 @@
 # Development verification on GitHub
 
+## 26 December 2026 · Empty Music results
+
+The [new regression](test-results/2026-12-26-music-results.md) adds a missing recording between the two timed songs in the shared phone change capture. **Find in Music** returns an empty partial list. The next file must arrive without tapping a reopen button. The same simulator run still checks decoding, late timing and the stale 06:50 cue. See the report for the previous verified runs and the separate physical device checks.
+
 ## 26 December 2026 · Stale time, restart and Watch reader
 
 On [42010d84](https://github.com/JimmyLeung-GNS/DX340Remote/commit/42010d84e53d7f626e8546f9c9d9176340bbd417), [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51888442827), [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51888442881) and [staged preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51888442792) passed. The verified artifacts included 106 Swift tests, 1,718 Flutter tests, 39 shared captures, Live Lyrics, unsigned iPhone build 5 with its matching extension and the unsigned Watch app with launcher. The staged runner passed preflight and simulation. Reviewing the new screenshot exposed a misleading **Synced** label beside **Last 6:50**.

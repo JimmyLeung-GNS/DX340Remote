@@ -160,6 +160,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   bool _volumeOpen = false;
   bool _busy = false;
   bool _sendingWatch = false;
+  bool _savingCopy = false;
   bool _hadFreshReading = false;
   bool get _freshReading => r.mangoTimer.value?.stale == false;
   Object? _readerScope;
@@ -246,10 +247,14 @@ class _LyricsPageState extends State<_LyricsPage> {
     // A Watch message is a one-shot offer of the old recording. Its
     // acknowledgement cannot keep the phone waiting or send the next song.
     final watchOffer = _panel == _Panel.options && _watchNotice.isNotEmpty;
+    // A local results list belongs to the old song, just like its words.
+    // Drop it and resume the reader. Never reopen the list, choose a version
+    // or repeat a save on behalf of the new recording.
+    final localReader = _panel == _Panel.reader || _panel == _Panel.music;
     if (_readerScope != r.lyricReaderScope ||
         r.lyricSession != null ||
-        (_panel != _Panel.reader && !watchOffer) ||
-        (_busy && !_sendingWatch) ||
+        (!localReader && !watchOffer) ||
+        (_busy && !_sendingWatch && !_savingCopy) ||
         _volumeOpen) {
       _stopFollowing();
       return;
@@ -286,7 +291,9 @@ class _LyricsPageState extends State<_LyricsPage> {
     if (!current) {
       widget.lookup.cancel();
       _cancelTranslation();
-      if (_sendingWatch) _busy = _sendingWatch = false;
+      if (_sendingWatch || _savingCopy) {
+        _busy = _sendingWatch = _savingCopy = false;
+      }
       _panel = _Panel.reader;
       _received = null;
       _versions = null;
@@ -415,7 +422,7 @@ class _LyricsPageState extends State<_LyricsPage> {
     final data = choice.offsetMs == _offset
         ? choice
         : SavedLyrics(choice.document, choice.source, offsetMs: _offset);
-    setState(() => _busy = true);
+    setState(() => _busy = _savingCopy = true);
     if (firstChoice) {
       // Opening the player panel can skip the normal offline lookup. Protect
       // existing copies even when Apple reports a rounded duration this time.
@@ -423,7 +430,7 @@ class _LyricsPageState extends State<_LyricsPage> {
       if (!mounted || !current) return;
       if (previous != null || file != r.lyricStorageKey || _chosen != choice) {
         setState(() {
-          _busy = false;
+          _busy = _savingCopy = false;
           if (previous != null) {
             _saved = previous;
             _notice = 'Your offline copy is unchanged.';
@@ -439,7 +446,7 @@ class _LyricsPageState extends State<_LyricsPage> {
         : await r.savedLyrics!.save(file, data);
     if (!mounted || !current) return;
     setState(() {
-      _busy = false;
+      _busy = _savingCopy = false;
       if (success) {
         _saved = remove ? null : data;
         if (!remove) _chosen = data;
@@ -668,7 +675,7 @@ class _LyricsPageState extends State<_LyricsPage> {
       'Apple Music couldn’t open its lyrics panel. Check the player for a prompt.',
     'LYRICS_UNAVAILABLE'
         when _received?['fromPanel'] != true && r.canChooseMusicLyrics =>
-      'No exact match. Use Find in Music to choose a recording or add a file from this phone.',
+      'No exact match in Music. Use Find in Music to check other recordings or add a timed .lrc file.',
     'LYRICS_UNAVAILABLE' when _received?['fromPanel'] != true =>
       'No readable .lrc file matched this song in Music. Add a full LRC or text file and save it for offline use.',
     'LYRICS_UNAVAILABLE' when r.canChooseMusicLyrics =>
@@ -1257,6 +1264,7 @@ class _LyricsPageState extends State<_LyricsPage> {
                           remote: r,
                           session: widget.session,
                           rememberChoice: _rememberMusic,
+                          onAdd: () => _open(_Panel.paste),
                           onSelect: (lyrics) {
                             if (!current || _panel != _Panel.music) return;
                             _musicChoice = lyrics;

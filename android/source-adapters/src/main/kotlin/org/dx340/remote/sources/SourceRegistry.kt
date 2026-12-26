@@ -649,7 +649,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             val current = { authorized() && generation == selectionGeneration && currentMusicLyrics() == binding }
             if (version == "list") {
                 lyricVersions.clear(checkNotNull(owner))
-                return music.versions(binding.song, current) { matches, issue ->
+                return music.versions(binding.song, selected == PACKAGES.first(), current) { matches, issue ->
                     if (!current()) done(null, "EXPIRED_ITEM")
                     else if (matches == null || issue != null) done(null, issue ?: "LYRICS_UNAVAILABLE")
                     else done(lyricVersions.offer(checkNotNull(owner), binding,

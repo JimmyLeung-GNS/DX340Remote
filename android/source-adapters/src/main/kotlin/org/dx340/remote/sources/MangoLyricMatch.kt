@@ -40,14 +40,44 @@ internal object MangoLyricMatch {
         return title.filterNot { it in ":<>/?*|\"" }.trim().takeIf(MusicCatalog::validName)
     }
 
+    /** Only compare existing names. Some desktop transfers omit forbidden
+     * characters, others substitute typographic quotes or question marks.
+     * None of these spellings changes the key or proves the recording. */
+    class Names(title: String) {
+        val lookupTitle = filenameTitle(title) ?: title
+        private val spellings = buildSet {
+            add(title)
+            add(lookupTitle)
+            if ('"' in title || '?' in title) {
+                val quoted = title.replace('"', '”').replace('?', '？')
+                filenameTitle(quoted)?.let { add(it) }
+            }
+        }
+        val hasVariants get() = spellings.size > 1
+        fun accepts(name: String) = spellings.any { MusicLyrics.matchesTitle(name, it) }
+    }
+
+    /** For a changed filename, always require the original title and artist.
+     * Only the explicit recording picker can request a different take. */
+    private fun verified(song: MusicLyrics.Song, tags: Tags, explicit: Boolean = false): Boolean =
+        MusicLyrics.sameTag(tags.title, song.title) && MusicLyrics.sameTag(tags.artist, song.artist) &&
+            (explicit || (MusicLyrics.sameTag(tags.album, song.album) &&
+                tags.durationMs != null && tags.durationMs in 1..86_400_000L &&
+                tags.durationMs in (song.duration - 1)..(song.duration + 1)))
+
+    fun acceptsRecording(song: MusicLyrics.Song, name: String, tags: Tags, explicit: Boolean): Boolean {
+        if (MusicLyrics.matchesTitle(name, song.title)) return explicit || consistent(song, tags)
+        return Names(song.title).accepts(name) && verified(song, tags, explicit)
+    }
+
     fun find(binding: MusicLyrics.Binding, expired: () -> Boolean,
              listing: (List<String>) -> MusicCatalog.Listing,
              metadata: (MusicCatalog.File) -> Tags?): MusicLyrics.Document? {
         val song = binding.song
         if (binding.file != null || binding.albumAnchor != null || !MusicCatalog.validName(song.album) ||
             MusicLyrics.lookupKey("com.ibasso.music", song) != binding.key || expired()) return null
-        val stem = filenameTitle(song.title) ?: song.title
-        val artist = MusicLyrics.artistDirectory(song.copy(title = stem), listing) ?: return null
+        val names = Names(song.title)
+        val artist = MusicLyrics.artistDirectory(song.copy(title = names.lookupTitle), listing) ?: return null
         val pending = ArrayDeque<List<String>>()
         pending.add(listOf(artist))
         var directories = 0
@@ -68,8 +98,7 @@ internal object MangoLyricMatch {
                     pending.add(path + entry.name)
                     continue
                 }
-                if (!MusicLyrics.matchesTitle(entry.name, song.title) &&
-                    (stem == song.title || !MusicLyrics.matchesTitle(entry.name, stem))) continue
+                if (!names.accepts(entry.name)) continue
                 // Even a recording without lyrics can make the result ambiguous.
                 if (!entry.canCheckDuration || ++candidates > MusicLyricVersions.MAX_MATCHES || expired()) return null
                 val file = MusicCatalog.File(path, entry, song.epoch)
@@ -77,10 +106,7 @@ internal object MangoLyricMatch {
                 val duration = tags.durationMs?.takeIf { it in 1..86_400_000L } ?: return null
                 // Mango and the platform extractor can round the last sample differently.
                 if (duration !in (song.duration - 1)..(song.duration + 1)) continue
-                if (match != null || !entry.playable || !page.hasLyrics(entry) ||
-                    !MusicLyrics.sameTag(tags.title, song.title) ||
-                    !MusicLyrics.sameTag(tags.artist, song.artist) ||
-                    !MusicLyrics.sameTag(tags.album, song.album)) return null
+                if (match != null || !entry.playable || !page.hasLyrics(entry) || !verified(song, tags)) return null
                 match = file
             }
         }

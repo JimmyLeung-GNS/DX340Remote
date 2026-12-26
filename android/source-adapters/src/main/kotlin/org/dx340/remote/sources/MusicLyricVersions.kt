@@ -83,13 +83,15 @@ internal class MusicLyricVersions {
         // At equal priority, scan albums before discs. Never inspect another
         // artist, a lyric body or an audio file while preparing the choices.
         fun find(song: MusicLyrics.Song, listing: (List<String>) -> MusicCatalog.Listing): Matches =
-            find(song, { false }, listing)
+            find(song, { false }, listing = listing)
 
         // A bounded search can still offer verified choices. A time limit is
         // never interpreted as a complete search or an automatic selection.
-        fun find(song: MusicLyrics.Song, outOfTime: () -> Boolean,
+        fun find(song: MusicLyrics.Song, outOfTime: () -> Boolean, mango: Boolean = false,
                  listing: (List<String>) -> MusicCatalog.Listing): Matches {
-            val artist = MusicLyrics.artistDirectory(song, listing) ?: return Matches(emptyList(), false)
+            val names = if (mango) MangoLyricMatch.Names(song.title) else null
+            val lookup = if (names == null) song else song.copy(title = names.lookupTitle)
+            val artist = MusicLyrics.artistDirectory(lookup, listing) ?: return Matches(emptyList(), false)
             val order = AlbumOrder(song)
             val folders = java.util.PriorityQueue(compareByDescending<List<String>> { order.rank(it) }
                 .thenBy { it.size }.thenBy { it.getOrNull(1) }.thenBy { it.getOrNull(2) })
@@ -111,7 +113,8 @@ internal class MusicLyricVersions {
                     if (++examined > MAX_ENTRIES) return result(true)
                     if (entry.directory) {
                         if (parent.size >= 3) limited = true else folders.add(parent + entry.name)
-                    } else if (page.hasLyrics(entry) && MusicLyrics.matchesTitle(entry.name, song.title)) {
+                    } else if (page.hasLyrics(entry) &&
+                        (names?.accepts(entry.name) ?: MusicLyrics.matchesTitle(entry.name, song.title))) {
                         if (files.size == MAX_MATCHES) return result(true)
                         files += MusicCatalog.File(parent, entry, song.epoch)
                     }

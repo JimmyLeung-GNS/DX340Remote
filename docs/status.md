@@ -1,5 +1,13 @@
 # Implementation status
 
+## 26 December 2026 · 16:47 HKT · Empty results and the next song
+
+[Physical results and next Apple checks](test-results/2026-12-26-music-results.md). Both Android updates were verified in place. DX340 Companion `08a3483a…` now finds a Mango recording whose title lost a slash during transfer. Pixel 9a Remote **0.2.0 (8)** `94fe67a8…` followed 14 → 15 from the empty local results list while the DX340 slept. Build 7 needed an extra tap. The saved copy returned automatically on 21 → 22 and reopened offline after a process restart. Twelve visible clock comparisons were within one second. The last direct reading stayed marked old after sleep. Both sources are paused.
+
+Android passed 171 tests. Flutter 3.41.4 passed analysis, 283 focused and 1,677 wider tests, Android Release and lint. Windows passed 59 Mac preparation, checkpoint and transfer tests. Three workflows passed for the preceding `6b9a48df`. Verify the next head independently.
+
+The checked Apple Music song still has a cover and no matching file. Of 3,066 public FLAC/WAV files, 1,481 had same-name LRC files. Do not project this inventory onto Apple Music or treat it as playback verification. Last physically confirmed iPhone and Watch builds remain **2 and 6**. Both new targets are **8**. Personal installation, real elapsed-time comparisons, natural changes and Watch transfer remain open. Preserve earlier failures and the separate field, accessory, unplugged and network-isolation checks.
+
 ## 26 December 2026 · 15:11 HKT · Offline lyrics before the first clock
 
 [Results and next device checks](test-results/2026-12-26-file-before-clock.md). The Pixel now runs Remote **0.2.0 (7)** `22d866ed…`. The DX340 retains Companion `83342745…`. A natural Mango change with the player asleep opened the saved recording. A fresh phone process reused it with zero lyric requests. Ten of twelve short visible clock comparisons matched exactly. Two were a second apart. After screen sleep the last observed 0:14 stayed marked old. Both players are paused.

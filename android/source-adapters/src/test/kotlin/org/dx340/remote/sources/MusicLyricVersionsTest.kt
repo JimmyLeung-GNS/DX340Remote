@@ -42,6 +42,30 @@ class MusicLyricVersionsTest {
         assertFalse(page.toString().contains(".lrc"))
     }
 
+    @Test fun onlyMangoOffersAFileWithMissingOrSubstitutedPunctuation() {
+        for ((title, spelling) in listOf("One</Two" to "OneTwo", "One: Two" to "One Two",
+            "One?" to "One？", "One?" to "One", "Part \"A\"" to "Part ”A”")) {
+            val track = song.copy(title = title)
+            fun read(mango: Boolean) = MusicLyricVersions.find(track, { false }, mango) { path ->
+                when (path) {
+                    emptyList<String>() -> folders("Band", "Other")
+                    listOf("Band") -> folders("Tour")
+                    listOf("Band", "Tour") -> tracks("04. $spelling.wav", "04. $spelling (Reprise).flac")
+                    else -> error("must not leave the artist")
+                }
+            }
+            val matches = read(true)
+            assertFalse(matches.limited)
+            assertEquals("04. $spelling.wav", matches.files.single().entry.name)
+            assertTrue(read(false).files.isEmpty())
+        }
+        for (unsafe in listOf("/root", "../Test", "a/../b", "a\\b", "Test//Two", "Test/")) {
+            assertTrue(MusicLyricVersions.find(song.copy(title = unsafe), { false }, true) {
+                error("invalid title")
+            }.files.isEmpty())
+        }
+    }
+
     @Test fun longMultibyteLabelsStayWithinOneReplyAndDoNotOfferHiddenHandles() {
         val long = "漢".repeat(255)
         val cards = List(24) { MusicCatalog.File(listOf("Band", long, long),

@@ -2,7 +2,7 @@
 
 ## Check the installed builds first
 
-**26 December 2026.** The current targets are shared Remote and LyricsLive **0.2.0 (7)** and Watch and launcher **0.2.0 (8)**. Start with [the physical checklist](test-results/2026-12-26-file-before-clock.md#physical-apple-checks). Earlier build labels below belong to prior checkpoints.
+**26 December 2026.** Use **0.2.0 (8)** for shared Remote, LyricsLive, Watch and its launcher. Start with [the physical checklist](test-results/2026-12-26-music-results.md#physical-apple-checks). Earlier build labels below belong to prior checkpoints.
 
 On the authorized Mac, use the local identifiers from `xcrun devicectl list devices`. Run the following from the repository root before and after installation. Omit the flag for an unavailable device. For an existing custom app ID, add `--bundle-id` with that iPhone bundle ID.
 
@@ -16,7 +16,7 @@ This uses [Apple's device command line](https://developer.apple.com/documentatio
 * **DIFFERENT_VERSION** identifies a different release. Check the approved team and existing app ID before any in-place update.
 * **NOT_LISTED** means the filtered query returned no rows. **UNKNOWN** means the device or result could not be verified. Neither justifies removing an app, changing a pairing or clearing data. The command returns 2 unless all selected versions match.
 
-On phone build 7, open **Setup → Connection help**. On Watch build 8, scroll to the end of the main screen. Compare those labels with the read-back. Earlier releases may have no label.
+On phone build 8, open **Setup → Connection help**. On Watch build 8, scroll to the end of the main screen. Compare those labels with the read-back. Earlier releases may have no label.
 
 ### Historical build notes
 

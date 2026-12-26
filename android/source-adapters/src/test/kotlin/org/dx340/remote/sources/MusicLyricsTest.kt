@@ -171,6 +171,53 @@ class MusicLyricsTest {
         assertNull(lookup.request("mango", next, true, 15000)?.albumAnchor)
     }
 
+    @Test fun nextSongWithDroppedPunctuationUsesOnlyTheConfirmedFolder() {
+        val original = file.copy(revision = song.epoch)
+        lookup.dispatched(original, song.epoch, old, 0)
+        assertSame(original, lookup.request("com.ibasso.music", song, true, 100)?.file)
+        for ((title, name) in listOf("Part: Two" to "Part Two", "Set</Two" to "SetTwo", "Echo?" to "Echo？")) {
+            val next = song.copy(title = title, item = 4, number = 4)
+            val following = lookup.request("com.ibasso.music", next, true, 12_000)!!
+            assertSame(original, following.albumAnchor)
+            val candidate = file.entry.copy(name = "04. $name.wav")
+            fun doc(vararg entries: MusicCatalog.Entry) = MusicLyrics.document(following, false) {
+                assertEquals(original.parent, it)
+                MusicCatalog.Listing(entries.toList(), setOf("04. $name.lrc"))
+            }
+            val found = checkNotNull(doc(original.entry, candidate))
+            assertEquals("04. $name.lrc", found.name)
+            fun recheck(vararg entries: MusicCatalog.Entry) = runCatching {
+                found.recheck(next, MusicCatalog.Listing(entries.toList(), setOf("04. $name.lrc")))
+            }.exceptionOrNull()?.message
+            assertNull(recheck(original.entry, candidate))
+            assertEquals("STALE_LIBRARY", recheck(original.entry.copy(modified = 42), candidate))
+            assertEquals("LYRICS_UNAVAILABLE", recheck(original.entry, candidate, candidate.copy(name = "$name.m4a")))
+            assertNull(doc(candidate))
+            assertNull(doc(original.entry.copy(bytes = 42), candidate))
+            assertNull(doc(original.entry, candidate, candidate.copy(name = "$name.m4a")))
+            if ('/' !in title) assertNull(doc(original.entry, candidate, candidate.copy(name = "$title.flac")))
+            assertNull(doc(original.entry, candidate.copy(name = "04. $name live.wav")))
+        }
+    }
+
+    @Test fun exactAlbumWithChangedFilenameCannotExpandAppleLookup() {
+        val next = song.copy(title = "Part: Two")
+        val entry = file.entry.copy(name = "04. Part Two.wav")
+        fun read(apple: Boolean): MusicLyrics.Document? {
+            val source = if (apple) "com.apple.android.music" else "com.ibasso.music"
+            val binding = MusicLyrics.Binding(null, next, MusicLyrics.lookupKey(source, next)!!)
+            return MusicLyrics.document(binding, apple) { path ->
+                when (path.size) {
+                    0 -> MusicCatalog.Listing(listOf(MusicCatalog.Entry(song.artist, true, 0, 0)))
+                    1 -> MusicCatalog.Listing(listOf(MusicCatalog.Entry(song.album, true, 0, 0)))
+                    else -> MusicCatalog.Listing(listOf(entry), setOf("04. Part Two.lrc"))
+                }
+            }
+        }
+        assertEquals(entry, read(false)?.recording?.entry)
+        assertNull(read(true))
+    }
+
     @Test fun noFolderReuseAcrossAnAlbumArtistSessionOrUnknownOrdinal() {
         val next = song.copy(title = "Second", item = 4, number = 4)
         for (other in listOf(next.copy(artist = "Different"), next.copy(album = "Another"),

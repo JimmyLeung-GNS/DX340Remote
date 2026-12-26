@@ -161,6 +161,40 @@ class MangoLyricMatchTest {
         }
     }
 
+    @Test fun alternateQuoteAndQuestionMarkNeedOriginalTags() {
+        for ((original, stem) in listOf("Part \"One\"" to "Part ”One”", "Intro?" to "Intro？")) {
+            val song = song.copy(title = original)
+            val entry = file.copy(name = "08. $stem.flac")
+            val page = MusicCatalog.Listing(listOf(entry), setOf("08. $stem.lrc"))
+            val library = tree + (folder to page)
+            assertEquals("08. $stem.lrc", find(library, binding(song)) { tags.copy(title = original) }?.name)
+            assertNull(find(library, binding(song)) { tags.copy(title = stem) })
+            assertNull(find(library, binding(song)) { tags.copy(title = original, artist = null) })
+            assertNull(find(library, binding(song)) { tags.copy(title = original, durationMs = song.duration - 2) })
+        }
+    }
+
+    @Test fun changedSpellingRequiresOriginalMetadataEvenWithAnAlbumAnchor() {
+        val original = song.copy(title = "One</Two")
+        val expected = tags.copy(title = original.title)
+        fun accepts(input: MangoLyricMatch.Tags, manual: Boolean = false) =
+            MangoLyricMatch.acceptsRecording(original, "09. OneTwo.flac", input, manual)
+        assertTrue(accepts(expected))
+        assertTrue(accepts(expected.copy(durationMs = song.duration + 1)))
+        for (other in listOf(expected.copy(artist = ""), expected.copy(title = null),
+                expected.copy(title = "OneTwo"), expected.copy(artist = "Other"))) {
+            assertFalse(accepts(other))
+            assertFalse(accepts(other, true))
+        }
+        for (other in listOf(expected.copy(album = null), expected.copy(album = "Other night"),
+                expected.copy(durationMs = null), expected.copy(durationMs = song.duration + 2))) {
+            assertFalse(accepts(other))
+            assertTrue(accepts(other, true))
+        }
+        assertFalse(MangoLyricMatch.acceptsRecording(original, "Another.flac", expected, true))
+        assertTrue(MangoLyricMatch.acceptsRecording(song, name, tags.copy(artist = null), false))
+    }
+
     @Test fun conflictingRecordingNeverWinsFromTheFolderName() {
         assertTrue(MangoLyricMatch.consistent(song, tags))
         assertTrue(MangoLyricMatch.consistent(song, tags.copy(artist = null, durationMs = 129_999)))

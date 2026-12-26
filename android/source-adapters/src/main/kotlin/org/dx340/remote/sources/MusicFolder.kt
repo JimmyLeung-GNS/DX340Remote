@@ -101,12 +101,12 @@ class MusicFolder(private val context: Context, private val main: Handler) {
         return MusicCatalog.Listing(children(folder, null, signal, sidecars), sidecars)
     }
 
-    internal fun versions(song: MusicLyrics.Song, allowed: () -> Boolean,
+    internal fun versions(song: MusicLyrics.Song, mango: Boolean, allowed: () -> Boolean,
                           done: (MusicLyricVersions.Matches?, String?) -> Unit) {
         val deadline = SystemClock.elapsedRealtime() + VERSION_SCAN_MS
         task(null, allowed, { signal ->
             require(shared(context))
-            MusicLyricVersions.find(song, { SystemClock.elapsedRealtime() >= deadline }) { listing(it, signal) }
+            MusicLyricVersions.find(song, { SystemClock.elapsedRealtime() >= deadline }, mango) { listing(it, signal) }
         }, timeoutMs = VERSION_TIMEOUT_MS) { matches, issue ->
             if (!shared(context)) done(null, "EXPIRED_ITEM") else done(matches, issue)
         }
@@ -150,9 +150,11 @@ class MusicFolder(private val context: Context, private val main: Handler) {
             require(shared(context))
             val list = { path: List<String> -> listing(path, signal) }
             val direct = MusicLyrics.document(binding, allowStandalone, list)
-            if (!explicitChoice && !allowStandalone && direct?.recording != null) {
+            if (!allowStandalone && direct?.recording != null &&
+                (!explicitChoice || !MusicLyrics.matchesTitle(direct.recording.entry.name, binding.song.title))) {
                 val tags = recordingTags(direct.recording, signal)
-                if (tags == null || !MangoLyricMatch.consistent(binding.song, tags)) error("LYRICS_UNAVAILABLE")
+                if (tags == null || !MangoLyricMatch.acceptsRecording(binding.song, direct.recording.entry.name,
+                        tags, explicitChoice)) error("LYRICS_UNAVAILABLE")
             }
             val document = direct ?: if (unboundMango) MangoLyricMatch.find(binding,
                     { signal.isCanceled || SystemClock.elapsedRealtime() >= deadline }, list

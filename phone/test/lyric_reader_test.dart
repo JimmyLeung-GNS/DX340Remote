@@ -61,6 +61,7 @@ class _MemoryStore extends LyricStore {
   _MemoryStore(this.saved) : super(() async => null);
   SavedLyrics? saved;
   final copies = <String, SavedLyrics>{};
+  Completer<void>? holdSave;
   int writes = 0;
   @override
   Future<SavedLyrics?> read(String key) async => copies[key] ?? saved;
@@ -73,6 +74,11 @@ class _MemoryStore extends LyricStore {
   @override
   Future<bool> save(String key, SavedLyrics data) async {
     writes++;
+    if (holdSave case final pending?) {
+      await pending.future;
+      copies[key] = data;
+      return true;
+    }
     saved = data;
     return true;
   }
@@ -491,7 +497,184 @@ void _mangoClockTests(TargetPlatform platform) {
   );
 }
 
+Json _nextWithVersions({bool apple = false}) {
+  final next = _nextSong('Next song', 'd', '8', apple: apple);
+  next['state']['capabilities']['canChooseMusicLyrics'] = true;
+  return next;
+}
+
+Future<Json> _nextOrVersions(Json args) async {
+  if (args['key'] == '8' * 64) {
+    return _local('[00:01]Next cue')..['key'] = args['key'];
+  }
+  return _versionsResponse(args);
+}
+
+void _localHandoffTests(TargetPlatform platform) {
+  for (final partial in [false, true]) {
+    testWidgets(
+      '$platform offline handoff stops at Add from phone, partial $partial',
+      (t) async {
+        final (r, bridge, store) = await _mount(
+          t,
+          platform,
+          size: const Size(320, 640),
+          scale: 1.6,
+          initial: _versionsState(apple: true),
+          read: (args) async {
+            if (args['version'] == 'list') {
+              return _versionsPage()
+                ..['items'] = []
+                ..['limited'] = partial;
+            }
+            return _nextOrVersions(args);
+          },
+        );
+        Future<void> open(String label) async {
+          final target = find.text(label);
+          await t.scrollUntilVisible(
+            target,
+            140,
+            scrollable: find
+                .descendant(
+                  of: find.byType(ListView),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+          await _tap(t, target);
+        }
+
+        await open('Find in Music');
+        expect(
+          find.textContaining('No matching .lrc'),
+          partial ? findsNothing : findsOneWidget,
+        );
+        expect(
+          find.textContaining('search stopped early'),
+          partial ? findsOneWidget : findsNothing,
+        );
+        await open('Add from phone');
+        expect(find.text('Add your lyrics'), findsOneWidget);
+        expect(bridge.calls.map((c) => c.$1), ['lyrics', 'lyrics']);
+        r.accept(_nextWithVersions(apple: true));
+        await t.pump(const Duration(seconds: 2));
+        await t.pumpAndSettle();
+        expect(find.text('Next cue'), findsNothing);
+        expect(find.text('Open current lyrics'), findsOneWidget);
+        expect(bridge.calls.where((c) => c.$1 == 'lyrics'), hasLength(2));
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+  }
+  for (final apple in [false, true]) {
+    for (final stage in ['empty', 'partial', 'ready', 'loading', 'opening']) {
+      testWidgets(
+        '$platform offline handoff from $stage Music results, Apple $apple',
+        (t) async {
+          final late = Completer<Json>();
+          final (r, bridge, store) = await _mount(
+            t,
+            platform,
+            initial: _versionsState(apple: apple),
+            read: (args) async {
+              if (args['version'] == 'list') {
+                if (stage == 'loading') return late.future;
+                if (stage == 'empty' || stage == 'partial') {
+                  return _versionsPage()
+                    ..['items'] = []
+                    ..['limited'] = stage == 'partial';
+                }
+              }
+              if (args['version'] == '1' * 32) return late.future;
+              return _nextOrVersions(args);
+            },
+          );
+          await t.tap(find.text('Find in Music'));
+          await t.pump();
+          if (stage != 'loading') await t.pumpAndSettle();
+          if (stage == 'opening') {
+            await t.tap(find.text('Concert 1'));
+            await t.pump();
+          }
+          expect(
+            r.readingPlayerLyrics,
+            stage == 'opening' || stage == 'loading',
+          );
+          r.accept(_nextWithVersions(apple: apple));
+          await t.pump();
+          expect(find.text('Concert 1'), findsNothing);
+          expect(find.text('Reload list'), findsNothing);
+          await t.pump(const Duration(milliseconds: 750));
+          await t.pumpAndSettle();
+          expect(find.text('Next cue'), findsOneWidget);
+          if (stage == 'loading') late.complete(_versionsPage());
+          if (stage == 'opening') {
+            late.complete(_local('[00:01]Old cue')..['version'] = '1' * 32);
+          }
+          await t.pumpAndSettle();
+          expect(find.text('Next cue'), findsOneWidget);
+          expect(find.text('Old cue'), findsNothing);
+          expect(find.text('Open current lyrics'), findsNothing);
+          final reads = bridge.calls.where((c) => c.$1 == 'lyrics');
+          expect(reads.map((c) => c.$2['version']), [
+            null,
+            'list',
+            if (stage == 'opening') '1' * 32,
+            null,
+          ]);
+          expect(reads.every((c) => c.$2['musicFile'] == true), isTrue);
+          expect(reads.last.$2['key'], '8' * 64);
+          expect(store.writes, 0);
+          await t.pumpWidget(const SizedBox());
+        },
+      );
+    }
+  }
+
+  testWidgets(
+    '$platform offline handoff keeps a pending save tied to the first song',
+    (t) async {
+      final (r, bridge, store) = await _mount(
+        t,
+        platform,
+        initial: _versionsState(),
+        read: _nextOrVersions,
+      );
+      final key = r.lyricStorageKey!;
+      store.holdSave = Completer<void>();
+      await _tap(t, find.text('Find in Music'));
+      await t.tap(find.text('Concert 1'));
+      await t.pump();
+      if (platform != TargetPlatform.iOS) {
+        await t.pumpAndSettle();
+        await t.tap(find.byTooltip('Save offline'));
+      }
+      await t.pump();
+      expect(store.writes, 1);
+      expect(store.copies, isEmpty);
+      r.accept(_nextWithVersions());
+      await t.pump();
+      expect(find.text('Chosen version'), findsNothing);
+      await t.pump(const Duration(milliseconds: 750));
+      await t.pumpAndSettle();
+      expect(find.text('Next cue'), findsOneWidget);
+      store.holdSave!.complete();
+      await t.pumpAndSettle();
+      expect(store.copies.keys, [key]);
+      expect(r.lyricStorageKey, isNot(key));
+      expect(find.text('Next cue'), findsOneWidget);
+      expect(find.text('Chosen version'), findsNothing);
+      expect(find.textContaining('Saved on this phone'), findsNothing);
+      expect(bridge.calls.last.$2, {'key': '8' * 64, 'musicFile': true});
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+}
+
 void _followSongTests(TargetPlatform platform) {
+  _localHandoffTests(platform);
   testWidgets(
     '$platform keeps the paused Mango time while reading and after a miss',
     (t) async {

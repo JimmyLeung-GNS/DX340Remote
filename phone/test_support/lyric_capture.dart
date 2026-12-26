@@ -6,6 +6,7 @@ import 'package:dx340_phone/lyric_store.dart';
 import 'package:dx340_phone/lyrics.dart';
 import 'package:dx340_phone/remote.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart' show IconButton, ListTile;
 
 class LyricCaptureBridge implements RemoteBridge {
   LyricCaptureBridge({this.playerVolume = false});
@@ -98,8 +99,17 @@ class LyricCaptureBridge implements RemoteBridge {
 /// Open the real reader once, change recordings under it and exercise the
 /// simulator's Swift decoder without a BLE connection or any private files.
 class LyricChangeCapture implements RemoteBridge {
+  bool _missing = false;
   bool _changed = false;
+  int lists = 0;
   final reads = <String>[];
+  String get _key =>
+      (_changed
+          ? '8'
+          : _missing
+          ? '6'
+          : '7') *
+      64;
 
   @override
   Stream<dynamic> get events => const Stream.empty();
@@ -109,17 +119,32 @@ class LyricChangeCapture implements RemoteBridge {
     final state = object(base['state']);
     return {
       ...base,
-      'stateSampleId': _changed ? 'later' : 'first',
+      'stateSampleId': _changed
+          ? 'later'
+          : _missing
+          ? 'missing'
+          : 'first',
       'mangoTimeDirect': true,
       'state': {
         ...state,
         'capabilities': {
           ...object(state['capabilities']),
           'canReadMusicLyrics': true,
+          'canChooseMusicLyrics': true,
         },
-        'musicLyricsKey': (_changed ? '8' : '7') * 64,
-        'lyricsClockKey': (_changed ? 'd' : 'a') * 64,
-        'title': _changed ? 'Night Crossing' : 'Glass Harbor',
+        'musicLyricsKey': _key,
+        'lyricsClockKey':
+            (_changed
+                ? 'd'
+                : _missing
+                ? 'c'
+                : 'a') *
+            64,
+        'title': _changed
+            ? 'Night Crossing'
+            : _missing
+            ? 'Interlude'
+            : 'Glass Harbor',
         // The MediaSession reports the end even though Mango is at 6:50.
         'position': _changed ? 594000 : 1000,
         'duration': _changed ? 594000 : 201000,
@@ -135,7 +160,22 @@ class LyricChangeCapture implements RemoteBridge {
     if (method == 'captureTab') return 'player';
     if (method == 'resume') return null;
     if (method == 'snapshot') return _snapshot();
-    final key = (_changed ? '8' : '7') * 64;
+    final key = _key;
+    if (_missing &&
+        method == 'lyrics' &&
+        args.length == 3 &&
+        args['key'] == key &&
+        args['musicFile'] == true &&
+        args['version'] == 'list' &&
+        lists == 0) {
+      lists++;
+      return {
+        'key': key,
+        'format': 'music-versions',
+        'limited': true,
+        'items': [],
+      };
+    }
     if (method != 'lyrics' ||
         args.length != 2 ||
         args['key'] != key ||
@@ -144,6 +184,7 @@ class LyricChangeCapture implements RemoteBridge {
       throw StateError('Expected one local read per recording.');
     }
     reads.add(key);
+    if (_missing) return {'code': 'LYRICS_UNAVAILABLE'};
     if (!_changed) {
       return {
         'key': key,
@@ -178,6 +219,25 @@ class LyricChangeCapture implements RemoteBridge {
     for (var frame = 0; frame < 450; frame++) {
       await WidgetsBinding.instance.endOfFrame;
       if (remote.lyrics?['local'] == null) continue;
+      // Reproduce the empty Find in Music panel seen on the physical
+      // Pixel. Advance without closing it or tapping Open current lyrics.
+      _missing = true;
+      remote.accept(await _snapshot());
+      await pressLyricFixture('Find in Music');
+      for (
+        var i = 0;
+        i < 450 && (lists == 0 || remote.readingPlayerLyrics);
+        i++
+      ) {
+        await WidgetsBinding.instance.endOfFrame;
+      }
+      await WidgetsBinding.instance.endOfFrame;
+      if (lists != 1 ||
+          reads.length != 2 ||
+          remote.lyrics?['code'] != 'LYRICS_UNAVAILABLE') {
+        throw StateError('Expected one empty list for the missing recording.');
+      }
+      _missing = false;
       _changed = true;
       final early = await _snapshot();
       early['stateSampleId'] = 'file-before-clock';
@@ -188,7 +248,7 @@ class LyricChangeCapture implements RemoteBridge {
         await WidgetsBinding.instance.endOfFrame;
       }
       final session = remote.lyricSession;
-      if (reads.length != 2 ||
+      if (reads.length != 3 ||
           remote.lyrics?['local'] == null ||
           session == null ||
           remote.canShareLyrics) {
@@ -273,4 +333,31 @@ Future<void> openLyricFixture(Remote remote) async {
     if (remote.lyricSession != null) return;
   }
   throw StateError('The synthetic Player did not open its Lyrics action.');
+}
+
+Future<void> pressLyricFixture(String label) async {
+  final binding = WidgetsBinding.instance;
+  for (var i = 0; i < 450; i++) {
+    await binding.endOfFrame;
+    VoidCallback? callback;
+    void visit(Element e) {
+      if (callback != null) return;
+      final widget = e.widget;
+      if (widget is ListTile &&
+          widget.title is Text &&
+          (widget.title! as Text).data == label) {
+        callback = widget.onTap;
+      } else if (widget is IconButton && widget.tooltip == label) {
+        callback = widget.onPressed;
+      } else {
+        e.visitChildren(visit);
+      }
+    }
+
+    binding.rootElement?.visitChildren(visit);
+    if (callback == null) continue;
+    callback!();
+    return;
+  }
+  throw StateError('Missing simulator action: $label');
 }

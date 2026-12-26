@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:dx340_phone/lyric_store.dart';
 import 'package:dx340_phone/remote.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import 'lyric_capture.dart';
 
@@ -126,8 +126,8 @@ class SavedLyricCapture implements RemoteBridge {
   Future<void> present(Remote remote) async {
     await openLyricFixture(remote);
     if (!reopen) {
-      await _press('Find in Music');
-      await _press('Session 2');
+      await pressLyricFixture('Find in Music');
+      await pressLyricFixture('Session 2');
       return;
     }
     for (var frame = 0; frame < 450 && remote.fetchingLyrics; frame++) {
@@ -136,34 +136,7 @@ class SavedLyricCapture implements RemoteBridge {
     if (remote.lyrics?['saved'] is! SavedLyrics || versions.isNotEmpty) {
       throw StateError('A saved recording is required.');
     }
-    await _press('Lyrics options');
-    await _press('Send to Apple Watch');
-  }
-
-  Future<void> _press(String label) async {
-    final binding = WidgetsBinding.instance;
-    for (var i = 0; i < 450; i++) {
-      await binding.endOfFrame;
-      VoidCallback? callback;
-      void visit(Element e) {
-        if (callback != null) return;
-        final widget = e.widget;
-        if (widget is ListTile &&
-            widget.title is Text &&
-            (widget.title! as Text).data == label) {
-          callback = widget.onTap;
-        } else if (widget is IconButton && widget.tooltip == label) {
-          callback = widget.onPressed;
-        } else {
-          e.visitChildren(visit);
-        }
-      }
-
-      binding.rootElement?.visitChildren(visit);
-      if (callback == null) continue;
-      callback!();
-      return;
-    }
-    throw StateError('Missing simulator action: $label');
+    await pressLyricFixture('Lyrics options');
+    await pressLyricFixture('Send to Apple Watch');
   }
 }

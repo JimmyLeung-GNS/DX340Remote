@@ -1,0 +1,372 @@
+{
+  "dateHongKong": "2026-12-26",
+  "transport": "approved Bluetooth with USB power and ADB observation",
+  "radioIsolation": false,
+  "priorCheckpoint": "6b9a48dfe282bf9ee757de8da622bacb289b6647",
+  "companion": {
+    "previous": "83342745d14aa954dd3019498016657cba354150ccdb5e66d3ff098e735b0acd",
+    "installed": "08a3483aaa512312b3597206f7db6730ba438417b0e3c9c82748ebf1b04bccb1",
+    "firstReadyCheckS": 2.58,
+    "originalSigner": true
+  },
+  "remote": {
+    "before": "22d866ed8e3582851c1b900c138bd28d23adb66242dc2a542e06ca59f1cb58eb",
+    "installed": "94fe67a8493676d5b82ad591c73bae3f80bb4c6d3efe0dadcdaaf12b95b8c9e0",
+    "readyS": 1.906,
+    "asleep": true,
+    "sameInventory": true,
+    "signerMatched": true
+  },
+  "publicMusic": {
+    "audio": {
+      ".wav": 755,
+      ".flac": 2311
+    },
+    "exactLrcSiblings": 1481,
+    "withoutLrc": {
+      "flac": 1451,
+      "wav": 134
+    },
+    "omittedPunctuation": 23,
+    "includingSlash": 4,
+    "boundedMetadataInconclusive": 9
+  },
+  "mango10": {
+    "timestamps": 85,
+    "nonempty": 58,
+    "oldCompanion": {
+      "complete": true,
+      "exactChoices": 0,
+      "reportedNoMatch": true,
+      "autoLines": 10,
+      "explicitLines": null,
+      "lyricRequests": 2,
+      "pausedUnchanged": true,
+      "displayOff": true
+    },
+    "newCompanion": {
+      "complete": false,
+      "exactChoices": 1,
+      "reportedNoMatch": false,
+      "autoLines": 10,
+      "explicitLines": 10,
+      "lyricRequests": 3,
+      "pausedUnchanged": true,
+      "displayOff": true
+    }
+  },
+  "mango14to15": {
+    "physicalRemote7": {
+      "start14ms": 0,
+      "emptyPartialList": true,
+      "naturalChangeObservedS": 18.7,
+      "automaticRequests": 0,
+      "newTitleOnAll": true,
+      "oldTitleOnAny": false,
+      "playing15": [
+        {
+          "row": 15,
+          "reader": true,
+          "title": true,
+          "artist": true,
+          "hits": 0,
+          "clock": "",
+          "flags": [
+            "Open current lyrics"
+          ],
+          "otherMatches": 0
+        },
+        {
+          "row": 15,
+          "reader": true,
+          "title": true,
+          "artist": true,
+          "hits": 0,
+          "clock": "",
+          "flags": [
+            "Open current lyrics"
+          ],
+          "otherMatches": 0
+        }
+      ],
+      "paused15": {
+        "row": 15,
+        "reader": true,
+        "title": true,
+        "artist": true,
+        "hits": 0,
+        "clock": "",
+        "flags": [
+          "Open current lyrics"
+        ],
+        "otherMatches": 0
+      },
+      "paused15ms": 11148
+    },
+    "physicalRemote8": {
+      "start14ms": 1190,
+      "emptyPartialList": true,
+      "naturalChangeObservedS": 16.94,
+      "automaticRequests": 1,
+      "newTitleOnAll": true,
+      "oldTitleOnAny": false,
+      "playing15": [
+        {
+          "row": 15,
+          "reader": true,
+          "title": true,
+          "artist": true,
+          "hits": 0,
+          "clock": "Elapsed --:-- of 4:41, Mango timer unavailable",
+          "flags": [
+            "Reading"
+          ],
+          "otherMatches": 0
+        },
+        {
+          "row": 15,
+          "reader": true,
+          "title": true,
+          "artist": true,
+          "hits": 5,
+          "clock": "Elapsed --:-- of 4:41, Mango timer unavailable",
+          "flags": [
+            "Timed"
+          ],
+          "otherMatches": 0
+        }
+      ],
+      "paused15": {
+        "row": 15,
+        "reader": true,
+        "title": true,
+        "artist": true,
+        "hits": 5,
+        "clock": "Elapsed 0:10 of 4:41, last reported",
+        "flags": [
+          "Timed"
+        ],
+        "otherMatches": 0
+      },
+      "paused15ms": 10667
+    }
+  },
+  "mango15DisplayOff": [
+    {
+      "fromMs": 10667,
+      "pausedMs": 47577,
+      "readings": 7,
+      "extraRequests": 0,
+      "noDirectTimer": true,
+      "matchingLines": [
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7
+      ],
+      "distinctNonemptyHighlights": 1,
+      "emptySelection": 6
+    },
+    {
+      "fromMs": 47577,
+      "pausedMs": 111335,
+      "readings": 16,
+      "extraRequests": 0,
+      "noDirectTimer": true,
+      "matchingLines": [
+        7,
+        7,
+        8,
+        8,
+        8,
+        7,
+        9,
+        9,
+        9,
+        10,
+        9,
+        9,
+        9,
+        10,
+        9,
+        8
+      ],
+      "distinctNonemptyHighlights": 11,
+      "emptySelection": 4
+    }
+  ],
+  "mango21to22": {
+    "initial": {
+      "row": 21,
+      "reader": true,
+      "title": true,
+      "artist": true,
+      "hits": 4,
+      "clock": "Elapsed 0:36 of 0:59, last reported",
+      "flags": [
+        "Timed"
+      ],
+      "otherMatches": 0
+    },
+    "saved": {
+      "row": 22,
+      "reader": true,
+      "title": true,
+      "artist": true,
+      "hits": 5,
+      "clock": "Elapsed --:-- of 1:58, Mango timer unavailable",
+      "flags": [
+        "Timed",
+        "Saved offline"
+      ],
+      "otherMatches": 0
+    },
+    "auto": {
+      "naturalSwitch": true,
+      "noTap": true,
+      "additionalReads": 0,
+      "displayStayedOff": true
+    },
+    "restart": {
+      "freshProcess": true,
+      "automaticReconnect": true,
+      "firstReadyCheckS": 4.66,
+      "sameSession": true,
+      "displayStayedOff": true,
+      "unchangedSettings": true,
+      "beforeOpenRequests": 0
+    },
+    "reopened": {
+      "row": 22,
+      "reader": true,
+      "title": true,
+      "artist": true,
+      "hits": 5,
+      "clock": "Elapsed 0:06 of 1:58, last reported",
+      "flags": [
+        "Timed",
+        "Saved offline"
+      ],
+      "otherMatches": 0
+    },
+    "reopenLyricRequests": 0,
+    "positionMs": 6454
+  },
+  "mango21Clock": {
+    "pairedReadingsSec": [
+      {
+        "time": 4.625,
+        "gap": 0.031,
+        "mango": 4,
+        "pixel": 3
+      },
+      {
+        "time": 5.617,
+        "gap": 0.015,
+        "mango": 5,
+        "pixel": 4
+      },
+      {
+        "time": 6.617,
+        "gap": 0.047,
+        "mango": 6,
+        "pixel": 6
+      },
+      {
+        "time": 7.637,
+        "gap": 0.055,
+        "mango": 7,
+        "pixel": 6
+      },
+      {
+        "time": 8.629,
+        "gap": 0.086,
+        "mango": 8,
+        "pixel": 7
+      },
+      {
+        "time": 9.633,
+        "gap": 0.0,
+        "mango": 9,
+        "pixel": 9
+      },
+      {
+        "time": 10.644,
+        "gap": 0.055,
+        "mango": 10,
+        "pixel": 10
+      },
+      {
+        "time": 11.629,
+        "gap": 0.024,
+        "mango": 11,
+        "pixel": 11
+      },
+      {
+        "time": 12.621,
+        "gap": 0.071,
+        "mango": 12,
+        "pixel": 12
+      },
+      {
+        "time": 13.656,
+        "gap": 0.062,
+        "mango": 13,
+        "pixel": 13
+      },
+      {
+        "time": 14.644,
+        "gap": 0.008,
+        "mango": 14,
+        "pixel": 13
+      },
+      {
+        "time": 15.691,
+        "gap": 0.039,
+        "mango": 15,
+        "pixel": 14
+      }
+    ],
+    "exact": 6,
+    "withinOneSecond": 12,
+    "displayOff": [
+      {
+        "afterPlayS": 25.58,
+        "clock": "Elapsed 0:17 of 0:59, last seen on Mango",
+        "timed": true,
+        "synced": false
+      },
+      {
+        "afterPlayS": 31.08,
+        "clock": "Elapsed 0:17 of 0:59, last seen on Mango",
+        "timed": true,
+        "synced": false
+      }
+    ]
+  },
+  "appleMusic": {
+    "pausedMs": 33185,
+    "artworkRegionUnchanged": true,
+    "artworkInteriorPixels": [
+      270,
+      270
+    ],
+    "artworkDistinctColors": 32118,
+    "localRequests": 2,
+    "matchingFile": false,
+    "offeredLocalImport": true,
+    "unchanged": true,
+    "displayOff": true
+  },
+  "restored": {
+    "bothPaused": true,
+    "mangoRow": 21,
+    "mangoMs": 36792,
+    "appleSelected": true,
+    "playerAsleep": true,
+    "inventoryEqualExcludingApksAndMangoPosition": true
+  }
+}
