@@ -17,13 +17,47 @@ class MangoTimeFeedTest {
     private var now = 0L
     private var delay = 0L
     private val feed = MangoTimeFeed<String>({ track }, { reads++; afterRead(); elapsed }, { it in idle },
-        { now }, { link, key, time, observed -> sent.add(Triple(link, key, time)); stamps += observed }) { ms, tick ->
+        { now }, { link, key, time, observed -> sent.add(Triple(link, key, time)); stamps += observed },
+        matches = { _, _ -> true }) { ms, tick ->
         delay = ms
         waiting.add(tick)
         val cancel: () -> Unit = { waiting.remove(tick) }
         cancel
     }
     private fun run() { assertEquals(1, waiting.size); waiting.removeAt(0).invoke() }
+
+    @Test fun earlyZeroIsNotConsumedBeforeTheNewRecordingReachesEachReader() {
+        val known = mutableMapOf("phone" to "k", "watch" to "old")
+        val accepted = mutableListOf<String>()
+        var task: (() -> Unit)? = null
+        val clock = MangoTimeFeed<String>({ first }, { reads++; 0L }, { true }, { now },
+            { link, _, _, _ -> accepted.add(link) },
+            matches = { link, key -> known[link] == key }) { _, tick ->
+            task = tick
+            val cancel: () -> Unit = { task = null }; cancel
+        }
+        clock.set("phone", true)
+        clock.set("watch", true)
+        clock.lyricProgress("watch") { true }
+        assertEquals(0, reads)
+        task!!.invoke()
+        assertEquals(listOf("phone"), accepted)
+        known["watch"] = "k"
+        task!!.invoke()
+        assertEquals(listOf("phone", "watch"), accepted)
+        clock.lyricProgress("watch") { true }
+        assertEquals(2, accepted.size)
+    }
+
+    @Test fun changedDeliveryDuringWindowReadCannotAuthorizeAnInterleavedClock() {
+        var key = "k"
+        var deliveries = 0
+        val clock = MangoTimeFeed<String>({ first }, { key = "other"; 0L }, { true }, { now },
+            { _, _, _, _ -> deliveries++ }, matches = { _, candidate -> key == candidate }) { _, _ -> {} }
+        clock.set("reader", true)
+        clock.lyricProgress("reader") { true }
+        assertEquals(0, deliveries)
+    }
 
     @Test fun allReadersCountTheCostOfTheSameWindowRead() {
         feed.set("phone", true)

@@ -1,5 +1,11 @@
 # Implementation status
 
+## 26 December 2026 · 22:57 HKT · Two readers during a long file transfer
+
+[Installed builds, failed attempts and measurements](test-results/2026-12-26-two-reader-timing.md). DX340 Companion `4fca35f7…` now checks the playing recording per connection and can send a fresh Mango time between file fragments even when another timer is waiting. Pixel 9a Remote 11 stayed installed. Both screens showed **06:50**. All 79 readable pairs were within one second. One capture was blank. Lyrics followed 7 → 8 → 9 without a tap, including the second change asleep. Both sources are paused again.
+
+The Windows reader received four timers during the long transfer, previously zero. Follow up on two interrupted Windows connections, an 8.75-second gap and one item 9 cue boundary. The Windows replay and Apple simulators cannot establish physical iPhone or Watch behavior. [Verify the personal Apple builds](test-results/2026-12-26-two-reader-timing.md#physical-apple-checks) and keep missing local files separate.
+
 ## 26 December 2026 · 21:54 HKT · Home during the first file request
 
 [Reproduction, measurements and Apple checks](test-results/2026-12-26-interrupted-reader.md). Pixel 9a Remote **0.2.0 (11)** `49f88d6f…` recovered the interrupted reader twice and opened the right saved file after an unattended track change. Build 10 had left it empty for all seven checks. DX340 Companion `69510f37…` stayed installed. Both sources are paused.

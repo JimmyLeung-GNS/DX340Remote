@@ -13,6 +13,78 @@ final class WatchLyricsTests: XCTestCase {
         ["key": file, "format": "music-lrc", "excerpt": false, "text": text]
     }
 
+    func testMangoTimeInterleavedWithSlowFileDoesNotInheritItsAgeOrNextSong() throws {
+        var song = state
+        song["source"] = "com.ibasso.music"
+        song["title"] = "First"
+        song["duration"] = 594_000
+        song["position"] = 594_000  // Android can project the old track's end.
+        song["playbackSpeed"] = 1.0
+        let host = "11111111-2222-3333-4444-555555555555"
+        let lines = (0..<188).map {
+            String(format: "[%02d:%02d.00]Marker %03d ", $0 / 60, $0 % 60, $0)
+                + String(repeating: "x", count: 31)
+        }.joined(separator: "\n")
+        let result: [String: Any] = ["v": 1, "id": "file", "hostEpoch": host,
+                                     "type": "RESULT", "data": reply(lines)]
+        let bytes = try JSONSerialization.data(withJSONObject: result)
+        let start = ContinuousClock.now
+        for capacity in [512, 182] {
+            let parts = try Wire.frames(bytes, capacity: capacity, id: 1)
+            if capacity == 512 { XCTAssertEqual(parts.count, 21) }
+            var now = 0.0
+            let receiver = Reassembler(now: { now })
+            var samples: [MangoTimerSample] = []
+            let seconds = [8, 11, 16, 21]
+            for (index, part) in parts.dropLast().enumerated() {
+                now = Double(index) * 24 / Double(parts.count - 1)
+                XCTAssertNil(try receiver.acceptTimed(part))
+                let stride = capacity == 512 ? 3 : 6
+                guard (index + 1) % stride == 0, samples.count < seconds.count else { continue }
+                let ms = seconds[samples.count] * 1_000
+                let event: [String: Any] = ["v": 1, "id": "", "hostEpoch": host, "type": "MANGO_TIME",
+                                             "data": ["key": clock, "position": ms]]
+                let frames = try Wire.frames(JSONSerialization.data(withJSONObject: event),
+                                             capacity: capacity, id: UInt16(samples.count + 2))
+                XCTAssertEqual(frames.count, capacity == 512 ? 1 : 2)
+                for frame in frames.dropLast() {
+                    XCTAssertNil(try receiver.acceptTimed(frame))
+                    now += 0.125
+                }
+                let packet = try XCTUnwrap(receiver.acceptTimed(try XCTUnwrap(frames.last)))
+                XCTAssertEqual(packet.assembly, capacity == 512 ? 0 : 0.125, accuracy: 0.0001)
+                let decoded = try XCTUnwrap(JSONSerialization.jsonObject(with: packet.bytes) as? [String: Any])
+                let reading = try XCTUnwrap(MangoTimerReading.accept(decoded, state: song, host: host,
+                    enabled: true, age: .seconds(packet.assembly)))
+                XCTAssertEqual(reading.position, ms)
+                let sample = MangoTimerSample(reading: reading, received: start + .seconds(now - packet.assembly))
+                XCTAssertEqual(sample.event(state: song, sampleID: "first", now: start + .seconds(now))?["stale"] as? Bool, false)
+                samples.append(sample)
+            }
+            now = 24
+            let complete = try XCTUnwrap(receiver.acceptTimed(try XCTUnwrap(parts.last)))
+            XCTAssertEqual(complete.bytes, bytes)
+            XCTAssertEqual(complete.assembly, 24)
+            let decoded = try XCTUnwrap(JSONSerialization.jsonObject(with: complete.bytes) as? [String: Any])
+            let fields = try XCTUnwrap(decoded["data"] as? [String: Any])
+            let document = try XCTUnwrap(WatchLyrics(reply: fields, state: song))
+            XCTAssertEqual(document.lines.count, 188)
+            XCTAssertEqual(samples.count, 4)
+            let sample = try XCTUnwrap(samples.last)
+            XCTAssertNil(sample.ageMs(at: start + .seconds(now)))
+            XCTAssertEqual(WatchPlaybackTime.mangoLabel(state: song, reading: sample.reading.last), "Last 00:21")
+            XCTAssertEqual(sample.event(state: song, sampleID: "first", now: start + .seconds(now))?["stale"] as? Bool, true)
+            var next = song
+            next["title"] = "Second"
+            next["lyricsClockKey"] = String(repeating: "e", count: 64)
+            next["musicLyricsKey"] = String(repeating: "f", count: 64)
+            XCTAssertNotNil(WatchLyricTrack(song)?.reader(for: next))
+            XCTAssertFalse(document.matches(next))
+            XCTAssertNil(sample.event(state: next, sampleID: "second", now: start + .seconds(now)))
+            XCTAssertEqual(WatchPlaybackTime.mangoLabel(state: next, reading: sample.reading.last), "–:––")
+        }
+    }
+
     func testReaderResumesOnlyAfterFreshStateOnTheSameSavedPlayer() throws {
         var link = WatchReaderLink()
         let page = WatchReaderPage(track: try XCTUnwrap(WatchLyricTrack(state)), player: "saved",

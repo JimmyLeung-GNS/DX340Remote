@@ -31,7 +31,10 @@ class PeerIndicationQueue<P>(
     }
     // Only long, local lyric replies can offer a gap for a short visible timer.
     // The marker belongs to this transfer, never to a peer's next response.
-    private class Transfer(val start: Long) { var lastOffer = start }
+    private class Transfer(val start: Long) {
+        var lastOffer = start
+        var afterClocks = false
+    }
     private data class Frame<P>(val peer: P, val bytes: ByteArray, val push: Push?,
                                 val transfer: Transfer?, val offerAfterAck: Boolean)
     private class Flight<P>(val frame: Frame<P>, var cancel: (() -> Unit)? = null)
@@ -132,20 +135,31 @@ class PeerIndicationQueue<P>(
         val current = flight ?: return
         if (current.frame.peer != peer) return
         clearFlight()
-        if (error != null && peer in peers) return fail(peer, error)
         val frame = current.frame
-        val transfer = frame.transfer
-        if (error == null && frame.offerAfterAck && transfer != null && peer in peers &&
-            controls.isEmpty() && content.firstOrNull()?.transfer === transfer &&
-            frameLimit - pendingCount >= 2) {
-            val at = now()
-            // No timer backlog. Leave headroom for the 30 s local-file deadline.
-            if (at - transfer.lastOffer >= 1_600L && at - transfer.start < 18_000L) {
-                transfer.lastOffer = at
-                runCatching { lyricProgress(peer) }
-            }
+        val transfer = content.firstOrNull()?.transfer
+        if (transfer != null) {
+            // A different reader's timer can be waiting on every eligible
+            // ACK. Finish that timer first. Retain only the opportunity on
+            // this file, never a reading. An action or failed ACK cancels it.
+            transfer.afterClocks = error == null && peer in peers &&
+                ((frame.offerAfterAck && frame.transfer === transfer) ||
+                    (transfer.afterClocks && frame.push?.clockAt != null))
         }
+        if (error != null && peer in peers) return fail(peer, error)
         pump()
+    }
+    private fun offerLyricClock() {
+        val next = content.firstOrNull() ?: return
+        val transfer = next.transfer ?: return
+        if (!transfer.afterClocks) return
+        transfer.afterClocks = false
+        if (next.peer !in peers || frameLimit - pendingCount < 2) return
+        val at = now()
+        // No timer backlog. Leave headroom for the 30 s local-file deadline.
+        if (at - transfer.lastOffer >= 1_600L && at - transfer.start < 18_000L) {
+            transfer.lastOffer = at
+            runCatching { lyricProgress(next.peer) }
+        }
     }
     fun stop() {
         notices.keys.toList().forEach(::cancelNotice)
@@ -162,7 +176,7 @@ class PeerIndicationQueue<P>(
     // A long page must not starve a partially received cover. Give it one
     // frame per five contested slots so both message IDs keep making progress.
     // Control traffic still wins at every confirmed indication boundary.
-    private fun nextFrame(): Frame<P>? {
+    private fun nextControl(): Frame<P>? {
         while (controls.isNotEmpty()) {
             val frame = controls.removeFirst()
             val push = frame.push
@@ -174,6 +188,9 @@ class PeerIndicationQueue<P>(
             }
             return frame
         }
+        return null
+    }
+    private fun nextContent(): Frame<P>? {
         if (artwork.isEmpty()) {
             contentBurst = 0
             return content.removeFirstOrNull()
@@ -187,7 +204,13 @@ class PeerIndicationQueue<P>(
     }
     private fun pump() {
         if (flight != null) return
-        val frame = nextFrame() ?: return
+        val frame = nextControl() ?: run {
+            // Expire unsent clocks before deciding the link is busy. The
+            // callback can synchronously enqueue and submit a fresh timer.
+            offerLyricClock()
+            if (flight != null) return
+            nextContent() ?: return
+        }
         if (frame.peer !in peers) { pump(); return }
         frame.push?.started = true
         val token = Flight(frame); flight = token

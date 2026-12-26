@@ -1,5 +1,7 @@
 # Development handoff
 
+**26 December 2026 · 22:57 HKT.** [Two readers and a long file](test-results/2026-12-26-two-reader-timing.md) covers the installed Companion, 06:50 and natural changes. Both sources are paused. A slow Windows BLE observer still saw a timer gap. The physical iPhone and Watch remain open. Read back versions on the authorized Mac before the personal updates to iPhone 11 and Watch 10. Test both readers across sleep, restart the phone with a saved choice and check an explicit Watch transfer.
+
 **26 December 2026 · 21:54 HKT.** [Interrupted lyrics and natural changes](test-results/2026-12-26-interrupted-reader.md) cover the Pixel 11 update, saved choice after restart, 06:50 and a second authenticated client. Both Android devices are paused. The Windows trace is not a physical Watch test. Use the authorized Mac for iPhone and LyricsLive 11 and Watch and launcher 10.
 
 **26 December 2026 · 20:34 HKT.** [Review Pixel Home recovery and the four-wake comparison](test-results/2026-12-26-mango-wake.md). The new Companion and Pixel Release 10 are installed and both players are paused. Recheck hashes first. All Apple targets now use build **10**. Verify the personally signed updates and repeat the physical checks on Mac, iPhone and Watch. Keep the remaining delays and missing-file cases visible.

@@ -9,6 +9,7 @@ internal class MangoTimeFeed<L : Any>(
     private val ready: (L) -> Boolean,
     private val now: () -> Long,
     private val send: (L, String, Long, Long) -> Unit,
+    private val matches: (L, String) -> Boolean,
     private val schedule: (Long, () -> Unit) -> (() -> Unit)
 ) {
     private val readers = mutableMapOf<L, Pair<String, Long>?>()
@@ -47,6 +48,7 @@ internal class MangoTimeFeed<L : Any>(
     fun lyricProgress(lease: L, authorized: (L) -> Boolean) {
         if (!displayOn || lease !in readers || !authorized(lease)) return
         val track = runCatching { target() }.getOrNull() ?: return
+        if (!matches(lease, track.key)) return
         observe(track, listOf(lease), authorized)
     }
 
@@ -65,7 +67,7 @@ internal class MangoTimeFeed<L : Any>(
             readers.keys.toList().forEach { readers[it] = null }
             return
         }
-        val links = readers.keys.toList().filter { ready(it) }
+        val links = readers.keys.toList().filter { matches(it, track.key) && ready(it) }
         if (links.isEmpty()) return arm(450)
         arm(if (observe(track, links, ready)) 400 else 1_500)
     }
@@ -82,7 +84,7 @@ internal class MangoTimeFeed<L : Any>(
         if (displayOn && value in 0..track.duration && value % 1000 == 0L && runCatching { target() }.getOrNull() == track) {
             val reading = track.key to value
             for (link in links) {
-                if (link !in readers || readers[link] == reading || !eligible(link)) continue
+                if (link !in readers || readers[link] == reading || !matches(link, track.key) || !eligible(link)) continue
                 readers[link] = reading
                 send(link, track.key, value, observedAt)
             }

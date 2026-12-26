@@ -5,6 +5,53 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StateChangesTest {
+    @Test fun eachReaderNeedsTheMatchingPlayingStateBeforeTheFirstMangoSecond() {
+        val a = "a".repeat(64)
+        val b = "b".repeat(64)
+        fun item(key: String?, source: String = "com.ibasso.music", playing: Boolean = true,
+                 playback: Int = 3) = StateSample(JSONObject().put("source", source).put("playing", playing)
+            .put("playbackState", playback).put("position", 0L).put("lyricsClockKey", key), 0L, 12L)
+        val phone = StateChanges()
+        val watch = StateChanges(watchUpdates = true, watchLyrics = true)
+        val oldWatch = StateChanges(watchUpdates = true)
+        assertFalse(phone.canDeliverMangoTime(a))
+        for (reader in listOf(phone, watch, oldWatch)) reader.full(item(a))
+        assertTrue(phone.canDeliverMangoTime(a))
+        assertTrue(watch.canDeliverMangoTime(a))
+        assertFalse(oldWatch.canDeliverMangoTime(a))
+        assertFalse(watch.canDeliverMangoTime(b))
+        phone.push(item(b))
+        assertTrue(phone.canDeliverMangoTime(b))
+        assertFalse(phone.canDeliverMangoTime(a))
+        assertFalse(watch.canDeliverMangoTime(b))
+        watch.push(item(b))
+        assertTrue(watch.canDeliverMangoTime(b))
+        for (bad in listOf(item(null), item(b, playing = false), item(b, playback = 2),
+                item(b, source = "com.apple.android.music"), item("bad"))) {
+            for (reader in listOf(phone, watch)) {
+                reader.full(bad)
+                assertFalse(reader.canDeliverMangoTime(b))
+                assertFalse(reader.canDeliverMangoTime("bad"))
+            }
+        }
+    }
+
+    @Test fun dimmedWatchNeedsTheWakeReadEvenWhenTheRevisionSurvives() {
+        val key = "e".repeat(64)
+        val watch = StateChanges(watchUpdates = true, watchLyrics = true)
+        val sample = StateSample(JSONObject().put("source", "com.ibasso.music").put("playing", true)
+            .put("playbackState", 3).put("position", 1_200).put("lyricsClockKey", key), 1_200L, 10)
+        val revision = watch.full(sample).getString("watchRevision")
+        assertTrue(watch.canDeliverMangoTime(key))
+        watch.dim()
+        assertFalse(watch.canDeliverMangoTime(key))
+        assertNull(watch.push(sample))
+        watch.full(sample)
+        assertFalse(watch.canDeliverMangoTime(key))
+        assertFalse(watch.read(sample, revision).has("state"))
+        assertTrue(watch.canDeliverMangoTime(key))
+    }
+
     @Test fun independentFileEncodingsNeverModifyTheSharedResultOrTheExplicitVersion() {
         val older = StateChanges(watchUpdates = true, watchLyrics = true)
         val newer = StateChanges(musicLyricsZlib = true)

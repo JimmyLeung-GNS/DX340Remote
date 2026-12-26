@@ -1,5 +1,9 @@
 # Development verification on GitHub
 
+## 26 December 2026 · Two connections and interleaved timers
+
+[Evidence and parent workflow links](test-results/2026-12-26-two-reader-timing.md#automated-checks). Check the new Swift test with both 512- and 182-byte frames. Confirm the phone's same-process switch and offline restart, and compare the saved offer digest with the Watch simulator result. Run the Android queue, host and adapter tests separately. The three hosted workflows do not exercise physical Bluetooth.
+
 ## 26 December 2026 · Interrupted offline lookup
 
 [Build 11 evidence and prior workflow links](test-results/2026-12-26-interrupted-reader.md). For both hosted phone builds inspect `flutter-lyric-switch.json` and the two new simulator images. The simulator switches to Settings while a read is pending and reopens the same process. The app must drop the old reply, recheck the recording and show the next file without another tap. Verify the native Watch 10 checks separately. Physical Apple devices still require signed updates.

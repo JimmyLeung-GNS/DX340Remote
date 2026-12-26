@@ -25,6 +25,107 @@ class PeerIndicationQueueTest {
             queue.enqueue(peer, bytes.map { byteArrayOf(it.toByte()) }, ReplyPriority.CONTENT)
         fun advance(ms: Long) { now += ms; tasks.filter { !it.cancelled && it.at <= now }.toList().forEach { it.cancelled = true; it.run() } }
     }
+    @Test fun anotherReadersClockCannotTakeEveryLongFileOpportunity() {
+        val r = Rig()
+        r.queue.open("phone")
+        r.queue.open("reader")
+        val offers = mutableListOf<Long>()
+        r.progress = {
+            assertEquals("reader", it)
+            offers += r.now
+            r.queue.enqueue(it, listOf(byteArrayOf(99)), watchUpdate = true, clockAt = r.now)
+        }
+        r.lyrics("reader", 21)
+        // During every potential slot the other foreground phone has a
+        // timer waiting. Do not read for the second client until it clears.
+        for (frame in 1..21) {
+            assertEquals("reader" to frame, r.sent.last())
+            r.advance(610)
+            r.queue.enqueue("phone", listOf(byteArrayOf(80)), clockAt = r.now)
+            r.queue.complete("reader")
+            assertEquals("phone" to 80, r.sent.last())
+            val before = offers.size
+            r.advance(250)
+            r.queue.complete("phone")
+            if (r.sent.last().second == 99) {
+                assertEquals(before + 1, offers.size)
+                assertEquals(r.now, offers.last())
+                r.advance(650)
+                r.queue.complete("reader")
+            }
+        }
+        assertTrue(offers.size >= 2)
+        assertTrue(offers.all { it < 18_000 })
+        assertTrue(offers.zipWithNext().all { (a, b) -> b - a >= 1_600 })
+        assertEquals(21, r.sent.count { it.first == "phone" })
+        assertTrue(r.now < 30_000)
+        assertEquals(0, r.queue.pendingCount)
+        assertTrue(r.failures.isEmpty())
+    }
+
+    @Test fun waitForBothClockFragmentsThenReadTheCurrentSecond() {
+        val r = Rig()
+        r.queue.open("phone")
+        r.queue.open("watch")
+        r.progress = { r.send(it, 99) }
+        r.lyrics("watch", 7, 182)
+        repeat(5) { r.advance(350); r.queue.complete("watch") }
+        r.queue.enqueue("phone", listOf(byteArrayOf(70), byteArrayOf(71)), clockAt = r.now)
+        r.queue.complete("watch")
+        r.advance(1400)
+        r.queue.complete("phone")
+        assertEquals("phone" to 71, r.sent.last())
+        r.queue.complete("phone")
+        assertEquals("watch" to 99, r.sent.last())
+        r.queue.complete("watch")
+        assertEquals("watch" to 7, r.sent.last())
+        r.queue.complete("watch")
+        assertTrue(r.queue.idle("watch"))
+    }
+
+    @Test fun anExpiredUnstartedClockDoesNotBlockTheCurrentReadersFreshCheck() {
+        val r = Rig()
+        r.queue.open("one")
+        r.queue.open("two")
+        r.progress = { r.send(it, 99) }
+        r.lyrics("one", 4)
+        repeat(2) { r.advance(400); r.queue.complete("one") }
+        r.queue.enqueue("two", listOf(byteArrayOf(70), byteArrayOf(71)), clockAt = r.now)
+        r.advance(1_000)
+        r.queue.complete("one")
+        assertEquals("one" to 99, r.sent.last())
+        r.queue.complete("one")
+        r.queue.complete("one")
+        assertEquals(listOf(1, 2, 3, 99, 4), r.sent.map { it.second })
+    }
+
+    @Test fun waitingClockCannotCarryAnOfferAcrossAnActionDeadlineOrNewFile() {
+        for (event in listOf("control", "state", "closed", "late", "failed", "cancelled", "stop")) {
+            val r = Rig()
+            r.queue.open("one")
+            r.queue.open("two")
+            var observations = 0
+            r.progress = { observations++ }
+            r.lyrics("one", 4)
+            repeat(2) { r.advance(if (event == "late") 8_500 else 900); r.queue.complete("one") }
+            r.queue.enqueue("two", listOf(byteArrayOf(70)), clockAt = r.now)
+            r.queue.complete("one")
+            assertEquals("two" to 70, r.sent.last())
+            when (event) {
+                "control" -> r.send("one", 80)
+                "state" -> r.queue.enqueue("two", listOf(byteArrayOf(81)), watchUpdate = true)
+                "closed" -> { r.queue.close("one"); r.queue.open("one"); r.lyrics("one", 1) }
+                "late" -> r.advance(1_000)
+                "failed" -> r.queue.complete("two", "failed")
+                "cancelled" -> { r.queue.discardQueued("one"); r.lyrics("one", 1) }
+                "stop" -> r.queue.stop()
+            }
+            while (r.queue.pendingCount > 0) r.queue.complete(checkNotNull(r.queue.inFlightPeer))
+            assertEquals(event, 0, observations)
+            if (event == "control") assertEquals(listOf(1, 2, 3, 70, 80, 4), r.sent.map { it.second })
+        }
+    }
+
     @Test fun longLocalFileYieldsOnlyAtAcksAndKeepsEveryFragmentInOrder() {
         val r = Rig()
         r.queue.open("watch")

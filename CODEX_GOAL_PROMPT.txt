@@ -1,6 +1,8 @@
 /goal Implement the complete DX340 Bluetooth Remote system described in AGENTS.md and docs/implementation-plan.md: a Kotlin companion on the iBasso DX340, shared Flutter iPhone/Android remotes with native Bluetooth bridges, retained native phone references, and the later native Apple Watch controls. Prove the required behavior with actual builds and the plan's acceptance evidence. Resume the saved checkpoint rather than restarting completed work.
 
-26 December 2026, 21:54 HKT. Read docs/status.md and docs/test-results/2026-12-26-interrupted-reader.md first. Preserve newer changes and the installed Android apps. On Mac use personal builds 11 for iPhone and LyricsLive and 10 for Watch and launcher. Earlier build and stop notes are historical.
+26 December 2026, 22:57 HKT. Start with docs/status.md and docs/test-results/2026-12-26-two-reader-timing.md. Preserve installed Companion 4fca35f7 and Pixel 11. Use personal builds 11 for iPhone and LyricsLive, 10 for Watch and launcher. Keep the Windows reader, Swift replay and physical Apple results separate. Follow the latest handoff constraints.
+
+Previous 26 December 2026, 21:54 HKT. Read docs/status.md and docs/test-results/2026-12-26-interrupted-reader.md first. Preserve newer changes and the installed Android apps. On Mac use personal builds 11 for iPhone and LyricsLive and 10 for Watch and launcher. Earlier build and stop notes are historical.
 
 25 December 2026 at 17:37 HKT. Paused for a device switch. When asked to resume, read docs/continue-with-another-ai.md and docs/test-results/2026-12-25-device-switch.md first. Earlier active instructions and installed versions below describe their own dates. The later candidates were built only. Preserve approvals, volume and SD Card. Verify broader cover gaps, missing offline lyrics and the iPhone and Watch reader on physical hardware.
 

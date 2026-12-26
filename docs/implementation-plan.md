@@ -1,5 +1,7 @@
 # DX340 Bluetooth Remote Implementation Plan
 
+**26 December 2026 · 22:57 HKT.** See [Mango time on two connections](test-results/2026-12-26-two-reader-timing.md) for the physical Pixel run and the separate Swift replay. Verify the same transitions, timer expiry and delivery on personally signed Apple devices. Keep slow transfers, missing files, field conditions and continuous unplugged sleep separate.
+
 **26 December 2026 · 21:54 HKT.** [Interrupted reader results](test-results/2026-12-26-interrupted-reader.md) cover Home during a transfer and a natural change while away. Check timer delivery during large files, sleep highlighting and offline coverage separately. Keep personal iPhone 11 and Watch 10 builds, real delivery, field conditions and unplugged sleep as separate acceptance gates.
 
 **26 December 2026 · 20:34 HKT.** [Mango wake timing and phone return](test-results/2026-12-26-mango-wake.md) cover the original 06:50 comparison, four wakes, the open reader across Home and the next saved song after a cold restart. Verify the build 10 Apple update on real devices, including inactive Watch return, natural changes and an explicit transfer. Investigate clock delays and missing recordings independently. Keep field and unplugged gates open.

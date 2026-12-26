@@ -82,6 +82,7 @@ class HostService : Service() {
         target = { sources.mangoTimeTarget() },
         read = { track -> MangoAccessibilityService.instance?.visibleTime(track) },
         ready = { lease -> ble.controller(lease.controller)?.let { authorized(it, lease) && ble.canUpdateClock(it) } == true },
+        matches = { lease, key -> updates[lease]?.canDeliverMangoTime(key) == true },
         now = SystemClock::elapsedRealtime,
         send = { lease, key, time, observedAt ->
             ble.controller(lease.controller)?.let { device ->

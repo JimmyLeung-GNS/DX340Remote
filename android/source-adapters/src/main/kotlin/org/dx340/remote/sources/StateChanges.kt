@@ -35,11 +35,16 @@ class StateSample internal constructor(
         StateSample(compact, position, updatedAt)
     }
 
+    private fun handle(name: String) = (state.opt(name) as? String)?.takeIf(MUSIC_KEY::matches)
+
+    internal val playingMangoKey: String?
+        get() = if (state.opt("source") == "com.ibasso.music" &&
+            state.opt("playing") == true && state.opt("playbackState") == 3) handle("lyricsClockKey") else null
+
     // Opt in per connection. The clock identity binds a one-shot iPhone
     // transfer even without folder access. Never include a panel key or text.
     internal val watchWithLyrics by lazy(LazyThreadSafetyMode.NONE) {
         if (state.opt("playbackState") !in setOf(2, 3)) return@lazy watch
-        fun handle(name: String) = (state.opt(name) as? String)?.takeIf(MUSIC_KEY::matches)
         val local = handle("musicLyricsKey")?.takeIf {
             state.optJSONObject("capabilities")?.opt("canReadMusicLyrics") == true
         }
@@ -72,6 +77,11 @@ class StateChanges(val watchUpdates: Boolean = false, private val watchLyrics: B
     private var revision: String? = null
     private var idle = false
 
+    // The window can change before the coalesced STATE_CHANGED is sent.
+    // Bind passive readings to the playback identity queued on this link.
+    private var mangoTimeKey: String? = null
+    fun canDeliverMangoTime(key: String): Boolean = !idle && key == mangoTimeKey
+
     /** The lookup may be shared. Each remote gets its own negotiated representation. */
     fun lyricPayload(data: JSONObject): JSONObject {
         if (!musicLyricsZlib || data.opt("format") != "music-lrc" || data.opt("excerpt") != false) return data
@@ -99,6 +109,7 @@ class StateChanges(val watchUpdates: Boolean = false, private val watchLyrics: B
     private fun deliver(sample: StateSample): JSONObject {
         if (watchUpdates && previous != sample.key) revision = UUID.randomUUID().toString().replace("-", "")
         previous = sample.key
+        mangoTimeKey = sample.playingMangoKey
         if (!watchUpdates) return sample.state
         // Never put a lease's revision in another remote's state.
         return JSONObject(sample.state, sample.state.keys().asSequence().toList().toTypedArray())
