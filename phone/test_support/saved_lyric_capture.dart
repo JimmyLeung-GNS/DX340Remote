@@ -21,19 +21,24 @@ class SavedLyricCapture implements RemoteBridge {
       '[00:00]Studio lights\n[06:30]First light\n[06:40]Blue water\n'
       '[06:50]Saved version\n[06:50]燈火\n[08:25]Open channel\n[09:53]Last marker';
 
-  // Use only this Debug simulator's private temp area. Never modify the
-  // user's lyric directory. A fresh ID prevents old files passing a rerun.
-  static Directory get folder {
-    final id = Platform.environment['DX340_LYRIC_CAPTURE'] ?? '';
-    if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(id)) {
-      throw StateError('This test requires a new simulator run ID.');
+  // Only the Debug simulator bridge can supply this isolated directory.
+  // Resolve it before the first lookup so a missing launch ID fails loudly.
+  static Future<Directory> folder() async {
+    final path = await NativeBridge().call('lyricCaptureDirectory');
+    if (path is! String ||
+        !Directory(path).isAbsolute ||
+        !RegExp(
+          r'[/\\]dx340-lyrics-[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}[/\\]?$',
+        ).hasMatch(path)) {
+      throw StateError('Expected an isolated simulator lyric directory.');
     }
-    return Directory.fromUri(
-      Directory.systemTemp.uri.resolve('dx340-lyrics-$id/'),
-    );
+    return Directory(path);
   }
 
-  static LyricStore store() => LyricStore(() async => folder.path);
+  static Future<LyricStore> store() async {
+    final directory = await folder();
+    return LyricStore(() async => directory.path);
+  }
 
   @override
   Stream<dynamic> get events => const Stream.empty();
@@ -76,7 +81,7 @@ class SavedLyricCapture implements RemoteBridge {
       if (writeOffer != null) {
         await writeOffer!(raw);
       } else {
-        final offer = File.fromUri(folder.uri.resolve('offer.bin'));
+        final offer = File.fromUri((await folder()).uri.resolve('offer.bin'));
         await offer.writeAsBytes(raw, flush: true);
       }
       // The screen must not indicate delivery. No WatchConnectivity send

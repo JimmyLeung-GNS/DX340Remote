@@ -1,0 +1,248 @@
+{
+  "date": "2026-12-26",
+  "timeZone": "Asia/Hong_Kong",
+  "code": "4668fd10b7fee4cfcb544d0e05d3a87fb775e1ba",
+  "installedApkSha256": {
+    "DX340 Android 13 Companion": "b391220a5d7d81c7dd81bcb5bfdae3e6308d3e90051ff65772283632c9878c65",
+    "Pixel 9a Android 17 Flutter 0.2.0 (6)": "1b175886f8906b03327fea8ce939c8fdc60fca04161caeaaaadb987aa0dbd237"
+  },
+  "scope": "USB observation. Bluetooth commands and public Music files. Wi-Fi available on both. Pixel cellular enabled. No hearing or physical Apple client test.",
+  "firstAttempt": "Stopped at controller count before Windows attached or playback started.",
+  "bluetooth": {
+    "beforeControllers": 2,
+    "beforeClockSubscriptions": 1,
+    "duringControllers": 3,
+    "duringClockSubscriptions": 2,
+    "windowsProtection": "ENCRYPTION_AND_AUTHENTICATION",
+    "windowsMtu": 517
+  },
+  "pairedClocksSeconds": {
+    "columns": [
+      "sampled",
+      "equal",
+      "withinOneSecondExcludingEqual",
+      "greaterThanOneSecond",
+      "unreadable"
+    ],
+    "total": [84, 63, 20, 0, 1],
+    "regular": [64, 50, 13, 0, 1],
+    "near0650": [10, 8, 2, 0, 0],
+    "wake": [10, 5, 5, 0, 0],
+    "pairsInOrder": [
+      "Mango",
+      "Pixel"
+    ],
+    "regularByItem": {
+      "7": [
+        [6, 6],
+        [19, 19],
+        [31, 30],
+        [42, 41],
+        [55, 55],
+        [66, 66],
+        [78, 77],
+        [90, 89],
+        [102, 102],
+        [118, 117],
+        [130, 130],
+        [141, 141],
+        [153, 153],
+        [165, 165],
+        [180, 179],
+        [191, 191],
+        [202, 202],
+        [215, 214],
+        [226, 226],
+        [240, 239]
+      ],
+      "8": [
+        [4, null],
+        [13, 13],
+        [23, 22],
+        [33, 32],
+        [43, 43],
+        [53, 53],
+        [62, 61],
+        [72, 72],
+        [82, 82],
+        [94, 94],
+        [104, 104],
+        [114, 113],
+        [132, 132],
+        [142, 142],
+        [152, 152],
+        [163, 163],
+        [173, 173],
+        [183, 183],
+        [197, 197],
+        [207, 207],
+        [217, 217],
+        [231, 231],
+        [241, 241],
+        [251, 251],
+        [264, 264],
+        [274, 274],
+        [284, 284],
+        [295, 295],
+        [305, 305],
+        [315, 315],
+        [328, 328],
+        [338, 338],
+        [348, 348],
+        [363, 363],
+        [373, 373],
+        [383, 383],
+        [471, 471],
+        [481, 481],
+        [491, 491],
+        [502, 502],
+        [512, 511],
+        [522, 522],
+        [532, 532],
+        [542, 542]
+      ]
+    },
+    "near0650Pairs": [
+      [403, 403],
+      [404, 403],
+      [404, 404],
+      [406, 406],
+      [407, 407],
+      [408, 408],
+      [409, 409],
+      [410, 409],
+      [411, 411],
+      [412, 412]
+    ],
+    "wakePairs": [
+      [456, 455],
+      [457, 456],
+      [458, 458],
+      [459, 459],
+      [461, 460],
+      [462, 461],
+      [462, 462],
+      [464, 463],
+      [465, 465],
+      [466, 466]
+    ],
+    "maxBurstMidpointGapMs": 93.5,
+    "ocrReview": [
+      {
+        "reported": [60, 89],
+        "checked": [90, 89]
+      },
+      {
+        "reported": [4, null],
+        "checked": [4, null]
+      },
+      {
+        "reported": [null, 82],
+        "checked": [82, 82]
+      },
+      {
+        "reported": [null, 94],
+        "checked": [94, 94]
+      },
+      {
+        "reported": [null, null],
+        "checked": [104, 104]
+      }
+    ]
+  },
+  "pixelLyrics": {
+    "matchingTitleAndArtist": 40,
+    "matchingVisibleWords": 38,
+    "readingWithNoOldWords": 2,
+    "foreignMatches": 0,
+    "duringSleepThroughSecondChange": true,
+    "manualReopen": false,
+    "firstMatchingSnapshotSecondsFromObservedChange": {
+      "8": 12.23,
+      "9": 12.11
+    },
+    "firstAfterChange": [
+      {
+        "item": 8,
+        "rawMediaSessionMs": 263311,
+        "pixelClock": "Elapsed --:-- of 9:54, Mango timer unavailable"
+      },
+      {
+        "item": 9,
+        "rawMediaSessionMs": 593380,
+        "pixelClock": "Elapsed --:-- of 3:12, Mango timer unavailable"
+      }
+    ],
+    "sleepColumns": [
+      "windowsGET_STATEms",
+      "pixelHighlightedCueMs",
+      "portableSwiftLast",
+      "portableSwiftCueMs"
+    ],
+    "asleepAfterLast0653": [
+      [
+        422513,
+        422330,
+        "Last 06:53",
+        422330
+      ],
+      [
+        433510,
+        431760,
+        "Last 06:53",
+        431760
+      ],
+      [
+        444793,
+        446220,
+        "Last 06:53",
+        446220
+      ]
+    ],
+    "secondSleepLastDirectMs": 544000,
+    "item9SamplesWithNoTimer": 6
+  },
+  "windowsBLELocalReads": [
+    {
+      "row": 7,
+      "ms": 6438,
+      "exact": true,
+      "localBytes": 1745,
+      "zBytes": 894
+    },
+    {
+      "row": 8,
+      "ms": 20844,
+      "exact": true,
+      "localBytes": 18066,
+      "zBytes": 7388
+    },
+    {
+      "row": 9,
+      "ms": 5610,
+      "exact": true,
+      "localBytes": 1684,
+      "zBytes": 747
+    }
+  ],
+  "portableSwiftReplay": {
+    "rows": [7, 8, 9],
+    "frames": 822,
+    "messages": 760,
+    "cleared": 2,
+    "timerCount": 734,
+    "invalidTimer": 0,
+    "labelChecks": 734,
+    "timedRows": [49, 188, 42],
+    "pausedItem9Ms": 49166,
+    "pausedLabel": "00:49"
+  },
+  "restored": {
+    "mangoPausedItem": 21,
+    "mangoBeforeMs": 43516,
+    "mangoAfterMs": 42396,
+    "appleMusicStayedPausedMs": 33185,
+    "checkedSettingsAndApprovalsMatch": true,
+    "displayOff": true
+  }
+}

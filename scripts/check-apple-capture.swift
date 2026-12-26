@@ -65,7 +65,11 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
     }
     if heading == "lyrics-save" {
         let cues = ["blue water", "open channel", "first light"].filter { lines.contains($0) }
-        return (lines.contains("night crossing") && lines.contains("saved version") && !cues.isEmpty, cues.count, tabs)
+        // "Saved version" is in the song. It can be visible even after a
+        // failed save. Require independent evidence from the reader too.
+        let saved = lines.contains { $0.contains("saved on this phone") || $0.contains("offline") }
+        let failed = lines.contains { $0.contains("update saved lyrics") || $0.contains("check space") }
+        return (saved && !failed && lines.contains("night crossing") && lines.contains("saved version") && !cues.isEmpty, cues.count, tabs)
     }
     if heading == "lyrics-reopen" {
         let controls = ["send to apple watch", "remove offline copy"].filter { label in
@@ -85,8 +89,9 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
         // The reader must replace the first file without a second tap.
         let cues = ["first light", "blue water", "signal fires", "open channel", "last marker"].filter { lines.contains($0) }
         let old = ["glass harbor", "paper boats", "city lights"].contains { lines.contains($0) }
-        let contradictory = lines.contains { $0.contains("synced") } && lines.contains { $0.contains("last 6:50") }
-        return (!old && !contradictory && lines.contains("night crossing") && cues.contains("signal fires") && cues.count >= 2, cues.count, tabs)
+        let expired = lines.contains { $0.contains("last 6:50") } &&
+            lines.contains { $0.contains("timed") } && !lines.contains { $0.contains("synced") }
+        return (!old && expired && lines.contains("night crossing") && cues.contains("signal fires") && cues.count >= 2, cues.count, tabs)
     }
     if heading == "lyrics-reader" {
         // This full-screen route replaces the tabs. Match two actual cues.
@@ -145,12 +150,15 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
     let rendered = expired + ["= Playlists", "& Artists", "d Songs"]
     let cases: [(String, [String], String, Bool)] = [
         ("reader", ["Glass Harbor", "Paper boats", "City lights"], "lyrics-reader", true),
-        ("changed reader", ["Night Crossing", "Signal fires", "Blue water"], "lyrics-change", true),
-        ("mixed reader", ["Night Crossing", "Signal fires", "Blue water", "City lights"], "lyrics-change", false),
-        ("wrong cue", ["Night Crossing", "First light", "Blue water"], "lyrics-change", false),
-        ("old reader", ["Glass Harbor", "Signal fires", "Blue water"], "lyrics-change", false),
-        ("old clock", ["Night Crossing", "Signal fires", "Blue water", "Synced", "Last 6:50"], "lyrics-change", false),
-        ("saved", ["Night Crossing", "Saved version", "Blue water"], "lyrics-save", true),
+        ("changed reader", ["Night Crossing", "Signal fires", "Blue water", "Timed", "Last 6:50"], "lyrics-change", true),
+        ("mixed reader", ["Night Crossing", "Signal fires", "Blue water", "City lights", "Timed", "Last 6:50"], "lyrics-change", false),
+        ("wrong cue", ["Night Crossing", "First light", "Blue water", "Timed", "Last 6:50"], "lyrics-change", false),
+        ("old reader", ["Glass Harbor", "Signal fires", "Blue water", "Timed", "Last 6:50"], "lyrics-change", false),
+        ("old clock", ["Night Crossing", "Signal fires", "Blue water", "Synced", "Timed", "Last 6:50"], "lyrics-change", false),
+        ("before expiry", ["Night Crossing", "Signal fires", "Blue water", "Timed", "6:50"], "lyrics-change", false),
+        ("saved", ["Night Crossing", "Saved version", "Blue water", "Music folder · Offline · Timed"], "lyrics-save", true),
+        ("choice only", ["Night Crossing", "Saved version", "Blue water"], "lyrics-save", false),
+        ("failed save", ["Night Crossing", "Saved version", "Blue water", "Offline", "Couldn’t update saved lyrics. Check space"], "lyrics-save", false),
         ("other version", ["Night Crossing", "First light", "Blue water"], "lyrics-save", false),
         ("offline", ["Night Crossing", "Lyrics options", "Remove offline copy", "Send to Apple Watch"], "lyrics-reopen", true),
         ("no simulated acknowledgement", ["Night Crossing", "Lyrics options", "Remove offline copy", "Send to Apple Watch", "Lyrics opened on your Watch."], "lyrics-reopen", false),

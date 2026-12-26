@@ -188,6 +188,14 @@ class LyricChangeCapture implements RemoteBridge {
         'position': 410000,
         'stale': false,
       });
+      // Reproduce a GET_STATE that repeats the false endpoint after the
+      // direct Mango clock has expired. The visible line must not jump.
+      await Future<void>.delayed(const Duration(milliseconds: 3300));
+      remote.accept({...await _snapshot(), 'stateSampleId': 'repeated-end'});
+      if (remote.mangoTimer.value?.stale != true ||
+          remote.progress.positionMs == 594000) {
+        throw StateError('The expired clock replaced the corrected cue.');
+      }
       return;
     }
     throw StateError('The first local file was never loaded.');

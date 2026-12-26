@@ -159,7 +159,7 @@ Future<void> main() async {
     bridge,
     savedLyrics: switch (bridge) {
       LyricCaptureBridge() => LyricCaptureStore(),
-      SavedLyricCapture() => SavedLyricCapture.store(),
+      SavedLyricCapture() => await SavedLyricCapture.store(),
       _ => null,
     },
   );

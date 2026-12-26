@@ -17,6 +17,30 @@ func isBoolean(_ number: NSNumber) -> Bool {
     #endif
 }
 
+/// Keep the last Mango timer request in BLE write order. A foreground read
+/// must follow a queued pause, even if the pre-sleep read has not replied.
+struct MangoTimeSubscription {
+    enum Change { case pause, refresh }
+    var suspended = false
+    private var requested: Bool?
+
+    func enabled(visible: Bool) -> Bool { visible && !suspended }
+
+    mutating func resetLink() { requested = nil }
+
+    mutating func enqueued(_ operation: String, enabled: Bool?) {
+        guard let enabled, ["AUTHORIZE", "REQUEST_CONTROL", "GET_STATE", "SUBSCRIBE_STATE"].contains(operation)
+        else { return }
+        requested = enabled
+    }
+
+    func change(visible: Bool, waiting: Bool, hasSpace: Bool) -> Change? {
+        guard hasSpace, let requested, requested != enabled(visible: visible) else { return nil }
+        if requested { return .pause }
+        return waiting ? nil : .refresh
+    }
+}
+
 /// A value actually displayed by Mango. Never derive this number from a media-session
 /// timestamp. The receiver has to retire it on suspension, track change or disconnect.
 struct MangoTimerReading: Equatable {

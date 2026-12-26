@@ -188,7 +188,6 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 80));
     }
-    await changing;
     expect(bridge.reads, ['7' * 64, '8' * 64]);
     expect(calls, ['lyricDecodeProbe']);
     expect(find.text('Night Crossing').hitTestable(), findsOneWidget);
@@ -201,12 +200,74 @@ void main() {
     expect(t.widget<Text>(active).data, 'Signal fires');
     expect(find.text('燈火').hitTestable(), findsOneWidget);
     await t.pump(const Duration(seconds: 3));
+    await changing;
+    await t.pump();
+    expect(t.widget<Text>(active).data, 'Signal fires');
+    expect(bridge.reads, ['7' * 64, '8' * 64]);
     expect(find.text('Last 6:50'), findsOneWidget);
     expect(find.text('Synced'), findsNothing);
     expect(find.text('Timed'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     debugDefaultTargetPlatformOverride = null;
   });
+
+  test(
+    'capture keeps one offline file across fresh stores and a new clock',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final root = await Directory.systemTemp.createTemp('lyrics-capture-');
+      addTearDown(() async => root.delete(recursive: true));
+      const channel = MethodChannel('org.dx340.remote/commands');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      String? path;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'lyricCaptureDirectory') return path;
+        if (call.method != 'watchOfferProbe') fail('Unexpected native call');
+        return Uint8List.fromList(utf8.encode(jsonEncode(call.arguments)));
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      for (final invalid in [
+        null,
+        root.path,
+        'relative',
+        '/Library/DX340Lyrics',
+      ]) {
+        path = invalid;
+        await expectLater(SavedLyricCapture.store(), throwsStateError);
+      }
+      final folder = Directory.fromUri(
+        root.uri.resolve(
+          'Application Support/dx340-lyrics-CBCA3368-2167-401D-BF63-475379073354/',
+        ),
+      );
+      await folder.create(recursive: true);
+      path = folder.path;
+      final store = await SavedLyricCapture.store();
+      final choice = SavedLyrics(
+        LyricDocument.parse('[06:50]Saved version\n[06:50]燈火')!,
+        'import',
+      );
+      final key = 'a' * 64;
+      expect(await store.saveIfAbsent(key, choice), isTrue);
+      expect(await folder.list().length, 1);
+      final next = await SavedLyricCapture.store();
+      final loaded = await next.read(key);
+      expect(loaded!.document.toList(), choice.document.toList());
+      final reopened = SavedLyricCapture(reopen: true);
+      final payload = <String, dynamic>{
+        'key': 'd' * 64,
+        'offset': 0,
+        'lines': [
+          {'ms': 410000, 'text': 'Saved version\n燈火'},
+        ],
+      };
+      expect(await reopened.call('sendWatchLyrics', payload), 'unreachable');
+      final message = File.fromUri(folder.uri.resolve('offer.bin'));
+      expect(jsonDecode(await message.readAsString()), payload);
+      expect(await next.count(), 1);
+    },
+  );
 
   testWidgets('iPhone saved choice reopens before the Watch offer', (t) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;

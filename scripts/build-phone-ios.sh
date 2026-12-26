@@ -173,13 +173,13 @@ for mode in covers-seed covers-reopen; do
 done
 # A real choice in the reader must survive a new process with different
 # handles. No player or WCSession send is available to the capture bridge.
-lyrics_run=$(uuidgen)
+lyrics_run=$(uuidgen | tr '[:lower:]' '[:upper:]')
 for mode in lyrics-save lyrics-reopen; do
     xcrun simctl terminate "$simulator" org.dx340.remote.ios
-    SIMCTL_CHILD_DX340_LYRIC_CAPTURE="$lyrics_run" xcrun simctl launch "$simulator" org.dx340.remote.ios "--capture-tab=$mode" >> artifacts/flutter-browsing-fixture-launch.txt 2>&1
+    xcrun simctl launch "$simulator" org.dx340.remote.ios "--capture-tab=$mode" "--lyric-capture-id=$lyrics_run" >> artifacts/flutter-browsing-fixture-launch.txt 2>&1
     capture "$mode" "artifacts/flutter-synthetic-$mode-light.png"
     container=$(xcrun simctl get_app_container "$simulator" org.dx340.remote.ios data)
-    python3 scripts/check-lyric-restart.py "$container/tmp/dx340-lyrics-$lyrics_run" "$mode"
+    python3 scripts/check-lyric-restart.py "$container/Library/Application Support/dx340-lyrics-$lyrics_run" "$mode"
 done
 # Isolated track fixtures have no real query, remote or Bluetooth actions.
 for mode in songs-result songs-empty playlist-actions player-detail volume-player lyrics-reader lyrics-change music-partial music-waiting music-return apple-return; do

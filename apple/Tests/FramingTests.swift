@@ -2,6 +2,58 @@ import XCTest
 @testable import DXProtocol
 
 final class FramingTests: XCTestCase {
+    func testMangoTimeForegroundWaitsForOlderReadThenSubscribesOnce() {
+        var link = MangoTimeSubscription()
+        var check = PlayerStateCheck()
+        func next() -> MangoTimeSubscription.Change? {
+            link.change(visible: true, waiting: check.waiting, hasSpace: true)
+        }
+        link.enqueued("GET_STATE", enabled: true)
+        check.begin("before-sleep")
+        link.suspended = true
+        XCTAssertFalse(link.enabled(visible: true)) // UIKit is still resigning.
+        XCTAssertEqual(next(), .pause)
+        link.enqueued("SUBSCRIBE_STATE", enabled: false)
+        link.suspended = false
+        XCTAssertNil(next())
+        check.acknowledge("before-sleep")
+        check.clear("different-read")
+        XCTAssertNil(next())
+        check.clear("before-sleep")
+        XCTAssertEqual(next(), .refresh)
+        link.enqueued("GET_STATE", enabled: true)
+        XCTAssertNil(next())
+        // An unrelated subscription (e.g. Live Lyrics) has no timer field.
+        link.enqueued("SUBSCRIBE_STATE", enabled: nil)
+        XCTAssertNil(next())
+    }
+
+    func testMangoTimeRestoresAfterSuspendedGrantOrTimeoutAndHonorsDisconnect() {
+        var link = MangoTimeSubscription()
+        link.suspended = true
+        link.enqueued("AUTHORIZE", enabled: link.enabled(visible: false))
+        XCTAssertNil(link.change(visible: true, waiting: false, hasSpace: true))
+        link.suspended = false
+        XCTAssertNil(link.change(visible: false, waiting: false, hasSpace: true))
+        XCTAssertNil(link.change(visible: true, waiting: false, hasSpace: false))
+        XCTAssertEqual(link.change(visible: true, waiting: false, hasSpace: true), .refresh)
+        var check = PlayerStateCheck()
+        check.begin("background")
+        XCTAssertNil(link.change(visible: true, waiting: check.waiting, hasSpace: true))
+        _ = check.expired("background", approvedLink: true, otherPending: true)
+        XCTAssertEqual(link.change(visible: true, waiting: check.waiting, hasSpace: true), .refresh)
+        link.enqueued("REQUEST_CONTROL", enabled: true)
+        XCTAssertNil(link.change(visible: true, waiting: false, hasSpace: true))
+        link.suspended = true
+        XCTAssertNil(link.change(visible: false, waiting: false, hasSpace: false))
+        XCTAssertEqual(link.change(visible: false, waiting: false, hasSpace: true), .pause)
+        link.resetLink()
+        XCTAssertNil(link.change(visible: true, waiting: false, hasSpace: true))
+        XCTAssertFalse(link.enabled(visible: true))
+        link.suspended = false
+        XCTAssertNil(link.change(visible: true, waiting: false, hasSpace: true))
+    }
+
     func testMusicLyricCompressionOnlyAcceptsOneValidStreamForTheCurrentFile() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let data = try Data(contentsOf: root.appendingPathComponent("protocol/fixtures/music-lyrics-zlib.json"))

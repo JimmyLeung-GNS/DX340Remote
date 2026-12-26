@@ -177,12 +177,35 @@ import UniformTypeIdentifiers
             result(FlutterError(code: "REPORT_SAVE", message: "Could not prepare the connection report. Try again.", details: nil))
         }
     }
+    private func storageDirectory(_ component: String) throws -> String {
+        var path = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                               appropriateFor: nil, create: true)
+            .appendingPathComponent(component, isDirectory: true)
+        try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true,
+                                                attributes: [.protectionKey: FileProtectionType.complete])
+        var properties = URLResourceValues()
+        properties.isExcludedFromBackup = true
+        try path.setResourceValues(properties)
+        return path.path
+    }
     private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         let args = call.arguments as? [String: Any] ?? [:]
         switch call.method {
         case "snapshot": result(snapshot()); return
         case "pickLyricsFile": openLyricsFile(result); return
         #if DEBUG && targetEnvironment(simulator)
+        case "lyricCaptureDirectory":
+            // Exercise the same protected storage as the app, in a unique
+            // sibling folder. Never accept a path from the capture client.
+            let launch = ProcessInfo.processInfo.arguments
+            let prefix = "--lyric-capture-id="
+            guard launch.contains("--capture-tab=lyrics-save") || launch.contains("--capture-tab=lyrics-reopen"),
+                  let token = launch.first(where: { $0.hasPrefix(prefix) }),
+                  let id = UUID(uuidString: String(token.dropFirst(prefix.count))) else {
+                result(FlutterMethodNotImplemented); return
+            }
+            result(try? storageDirectory("dx340-lyrics-" + id.uuidString))
+            return
         case "watchOfferProbe":
             // Exercise the real encoder on synthetic input only. No WCSession
             // send and no fake acknowledgement from a simulated Watch.
@@ -211,18 +234,7 @@ import UniformTypeIdentifiers
             return
         #endif
         case "lyricDirectory", "coverCacheDirectory":
-            do {
-                let directory = call.method == "lyricDirectory" ? "DX340Lyrics" : "DX340Covers"
-                var path = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                                        appropriateFor: nil, create: true)
-                    .appendingPathComponent(directory, isDirectory: true)
-                try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true,
-                                                        attributes: [.protectionKey: FileProtectionType.complete])
-                var properties = URLResourceValues()
-                properties.isExcludedFromBackup = true
-                try path.setResourceValues(properties)
-                result(path.path)
-            } catch { result(nil) }
+            result(try? storageDirectory(call.method == "lyricDirectory" ? "DX340Lyrics" : "DX340Covers"))
             return
         case "sendWatchLyrics":
             watchLyrics.send(args, remote: remote) { message in result(message) }

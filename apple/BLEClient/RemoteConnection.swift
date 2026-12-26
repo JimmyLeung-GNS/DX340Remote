@@ -30,6 +30,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     @ObservationIgnored var onMangoTime: (() -> Void)?
     @ObservationIgnored private var mangoTimeExpiry: Task<Void, Never>?
     @ObservationIgnored private var mangoTimeSupported = false
+    #if os(iOS)
+    @ObservationIgnored private var timerSubscription = MangoTimeSubscription()
+    #endif
 
     private func clearMangoTime() {
         mangoTimeExpiry?.cancel()
@@ -44,6 +47,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private func receivedTime(_ reply: [String: Any], firstFrame: ContinuousClock.Instant) {
         #if os(watchOS)
         guard wrist.active, wrist.canControl else { return }
+        #elseif os(iOS)
+        guard !timerSubscription.suspended else { return }
         #endif
         let age = firstFrame.duration(to: .now)
         guard let value = MangoTimerReading.accept(reply, state: state, host: hostEpoch,
@@ -153,6 +158,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         #if os(iOS)
         NotificationCenter.default.addObserver(self, selector: #selector(leavingRemote(_:)),
             name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(enteringRemote(_:)),
+            name: UIApplication.didBecomeActiveNotification, object: nil)
         #endif
         journal.phase("idle")
         if let bytes = try? Data(contentsOf: snapshotURL()), bytes.count <= 262144, let saved = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any] {
@@ -385,6 +392,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     private func clearConnection(phase: String) {
         mangoTimeSupported = false
+        #if os(iOS)
+        timerSubscription.resetLink()
+        #endif
         clearMangoTime()
         #if os(watchOS)
         wrist.lostLink()
@@ -427,14 +437,32 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         disconnect(); connectionPhase = "failed"; status = reason
         return true
     }
-    // Only this last availability request belongs to the visible phone app.
-    // Keep the normal background budget and any established connection intact.
+    #if os(iOS)
+    // An app can lose focus during a refresh, or receive a grant for an
+    // authorization started offscreen. Reconcile only the current link.
+    private func syncMangoTime() {
+        guard authorized, mangoTimeSupported, !servicesInvalidated,
+              let p = peripheral, p.state == .connected, rx != nil, tx?.isNotifying == true else { return }
+        switch timerSubscription.change(visible: visible, waiting: stateCheck.waiting, hasSpace: pending.count < 8) {
+        case .pause: send("SUBSCRIBE_STATE", args: ["mangoTime": false])
+        case .refresh:
+            guard wantsConnection, resumeOnOpen, approvedID == p.identifier else { return }
+            send("GET_STATE")
+        case nil: break
+        }
+    }
+
+    @objc private func enteringRemote(_ notification: Notification) {
+        timerSubscription.suspended = false
+        syncMangoTime()
+    }
+    #endif
+
     @objc private func leavingRemote(_ notification: Notification) {
         #if os(iOS)
+        timerSubscription.suspended = true
         clearMangoTime()
-        if authorized, mangoTimeSupported, !servicesInvalidated, peripheral?.state == .connected {
-            send("SUBSCRIBE_STATE", args: ["mangoTime": false])
-        }
+        syncMangoTime()
         #endif
         if visibleWait { finishRecovery("Open Remote to reconnect.") }
     }
@@ -752,7 +780,11 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             payload[MusicLyricCompression.capability] = true
         }
         if type == "AUTHORIZE" || type == "REQUEST_CONTROL" || type == "GET_STATE" {
+            #if os(iOS)
+            payload["mangoTime"] = timerSubscription.enabled(visible: visible)
+            #else
             payload["mangoTime"] = visible
+            #endif
         }
         #if os(watchOS)
         if type == "AUTHORIZE" || type == "REQUEST_CONTROL" {
@@ -794,13 +826,20 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 browseLocations[id] = BrowseLocation(source: state["source"] as? String ?? "", epoch: state["sourceEpoch"] as? String ?? "", parent: args["parent"] as? String)
                 activeBrowseId = id; library = ["loading": true]; status = "Loading library…"
             }
-            try writes.enqueue(frames, completion: id, submission: id); pump()
+            try writes.enqueue(frames, completion: id, submission: id)
+            #if os(iOS)
+            timerSubscription.enqueued(type, enabled: payload["mangoTime"] as? Bool)
+            #endif
+            pump()
             let replyBudget = ReplyBudget.milliseconds(type, item: args["item"] as? String,
                                                        gridReturn: args["appleGridReturn"] as? Bool == true,
                                                        musicFile: args["musicFile"] as? Bool == true)
             Task {
                 try? await Task.sleep(for: .milliseconds(replyBudget), clock: .continuous)
                 guard !Task.isCancelled, pending.removeValue(forKey: id) != nil else { return }
+                #if os(iOS)
+                defer { syncMangoTime() }
+                #endif
                 journal.finish(id: id, reason: "timeout")
                 commandFinished(type)
                 if type == "GET_ARTWORK" { return }
@@ -995,6 +1034,11 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             disconnect(); connectionPhase = "failed"
             status = HostReplyGate.changedMessage; return
         }
+        #if os(iOS)
+        // The read slot is only available after the terminal reply clears
+        // stateCheck. An ATT acknowledgement alone must never retry a read.
+        defer { if operation != nil && type != "ACCEPTED" { syncMangoTime() } }
+        #endif
         #if os(watchOS)
         if authorized, type == "RESULT", operation == "GET_STATE", data["state"] == nil,
            let fresh = watchUpdates.refreshed(data, id: id, current: state) {
@@ -1072,8 +1116,6 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 wantsConnection = true; status = "Connected to player"
                 #if os(watchOS)
                 if !wrist.active { pauseWatchUpdates() }
-                #elseif os(iOS)
-                if !visible && mangoTimeSupported { send("SUBSCRIBE_STATE", args: ["mangoTime": false]) }
                 #endif
             }
         }

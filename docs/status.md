@@ -1,5 +1,11 @@
 # Implementation status
 
+## 26 December 2026 · 13:06 HKT · Long track across sleep and iPhone resume
+
+[Measurements, CI failures and next Apple checks](test-results/2026-12-26-lyrics-sleep.md). Pixel build 6 followed 7 → 8 → 9 with Lyrics open. The second transition happened with the DX340 screen off. All 83 readable pairs were within one second, with one incomplete capture. Existing Android installations were preserved. Both players are paused again.
+
+The iPhone code now restores a missed timer request after an interrupted refresh. Two hosted checks on `4668fd10` failed to save the chosen file. The updated test uses isolated protected app storage and verifies the offline indicator as well as the bytes. Record CI by exact SHA. The iPhone and Watch still need signed installation and physical verification.
+
 ## 26 December 2026 · 12:24 HKT · Stale Mango time and saved lyrics
 
 [Physical results, discrepancies and Apple steps](test-results/2026-12-26-clock-refresh.md). The Pixel now runs Remote 0.2.0 (6) `1b175886…`. Companion `b391220a…` is unchanged. The reader keeps an existing correction when Mango repeats a false track end after its visible timer expires. **Timed** replaces **Synced** while the Mango reading is stale. The Pixel followed item 21 → 22 and automatically loaded its saved choice. One first-wake clock reading differed by four seconds. All nine pairs in the instrumented repeat were within one second. Preserve both outcomes.
