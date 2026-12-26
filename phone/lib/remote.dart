@@ -75,10 +75,12 @@ class Remote extends ChangeNotifier {
       can('canReadMusicLyrics');
 
   String get musicLyricsKey => _foreground ? _musicFileKey : '';
+  bool get _musicAccess =>
+      (musicLyrics && can('canBrowse')) ||
+      (state['source'] == appleMusic && can('canReadMusicLyrics'));
   String get _musicFileKey {
     final key = textValue(state['musicLyricsKey']);
-    return ((musicLyrics && can('canBrowse')) ||
-                (state['source'] == appleMusic && can('canReadMusicLyrics'))) &&
+    return _musicAccess &&
             RegExp(r'^[0-9a-f]{64}$').hasMatch(key) &&
             {2, 3}.contains(state['playbackState'])
         ? key
@@ -187,6 +189,7 @@ class Remote extends ChangeNotifier {
     // A picker can cover the app. Detect even a temporary change of file
     // or permission while it is away, without permitting background reads.
     _applePanelKey,
+    _musicAccess,
     _musicFileKey,
     can('canChooseMusicLyrics'),
     state['mangoTrackKey'],
@@ -194,6 +197,7 @@ class Remote extends ChangeNotifier {
   );
   Object? _lyricRequest;
   Object? get lyricSession => _lyricRequest;
+  Object _readerLifetime = Object();
   // An open reader may follow a recording change within this session only.
   // In particular, a return from another app never starts a new read.
   Object? get lyricReaderScope =>
@@ -205,7 +209,15 @@ class Remote extends ChangeNotifier {
           RegExp(r'^[0-9a-f]{32}$').hasMatch(_coverScope) &&
           textValue(state['sourceEpoch']).isNotEmpty &&
           {mango, appleMusic}.contains(state['source'])
-      ? (_coverScope, scope, _tab)
+      ? (
+          _readerLifetime,
+          _connectionGesture,
+          _coverScope,
+          scope,
+          _tab,
+          _musicAccess,
+          can('canChooseMusicLyrics'),
+        )
       : null;
   String get lyricClockKey => textValue(state['lyricsClockKey']);
   bool _readingPanel = false;
@@ -380,7 +392,21 @@ class Remote extends ChangeNotifier {
     try {
       // A cancelled file read may still be finishing on the BLE connection.
       // Only retry an explicit busy response to the new song's local read.
-      const waits = [350, 700, 1400, 2800, 4000, 4000];
+      // The old native GET_LYRICS can occupy the link for 30 seconds even
+      // after the reader has dropped its callback. Allow one attempt beyond it.
+      const waits = [
+        350,
+        700,
+        1400,
+        2800,
+        4000,
+        4000,
+        4000,
+        4000,
+        4000,
+        4000,
+        4000,
+      ];
       late Json data;
       for (var attempt = 0; ; attempt++) {
         final raw = await bridge
@@ -1320,8 +1346,8 @@ class Remote extends ChangeNotifier {
   void _acceptTimer(Map<dynamic, dynamic> event) {
     final position = event['position'];
     final stale = event['stale'];
-    // Apple expires the reading natively. Android includes time spent
-    // assembling the BLE message and waiting for the main thread.
+    // Count time spent assembling the BLE message on both native bridges.
+    // Older clients may omit this field.
     final age = event.containsKey('ageMs') ? event['ageMs'] : 0;
     if (!_canReadTimer ||
         age is! int ||
@@ -3719,6 +3745,7 @@ class Remote extends ChangeNotifier {
       _finishVolumeReceipt();
     }
     if (_foreground && !value) {
+      _readerLifetime = Object();
       _endCoverRead();
       _coverSearch = null;
       _emptyLocation = Object();

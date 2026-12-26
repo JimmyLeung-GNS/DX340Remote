@@ -515,6 +515,63 @@ void _followSongTests(TargetPlatform platform) {
 
   for (final apple in [false, true]) {
     testWidgets(
+      '$platform follows a late Music handle on the confirmed song, Apple $apple',
+      (t) async {
+        final (r, bridge, store) = await _mount(
+          t,
+          platform,
+          initial: apple ? _appleWithMusic() : _musicState(),
+          response: _local(),
+        );
+        r.accept(_nextSong('Late file', 'd', null, apple: apple));
+        await t.pump(const Duration(milliseconds: 750));
+        await t.pumpAndSettle();
+        expect(find.text('First cue'), findsNothing);
+        expect(bridge.calls, hasLength(1));
+        expect(r.lyricSession, isNotNull);
+        bridge.response = _local('[00:01]Arrived')..['key'] = '8' * 64;
+        final complete = _nextSong('Late file', 'd', '8', apple: apple);
+        r.accept(complete);
+        await t.pump(const Duration(milliseconds: 750));
+        await t.pumpAndSettle();
+        r.accept(complete);
+        await t.pump(const Duration(seconds: 10));
+        expect(find.text('Arrived'), findsOneWidget);
+        expect(find.text('Open current lyrics'), findsNothing);
+        expect(bridge.calls.map((e) => e.$1), ['lyrics', 'lyrics']);
+        expect(bridge.calls.last.$2, {'key': '8' * 64, 'musicFile': true});
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      '$platform follows a confirmed song after a buffering gap, Apple $apple',
+      (t) async {
+        final (r, bridge, _) = await _mount(
+          t,
+          platform,
+          initial: apple ? _appleWithMusic() : _musicState(),
+          response: _local(),
+        );
+        final gap = _nextSong('Test recording', 'b', null, apple: apple);
+        gap['state'].remove('lyricsClockKey');
+        gap['state']['playbackState'] = 6;
+        r.accept(gap);
+        await t.pump(const Duration(seconds: 2));
+        expect(find.text('First cue'), findsNothing);
+        expect(bridge.calls, hasLength(1));
+        r.accept(apple ? _appleWithMusic() : _musicState());
+        await t.pump(const Duration(milliseconds: 750));
+        await t.pumpAndSettle();
+        expect(find.text('First cue'), findsOneWidget);
+        expect(bridge.calls, hasLength(2));
+        expect(bridge.calls.last.$2, {'key': '7' * 64, 'musicFile': true});
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
       '$platform follows the new recording once without a panel or network search, Apple $apple',
       (t) async {
         final (r, bridge, store) = await _mount(
@@ -547,6 +604,38 @@ void _followSongTests(TargetPlatform platform) {
       },
     );
   }
+
+  testWidgets(
+    '$platform never reopens on a conflicting handle or a restored Music grant',
+    (t) async {
+      for (final conflict in ['file', 'clock', 'permission']) {
+        final (r, bridge, _) = await _mount(
+          t,
+          platform,
+          initial: _musicState(),
+          response: _local(),
+        );
+        final changed = _musicState();
+        switch (conflict) {
+          case 'file':
+            changed['state']['musicLyricsKey'] = '9' * 64;
+          case 'clock':
+            changed['state']['lyricsClockKey'] = 'd' * 64;
+          case 'permission':
+            changed['state']['capabilities']['canReadMusicLyrics'] = false;
+        }
+        r.accept(changed);
+        await t.pump(const Duration(seconds: 1));
+        if (conflict == 'permission') {
+          r.accept(_musicState());
+          await t.pump(const Duration(seconds: 1));
+        }
+        expect(bridge.calls, hasLength(1), reason: conflict);
+        expect(find.text('First cue'), findsNothing, reason: conflict);
+        await t.pumpWidget(const SizedBox());
+      }
+    },
+  );
 
   testWidgets(
     '$platform drops late A while skipping mixed metadata and B for C',
@@ -645,6 +734,91 @@ void _followSongTests(TargetPlatform platform) {
       await t.pumpAndSettle();
       expect(find.text('Recovered'), findsOneWidget);
       expect(bridge.calls, hasLength(3));
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    '$platform waits out the previous thirty-second Music read on a change',
+    (t) async {
+      final (r, bridge, store) = await _mount(
+        t,
+        platform,
+        initial: _musicState(),
+        response: _local(),
+      );
+      bridge.response = {'code': 'UI_BUSY'};
+      r.accept(_nextSong('Busy then available', 'd', '8'));
+      await t.pump(const Duration(milliseconds: 720));
+      await t.pump();
+      for (var i = 0; i < 300; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('First cue'), findsNothing);
+      expect(find.text('Open current lyrics'), findsNothing);
+      bridge.response = _local('[00:01]After timeout')..['key'] = '8' * 64;
+      await t.pump(const Duration(seconds: 5));
+      await t.pumpAndSettle();
+      expect(find.text('After timeout'), findsOneWidget);
+      expect(bridge.calls.length, lessThanOrEqualTo(14));
+      expect(
+        bridge.calls
+            .skip(1)
+            .every(
+              (e) =>
+                  e.$1 == 'lyrics' &&
+                  e.$2['musicFile'] == true &&
+                  e.$2['key'] == '8' * 64,
+            ),
+        isTrue,
+      );
+      expect(store.writes, 0);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    '$platform the next song wins while the reader is being mounted',
+    (t) async {
+      final (r, bridge, _) = await _mount(
+        t,
+        platform,
+        initial: _musicState(),
+        response: _local(),
+      );
+      await _tap(t, find.byTooltip('Close lyrics'));
+      await t.tap(find.text('Open reader'));
+      bridge.response = _local('[00:01]Just opened')..['key'] = '8' * 64;
+      r.accept(_nextSong('First frame', 'e', '8'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 720));
+      await t.pumpAndSettle();
+      expect(find.text('First cue'), findsNothing);
+      expect(find.text('Just opened'), findsOneWidget);
+      expect(bridge.calls.last.$2, {'key': '8' * 64, 'musicFile': true});
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    '$platform an interrupted reader opening cannot cross a background round trip',
+    (t) async {
+      final (r, bridge, _) = await _mount(
+        t,
+        platform,
+        initial: _musicState(),
+        response: _local(),
+      );
+      await _tap(t, find.byTooltip('Close lyrics'));
+      await t.tap(find.text('Open reader'));
+      r.setForeground(false);
+      r.setForeground(true);
+      final calls = bridge.calls.length;
+      await t.pumpAndSettle();
+      await t.pump(const Duration(seconds: 10));
+      expect(r.lyricSession, isNull);
+      expect(bridge.calls, hasLength(calls));
+      expect(find.text('First cue'), findsNothing);
       await t.pumpWidget(const SizedBox());
     },
   );
@@ -1116,6 +1290,38 @@ void main() {
       await _tap(t, find.byTooltip('Back to lyrics'));
       await _tap(t, find.byTooltip('Lyrics options'));
       expect(find.text('Lyrics opened on your Watch.'), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'iPhone follows the next song during a Watch send without resending',
+    (t) async {
+      final (remote, bridge, _) = await _mount(
+        t,
+        TargetPlatform.iOS,
+        initial: _musicState(),
+        response: _local(),
+      );
+      await _tap(t, find.byTooltip('Lyrics options'));
+      bridge.watch = Completer<String>();
+      await t.tap(find.text('Send to Apple Watch'));
+      await t.pump();
+      expect(bridge.calls.last.$1, 'sendWatchLyrics');
+      bridge.response = _local('[00:01]Following cue')..['key'] = '8' * 64;
+      remote.accept(_nextSong('Next recording', 'd', '8'));
+      await t.pump(const Duration(milliseconds: 750));
+      await t.pumpAndSettle();
+      bridge.watch!.complete('shown');
+      await t.pumpAndSettle();
+      expect(find.text('Lyrics opened on your Watch.'), findsNothing);
+      expect(find.text('First cue'), findsNothing);
+      expect(find.text('Following cue'), findsOneWidget);
+      expect(bridge.calls.map((e) => e.$1), [
+        'lyrics',
+        'sendWatchLyrics',
+        'lyrics',
+      ]);
       await t.pumpWidget(const SizedBox());
     },
   );

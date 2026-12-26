@@ -55,7 +55,7 @@ struct PlaybackView: View {
                 Text(player.source + (player.playing ? " · Playing" : " · Paused"))
                     .accessibilityIdentifier("watch-source-state")
                 if let connection, connection.watchStateVerified {
-                    ElapsedTime(connection: connection)
+                    WatchElapsedTime(connection: connection)
                 }
             }
             .font(.caption2).foregroundStyle(.secondary)
@@ -92,7 +92,7 @@ struct PlaybackView: View {
     }
 }
 
-private struct ElapsedTime: View {
+struct WatchElapsedTime: View {
     let connection: RemoteConnection
     @State private var label = ""
 

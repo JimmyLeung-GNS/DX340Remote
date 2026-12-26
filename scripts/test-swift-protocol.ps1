@@ -7,7 +7,8 @@ No package downloads, SwiftPM manifest edits, Apple accounts or iOS builds.
 param(
     [string]$SwiftCompiler = 'swiftc.exe',
     [string]$PlatformDeveloper,
-    [string]$Runtime
+    [string]$Runtime,
+    [switch]$LyricsOnly
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -70,8 +71,9 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "Syntax error in $($file.Name)" }
     }
     Write-Output "Parsed $($files.Count) Swift files (syntax only)."
-    $sources = @('Framing','LyricTimeline','WatchControls') | ForEach-Object { Join-Path $root "apple/ProtocolModels/$_.swift" }
-    $tests = @('FramingTests','LyricTimelineTests','WatchControlsTests') | ForEach-Object { Join-Path $root "apple/Tests/$_.swift" }
+    $models = @('Framing','LyricTimeline','WatchControls','WatchLyrics')
+    $sources = $models | ForEach-Object { Join-Path $root "apple/ProtocolModels/$_.swift" }
+    $tests = $models | ForEach-Object { Join-Path $root "apple/Tests/$($_)Tests.swift" }
     $total = 0
     $entries = foreach ($file in $tests) {
         $class = [IO.Path]::GetFileNameWithoutExtension($file)
@@ -80,12 +82,23 @@ try {
         if (-not $methods.Count -or $methods.Count -ne [regex]::Matches($suite, '\bfunc\s+test\w+').Count) {
             throw "Update XCTest discovery for the current $class method signatures."
         }
-        $total += $methods.Count
+        if ($LyricsOnly -and $class -eq 'WatchControlsTests') { continue }
+        $beforeSuite = $total
         'testCase(['
         foreach ($method in $methods) {
             $name = $method.Groups[1].Value
+            if ($class -eq 'WatchLyricsTests' -and $name -eq 'testWatchCorrectionIsBoundToTheRecordingAndScheduleWithoutSavingWords') {
+                # The timing preference fingerprint uses CryptoKit on Apple systems.
+                continue
+            }
+            if ($LyricsOnly -and $class -eq 'FramingTests' -and
+                $name -notmatch '^test(MangoTime|PlaybackAge|OnlyACleanError|ExpiredFragments|LargeReply|PageAndControl|OtherMessages|TotalLifetime|FullLimit|SharedFixtures)') {
+                continue
+            }
+            $total++
             '("' + $name + '", ' + $class + '.' + $name + '),'
         }
+        if ($total -eq $beforeSuite) { throw "No Windows tests selected for $class." }
         ']),'
     }
     $main = Join-Path $run 'main.swift'
@@ -102,7 +115,7 @@ try {
     if (-not (Select-String -LiteralPath $log -SimpleMatch "Executed $total tests, with 0 failures" -Quiet)) {
         throw 'The XCTest summary did not confirm the complete set of discovered protocol tests.'
     }
-    Write-Output "Passed $total protocol tests. Apple artwork, SDKs and physical BLE require separate verification."
+    Write-Output "Passed $total protocol tests. Apple artwork, Watch preference storage, SDKs and physical BLE require separate verification."
 } finally {
     foreach ($key in $before.Keys) {
         # PowerShell coerces $null to the empty string for a string parameter.

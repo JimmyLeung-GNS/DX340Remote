@@ -44,16 +44,23 @@ struct WatchLyricsView: View {
     let track: WatchLyricTrack
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
+    @State private var lastConfirmed: WatchLyricTrack?
+    @State private var phoneChoice: WatchLyricTrack.PhoneChoice?
 
     private var active: Bool {
         phase == .active && connection.authorized && track.sameSession(connection.state)
     }
 
     var body: some View {
+        // Compare with the most recent song, even after a buffering gap.
+        // The sheet's original track alone cannot protect a second change.
+        let live = active && connection.watchStateVerified
+            ? (lastConfirmed ?? track).reader(for: connection.state) : nil
         NavigationStack {
             Group {
-                if active, connection.watchStateVerified, let live = track.reader(for: connection.state) {
-                    WatchSongReader(connection: connection, track: live, changed: live != track)
+                if let live {
+                    WatchSongReader(connection: connection, track: live, changed: live != track,
+                                    phoneChoice: $phoneChoice)
                         .id(live)
                 } else {
                     ProgressView("Checking player…")
@@ -67,6 +74,11 @@ struct WatchLyricsView: View {
                 }
             }
         }
+        .onChange(of: live, initial: true) { _, latest in
+            if phoneChoice?.lyrics(for: latest) == nil { phoneChoice = nil }
+            if let latest { lastConfirmed = latest }
+        }
+        .onDisappear { phoneChoice = nil }
         .onChange(of: active) { _, active in
             if !active { dismiss() }
         }
@@ -78,6 +90,7 @@ private struct WatchSongReader: View {
     let connection: RemoteConnection
     let track: WatchLyricTrack
     let changed: Bool
+    @Binding var phoneChoice: WatchLyricTrack.PhoneChoice?
     @Environment(\.scenePhase) private var phase
     @State private var owner = UUID()
     @State private var attempt = 0
@@ -85,6 +98,7 @@ private struct WatchSongReader: View {
     @State private var timing = WatchLyricTiming()
     @State private var reading = false
     @State private var open = false
+    @State private var retryDelay = 0
     @State private var notice = ""
 
     private var current: Bool {
@@ -93,7 +107,13 @@ private struct WatchSongReader: View {
     }
 
     var body: some View {
-        Group {
+        VStack(spacing: 2) {
+            if current, track.source == "com.ibasso.music" {
+                WatchElapsedTime(connection: connection)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("watch-lyrics-elapsed")
+            }
             if current, let document, document.matches(connection.state) {
                 WatchVerseView(document: document, connection: connection, timing: $timing)
                     .id(document.key)
@@ -124,8 +144,12 @@ private struct WatchSongReader: View {
                 open = true
                 guard current else { return }
                 if track.clock != nil {
+                    if let choice = phoneChoice?.lyrics(for: track) { show(choice) }
                     WatchLyricInbox.shared.open(owner) { data in
-                        guard current, let incoming = WatchLyrics(transfer: data, state: connection.state) else { return false }
+                        guard current,
+                              let choice = WatchLyricTrack.PhoneChoice(transfer: data, state: connection.state),
+                              let incoming = choice.lyrics(for: track) else { return false }
+                        phoneChoice = choice
                         show(incoming)
                         return true
                     }
@@ -135,7 +159,7 @@ private struct WatchSongReader: View {
             // Let separately arriving queue/metadata changes settle. Only retry
             // a busy local request; a miss must not loop or wake another app.
             reading = true
-            let delay = attempt == 0 ? (changed ? 700 : 0) : Self.retryDelays[attempt - 1]
+            let delay = attempt == 0 ? (changed ? 700 : 0) : retryDelay
             if delay > 0 {
                 do { try await Task.sleep(for: .milliseconds(delay)) } catch { return }
             }
@@ -158,8 +182,6 @@ private struct WatchSongReader: View {
         document = lyrics
     }
 
-    private static let retryDelays = [350, 700, 1_400, 2_800, 4_000, 4_000]
-
     private func readFile() {
         guard current, document == nil, let key = track.file else { return }
         reading = true
@@ -173,8 +195,9 @@ private struct WatchSongReader: View {
             } else {
                 switch reply["code"] as? String {
                 case "UI_BUSY", "SOURCE_BUSY":
-                    if changed && attempt < Self.retryDelays.count {
+                    if changed, let delay = WatchLyricTrack.retryDelay(reply, after: attempt) {
                         reading = true
+                        retryDelay = delay
                         attempt += 1
                     } else {
                         notice = "Player busy. Try again."

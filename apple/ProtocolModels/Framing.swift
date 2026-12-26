@@ -52,6 +52,27 @@ struct MangoTimerReading: Equatable {
     var last: Self { Self(key: key, position: position, stale: true) }
 }
 
+/// Keep the first fragment's time across snapshot refreshes. Replaying this
+/// observation to a newly delivered Flutter state cannot renew its lifetime.
+struct MangoTimerSample: Equatable {
+    let reading: MangoTimerReading
+    let received: ContinuousClock.Instant
+
+    func ageMs(at now: ContinuousClock.Instant) -> Int64? {
+        let age = received.duration(to: now)
+        guard !reading.stale, age >= .zero, age < MangoTimerReading.lifetime else { return nil }
+        let parts = age.components
+        return parts.seconds * 1_000 + parts.attoseconds / 1_000_000_000_000_000
+    }
+
+    func event(state: [String: Any], sampleID: String, now: ContinuousClock.Instant = .now) -> [String: Any]? {
+        guard !sampleID.isEmpty, reading.key == MangoTimerReading.activeKey(state), received <= now else { return nil }
+        let age = ageMs(at: now)
+        return ["bridgeVersion": 1, "kind": "mangoTime", "stateSampleId": sampleID,
+                "key": reading.key, "position": reading.position, "stale": age == nil, "ageMs": age ?? 0]
+    }
+}
+
 /// Only an explicit miss can open the Apple Music panel after a local read.
 /// Reject mismatched results and mixed error/text payloads before bridging.
 func lyricReply(_ type: String, data: [String: Any], key: String) -> [String: Any] {

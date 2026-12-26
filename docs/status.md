@@ -1,5 +1,11 @@
 # Implementation status
 
+## 26 December 2026 · 08:06 HKT · Pixel build 3 and Watch reader follow-up
+
+[Read the device results, interrupted samples and Mac checks](test-results/2026-12-26-lyrics-followup.md). The installed Pixel build 3 followed Mango 21 → 22 with the player visible and 22 → 23 → 24 → 25 with the player screen off. A saved recording survived a process restart. The visible timer froze with a stale label and recovered. One capture spanning a transition still showed the outgoing words. No previous-song text appeared in the 39 stable screen-off samples. Windows passed 1,565 filtered Flutter tests, 80 Android results and 31 portable Swift tests.
+
+The DX340 kept Companion `3aa83e13…`. Both sources were left paused, with Apple Music selected and the display off. The last confirmed iPhone build 2 and Watch build 6 do not contain these changes. Signed iPhone build 3 and Watch build 7, their simultaneous reader behavior and Send to Apple Watch still need a Mac and the physical devices. Preserve the no-volume-test instruction.
+
 ## 26 December 2026 · 01:15 HKT · Windows checks and physical Mango replay
 
 [Read the results and exact installed APK hashes](test-results/2026-12-26-windows-mango.md). The Pixel and DX340 received matching-signer updates in place. The final replay verified automatic local lyrics across two natural changes while the player display stayed off. It also verified visible timer recovery, a stale reading, a saved version after a phone process restart and the existing Bluetooth approval. Keep the earlier lookup miss, failed timing run and ambiguous boundary samples separate. Windows analysis, 1,548 filtered phone tests, 124 focused Android tests and ten portable Swift tests passed.

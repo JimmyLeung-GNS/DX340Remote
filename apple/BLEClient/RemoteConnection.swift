@@ -26,43 +26,46 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     var state: [String: Any] = [:]
     var stateSampleId = ""
     private(set) var mangoTime: MangoTimerReading?
-    @ObservationIgnored var onMangoTime: ((MangoTimerReading?) -> Void)?
+    @ObservationIgnored private(set) var mangoSample: MangoTimerSample?
+    @ObservationIgnored var onMangoTime: (() -> Void)?
     @ObservationIgnored private var mangoTimeExpiry: Task<Void, Never>?
     @ObservationIgnored private var mangoTimeSupported = false
 
     private func clearMangoTime() {
         mangoTimeExpiry?.cancel()
         mangoTimeExpiry = nil
+        mangoSample = nil
         #if os(watchOS)
         mangoCueAnchor = nil
         #endif
-        if mangoTime != nil {
-            mangoTime = nil
-            onMangoTime?(nil)
-        }
+        if mangoTime != nil { mangoTime = nil }
     }
 
     private func receivedTime(_ reply: [String: Any], firstFrame: ContinuousClock.Instant) {
+        #if os(watchOS)
+        guard wrist.active, wrist.canControl else { return }
+        #endif
         let age = firstFrame.duration(to: .now)
         guard let value = MangoTimerReading.accept(reply, state: state, host: hostEpoch,
             enabled: authorized && visible && mangoTimeSupported, age: age) else { return }
+        if let previous = mangoSample, firstFrame < previous.received { return }
+        let sample = MangoTimerSample(reading: value, received: firstFrame)
         mangoTimeExpiry?.cancel()
+        mangoSample = sample
         mangoTime = value
         #if os(watchOS)
         // A wrong Android start position must not pin the verses to the end.
         // Keep fractional cue scheduling when the two clocks already agree.
-        if let clock = WatchPlaybackTime(state: state, ageMs: stateAgeMs, anchor: mangoCueAnchor),
-           clock.needsCorrection(value) {
-            mangoCueAnchor = WatchCueAnchor(reading: value, received: firstFrame)
-        }
+        let next = sample.cueAnchor(state: state, ageMs: stateAgeMs, keeping: mangoCueAnchor)
+        if next != mangoCueAnchor { mangoCueAnchor = next }
         #endif
-        onMangoTime?(value)
+        onMangoTime?()
         mangoTimeExpiry = Task { @MainActor [weak self] in
             do { try await Task.sleep(until: firstFrame + MangoTimerReading.lifetime, clock: .continuous) }
             catch { return }
-            guard let self, !Task.isCancelled, self.mangoTime == value else { return }
+            guard let self, !Task.isCancelled, self.mangoSample == sample else { return }
             self.mangoTime = value.last
-            self.onMangoTime?(value.last)
+            self.onMangoTime?()
         }
     }
 
@@ -1205,14 +1208,11 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             mangoStopped = false
             if status == Self.mangoStoppedStatus { status = "Player state refreshed." }
         }
-        if let reading = mangoTime, MangoTimerReading.activeKey(new) != reading.key {
+        if let reading = mangoTime, MangoTimerReading.activeKey(new) != reading.key ||
+            state["sourceEpoch"] as? String != new["sourceEpoch"] as? String ||
+            state["duration"] as? Int != new["duration"] as? Int {
             clearMangoTime()
         }
-        #if os(watchOS)
-        // A real state event (seek, pause, etc.) takes precedence. A later
-        // visible reading can correct a bad media session sample again.
-        mangoCueAnchor = nil
-        #endif
         state = new
         retireCoveredPage()
         let artKey = new["artworkKey"] as? String
@@ -1222,6 +1222,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         scheduleArtwork()
         #endif
         stateReceivedAt = firstFrame
+        #if os(watchOS)
+        mangoCueAnchor = mangoSample?.cueAnchor(state: new, ageMs: stateAgeMs)
+        #endif
         actionCheck.observedState()
         stateSampleId = UUID().uuidString
         onLyricStateChanged?()

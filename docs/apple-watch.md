@@ -50,6 +50,8 @@ Use the updated Companion and keep the Watch connected to the DX340. The [Series
 
 Leave **Lyrics** open with the Watch awake. When a new track starts in the same player session, the previous lines clear. Companion checks for a matching file in the shared Music folder. The Watch starts following that file automatically. If the new track has only an iPhone copy, use **Send to Apple Watch** again for that song. Changing music apps, losing the connection or dimming ends the open reader.
 
+While the new title and recording details arrive, **Checking player…** keeps the old words off screen. If you already sent a version from iPhone for this song, a delayed Music file should leave that choice in place. The Watch only holds it for this open reader. These build 7 changes still need [physical verification](test-results/2026-12-26-lyrics-followup.md#next-physical-tests).
+
 Beside **Playing**, the Watch shows the second it last read from Mango. Keep the DX340 unlocked on Mango’s full player to see it update. **Last 06:50** means the Watch has gone three seconds without a fresh reading. A dash means it has no confirmed time for this track. The app leaves the player asleep if you turn off its display. **Paused** uses the position reported when playback stopped. An **≈** marks an estimate for another music app.
 
 The words can move between readings. A large disagreement with Mango resets their timing automatically. **Earlier** and **Later** adjust only the words.

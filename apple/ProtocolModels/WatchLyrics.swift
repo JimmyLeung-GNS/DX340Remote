@@ -1,9 +1,29 @@
 import Foundation
+#if !os(Windows)
 import CryptoKit
+#endif
 
 /// The open sheet belongs to one media session. Its reader belongs to
-/// exactly one pair of recording handles, independently of position updates.
+/// one recording, independently of position updates. Queue item changes can
+/// change both handles while the outgoing metadata is still on screen.
 struct WatchLyricTrack: Hashable, Identifiable {
+    private struct Recording: Hashable {
+        let title: String
+        let artist: String?
+        let album: String?
+        let duration: Int?
+
+        init?(_ state: [String: Any]) {
+            guard let title = state["title"] as? String, title != "No active track",
+                  !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+            self.title = title
+            artist = state["artist"] as? String
+            album = state["album"] as? String
+            duration = WatchLyrics.number(state["duration"])
+        }
+    }
+
+    private let recording: Recording?
     let source: String
     let epoch: String
     let clock: String?
@@ -14,6 +34,7 @@ struct WatchLyricTrack: Hashable, Identifiable {
         guard let source = state["source"] as? String, let epoch = state["sourceEpoch"] as? String else { return nil }
         self.source = source
         self.epoch = epoch
+        recording = Recording(state)
         clock = WatchLyrics.clockKey(state)
         file = WatchLyrics.fileKey(state)
         if clock == nil && file == nil { return nil }
@@ -25,15 +46,69 @@ struct WatchLyricTrack: Hashable, Identifiable {
 
     func matches(_ state: [String: Any]) -> Bool { Self(state) == self }
 
+    /// An interactive iPhone choice follows the recording clock. A later
+    /// Music file must not silently replace the version the user just sent.
+    struct PhoneChoice {
+        private let track: WatchLyricTrack
+        private let document: WatchLyrics
+
+        init?(transfer: Data, state: [String: Any]) {
+            guard let track = WatchLyricTrack(state),
+                  let document = WatchLyrics(transfer: transfer, state: state) else { return nil }
+            self.track = track
+            self.document = document
+        }
+
+        func lyrics(for live: WatchLyricTrack?) -> WatchLyrics? {
+            guard let live, live.source == track.source, live.epoch == track.epoch,
+                  live.recording == track.recording, live.clock == document.key else { return nil }
+            return document
+        }
+    }
+
     func reader(for state: [String: Any]) -> Self? {
-        guard sameSession(state) else { return nil }
-        return Self(state)
+        guard sameSession(state), let next = Self(state) else { return nil }
+        if next == self { return self }
+        if let recording {
+            guard let incoming = next.recording else { return nil }
+            if incoming == recording {
+                // A delayed local file can complete the same recording. A
+                // different handle with the same tags is still ambiguous.
+                if let clock, clock != next.clock { return nil }
+                if let file, let nextFile = next.file, file != nextFile { return nil }
+                return next
+            }
+        }
+        // A change of metadata may arrive before the matching handles.
+        if let clock, clock == next.clock { return nil }
+        if let file, file == next.file { return nil }
+        return next
+    }
+
+    // The native request we left behind can occupy the link for 30 s.
+    // One last check after its deadline, only for a clean busy reply.
+    static func retryDelay(_ reply: [String: Any], after attempts: Int) -> Int? {
+        let waits = [350, 700, 1_400, 2_800, 4_000, 4_000, 4_000, 4_000, 4_000, 4_000, 4_000]
+        guard reply.count == 1, let code = reply["code"] as? String,
+              code == "UI_BUSY" || code == "SOURCE_BUSY", waits.indices.contains(attempts) else { return nil }
+        return waits[attempts]
     }
 }
 
-struct WatchCueAnchor: Equatable {
-    let reading: MangoTimerReading
-    let received: ContinuousClock.Instant
+// The cue scheduler may interpolate. The label always uses the displayed second.
+typealias WatchCueAnchor = MangoTimerSample
+
+extension MangoTimerSample {
+    /// After a state refresh re-check the latest direct reading against the
+    /// new playback clock. Do not inherit an old correction across songs.
+    func cueAnchor(state: [String: Any], ageMs: Int64?, keeping anchor: WatchCueAnchor? = nil,
+                   now: ContinuousClock.Instant = .now) -> WatchCueAnchor? {
+        guard let frameAge = self.ageMs(at: now), reading.key == MangoTimerReading.activeKey(state),
+              let clock = WatchPlaybackTime(state: state, ageMs: ageMs, anchor: anchor, now: now),
+              reading.position <= clock.duration else { return nil }
+        if clock.needsCorrection(reading, ageMs: frameAge) { return self }
+        return anchor?.reading.key == reading.key ? anchor : nil
+    }
 }
 
 /// Only the cue index applies a lyric offset. Mango's visible elapsed label
@@ -68,8 +143,9 @@ struct WatchPlaybackTime {
         }
     }
 
-    func needsCorrection(_ reading: MangoTimerReading) -> Bool {
-        !reading.stale && rate > 0 && abs(position - Double(reading.position)) > 1_500
+    func needsCorrection(_ reading: MangoTimerReading, ageMs: Int64 = 0) -> Bool {
+        let atReceipt = min(Double(duration), Double(reading.position) + Double(ageMs) * rate)
+        return !reading.stale && rate > 0 && abs(position - atReceipt) > 1_500
     }
 
     static func mangoLabel(state: [String: Any], reading: MangoTimerReading?) -> String {
@@ -280,6 +356,7 @@ struct WatchLyrics: Equatable {
     }
 }
 
+#if !os(Windows)
 /// Remember only a numeric correction for this player, recording and cue
 /// schedule. A different cut or an already adjusted iPhone version starts fresh.
 struct WatchLyricTiming {
@@ -323,6 +400,7 @@ struct WatchLyricTiming {
         defaults.set(Array(entries.prefix(64)), forKey: Self.preference)
     }
 }
+#endif
 
 private extension Array where Element == WatchLyrics.Line {
     func partitioningIndex(after ms: Int) -> Int {

@@ -14,6 +14,22 @@ import 'playback_shortcut.dart';
 import 'player_volume.dart';
 import 'remote.dart';
 
+// Capture at the request, not at the first frame of the route. Another
+// snapshot can arrive while Flutter is opening or replacing the page.
+typedef _ReaderStart = ({
+  Object? scope,
+  String? recording,
+  String clock,
+  String file,
+});
+
+_ReaderStart _readerStart(Remote remote) => (
+  scope: remote.lyricReaderScope,
+  recording: remote.lyricStorageKey,
+  clock: remote.lyricClockKey,
+  file: remote.musicLyricsKey,
+);
+
 /// No restorable route or text in native snapshots. Opening the reader only
 /// checks offline sources. The player panel requires a second deliberate tap.
 Future<void> showTrackLyrics(
@@ -24,6 +40,7 @@ Future<void> showTrackLyrics(
   LyricLookup? lookup,
 }) async {
   if (!remote.canOpenLyrics || remote.lyricViewKey != key) return;
+  var start = _readerStart(remote);
   unawaited(remote.requestLyrics(key));
   var session = remote.lyricSession;
   if (session == null) return;
@@ -40,6 +57,7 @@ Future<void> showTrackLyrics(
           builder: (context, replace) => _LyricsPage(
             key: ObjectKey(session),
             remote: remote,
+            start: start,
             track: track,
             session: session!,
             ios: ios,
@@ -61,6 +79,7 @@ Future<void> showTrackLyrics(
                 remote.dismissLyrics(notify: false);
               }
               if (!remote.canOpenLyrics) return;
+              final requested = _readerStart(remote);
               unawaited(
                 remote.requestLyrics(
                   expected,
@@ -71,6 +90,7 @@ Future<void> showTrackLyrics(
               final next = remote.lyricSession;
               if (next == null) return;
               replace(() {
+                start = requested;
                 session = next;
                 track = expected;
               });
@@ -101,6 +121,7 @@ class _LyricsPage extends StatefulWidget {
   const _LyricsPage({
     super.key,
     required this.remote,
+    required this.start,
     required this.reopen,
     required this.track,
     required this.session,
@@ -108,6 +129,7 @@ class _LyricsPage extends StatefulWidget {
     required this.lookup,
   });
   final Remote remote;
+  final _ReaderStart start;
   final String track;
   final void Function(String key, {bool panelOnly, bool following}) reopen;
   final Object session;
@@ -137,9 +159,8 @@ class _LyricsPageState extends State<_LyricsPage> {
   bool _translation = true;
   bool _volumeOpen = false;
   bool _busy = false;
+  bool _sendingWatch = false;
   Object? _readerScope;
-  String? _recording;
-  String _clock = '', _file = '';
   Object? _nextSong;
   Timer? _settle, _expiry;
   bool _waitingForMetadata = false;
@@ -173,10 +194,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   @override
   void initState() {
     super.initState();
-    _readerScope = r.lyricReaderScope;
-    _recording = r.lyricStorageKey;
-    _clock = r.lyricClockKey;
-    _file = r.musicLyricsKey;
+    _readerScope = widget.start.scope;
     r.addListener(_changed);
     _receive();
   }
@@ -193,34 +211,43 @@ class _LyricsPageState extends State<_LyricsPage> {
   // stable recording instead of reopening the old song with the new number.
   Object? get _target {
     if (!r.canOpenLyrics ||
-        r.lyricClockKey == _clock ||
-        !RegExp(r'^[0-9a-f]{64}$').hasMatch(r.lyricClockKey) ||
-        (_file.isNotEmpty && r.musicLyricsKey == _file) ||
-        r.lyricStorageKey == null ||
-        r.lyricStorageKey == _recording) {
+        !RegExp(r'^[0-9a-f]{64}$').hasMatch(r.lyricClockKey)) {
       return null;
     }
-    return (
-      r.lyricViewKey,
-      r.lyricClockKey,
-      r.musicLyricsKey,
-      r.lyricStorageKey,
-    );
+    final previous = widget.start;
+    final next = _readerStart(r);
+    if (next.recording == null) return null;
+    if (next.recording == previous.recording) {
+      // Buffering can temporarily remove both handles. A local match may
+      // also arrive after the clock. Only fill gaps, never substitute a
+      // different clock or file under the same recording metadata.
+      if ((previous.clock.isNotEmpty && next.clock != previous.clock) ||
+          (previous.file.isNotEmpty && next.file != previous.file)) {
+        return null;
+      }
+    } else if (next.clock == previous.clock ||
+        (previous.file.isNotEmpty && next.file == previous.file)) {
+      return null;
+    }
+    return (r.lyricViewKey, next);
   }
 
   void _followSongChange() {
     if (_readerScope == null) return;
+    // A Watch message is a one-shot offer of the old recording. Its
+    // acknowledgement cannot keep the phone waiting or send the next song.
+    final watchOffer = _panel == _Panel.options && _watchNotice.isNotEmpty;
     if (_readerScope != r.lyricReaderScope ||
         r.lyricSession != null ||
-        _panel != _Panel.reader ||
-        _busy ||
+        (_panel != _Panel.reader && !watchOffer) ||
+        (_busy && !_sendingWatch) ||
         _volumeOpen) {
       _stopFollowing();
       return;
     }
     // An incomplete recording may last a whole song. Retire the spinner,
     // but keep observing normal state events in this open, foreground reader.
-    // Nothing is polled or fetched until there is a stable, distinct song.
+    // Nothing is polled or fetched until the recording is confirmed.
     if (!_waitingForMetadata) {
       _waitingForMetadata = true;
       _expiry = Timer(const Duration(seconds: 8), () {
@@ -250,6 +277,7 @@ class _LyricsPageState extends State<_LyricsPage> {
     if (!current) {
       widget.lookup.cancel();
       _cancelTranslation();
+      if (_sendingWatch) _busy = _sendingWatch = false;
       _panel = _Panel.reader;
       _received = null;
       _versions = null;
@@ -464,7 +492,7 @@ class _LyricsPageState extends State<_LyricsPage> {
       return;
     }
     setState(() {
-      _busy = true;
+      _busy = _sendingWatch = true;
       _watchNotice = 'Sending to your Watch…';
     });
     try {
@@ -506,7 +534,7 @@ class _LyricsPageState extends State<_LyricsPage> {
         setState(() => _watchNotice = 'No reply. Check Lyrics on your Watch.');
       }
     } finally {
-      if (mounted && current) setState(() => _busy = false);
+      if (mounted && current) setState(() => _busy = _sendingWatch = false);
     }
   }
 

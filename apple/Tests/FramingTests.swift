@@ -2,6 +2,31 @@ import XCTest
 @testable import DXProtocol
 
 final class FramingTests: XCTestCase {
+    func testMangoTimeBridgePreservesOriginalDeadlineAfterARefresh() throws {
+        let key = String(repeating: "a", count: 64)
+        let now = ContinuousClock.now
+        var song: [String: Any] = ["source": "com.ibasso.music", "sourceEpoch": "session",
+            "lyricsClockKey": key, "playing": true, "playbackState": 3, "duration": 594_000]
+        let sample = MangoTimerSample(reading: MangoTimerReading(key: key, position: 410_000, stale: false), received: now)
+        let fresh = try XCTUnwrap(sample.event(state: song, sampleID: "one", now: now + .milliseconds(950)))
+        XCTAssertEqual(fresh["ageMs"] as? Int64, 950)
+        XCTAssertEqual(fresh["position"] as? Int, 410_000)
+        XCTAssertEqual(fresh["stale"] as? Bool, false)
+        let replay = try XCTUnwrap(sample.event(state: song, sampleID: "two", now: now + .milliseconds(2_999)))
+        XCTAssertEqual(replay["stateSampleId"] as? String, "two")
+        XCTAssertEqual(replay["ageMs"] as? Int64, 2_999)
+        let expired = try XCTUnwrap(sample.event(state: song, sampleID: "two", now: now + .seconds(3)))
+        XCTAssertEqual(expired["stale"] as? Bool, true)
+        XCTAssertEqual(expired["position"] as? Int, 410_000)
+        XCTAssertNil(sample.event(state: song, sampleID: "two", now: now - .seconds(1)))
+        XCTAssertNil(sample.event(state: song, sampleID: "", now: now))
+        song["lyricsClockKey"] = String(repeating: "b", count: 64)
+        XCTAssertNil(sample.event(state: song, sampleID: "three", now: now))
+        song["lyricsClockKey"] = key
+        song["playing"] = false
+        XCTAssertNil(sample.event(state: song, sampleID: "four", now: now))
+    }
+
     func testMangoTimeSharedFixtures() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let json = try Data(contentsOf: root.appendingPathComponent("protocol/fixtures/mango-time.json"))

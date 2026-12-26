@@ -16,15 +16,15 @@ Run `./scripts/test-apk-checksums.ps1` to check the inventory logic with isolate
 
 ## Run the Swift protocol checks on Windows
 
-21 December 2026. From the repository root in PowerShell 7, the development PC with the local x64 Swift 6.4.4 tools can run
+26 December 2026. From the repository root in a PowerShell 7 x64 Visual Studio developer shell, use the installed MSVC and Windows SDK with the local Swift 6.4.4 tools. The focused run skips the Watch control suite and selects the framing cases for lyric and timer work.
 
 ```powershell
-./scripts/test-swift-protocol.ps1 -SwiftCompiler ./work/swift-local/Developer/Toolchains/6.4.4+NoAsserts/usr/bin/swiftc.exe -Runtime ./work/swift-local/Runtime
+./scripts/test-swift-protocol.ps1 -LyricsOnly -SwiftCompiler ./work/swift-local/Developer/Toolchains/6.4.4+NoAsserts/usr/bin/swiftc.exe -Runtime ./work/swift-local/Runtime
 ```
 
 The local files are ignored. They came from the [official Swift Windows release](https://www.swift.org/install/windows/) after verifying its Apple Inc. Authenticode signature. This PC already had Visual Studio 2022 Build Tools and the Windows SDK. Only the files under `work/swift-local` are used for Swift. The system PATH and editor configuration are unchanged. A different PC with an installed matching Windows compiler, SDK, runtime and XCTest on PATH can instead run `./scripts/test-swift-protocol.ps1`. Pass `-PlatformDeveloper` with the matching `Windows.platform/Developer` directory if the SDK is elsewhere. Do not transfer cached executables with a source handoff.
 
-The script parses the native app and bridge sources for syntax, compiles `Framing.swift` as a testable module and runs the real `FramingTests.swift` methods against repository fixtures. Output goes in a fresh directory under `artifacts/swift-windows`. It does not use SwiftPM, which would include the Apple CryptoKit artwork code. A Windows pass does not check the Apple SDK branches, iOS UI, signing, device installation or Bluetooth. Keep the [Mac checks](../scripts/build-apple.sh) and the [physical iPhone runbook](iphone-without-app-store.md) separate.
+The script parses the native app and bridge sources for syntax, compiles the portable models into a testable module and runs XCTest against repository fixtures. The [focused run](test-results/2026-12-26-lyrics-followup.md) covers framing, the lyric timeline and Watch lyric logic. It omits the Apple CryptoKit artwork and timing preference code. Output goes in a fresh directory under `artifacts/swift-windows`. Apple SDKs, UI, signing, installation and Bluetooth require separate [Mac checks](../scripts/build-apple.sh) and the [physical iPhone runbook](iphone-without-app-store.md).
 
 ## VS Code says “Missing toolchain” on Windows
 

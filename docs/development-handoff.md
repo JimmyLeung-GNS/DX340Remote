@@ -1,5 +1,9 @@
 # Development handoff
 
+## 26 December 2026 · 08:06 HKT · Automatic lyrics and elapsed time
+
+Use [the Pixel build 3 results and exact next Apple checks](test-results/2026-12-26-lyrics-followup.md). The Pixel and DX340 are already updated. Recheck actual identities before any install. The latest recorded iPhone and Watch still have the older releases. Update them directly on the authorized Mac, then verify simultaneous playback time and song changes, saved local choices after restart and one explicit Watch transfer. Keep physical and simulator evidence separate. No volume testing.
+
 ## 26 December 2026 · 01:15 HKT · Windows and Android verified
 
 Start with [the latest Android results, build identities and Apple follow-up](test-results/2026-12-26-windows-mango.md). The old Windows queue has been run. Companion `3aa83e13…` and Pixel Remote `ab690fef…` are installed. Both devices retained existing permissions and pairings. Apple Music is selected and paused. Select Mango from the remote for the next test and verify the actual track. At last check it was paused about 12 seconds from a natural change. The timer, saved-choice and automatic lyric evidence on Android is independent of the pending iPhone and Watch checks. Preserve the selected storage, approvals and local music. No volume testing.

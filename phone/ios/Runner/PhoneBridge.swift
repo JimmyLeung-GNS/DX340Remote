@@ -19,14 +19,17 @@ import UniformTypeIdentifiers
         super.init()
         // Send a tiny event rather than serializing artwork, lists and actions
         // for every new second. The Dart side checks the same live sample.
-        connection.onMangoTime = { [weak self] reading in
-            guard let self, let reading else { return }
-            self.events?(["bridgeVersion": 1, "kind": "mangoTime", "stateSampleId": self.remote.stateSampleId,
-                          "key": reading.key, "position": reading.position, "stale": reading.stale] as [String: Any])
-        }
+        connection.onMangoTime = { [weak self] in self?.emitMangoTime() }
         watchLyrics.prepare()
     }
     private var events: FlutterEventSink?
+    private var deliveredSample = ""
+    private func emitMangoTime() {
+        guard deliveredSample == remote.stateSampleId, remote.authorized,
+              UIApplication.shared.applicationState == .active,
+              let event = remote.mangoSample?.event(state: remote.state, sampleID: deliveredSample) else { return }
+        events?(event)
+    }
     private var commands: FlutterMethodChannel?
     private var channel: FlutterEventChannel?
     private var observationGeneration = 0
@@ -67,9 +70,15 @@ import UniformTypeIdentifiers
             // Observation fires before the mutation; emit after it on the native main actor.
             Task { @MainActor [weak self] in self?.observe(generation) }
         }
+        let previous = deliveredSample
+        deliveredSample = remote.stateSampleId
         events(json)
+        // Observation emits on a later main-actor turn. A direct reading may
+        // have won that race. Deliver it only after its matching snapshot.
+        if previous != deliveredSample { emitMangoTime() }
     }
     func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+        deliveredSample = ""
         observationGeneration += 1; self.events = events; observe(observationGeneration); return nil
     }
     func onCancel(withArguments arguments: Any?) -> FlutterError? {
