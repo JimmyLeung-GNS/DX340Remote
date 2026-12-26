@@ -13,6 +13,31 @@ final class WatchLyricsTests: XCTestCase {
         ["key": file, "format": "music-lrc", "excerpt": false, "text": text]
     }
 
+    func testMangoSingleIndicationKeepsFullHostAndRecordingChecks() throws {
+        var song = state
+        song["source"] = "com.ibasso.music"
+        song["duration"] = 86_400_000
+        let host = "ABEiM0RVZneImaq7zN3u_w"
+        let legacy = "00112233-4455-6677-8899-aabbccddeeff"
+        let reply: [String: Any] = ["v": 1, "id": "", "hostEpoch": host, "type": "MANGO_TIME",
+                                     "data": ["key": clock, "position": 86_400_000]]
+        let bytes = try JSONSerialization.data(withJSONObject: reply)
+        let frames = try Wire.frames(bytes, capacity: 182, id: 1)
+        XCTAssertEqual(frames.map(\.count), [182])
+        let receiver = Reassembler(now: { 0.0 })
+        let packet = try XCTUnwrap(receiver.acceptTimed(try XCTUnwrap(frames.first)))
+        let value = try XCTUnwrap(JSONSerialization.jsonObject(with: packet.bytes) as? [String: Any])
+        func observe(_ epoch: String, age: Duration = .zero) -> MangoTimerReading? {
+            MangoTimerReading.accept(value, state: song, host: epoch, enabled: true, age: age)
+        }
+        XCTAssertEqual(observe(host)?.position, 86_400_000)
+        XCTAssertNil(observe(legacy))
+        XCTAssertNil(observe("ABEiM0RVZneImaq7zN3u_g"))
+        XCTAssertNil(observe(host, age: .seconds(3)))
+        song["lyricsClockKey"] = String(repeating: "a", count: 63) + "b"
+        XCTAssertNil(observe(host))
+    }
+
     func testMangoTimeInterleavedWithSlowFileDoesNotInheritItsAgeOrNextSong() throws {
         var song = state
         song["source"] = "com.ibasso.music"
@@ -313,6 +338,100 @@ final class WatchLyricsTests: XCTestCase {
         XCTAssertNil(refresh(["lyricsClockKey": String(repeating: "a", count: 63) + "1"]))
     }
 
+    func testProjectedMangoStateAfterSleepDoesNotAdvanceTheLineEarly() throws {
+        var song = state
+        song["source"] = "com.ibasso.music"
+        song["title"] = "Night Crossing"
+        song["duration"] = 594_000
+        song["position"] = 222
+        song["playbackSpeed"] = 1.0
+        let now = ContinuousClock.now
+        let first = MangoTimerSample(reading: .init(key: clock, position: 0, stale: false), received: now)
+        let original = try XCTUnwrap(first.cueAnchor(state: song, ageMs: 1_510, now: now))
+        let last = MangoTimerSample(reading: .init(key: clock, position: 414_000, stale: false),
+                                    received: now + .milliseconds(413_531))
+        let held = try XCTUnwrap(last.cueAnchor(state: song, ageMs: 415_260, keeping: original, now: last.received))
+        XCTAssertEqual(held, original)
+        let later = now + .milliseconds(451_594)
+        var next = song
+        next["position"] = 450_737
+        let words = try XCTUnwrap(WatchLyrics(reply: reply("[07:28.58]First\n[07:32.01]Second"), state: song))
+        let age: Int64 = 2_593
+        XCTAssertEqual(words.current(state: next, ageMs: age), 1)
+        var refresh = WatchStateRefresh()
+        let stamp = String(repeating: "3", count: 32)
+        refresh.grant(["watchUpdates": true])
+        song["watchRevision"] = stamp
+        XCTAssertFalse(refresh.observe(&song))
+        next["watchRevision"] = stamp
+        let same = refresh.observe(&next)
+        XCTAssertTrue(same)
+        XCTAssertNil(next["watchRevision"])
+        let kept = last.refreshedCueAnchor(previous: song, state: next, ageMs: age,
+                                           existing: held, sameRevision: same, now: later)
+        XCTAssertEqual(kept, original)
+        XCTAssertEqual(WatchPlaybackTime(state: next, ageMs: age, anchor: kept, now: later)?.position, 451_594)
+        XCTAssertEqual(WatchPlaybackTime.mangoLabel(state: next, reading: last.reading.last), "Last 06:54")
+        XCTAssertEqual(refresh.request("more"), stamp)
+        var projected = try XCTUnwrap(refresh.refreshed(["watchRevision": stamp, "position": 460_153],
+                                                        id: "more", current: next))
+        let repeated = refresh.observe(&projected)
+        XCTAssertTrue(repeated)
+        XCTAssertEqual(last.refreshedCueAnchor(previous: next, state: projected, ageMs: 3_102,
+                                               existing: kept, sameRevision: repeated, now: later + .milliseconds(9_925)), held)
+        projected["watchRevision"] = String(repeating: "4", count: 32)
+        let changed = refresh.observe(&projected)
+        XCTAssertFalse(changed)
+        XCTAssertNil(last.refreshedCueAnchor(previous: next, state: projected, ageMs: 3_102,
+                                             existing: kept, sameRevision: changed, now: later + .milliseconds(9_925)))
+    }
+
+    func testSameRevisionCannotInventCorrectionsOrTransferThemToAnotherSong() throws {
+        var song = state
+        song["source"] = "com.ibasso.music"
+        song["title"] = "Night Crossing"
+        song["position"] = 24_000
+        let now = ContinuousClock.now
+        let sample = MangoTimerSample(reading: .init(key: clock, position: 20_000, stale: false), received: now)
+        let anchor = try XCTUnwrap(sample.cueAnchor(state: song, ageMs: 0, now: now))
+        func keep(_ change: [String: Any], age: Int64? = 0) -> WatchCueAnchor? {
+            sample.refreshedCueAnchor(previous: song, state: song.merging(change) { _, new in new },
+                                      ageMs: age, existing: anchor, sameRevision: true, now: now + .seconds(4))
+        }
+        XCTAssertEqual(keep(["position": 30_000]), anchor)
+        XCTAssertNil(keep(["position": 23_999]))
+        XCTAssertNil(keep(["position": 30_000], age: nil))
+        XCTAssertNil(keep(["position": 30_000], age: -1))
+        XCTAssertNil(keep(["playing": false, "playbackState": 2]))
+        XCTAssertNil(keep(["playbackSpeed": 1.0]))
+        XCTAssertNil(keep(["sourceEpoch": "changed"]))
+        XCTAssertNil(keep(["title": "Other recording"]))
+        XCTAssertNil(keep(["duration": 49_000]))
+        XCTAssertNil(keep(["musicLyricsKey": String(repeating: "3", count: 64)]))
+        XCTAssertNil(keep(["lyricsClockKey": String(repeating: "3", count: 64)]))
+        XCTAssertNil(sample.refreshedCueAnchor(previous: song, state: song, ageMs: 0,
+                                               existing: nil, sameRevision: true, now: now + .seconds(4)))
+        var updates = WatchStateRefresh()
+        let stamp = String(repeating: "7", count: 32)
+        func observe(_ value: String?) -> Bool {
+            var fresh = song
+            fresh["watchRevision"] = value
+            return updates.observe(&fresh)
+        }
+        XCTAssertFalse(observe(stamp))
+        XCTAssertFalse(observe(stamp))
+        updates.grant(["watchUpdates": true])
+        XCTAssertFalse(observe(nil))
+        XCTAssertFalse(observe(nil))
+        XCTAssertFalse(observe("oops"))
+        XCTAssertFalse(observe(stamp))
+        XCTAssertTrue(observe(stamp))
+        updates.grant(["watchUpdates": true])
+        XCTAssertFalse(observe(stamp))
+        XCTAssertFalse(observe(nil))
+        XCTAssertFalse(observe(stamp))
+    }
+
     func testOpenReaderFollowsRecordingsButNotSessionChanges() throws {
         for source in ["com.ibasso.music", "com.apple.android.music"] {
             var next = state
@@ -475,9 +594,9 @@ final class WatchLyricsTests: XCTestCase {
     func testMusicRetryCoversAnOutgoingReadButStopsOnAMissOrMalformedReply() {
         for code in ["UI_BUSY", "SOURCE_BUSY"] {
             let waits = (0..<20).compactMap { WatchLyricTrack.retryDelay(["code": code], after: $0) }
-            XCTAssertLessThanOrEqual(waits.count, 12)
-            XCTAssertGreaterThan(waits.reduce(0, +), 30_000)
-            XCTAssertLessThanOrEqual(waits.reduce(0, +), 34_000)
+            XCTAssertLessThanOrEqual(waits.count, 14)
+            XCTAssertGreaterThan(waits.reduce(0, +), 45_000)
+            XCTAssertLessThanOrEqual(waits.reduce(0, +), 46_000)
             XCTAssertNil(WatchLyricTrack.retryDelay(["code": code], after: -1))
             XCTAssertNil(WatchLyricTrack.retryDelay(["code": code, "text": "ignored"], after: 0))
         }

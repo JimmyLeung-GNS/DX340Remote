@@ -56,6 +56,9 @@ class BleCentral(private val context: Context, private val status: (String) -> U
     private var reconnect: Runnable? = null
     private var writeGeneration = 0L
     private val assembler = Reassembler(android.os.SystemClock::elapsedRealtime)
+    fun musicFileWaitMs(id: String, host: String, key: String, elapsedMs: Long): Long =
+        if (established) assembler.musicFileWaitMs(id, host, key, elapsedMs) else 0L
+
     private var activeScan: ScanCallback? = null
     private var scanExpiry: Runnable? = null
     val connectedDevice get() = gatt?.device

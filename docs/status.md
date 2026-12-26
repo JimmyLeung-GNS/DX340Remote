@@ -1,5 +1,11 @@
 # Implementation status
 
+## 27 December 2026 · 04:00 HKT · Lyrics through four changes with Mango asleep
+
+[Physical measurements, failed runs and Apple checklist](test-results/2026-12-27-slow-lyrics.md). DX340 Companion `85168a34…` and Pixel 9a Remote **0.2.0 (13)** `388e2459…` are installed and verified. A correct 06:50 display could still be followed by a wrong song position. On the repeat the new host sent 243 and 200 ms for the two incoming recordings. The open reader followed 7 → 8 → 9, then 21 → 22 → 23 → 24 → 25 with the player asleep throughout the latter run. All 46 stable inspections had the expected title and artist. Three showed **Reading**, 43 already had matching words. The saved choice reopened after restart without a file request.
+
+Both sources are paused again, Mango at 48,062 ms and Apple Music at 33,185 ms. Keep the remaining two-second lag under load, Windows diagnostic interruptions and missing Apple Music file visible. [Physical Apple testing](test-results/2026-12-27-slow-lyrics.md#physical-apple-checks) remains open. Verify iPhone and LyricsLive **13**, Watch and launcher **11** on the authorized Mac. Last physical builds were 2 and 6. The Swift replay does not test WatchConnectivity.
+
 ## 26 December 2026 · 22:57 HKT · Two readers during a long file transfer
 
 [Installed builds, failed attempts and measurements](test-results/2026-12-26-two-reader-timing.md). DX340 Companion `4fca35f7…` now checks the playing recording per connection and can send a fresh Mango time between file fragments even when another timer is waiting. Pixel 9a Remote 11 stayed installed. Both screens showed **06:50**. All 79 readable pairs were within one second. One capture was blank. Lyrics followed 7 → 8 → 9 without a tap, including the second change asleep. Both sources are paused again.

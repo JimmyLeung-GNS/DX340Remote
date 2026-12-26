@@ -1,5 +1,9 @@
 # Development verification on GitHub
 
+## 27 December 2026 · Slow files and sleeping transitions
+
+[Windows checks and parent workflows](test-results/2026-12-27-slow-lyrics.md#automated-checks). Verify all three workflows on the new commit. Check the same-process iPhone switch and correct return, saved version, matching Watch offer, wrist dim and raise, frame timing tests and packaged versions. Remote and LyricsLive should be **13**, Watch and launcher **11**. Physical Apple signing and installation remain separate.
+
 ## 26 December 2026 · Two connections and interleaved timers
 
 [Evidence and parent workflow links](test-results/2026-12-26-two-reader-timing.md#automated-checks). Check the new Swift test with both 512- and 182-byte frames. Confirm the phone's same-process switch and offline restart, and compare the saved offer digest with the Watch simulator result. Run the Android queue, host and adapter tests separately. The three hosted workflows do not exercise physical Bluetooth.

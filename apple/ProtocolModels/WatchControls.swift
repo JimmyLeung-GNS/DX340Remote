@@ -68,9 +68,14 @@ struct WatchStateRefresh {
         }
     }
 
-    mutating func observe(_ state: inout JSON) {
+    /// A repeated live revision identifies a projection of the original
+    /// playback sample. Missing revisions and a new grant never compare equal.
+    @discardableResult
+    mutating func observe(_ state: inout JSON) -> Bool {
+        let previous = revision
         let stamp = state.removeValue(forKey: "watchRevision") as? String
         revision = enabled ? WatchControls.revision(stamp) : nil
+        return previous != nil && previous == revision
     }
 
     mutating func request(_ id: String) -> String? {

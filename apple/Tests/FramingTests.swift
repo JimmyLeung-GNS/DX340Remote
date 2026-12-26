@@ -2,6 +2,70 @@ import XCTest
 @testable import DXProtocol
 
 final class FramingTests: XCTestCase {
+    func testLargeReplyFinishesOnlyWhileTheRequestedMusicFileMakesProgress() throws {
+        var now = 0.0
+        let link = Reassembler(now: { now })
+        let id = "dx1-" + String(repeating: "1", count: 32) + "-12"
+        let host = "ABEiM0RVZneImaq7zN3u_w"
+        let key = String(repeating: "b", count: 64)
+        let body = String(repeating: "a", count: 10_000)
+        let json = #"{"v":1,"id":"\#(id)","hostEpoch":"\#(host)","type":"RESULT","data":{"key":"\#(key)","format":"music-lrc-zlib","zlib":"\#(body)","excerpt":false}}"#
+        let bytes = Data(json.utf8)
+        let parts = try Wire.frames(bytes, capacity: 512, id: 1)
+        XCTAssertEqual(parts.count, 21)
+        func wait(_ elapsed: Int64 = 30_000) -> Int64 {
+            link.musicFileWaitMs(id: id, host: host, key: key, elapsedMs: elapsed)
+        }
+        // Preserve the 17 observed fragments' spacing with a synthetic request start.
+        let arrivals = [7.719, 8.579, 9.704, 11.032, 11.985, 13.782, 14.985, 15.704, 16.672,
+                        17.391, 18.704, 19.672, 20.500, 22.782, 23.500, 24.469, 26.516]
+        for (i, t) in arrivals.enumerated() {
+            now = t
+            XCTAssertNil(try link.accept(parts[i]))
+        }
+        now = 30
+        XCTAssertEqual(Double(wait()), 6_516, accuracy: 1)
+        XCTAssertEqual(wait(29_999), 0)
+        XCTAssertEqual(link.musicFileWaitMs(id: "old", host: host, key: key, elapsedMs: 30_000), 0)
+        XCTAssertEqual(link.musicFileWaitMs(id: id, host: "other", key: key, elapsedMs: 30_000), 0)
+        XCTAssertEqual(link.musicFileWaitMs(id: id, host: host, key: String(repeating: "a", count: 64), elapsedMs: 30_000), 0)
+        for (i, t) in [31.0, 38.0, 42.1].enumerated() {
+            now = t
+            XCTAssertNil(try link.accept(parts[17 + i]))
+        }
+        now = 44.999
+        XCTAssertEqual(wait(44_999), 1)
+        XCTAssertEqual(wait(45_000), 0)
+        XCTAssertEqual(try link.accept(parts.last!), bytes)
+        XCTAssertEqual(wait(44_999), 0)
+
+        let small = try Wire.frames(bytes, capacity: 182, id: 2)
+        now = 50
+        XCTAssertNil(try link.accept(small[0]))
+        XCTAssertEqual(wait(), 0)
+        now = 52
+        XCTAssertNil(try link.accept(small[1]))
+        now = 60
+        XCTAssertEqual(wait(), 2_000)
+        let unrelated = Data(json.replacingOccurrences(of: "RESULT", with: "ACCEPTED").utf8)
+        for frame in try Wire.frames(unrelated, capacity: 182, id: 3).prefix(2) {
+            XCTAssertNil(try link.accept(frame))
+        }
+        now = 62
+        XCTAssertEqual(wait(), 0)
+        link.clear()
+        let tiny = try Wire.frames(bytes, capacity: 20, id: 4)
+        for frame in tiny.prefix(3) { XCTAssertNil(try link.accept(frame)) }
+        XCTAssertEqual(wait(), 0)
+        for frame in tiny.dropFirst(3).prefix(17) { XCTAssertNil(try link.accept(frame)) }
+        XCTAssertEqual(wait(), 10_000)
+        now = 61
+        XCTAssertEqual(wait(), 0)
+        now = 62
+        link.clear()
+        XCTAssertEqual(wait(), 0)
+    }
+
     func testMangoTimeForegroundWaitsForOlderReadThenSubscribesOnce() {
         var link = MangoTimeSubscription()
         var check = PlayerStateCheck()

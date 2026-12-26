@@ -413,40 +413,35 @@ class Remote extends ChangeNotifier {
     try {
       // A cancelled file read may still be finishing on the BLE connection.
       // Only retry an explicit busy response to the new song's local read.
-      // The old native GET_LYRICS can occupy the link for 30 seconds even
-      // after the reader has dropped its callback. Allow one attempt beyond it.
-      const waits = [
-        350,
-        700,
-        1400,
-        2800,
-        4000,
-        4000,
-        4000,
-        4000,
-        4000,
-        4000,
-        4000,
-      ];
+      // A previous file may have been making progress at 30 s. Its native
+      // deadline is at most 45 s. Allow one attempt beyond it.
+      const initialWaits = [350, 700, 1400, 2800];
+      final maxRetries = initialWaits.length + 10;
       late Json data;
       for (var attempt = 0; ; attempt++) {
         final raw = await bridge
             .call('lyrics', {'key': target, if (fromMusic) 'musicFile': true})
-            .timeout(Duration(seconds: fromMusic ? 32 : 14));
+            .timeout(
+              fromMusic ? _musicFileTimeout : const Duration(seconds: 14),
+            );
         if (!current()) return;
         data = object(
           raw is String && raw.length < 65536 ? jsonDecode(raw) : raw,
         );
         if (!following ||
             !fromMusic ||
-            attempt >= waits.length ||
+            attempt >= maxRetries ||
             data.length != 1 ||
             !{'UI_BUSY', 'SOURCE_BUSY'}.contains(data['code'])) {
           break;
         }
         final ready = _lyricWait = Completer<void>();
         _lyricRetry = Timer(
-          Duration(milliseconds: waits[attempt]),
+          Duration(
+            milliseconds: attempt < initialWaits.length
+                ? initialWaits[attempt]
+                : 4000,
+          ),
           _endLyricWait,
         );
         await ready.future;

@@ -31,12 +31,37 @@ class PeerIndicationQueue<P>(
     }
     // Only long, local lyric replies can offer a gap for a short visible timer.
     // The marker belongs to this transfer, never to a peer's next response.
-    private class Transfer(val start: Long) {
+    private class Transfer<P>(val start: Long, val count: Int, requestAt: Long?, val timerFrames: Int) {
+        private val lookupMs = (start - (requestAt ?: start)).coerceIn(0L, 30_000L)
+        var confirmed = 0
+        val otherClocks = mutableMapOf<P, Long>()
         var lastOffer = start
         var afterClocks = false
+
+        // At the observed rate, will the file alone use at least 24 of
+        // the 30 seconds? The lookup and request also need time. Count
+        // waiting behind other traffic, and recheck as the link recovers.
+        fun slow(at: Long): Boolean = confirmed >= 3 && (at - start) * count >= confirmed * 24_000L
+
+        // Only on a confirmed file boundary. Estimate the cost of the next
+        // observation as well as the remaining file, including the lookup.
+        fun canOffer(at: Long): Boolean {
+            val age = at - start
+            val late = age >= 18_000L
+            if (age >= 22_000L || age + lookupMs >= 30_000L || confirmed == 0) return false
+            if (late && count - confirmed < 2) return false
+            val interval = if (late || slow(at)) 4_800L else 1_600L
+            if (at - lastOffer < interval) return false
+            // Let the first few ACKs settle before projecting the end.
+            if (age + lookupMs < 10_000L) return true
+            // At most one late slot. Reserve time for the request and
+            // jitter even if this link did not spend long on the lookup.
+            val budget = if (late) minOf(27_000L, 28_500L - lookupMs) else 30_000L - lookupMs
+            return age * (count + timerFrames) <= confirmed * budget
+        }
     }
     private data class Frame<P>(val peer: P, val bytes: ByteArray, val push: Push?,
-                                val transfer: Transfer?, val offerAfterAck: Boolean)
+                                val transfer: Transfer<P>?, val offerAfterAck: Boolean)
     private class Flight<P>(val frame: Frame<P>, var cancel: (() -> Unit)? = null)
     private val peers = mutableSetOf<P>()
     private val controls = ArrayDeque<Frame<P>>()
@@ -53,18 +78,41 @@ class PeerIndicationQueue<P>(
 
     // A lyric clock skips its own busy link. Activity on another remote should
     // not starve it on every tick. The OS still receives one frame at a time.
-    fun idle(peer: P): Boolean = peer in peers && inFlightPeer != peer &&
-        controls.none { it.peer == peer } && content.none { it.peer == peer } && artwork.none { it.peer == peer }
+    private fun freeOfContent(peer: P): Boolean = peer in peers && inFlightPeer != peer &&
+        content.none { it.peer == peer } && artwork.none { it.peer == peer }
+
+    fun idle(peer: P): Boolean = freeOfContent(peer) && controls.none { it.peer == peer }
+
+    // Gate only passive Mango observations. Each other reader keeps its own
+    // opportunities, even if more than two controllers share the player.
+    fun canSampleMangoTime(peer: P): Boolean {
+        if (!freeOfContent(peer)) return false
+        val at = now()
+        // Once a waiting second is within 200 ms of expiry, another link
+        // can still keep it behind an ACK. Allow a newer observation to
+        // replace it. Never resample over a control or a started message.
+        if (controls.any { it.peer == peer &&
+                (it.push?.clockAt == null || it.push.started || at - it.push.clockAt < 800L) }) return false
+        val transfer = content.firstOrNull()?.transfer ?: return true
+        val previous = transfer.otherClocks[peer] ?: return true
+        return !transfer.slow(at) || at - previous >= 1_500L
+    }
 
     fun open(peer: P): Boolean {
         if (peer !in peers && peers.size >= peerLimit) return false
         peers.add(peer); return true
     }
     fun enqueue(peer: P, frames: List<ByteArray>, priority: ReplyPriority = ReplyPriority.CONTROL,
-                watchUpdate: Boolean = false, localLyrics: Boolean = false, clockAt: Long? = null): Boolean {
+                watchUpdate: Boolean = false, localLyrics: Boolean = false, clockAt: Long? = null,
+                lyricRequestAt: Long? = null): Boolean {
         if (peer !in peers) return false
         require(!(watchUpdate || clockAt != null) || priority == ReplyPriority.CONTROL)
         require(!localLyrics || priority == ReplyPriority.CONTENT)
+        if (clockAt != null && frames.isNotEmpty()) {
+            if (now() - clockAt !in 0L until 1_000L) return true
+            if (controls.any { it.peer == peer && it.push?.clockAt != null && it.push.clockAt >= clockAt }) return true
+            controls.removeAll { it.peer == peer && it.push?.clockAt != null && !it.push.started }
+        }
         if (frames.size > frameLimit - pendingCount) { fail(peer, "OUTGOING_LIMIT"); return false }
         val target = when (priority) {
             ReplyPriority.CONTROL -> controls
@@ -72,15 +120,17 @@ class PeerIndicationQueue<P>(
             ReplyPriority.ARTWORK -> artwork
         }
         val update = if (watchUpdate || clockAt != null) Push(watchUpdate, clockAt) else null
-        // A v1 timer fits one large indication or two at typical iPhone MTUs.
-        // Skip narrow links and reserve at least three file frames per extra frame.
+        // Leave room for two timer frames below 208 bytes, including
+        // previous v1 envelopes. Skip very narrow links altogether.
         val stride = when {
             !localLyrics || frames.isEmpty() -> 0
             frames.first().size >= 208 -> 3
             frames.first().size >= 112 -> 6
             else -> 0
         }
-        val transfer = if (stride > 0 && frames.size > stride) Transfer(now()) else null
+        val transfer = if (stride > 0 && frames.size > stride) {
+            Transfer<P>(now(), frames.size, lyricRequestAt, if (frames.first().size >= 182) 1 else 2)
+        } else null
         frames.forEachIndexed { index, bytes ->
             val offer = transfer != null && (index + 1) % stride == 0 && index != frames.lastIndex
             target.addLast(Frame(peer, bytes, update, transfer, offer))
@@ -92,9 +142,11 @@ class PeerIndicationQueue<P>(
      * Drop only whole, unstarted updates. Never truncate a fragmented message,
      * recall an OS submission, or discard a direct reply. */
     fun discardWaitingWatchUpdates(peer: P) {
+        content.firstOrNull()?.transfer?.otherClocks?.remove(peer)
         controls.removeAll { it.peer == peer && it.push?.watch == true && !it.push.started }
     }
     fun discardWaitingClocks(peer: P) {
+        content.firstOrNull()?.transfer?.otherClocks?.remove(peer)
         controls.removeAll { it.peer == peer && it.push?.clockAt != null && !it.push.started }
     }
     /**
@@ -120,6 +172,7 @@ class PeerIndicationQueue<P>(
     /** An already submitted value cannot be recalled. Drop only unsent values. */
     fun discardQueued(peer: P) {
         cancelNotice(peer)
+        content.firstOrNull()?.transfer?.otherClocks?.remove(peer)
         controls.removeAll { it.peer == peer }
         content.removeAll { it.peer == peer }
         artwork.removeAll { it.peer == peer }
@@ -138,6 +191,7 @@ class PeerIndicationQueue<P>(
         val frame = current.frame
         val transfer = content.firstOrNull()?.transfer
         if (transfer != null) {
+            if (error == null && frame.transfer === transfer) transfer.confirmed++
             // A different reader's timer can be waiting on every eligible
             // ACK. Finish that timer first. Retain only the opportunity on
             // this file, never a reading. An action or failed ACK cancels it.
@@ -155,8 +209,7 @@ class PeerIndicationQueue<P>(
         transfer.afterClocks = false
         if (next.peer !in peers || frameLimit - pendingCount < 2) return
         val at = now()
-        // No timer backlog. Leave headroom for the 30 s local-file deadline.
-        if (at - transfer.lastOffer >= 1_600L && at - transfer.start < 18_000L) {
+        if (transfer.canOffer(at)) {
             transfer.lastOffer = at
             runCatching { lyricProgress(next.peer) }
         }
@@ -212,6 +265,10 @@ class PeerIndicationQueue<P>(
             nextContent() ?: return
         }
         if (frame.peer !in peers) { pump(); return }
+        if (frame.push?.clockAt != null && !frame.push.started) {
+            val next = content.firstOrNull()
+            if (next != null && next.peer != frame.peer) next.transfer?.otherClocks?.put(frame.peer, now())
+        }
         frame.push?.started = true
         val token = Flight(frame); flight = token
         token.cancel = schedule(timeoutMs) {

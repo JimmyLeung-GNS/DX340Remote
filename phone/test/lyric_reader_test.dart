@@ -1353,6 +1353,111 @@ void _followSongTests(TargetPlatform platform) {
     );
   }
 
+  for (final apple in [false, true]) {
+    testWidgets(
+      '$platform resumes a covered reader on the latest song only, Apple $apple',
+      (t) async {
+        final (r, bridge, store) = await _mount(
+          t,
+          platform,
+          initial: apple ? _appleWithMusic() : _musicState(),
+          response: _local(),
+        );
+        final nav = t.state<NavigatorState>(find.byType(Navigator));
+        r.accept(_nextSong('Skipped', '2', '8', apple: apple));
+        await t.pump(const Duration(milliseconds: 300));
+        final ctx = t.element(find.text('Checking current song…'));
+        unawaited(
+          showDialog<void>(
+            context: ctx,
+            builder: (_) => const AlertDialog(title: Text('Covering reader')),
+          ),
+        );
+        await t.pumpAndSettle();
+        r.accept(_nextSong('New song', '3', '9', apple: apple));
+        await t.pump(const Duration(seconds: 10));
+        expect(find.text('Covering reader'), findsOneWidget);
+        expect(find.text('First cue', skipOffstage: false), findsNothing);
+        expect(bridge.calls, hasLength(1));
+        bridge.response = _local('[00:01]After dialog')..['key'] = '9' * 64;
+        nav.pop();
+        await t.pumpAndSettle();
+        await t.pump(const Duration(milliseconds: 750));
+        await t.pumpAndSettle();
+        expect(find.text('After dialog'), findsOneWidget);
+        expect(find.text('Open current lyrics'), findsNothing);
+        expect(bridge.calls, hasLength(2));
+        expect(bridge.calls.last.$2, {'key': '9' * 64, 'musicFile': true});
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
+  for (final change in ['none', 'file', 'epoch', 'access', 'player', 'link']) {
+    testWidgets(
+      '$platform covered reader checks the grant on return, $change',
+      (t) async {
+        final (r, bridge, store) = await _mount(
+          t,
+          platform,
+          initial: _musicState(),
+          response: _local(),
+        );
+        final nav = t.state<NavigatorState>(find.byType(Navigator));
+        final next = _nextSong('New recording', 'c', '8');
+        r.accept(next);
+        await t.pump(const Duration(milliseconds: 450));
+        unawaited(
+          showDialog<void>(
+            context: t.element(find.text('Checking current song…')),
+            builder: (_) => const AlertDialog(title: Text('Covering reader')),
+          ),
+        );
+        await t.pumpAndSettle();
+        final interrupted = _nextSong('New recording', 'c', '8');
+        switch (change) {
+          case 'file':
+            interrupted['state']['musicLyricsKey'] = '7' * 64;
+          case 'epoch':
+            interrupted['state']['sourceEpoch'] = 'changed';
+          case 'access':
+            interrupted['state']['capabilities']['canReadMusicLyrics'] = false;
+          case 'player':
+            interrupted['connectionSetup']['coverScope'] = '4' * 32;
+          case 'link':
+            interrupted['authorized'] = false;
+        }
+        if (change != 'none') {
+          r.accept(interrupted);
+          if (change != 'file') r.accept(next);
+        }
+        await t.pump(const Duration(seconds: 2));
+        expect(bridge.calls, hasLength(1));
+        bridge.response = _local('[00:01]Paused cue')..['key'] = '8' * 64;
+        nav.pop();
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 650));
+        expect(bridge.calls, hasLength(1));
+        await t.pump(const Duration(milliseconds: 100));
+        await t.pumpAndSettle();
+        expect(find.text('First cue'), findsNothing);
+        if (change == 'none') {
+          // A paused player may never send another state after the dialog.
+          expect(find.text('Paused cue'), findsOneWidget);
+          expect(bridge.calls, hasLength(2));
+          expect(bridge.calls.last.$2, {'key': '8' * 64, 'musicFile': true});
+        } else {
+          expect(bridge.calls, hasLength(1));
+          expect(r.lyricSession, isNull);
+          expect(find.text('Paused cue'), findsNothing);
+        }
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
   testWidgets(
     '$platform incomplete metadata stops waiting but still follows a later song',
     (t) async {
@@ -1370,9 +1475,14 @@ void _followSongTests(TargetPlatform platform) {
       expect(find.text('Checking current song…'), findsOneWidget);
       await t.pump(const Duration(seconds: 9));
       expect(find.text('Checking current song…'), findsNothing);
+      expect(find.text('Open current lyrics'), findsNothing);
+      expect(find.text('Waiting for song details'), findsOneWidget);
       r.accept(incomplete);
       await t.pump(const Duration(minutes: 2));
       expect(find.text('Checking current song…'), findsNothing);
+      expect(find.text('Waiting for song details'), findsOneWidget);
+      expect(find.text('First cue'), findsNothing);
+      expect(find.text('Open lyrics again'), findsNothing);
       expect(bridge.calls, hasLength(1));
 
       bridge.response = _local('[00:01]After the gap')..['key'] = '9' * 64;
@@ -1819,8 +1929,64 @@ void _followSongTests(TargetPlatform platform) {
     },
   );
 
+  for (final apple in [false, true]) {
+    testWidgets(
+      '$platform lets a progressing Music file finish after 30 seconds, Apple $apple',
+      (t) async {
+        final file = Completer<Json>();
+        final (r, bridge, store) = await _mount(
+          t,
+          platform,
+          initial: apple ? _appleWithMusic() : _musicState(),
+          response: _local(),
+        );
+        bridge.read = (_) => file.future;
+        r.accept(_nextSong('Long file', 'd', '8', apple: apple));
+        await t.pump(const Duration(milliseconds: 720));
+        await t.pump();
+        expect(bridge.calls, hasLength(2));
+        await t.pump(const Duration(seconds: 44));
+        expect(find.text('First cue'), findsNothing);
+        expect(find.text('Lyrics check timed out'), findsNothing);
+        expect(find.text('Reading .lrc from Music'), findsOneWidget);
+        file.complete(_local('[00:00]Final fragment')..['key'] = '8' * 64);
+        await t.pumpAndSettle();
+        expect(find.text('Final fragment'), findsOneWidget);
+        expect(bridge.calls, hasLength(2));
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
+  testWidgets('$platform the bridge still bounds an unresponsive Music file', (
+    t,
+  ) async {
+    final file = Completer<Json>();
+    final (r, bridge, store) = await _mount(
+      t,
+      platform,
+      initial: _musicState(),
+      response: _local(),
+    );
+    bridge.read = (_) => file.future;
+    r.accept(_nextSong('Slow file', 'd', '8'));
+    await t.pump(const Duration(milliseconds: 720));
+    await t.pump();
+    expect(bridge.calls, hasLength(2));
+    await t.pump(const Duration(seconds: 48));
+    await t.pumpAndSettle();
+    expect(find.text('Lyrics check timed out'), findsOneWidget);
+    file.complete(_local('[00:00]Too late')..['key'] = '8' * 64);
+    await t.pumpAndSettle();
+    expect(find.text('Too late'), findsNothing);
+    expect(bridge.calls.where((c) => c.$1 == 'lyrics'), hasLength(2));
+    expect(store.writes, 0);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets(
-    '$platform waits out the previous thirty-second Music read on a change',
+    '$platform waits out a progressing previous Music read on a change',
     (t) async {
       final (r, bridge, store) = await _mount(
         t,
@@ -1832,7 +1998,7 @@ void _followSongTests(TargetPlatform platform) {
       r.accept(_nextSong('Busy then available', 'd', '8'));
       await t.pump(const Duration(milliseconds: 720));
       await t.pump();
-      for (var i = 0; i < 300; i++) {
+      for (var i = 0; i < 450; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
       expect(find.text('First cue'), findsNothing);
@@ -1841,7 +2007,7 @@ void _followSongTests(TargetPlatform platform) {
       await t.pump(const Duration(seconds: 5));
       await t.pumpAndSettle();
       expect(find.text('After timeout'), findsOneWidget);
-      expect(bridge.calls.length, lessThanOrEqualTo(14));
+      expect(bridge.calls.length, lessThanOrEqualTo(16));
       expect(
         bridge.calls
             .skip(1)
@@ -2455,6 +2621,55 @@ void main() {
   );
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    for (final change in [false, true]) {
+      testWidgets(
+        '$platform accepts a slow chosen file only for its song, change $change',
+        (t) async {
+          final (r, b, store) = await _mount(
+            t,
+            platform,
+            initial: _versionsState(),
+            read: _versionsResponse,
+          );
+          await _tap(t, find.text('Find in Music'));
+          final chosen = Completer<Json>();
+          b.read = (args) => args['version'] == '2' * 32
+              ? chosen.future
+              : _nextOrVersions(args);
+          await t.tap(find.text('Concert 2'));
+          await t.pump();
+          expect(b.calls.last.$2['version'], '2' * 32);
+          await t.pump(const Duration(seconds: 35));
+          if (change) {
+            r.accept(_nextWithVersions());
+            await t.pump();
+            await t.pump(const Duration(seconds: 1));
+            await t.pump(const Duration(seconds: 1));
+          }
+          await t.pump(Duration(seconds: change ? 7 : 9));
+          chosen.complete(await _versionsResponse({'version': '2' * 32}));
+          await t.pumpAndSettle();
+          if (change) {
+            expect(
+              b.calls.where((c) => c.$1 == 'lyrics').last.$2['key'],
+              '8' * 64,
+            );
+          }
+          expect(
+            find.text('Chosen version'),
+            change ? findsNothing : findsOneWidget,
+          );
+          expect(find.text('Next cue'), change ? findsOneWidget : findsNothing);
+          expect(find.text('Open current lyrics'), findsNothing);
+          expect(
+            store.writes,
+            !change && platform == TargetPlatform.iOS ? 1 : 0,
+          );
+          await t.pumpWidget(const SizedBox());
+        },
+      );
+    }
+
     testWidgets(
       '$platform version choice from Music is remembered on iPhone and explicit on Android',
       (t) async {

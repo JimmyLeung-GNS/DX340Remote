@@ -1,5 +1,7 @@
 # Mac build and iPhone validation
 
+**27 December 2026.** [Start with the phone 13 and Watch 11 checks](test-results/2026-12-27-slow-lyrics.md#physical-apple-checks). Verify installed versions first. The current shared iPhone app and LyricsLive target 0.2.0 (13). Watch and launcher target 0.2.0 (11). Repeat the physical timer, dialog, sleep, restart and Watch delivery checks with the existing personal signing setup. Keep the owner’s approvals and data.
+
 **26 December 2026 · 21:54 HKT.** [Use the current physical checklist](test-results/2026-12-26-interrupted-reader.md#physical-apple-checks). Check installed versions first. Target **0.2.0 (11)** for the shared iPhone app and LyricsLive, **0.2.0 (10)** for Watch and launcher. Test leaving the app just after opening Lyrics and compare timers on long files. Keep simulator results separate.
 
 **26 December 2026 · 20:34 HKT.** [Start with the latest physical Apple checklist](test-results/2026-12-26-mango-wake.md#physical-apple-checks). Use **0.2.0 (10)** for the normal `lib/main.dart` iPhone Release, LyricsLive, Watch and launcher. [Inspect installed builds](mac-iphone-quickstart.md#check-the-installed-builds-first) before and after an in-place update using the existing app identifiers and team. Last verified phone and Watch builds were 2 and 6. Earlier numbers below are historical.

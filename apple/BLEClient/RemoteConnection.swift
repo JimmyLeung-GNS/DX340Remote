@@ -845,8 +845,17 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             let replyBudget = ReplyBudget.milliseconds(type, item: args["item"] as? String,
                                                        gridReturn: args["appleGridReturn"] as? Bool == true,
                                                        musicFile: args["musicFile"] as? Bool == true)
+            let started = setupNowMs
             Task {
                 try? await Task.sleep(for: .milliseconds(replyBudget), clock: .continuous)
+                while !Task.isCancelled, type == "GET_LYRICS", pending[id] == type, authorized,
+                      let read = lyricsRequest, read.id == id, read.field == "musicLyricsKey",
+                      read.version != "list", state[read.field] as? String == read.key {
+                    let delay = assembler.musicFileWaitMs(id: id, host: hostEpoch, key: read.key,
+                                                         elapsedMs: setupNowMs - started)
+                    guard delay > 0 else { break }
+                    try? await Task.sleep(for: .milliseconds(delay), clock: .continuous)
+                }
                 guard !Task.isCancelled, pending.removeValue(forKey: id) != nil else { return }
                 #if os(iOS)
                 defer { syncMangoTime() }
@@ -1247,7 +1256,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private func applyState(_ new: [String: Any], firstFrame: ContinuousClock.Instant, notifyLibraryChange: Bool = true) {
         #if os(watchOS)
         var new = new
-        watchUpdates.observe(&new)
+        let sameRevision = watchUpdates.observe(&new)
         #endif
         if authorized { journal.playback(liveState: new) }
         if let request = lyricsRequest, request.key != (new[request.field] as? String) { cancelLyrics() }
@@ -1289,7 +1298,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         stateReceivedAt = firstFrame
         #if os(watchOS)
         mangoCueAnchor = mangoSample?.refreshedCueAnchor(previous: previousState, state: new,
-                                                        ageMs: stateAgeMs, existing: mangoCueAnchor)
+                                                        ageMs: stateAgeMs, existing: mangoCueAnchor,
+                                                        sameRevision: sameRevision)
         #endif
         actionCheck.observedState()
         stateSampleId = UUID().uuidString

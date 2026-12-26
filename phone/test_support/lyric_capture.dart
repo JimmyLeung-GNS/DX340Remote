@@ -444,7 +444,7 @@ class LyricChangeCapture implements RemoteBridge {
       early['stateSampleId'] = 'file-before-clock';
       early['state'].remove('lyricsClockKey');
       early['state']['position'] = -1;
-      remote.accept(early);
+      await _changeBehindDialog(remote, early);
       for (var i = 0; i < 450 && remote.lyrics?['local'] == null; i++) {
         await WidgetsBinding.instance.endOfFrame;
       }
@@ -482,6 +482,38 @@ class LyricChangeCapture implements RemoteBridge {
       return;
     }
     throw StateError('The first local file was never loaded.');
+  }
+
+  // Hold the reader behind an ordinary Flutter route for longer than the
+  // recording check. No further snapshot will rescue a lost transition.
+  Future<void> _changeBehindDialog(Remote remote, Json early) async {
+    final binding = WidgetsBinding.instance;
+    NavigatorState? navigator;
+    void visit(Element e) {
+      if (navigator != null) return;
+      if (e case StatefulElement(state: final NavigatorState state)) {
+        navigator = state;
+      } else {
+        e.visitChildren(visit);
+      }
+    }
+
+    binding.rootElement?.visitChildren(visit);
+    final nav = navigator!;
+    final overlay = CupertinoDialogRoute<void>(
+      context: nav.context,
+      builder: (_) => const CupertinoAlertDialog(title: Text('Reader covered')),
+    );
+    unawaited(nav.push(overlay));
+    await binding.endOfFrame;
+    remote.accept(early);
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    if (!overlay.isCurrent ||
+        reads.length != 5 ||
+        remote.lyricSession != null) {
+      throw StateError('A covered reader started a new lookup.');
+    }
+    nav.pop();
   }
 }
 

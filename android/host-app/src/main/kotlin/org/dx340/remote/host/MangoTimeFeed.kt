@@ -69,7 +69,11 @@ internal class MangoTimeFeed<L : Any>(
         }
         val links = readers.keys.toList().filter { matches(it, track.key) && ready(it) }
         if (links.isEmpty()) return arm(450)
-        arm(if (observe(track, links, ready)) 400 else 1_500)
+        // Count window access against the 400 ms poll interval. Leave
+        // the main thread time to process BLE callbacks after a slow read.
+        val start = now()
+        val visible = observe(track, links, ready)
+        arm(if (visible) 400L - (now() - start).coerceIn(0L, 200L) else 1_500L)
     }
 
     private fun observe(track: MangoTime, links: List<L>, eligible: (L) -> Boolean): Boolean {

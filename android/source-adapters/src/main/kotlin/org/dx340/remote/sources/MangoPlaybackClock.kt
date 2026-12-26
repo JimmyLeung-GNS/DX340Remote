@@ -8,8 +8,24 @@ package org.dx340.remote.sources
  */
 internal class MangoPlaybackClock {
     data class Tick(val item: Long, val position: Long, val updatedAt: Long)
-    private data class Anchor(val song: MusicLyrics.Song, val raw: Tick, val rollover: Boolean) {
+    private data class Reading(val elapsed: Long, val at: Long, val advancing: Boolean)
+
+    private class Anchor(val song: MusicLyrics.Song, val raw: Tick, val rollover: Boolean) {
+        val key by lazy(LazyThreadSafetyMode.NONE) {
+            LyricClockSample.key("com.ibasso.music", song.epoch, song.title, song.artist,
+                song.album, song.duration, song.item, song.number)
+        }
+        var reading: Reading? = null
         fun position(at: Long) = (if (rollover) 0L else raw.position) + (at - raw.updatedAt)
+
+        fun atBoundary(at: Long): Boolean {
+            // A resume can drift, or this recording may itself have inherited
+            // the prior tail. Prefer independent Mango seconds for this check
+            // only, never as a new live reading or a replacement for a seek.
+            val direct = reading?.takeIf { it.advancing && at - it.at in 0L..120_000L }
+            val outgoing = if (direct == null) position(at) else direct.elapsed + (at - direct.at)
+            return song.duration - outgoing in -2_000L..2_000L
+        }
     }
 
     private var anchor: Anchor? = null
@@ -18,6 +34,19 @@ internal class MangoPlaybackClock {
     fun clear() {
         anchor = null
         pending = null
+    }
+
+    // Reuse the verified on-screen seconds already sent to a reader. Two
+    // controllers can receive the same value. Never renew it on a duplicate.
+    fun visibleTime(key: String, elapsed: Long, at: Long) {
+        val a = anchor ?: return
+        if (pending != null || key != a.key || at < a.raw.updatedAt ||
+            elapsed !in 0..a.song.duration || elapsed % 1_000 != 0L) return
+        val prior = a.reading
+        if (prior != null && (at <= prior.at || elapsed == prior.elapsed)) return
+        val advancing = prior != null && elapsed > prior.elapsed && at - prior.at <= 4_000L &&
+            (elapsed - prior.elapsed) - (at - prior.at) in -1_200L..1_200L
+        a.reading = Reading(elapsed, at, advancing)
     }
 
     /** Only normal 1x PLAYING samples enter this clock. A pause/stop clears it. */
@@ -49,7 +78,7 @@ internal class MangoPlaybackClock {
             // second, especially after resume. Require the outgoing clock
             // to reach the same boundary independently of this sample.
             old.song.duration - tick.position in 0L..1_350L &&
-            old.song.duration - old.position(tick.updatedAt) in -2_000..2_000L
+            old.atBoundary(tick.updatedAt)
         anchor = Anchor(song, tick, rollover)
         pending = null
     }

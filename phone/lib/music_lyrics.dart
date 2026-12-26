@@ -1,5 +1,9 @@
 part of 'remote.dart';
 
+// Native readers normally finish in 30 s. A matching file already arriving
+// can finish by 45 s. Leave two seconds for the platform callback.
+const _musicFileTimeout = Duration(seconds: 47);
+
 bool _validMusicText(Json data, String key, {String? version}) {
   final text = textValue(data['text']);
   return data.length == (version == null ? 4 : 5) &&
@@ -50,7 +54,9 @@ extension MusicLyricPicker on Remote {
     try {
       final raw = await bridge
           .call('lyrics', {'key': key, 'musicFile': true, 'version': value})
-          .timeout(const Duration(seconds: 32));
+          .timeout(
+            value == 'list' ? const Duration(seconds: 32) : _musicFileTimeout,
+          );
       if (_versionRead != request ||
           !canChooseMusicLyrics ||
           session != lyricSession ||

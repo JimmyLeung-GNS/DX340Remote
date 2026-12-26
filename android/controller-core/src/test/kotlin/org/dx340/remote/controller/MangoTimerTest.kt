@@ -1,6 +1,8 @@
 package org.dx340.remote.controller
 
 import org.json.JSONObject
+import org.dx340.remote.protocol.Reassembler
+import org.dx340.remote.protocol.Wire
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -20,6 +22,21 @@ class MangoTimerTest {
     private fun read(frame: JSONObject = reply, current: JSONObject = state, host: String = "host",
                      sample: String = "sample", active: Boolean = true, age: Long = 0) =
         timer.observation(frame, current, host, sample, active, age)
+
+    @Test fun singleFrameTimerChecksTheEntireHostAndSongIdOnNarrowLinks() {
+        connect()
+        val host = Wire.hostEpoch()
+        val old = host.dropLast(1) + if (host.last() == 'A') 'Q' else 'A'
+        val msg = reply.put("hostEpoch", host)
+        val bytes = msg.toString().toByteArray()
+        val single = Wire.frames(bytes, 182, 1).single()
+        val decoded = JSONObject(checkNotNull(Reassembler().accept(single)).decodeToString())
+        assertEquals(410000L, read(decoded, host = host)?.get("position"))
+        assertNull(read(decoded, host = old))
+        assertNull(read(decoded, host = host, age = 3_000L))
+        decoded.getJSONObject("data").put("key", "7".repeat(63) + "8")
+        assertNull(read(decoded, host = host))
+    }
 
     @Test fun matchesSharedMangoTimeFixtures() {
         connect()

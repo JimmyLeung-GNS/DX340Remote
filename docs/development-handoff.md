@@ -1,5 +1,7 @@
 # Development handoff
 
+**27 December 2026 · 04:00 HKT.** [Long transfer, incorrect rollover and sleeping player](test-results/2026-12-27-slow-lyrics.md). Preserve the installed DX340 Companion `85168a34…` and Pixel Remote **13**. Both sources paused. Test personal iPhone and LyricsLive **13** and Watch and launcher **11** on Mac after checking installed versions. Compare real timer, **Last**, hidden timer on a new song, instrumental break and first timed line. Verify saved selection on restart and explicit Watch delivery. Keep missing files and the unsigned simulator evidence separate.
+
 **26 December 2026 · 22:57 HKT.** [Two readers and a long file](test-results/2026-12-26-two-reader-timing.md) covers the installed Companion, 06:50 and natural changes. Both sources are paused. A slow Windows BLE observer still saw a timer gap. The physical iPhone and Watch remain open. Read back versions on the authorized Mac before the personal updates to iPhone 11 and Watch 10. Test both readers across sleep, restart the phone with a saved choice and check an explicit Watch transfer.
 
 **26 December 2026 · 21:54 HKT.** [Interrupted lyrics and natural changes](test-results/2026-12-26-interrupted-reader.md) cover the Pixel 11 update, saved choice after restart, 06:50 and a second authenticated client. Both Android devices are paused. The Windows trace is not a physical Watch test. Use the authorized Mac for iPhone and LyricsLive 11 and Watch and launcher 10.

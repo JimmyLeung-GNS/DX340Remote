@@ -677,6 +677,22 @@ public final class Reassembler {
     private let now: () -> TimeInterval
     public init(now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) { self.now = now }
     public func clear() { partials.removeAll() }
+    /// Only the current Companion's ordered envelope and key can earn extra
+    /// time. Do not parse or display any words from an unfinished document.
+    func musicFileWaitMs(id: String, host: String, key: String, elapsedMs: Int64) -> Int64 {
+        guard (30_000..<45_000).contains(elapsedMs), (1...64).contains(id.utf8.count),
+              (1...128).contains(host.utf8.count), key.utf8.count == 64,
+              key.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }) else { return 0 }
+        let prefix = #"{"v":1,"id":"\#(id)","hostEpoch":"\#(host)","type":"RESULT","data":{"key":"\#(key)","#.utf8
+        let time = now()
+        for p in partials.values where p.pieces >= 2 && p.bytes.starts(with: prefix) {
+            let idle = time - p.lastProgress
+            guard idle >= 0, idle < 10, time - p.start <= Double(elapsedMs) / 1_000 else { continue }
+            return min(45_000 - elapsedMs, 10_000 - Int64(idle * 1_000))
+        }
+        return 0
+    }
+
     public func accept(_ data: Data) throws -> Data? {
         try acceptTimed(data)?.bytes
     }

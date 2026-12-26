@@ -72,6 +72,22 @@ class MangoTimeFeedTest {
         assertEquals(2, reads)
     }
 
+    @Test fun aSlowWindowReadDoesNotAddAnotherFullDelayOrCauseCatchUpReads() {
+        feed.set("phone", true)
+        afterRead = { now += 120 }
+        run()
+        assertEquals(280L, delay)
+        afterRead = { now += 590 }
+        elapsed = 411000
+        run()
+        assertEquals(200L, delay)
+        assertEquals(listOf(0L, 120L), stamps)
+        elapsed = null
+        run()
+        assertEquals(1500L, delay)
+        assertEquals(3, reads)
+    }
+
     @Test fun sleepStopsReadsAndWakeReplacesBackoffWithoutAssumingAnUnlockedWindow() {
         feed.set("watch", true)
         run()

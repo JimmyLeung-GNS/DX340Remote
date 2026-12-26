@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PeerIndicationQueueTest {
-    private class Rig(limit: Int = 12000) {
+    private class Rig(limit: Int = 12000, peers: Int = 2) {
         data class Task(val at: Long, val run: () -> Unit, var cancelled: Boolean = false)
         var now = 0L
         val tasks = mutableListOf<Task>()
@@ -15,7 +15,7 @@ class PeerIndicationQueueTest {
             val task = Task(now + delay, run); tasks += task
             val cancel: () -> Unit = { task.cancelled = true }; cancel
         }, { peer, bytes -> sent += peer to bytes.first().toInt(); null }, { peer, error -> failures += peer to error },
-            frameLimit = limit, now = { now }, lyricProgress = { progress(it) })
+            frameLimit = limit, peerLimit = peers, now = { now }, lyricProgress = { progress(it) })
         fun lyrics(peer: String, count: Int, capacity: Int = 512, local: Boolean = true) =
             queue.enqueue(peer, (1..count).map { number -> ByteArray(capacity) { number.toByte() } },
                 ReplyPriority.CONTENT, localLyrics = local)
@@ -25,6 +25,178 @@ class PeerIndicationQueueTest {
             queue.enqueue(peer, bytes.map { byteArrayOf(it.toByte()) }, ReplyPriority.CONTENT)
         fun advance(ms: Long) { now += ms; tasks.filter { !it.cancelled && it.at <= now }.toList().forEach { it.cancelled = true; it.run() } }
     }
+    @Test fun freshTimeMayReplaceOnlyAnAgingWholeObservationBehindAnotherLink() {
+        val r = Rig(limit = 4)
+        r.queue.open("phone")
+        r.queue.open("reader")
+        r.lyrics("reader", 2)
+        fun second(value: Int, stamp: Long = r.now) {
+            assertTrue(r.queue.enqueue("phone", listOf(byteArrayOf(value.toByte()), byteArrayOf((value + 1).toByte())),
+                watchUpdate = true, clockAt = stamp))
+        }
+        second(70)
+        r.advance(799)
+        assertFalse(r.queue.canSampleMangoTime("phone"))
+        r.advance(1)
+        assertFalse(r.queue.idle("phone"))
+        assertTrue(r.queue.canSampleMangoTime("phone"))
+        second(80)
+        assertEquals(4, r.queue.pendingCount)
+        r.advance(300)
+        // A late callback cannot replace the newer second.
+        second(75, 200)
+        r.queue.complete("reader")
+        assertEquals("phone" to 80, r.sent.last())
+        r.advance(950)
+        assertFalse(r.queue.canSampleMangoTime("phone"))
+        r.queue.complete("phone")
+        assertEquals("phone" to 81, r.sent.last())
+        r.queue.complete("phone")
+        r.queue.complete("reader")
+        assertEquals(listOf(1, 80, 81, 2), r.sent.map { it.second })
+        assertTrue(r.failures.isEmpty())
+    }
+
+    @Test fun ageNeverMakesAControlOrStartedTimerReplaceable() {
+        for (kind in listOf("control", "state", "artwork", "lyrics", "started")) {
+            val r = Rig()
+            r.queue.open("reader")
+            r.queue.open("phone")
+            if (kind != "started") r.lyrics("reader", 2)
+            r.queue.enqueue("phone", listOf(byteArrayOf(70), byteArrayOf(71)), clockAt = r.now)
+            when (kind) {
+                "control" -> r.send("phone", 80)
+                "state" -> r.queue.enqueue("phone", listOf(byteArrayOf(80)), watchUpdate = true)
+                "artwork" -> r.send("phone", 80, bulk = true)
+                "lyrics" -> r.lyrics("phone", 2)
+            }
+            r.advance(1_100)
+            assertFalse(kind, r.queue.canSampleMangoTime("phone"))
+            while (r.queue.pendingCount > 0) r.queue.complete(checkNotNull(r.queue.inFlightPeer))
+            if (kind == "started") assertEquals(listOf(70, 71), r.sent.map { it.second })
+            else assertTrue(r.sent.any { it.first == "phone" && it.second != 70 && it.second != 71 })
+        }
+    }
+
+    @Test fun additionalObservationNeedsTimeAfterLookupAndRoomForItsWholeMessage() {
+        fun offers(width: Int, lookup: Long): List<Int> {
+            val r = Rig()
+            r.queue.open("reader")
+            r.advance(lookup)
+            val positions = mutableListOf<Int>()
+            r.progress = { positions += r.sent.last().second }
+            val frames = (1..24).map { index -> ByteArray(width) { index.toByte() } }
+            r.queue.enqueue("reader", frames, ReplyPriority.CONTENT, localLyrics = true, lyricRequestAt = 0)
+            repeat(frames.size) {
+                r.advance(1_050)
+                r.queue.complete("reader")
+            }
+            assertEquals((1..24).toList(), r.sent.map { it.second })
+            assertTrue(r.failures.isEmpty())
+            return positions
+        }
+        // At ACK 18, one extra frame projects to 26.25 seconds, two
+        // frames to 27.3. A three-second lookup also rules out that slot.
+        assertEquals(listOf(6, 12, 18), offers(182, 0))
+        assertEquals(listOf(6, 12), offers(181, 0))
+        assertEquals(listOf(6, 12), offers(182, 3_000))
+        assertTrue(offers(512, 23_000).isEmpty())
+    }
+
+    @Test fun replacingATimerNeverMovesAQueuedActionOrOverridesSleep() {
+        for (retire in listOf("display", "watch", "close", "deliver")) {
+            val r = Rig()
+            r.queue.open("reader")
+            r.queue.open("phone")
+            r.lyrics("reader", 2)
+            r.queue.enqueue("phone", listOf(byteArrayOf(70)), watchUpdate = true, clockAt = 0)
+            r.advance(850)
+            r.send("reader", 98)
+            assertTrue(r.queue.canSampleMangoTime("phone"))
+            r.queue.enqueue("phone", listOf(byteArrayOf(80)), watchUpdate = true, clockAt = r.now)
+            when (retire) {
+                "display" -> r.queue.discardWaitingClocks("phone")
+                "watch" -> r.queue.discardWaitingWatchUpdates("phone")
+                "close" -> r.queue.close("phone")
+            }
+            while (r.queue.pendingCount > 0) r.queue.complete(checkNotNull(r.queue.inFlightPeer))
+            val expected = if (retire == "deliver") listOf(1, 98, 80, 2) else listOf(1, 98, 2)
+            assertEquals(retire, expected, r.sent.map { it.second })
+        }
+    }
+
+    @Test fun slowFileSpacesOnlyPassiveSamplesAndNeverDelaysAnAction() {
+        val r = Rig()
+        r.queue.open("reader")
+        r.queue.open("phone")
+        r.lyrics("reader", 60, 182)
+        repeat(3) { r.advance(400); r.queue.complete("reader") }
+        assertTrue(r.queue.canSampleMangoTime("phone"))
+        r.queue.enqueue("phone", listOf(byteArrayOf(80)), clockAt = r.now)
+        r.advance(400)
+        r.queue.complete("reader")
+        r.advance(100)
+        r.queue.complete("phone")
+        assertTrue(r.queue.idle("phone"))
+        assertFalse(r.queue.canSampleMangoTime("phone"))
+        r.send("phone", 90)
+        r.advance(400)
+        r.queue.complete("reader")
+        assertEquals("phone" to 90, r.sent.last())
+        r.queue.complete("phone")
+        r.advance(999)
+        assertFalse(r.queue.canSampleMangoTime("phone"))
+        r.advance(1)
+        assertTrue(r.queue.canSampleMangoTime("phone"))
+        assertEquals("reader" to 6, r.sent.last())
+    }
+
+    @Test fun slowFileCannotTransferDelaysAcrossWakeDisconnectOrRecovery() {
+        for (action in listOf("screenOff", "dim", "disconnect", "cancel", "recovery")) {
+            val r = Rig()
+            r.queue.open("reader")
+            r.queue.open("phone")
+            r.lyrics("reader", 60, 182)
+            repeat(3) { r.advance(400); r.queue.complete("reader") }
+            r.queue.enqueue("phone", listOf(byteArrayOf(80)), watchUpdate = true, clockAt = r.now)
+            r.advance(400)
+            r.queue.complete("reader")
+            r.advance(50)
+            r.queue.complete("phone")
+            assertFalse(r.queue.canSampleMangoTime("phone"))
+            when (action) {
+                "screenOff" -> r.queue.discardWaitingClocks("phone")
+                "dim" -> r.queue.discardWaitingWatchUpdates("phone")
+                "disconnect" -> {
+                    r.queue.close("phone")
+                    assertFalse(r.queue.canSampleMangoTime("phone"))
+                    r.queue.open("phone")
+                }
+                "cancel" -> r.queue.discardQueued("reader")
+                "recovery" -> repeat(3) { r.advance(50); r.queue.complete("reader") }
+            }
+            assertTrue(action, r.queue.canSampleMangoTime("phone"))
+        }
+    }
+
+    @Test fun firstFragmentSetsThePaceOnlyForItsReaderOnAnAlreadySlowFile() {
+        val r = Rig(peers = 3)
+        for (name in listOf("file", "watch", "phone")) r.queue.open(name)
+        r.lyrics("file", 60, 182)
+        repeat(3) { r.advance(450); r.queue.complete("file") }
+        r.queue.enqueue("watch", listOf(byteArrayOf(80), byteArrayOf(81)), clockAt = r.now)
+        r.advance(450)
+        r.queue.complete("file")
+        r.advance(800)
+        r.queue.complete("watch")
+        r.advance(250)
+        r.queue.complete("watch")
+        assertTrue(r.queue.canSampleMangoTime("phone"))
+        assertFalse(r.queue.canSampleMangoTime("watch"))
+        r.advance(450)
+        assertTrue(r.queue.canSampleMangoTime("watch"))
+    }
+
     @Test fun anotherReadersClockCannotTakeEveryLongFileOpportunity() {
         val r = Rig()
         r.queue.open("phone")

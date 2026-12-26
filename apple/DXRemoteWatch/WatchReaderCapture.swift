@@ -139,6 +139,26 @@ struct WatchReaderCapture: View {
                                                   ageMs: 0, existing: mangoCueAnchor)
         stateSampleId = "repeated-end"
         guard requests == 2, mangoCueAnchor == sample else { throw Failure.invalid }
+        // A later Watch wake can carry a projected position from the same
+        // source sample, far ahead of the visible Mango second. Exercise the
+        // compact refresh path and leave the corrected cue on screen.
+        var refresh = WatchStateRefresh()
+        refresh.grant(["watchUpdates": true])
+        let stamp = String(repeating: "3", count: 32)
+        var projected = state
+        projected["position"] = 452_000
+        projected["watchRevision"] = stamp
+        guard !refresh.observe(&projected), refresh.request("wake") == stamp,
+              var newer = refresh.refreshed(["watchRevision": stamp, "position": 455_000],
+                                            id: "wake", current: projected),
+              refresh.observe(&newer) else { throw Failure.invalid }
+        mangoCueAnchor = sample.refreshedCueAnchor(previous: projected, state: newer, ageMs: 0,
+                                                  existing: mangoCueAnchor, sameRevision: true)
+        state = newer
+        stateSampleId = "projected"
+        guard requests == 2, mangoCueAnchor == sample,
+              WatchPlaybackTime.mangoLabel(state: state, reading: mangoTime) == "Last 06:50"
+        else { throw Failure.invalid }
         try Self.mark("expired")
         try await wait("offer")
         guard WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }

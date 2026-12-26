@@ -173,6 +173,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   String _lastSample = '';
   String? _hiddenSample;
   late final Object _openingGrant;
+  bool _routeCurrent = false;
   bool _waitingForMetadata = false;
   bool _offlineCheckPending = false;
   bool _followingOffline = false;
@@ -213,6 +214,23 @@ class _LyricsPageState extends State<_LyricsPage> {
     _hadFreshReading = _freshReading;
     r.mangoTimer.addListener(_clockChanged);
     _receive();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = ModalRoute.isCurrentOf(context) == true;
+    if (_routeCurrent == visible) return;
+    _routeCurrent = visible;
+    // A dialog can outlast the settle timer. While covered, still clear old
+    // words and invalidate grants, but don't read. Returning may be the only
+    // event we get for a paused song, so recheck the latest target here.
+    if (!visible) {
+      _settle?.cancel();
+      _nextSong = null;
+    } else if (!current) {
+      _followSongChange();
+    }
   }
 
   void _stopFollowing() {
@@ -359,7 +377,7 @@ class _LyricsPageState extends State<_LyricsPage> {
         if (mounted) setState(() => _expiry = null);
       });
     }
-    final next = _target;
+    final next = _routeCurrent ? _target : null;
     if (_nextSong == next) return;
     _settle?.cancel();
     _nextSong = next;
@@ -884,6 +902,28 @@ class _LyricsPageState extends State<_LyricsPage> {
     }
     if (_linkReturn != null || _expiry != null || _settle?.isActive == true) {
       return const Center(child: Text('Checking current song…'));
+    }
+    if (_waitingForMetadata) {
+      return ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          const Text(
+            'Waiting for song details',
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Once the player confirms the song, we’ll check for offline lyrics automatically.',
+            style: TextStyle(fontSize: 17, height: 1.35),
+          ),
+          if (live)
+            _row(
+              CupertinoIcons.lock_open,
+              'Stop Live Lyrics',
+              r.stopLiveLyrics,
+            ),
+        ],
+      );
     }
     final next = r.lyricViewKey;
     final same = next.isNotEmpty && next == widget.track;

@@ -239,9 +239,21 @@ void main() {
     final changing = bridge.present(r);
     var sawEmptyList = false, sawOutage = false, sawFreshFile = false;
     var sawHome = false, sawResumedFile = false;
-    for (var i = 0; i < 96; i++) {
+    var coveredFrames = 0;
+    for (var i = 0; i < 114; i++) {
       await t.pump(const Duration(milliseconds: 80));
       expect(find.text('Cancelled file'), findsNothing);
+      if (find.text('Reader covered').evaluate().isNotEmpty &&
+          r.lyricSession == null) {
+        // The fixture publishes the new state at the end of its first
+        // covered frame. Allow one paint to retire the old results list.
+        coveredFrames++;
+        expect(bridge.reads, hasLength(5));
+        if (coveredFrames > 1) {
+          expect(find.text('Add from phone'), findsNothing);
+        }
+        expect(find.text('Current file'), findsNothing);
+      }
       if (find.text('Reconnecting to player…').evaluate().isNotEmpty) {
         sawOutage = true;
         expect(find.text('City lights'), findsNothing);
@@ -271,6 +283,7 @@ void main() {
     expect(sawHome, isTrue);
     expect(sawResumedFile, isTrue);
     expect(sawEmptyList, isTrue);
+    expect(coveredFrames, greaterThan(8));
     expect(bridge.lists, 1);
     final expected = [...List.filled(4, '7' * 64), '6' * 64, '8' * 64];
     expect(bridge.reads, expected);

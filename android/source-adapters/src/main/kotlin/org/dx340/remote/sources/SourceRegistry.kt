@@ -478,6 +478,13 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         return MangoTime(sample.key, current.title, current.artist, current.album, current.duration)
     }
 
+    /** Reuse a validated visible Mango timer. This never queries or wakes a source. */
+    fun observeMangoTime(key: String, elapsed: Long, observedAt: Long) {
+        if (!closed && selected == PACKAGES.first() && accessError == null) {
+            mangoClock?.visibleTime(key, elapsed, observedAt)
+        }
+    }
+
     /** No artwork, accessibility work or host writes on an opt-in lock-screen clock tick. */
     fun lyricClock(): LyricClockSample? {
         if (closed || accessError != null || !available(selected)) return null

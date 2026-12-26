@@ -106,6 +106,93 @@ class MangoPlaybackClockTest {
         }
     }
 
+    private fun key(s: MusicLyrics.Song) = LyricClockSample.key(
+        "com.ibasso.music", s.epoch, s.title, s.artist, s.album, s.duration, s.item, s.number)
+
+    private val long = c.copy(title = "D", duration = 594_000, item = 8, number = 4)
+    private val short = c.copy(title = "E", duration = 192_999, item = 9, number = 5)
+
+    @Test fun visibleBoundaryRecoversLateResumeThenTheSleepingShortTrack() {
+        // The original session estimate overshoots the boundary by more
+        // than two seconds. Mango itself showed the last advancing seconds.
+        val resumed = Tick(7, 1_574, start - 264_734)
+        clock.playback(resumed, c, resumed.updatedAt)
+        clock.visibleTime(key(c), 261_000, start - 3_040)
+        clock.visibleTime(key(c), 262_000, start - 2_210)
+        val next = Tick(8, 263_310, start)
+        clock.playback(next, c.copy(item = 8), start + 30)
+        clock.metadata(long, start + 190)
+        assertEquals(PlaybackPosition(219, 1.0), clock.estimate(long, next, start + 219))
+        val end = start + 593_700
+        clock.playback(Tick(9, 593_379, end), short, end + 20)
+        assertEquals(PlaybackPosition(29_000, 1.0),
+            clock.estimate(short, Tick(9, short.duration, end + 28_980), end + 29_000))
+    }
+
+    @Test fun aBadIncomingAnchorDoesNotPoisonTheNextSongAfterTheScreenSleeps() {
+        // No usable history at attachment. Only observations before sleep
+        // can corroborate this next transition.
+        val first = Tick(8, 263_310, start - 593_700)
+        clock.playback(first, long, first.updatedAt)
+        clock.visibleTime(key(long), 542_000, start - 51_700)
+        clock.visibleTime(key(long), 543_000, start - 50_700)
+        assertNull(clock.estimate(long, first, start - 10))
+        val next = Tick(9, 593_379, start)
+        clock.playback(next, short, start + 30)
+        assertEquals(PlaybackPosition(12_465, 1.0), clock.estimate(short, next, start + 12_465))
+        assertNull(clock.estimate(short, Tick(9, 10_000, start + 12_466), start + 12_467))
+    }
+
+    @Test fun wrongDuplicateStaleOrInterruptedReadingsCannotSubstituteForTheOutgoingClock() {
+        fun check(label: String, observe: () -> Unit) {
+            clock.clear()
+            seed(ago = 200_000)
+            observe()
+            clock.playback(tail, b, start + 50)
+            assertNull(label, clock.estimate(b, tail, start + 51))
+        }
+        fun pair() {
+            clock.visibleTime(key(a), 324_000, start - 2_000)
+            clock.visibleTime(key(a), 325_000, start - 1_000)
+        }
+        check("different epoch") {
+            clock.visibleTime(key(a.copy(epoch = "other")), 324_000, start - 2_000)
+            clock.visibleTime(key(a), 325_000, start - 1_000)
+        }
+        check("duplicate from two readers") {
+            clock.visibleTime(key(a), 325_000, start - 1_250)
+            clock.visibleTime(key(a), 325_000, start - 1_000)
+        }
+        check("jump") {
+            clock.visibleTime(key(a), 305_000, start - 2_000)
+            clock.visibleTime(key(a), 325_000, start - 1_000)
+        }
+        check("a later backward jump") {
+            pair()
+            clock.visibleTime(key(a), 10_000, start - 400)
+        }
+        check("stale despite projection") {
+            clock.visibleTime(key(a), 194_000, start - 132_000)
+            clock.visibleTime(key(a), 195_000, start - 131_000)
+        }
+        check("seek") {
+            pair()
+            clock.playback(Tick(a.item, 12_000, start - 500), a, start - 490)
+        }
+        check("pause") {
+            pair()
+            clock.playback(null, null, start - 450)
+        }
+    }
+
+    @Test fun advancingVisibleTimeContradictsAFalseSessionBoundary() {
+        seed()
+        clock.visibleTime(key(a), 120_000, start - 2_000)
+        clock.visibleTime(key(a), 121_000, start - 1_000)
+        clock.playback(tail, b, start + 100)
+        assertNull(clock.estimate(b, tail, start + 120))
+    }
+
     @Test fun queueFirstSuppressesMixedKeysWhileAwaitingMetadata() {
         seed()
         val mixed = a.copy(item = b.item)

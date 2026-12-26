@@ -167,10 +167,10 @@ struct WatchLyricTrack: Hashable, Identifiable {
         }
     }
 
-    // The native request we left behind can occupy the link for 30 s.
+    // A progressing native request we left behind can occupy the link for 45 s.
     // One last check after its deadline, only for a clean busy reply.
     static func retryDelay(_ reply: [String: Any], after attempts: Int) -> Int? {
-        let waits = [350, 700, 1_400, 2_800, 4_000, 4_000, 4_000, 4_000, 4_000, 4_000, 4_000]
+        let waits = [350, 700, 1_400, 2_800] + Array(repeating: 4_000, count: 10)
         guard reply.count == 1, let code = reply["code"] as? String,
               code == "UI_BUSY" || code == "SOURCE_BUSY", waits.indices.contains(attempts) else { return nil }
         return waits[attempts]
@@ -181,22 +181,23 @@ struct WatchLyricTrack: Hashable, Identifiable {
 typealias WatchCueAnchor = MangoTimerSample
 
 extension MangoTimerSample {
-    /// A repeated, clamped MediaSession end carries no new cue information.
-    /// Keep only an already established correction for that exact recording.
-    /// Never refresh the time label or start a correction from an expired sample.
+    /// A projection of the same source sample adds no timing information.
+    /// Keep an established correction for that recording without refreshing
+    /// the label. Without a revision, only a repeated clamped end qualifies.
     func refreshedCueAnchor(previous: [String: Any], state: [String: Any], ageMs: Int64?,
-                            existing: WatchCueAnchor?, now: ContinuousClock.Instant = .now) -> WatchCueAnchor? {
-        if self.ageMs(at: now) != nil {
-            return cueAnchor(state: state, ageMs: ageMs, now: now)
+                            existing: WatchCueAnchor?, sameRevision: Bool = false,
+                            now: ContinuousClock.Instant = .now) -> WatchCueAnchor? {
+        if let existing, !existing.reading.stale, existing.reading.key == reading.key,
+           existing.received <= received, received <= now, reading.key == MangoTimerReading.activeKey(state),
+           let track = WatchLyricTrack(previous), track.matches(state),
+           let old = WatchPlaybackTime(state: previous, ageMs: 0),
+           let next = WatchPlaybackTime(state: state, ageMs: 0),
+           old.rate > 0, old.rate == next.rate, next.position >= old.position,
+           let ageMs, (0...86_400_000).contains(ageMs),
+           sameRevision || old.position == Double(old.duration) {
+            return existing
         }
-        guard let existing, existing.reading.key == reading.key, existing.received <= received,
-              received <= now, reading.key == MangoTimerReading.activeKey(state),
-              let track = WatchLyricTrack(previous), track.matches(state),
-              let old = WatchPlaybackTime(state: previous, ageMs: 0),
-              let next = WatchPlaybackTime(state: state, ageMs: 0),
-              old.rate > 0, old.rate == next.rate, old.position == Double(old.duration),
-              next.position == old.position, ageMs != nil else { return nil }
-        return existing
+        return cueAnchor(state: state, ageMs: ageMs, now: now)
     }
 
     /// After a state refresh re-check the latest direct reading against the

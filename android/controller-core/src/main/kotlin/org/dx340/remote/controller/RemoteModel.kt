@@ -413,24 +413,27 @@ class RemoteModel(private val context: Context) {
             if (id == activeBrowseId) library = JSONObject()
             status = e.message ?: "Send failed"; update(); return
         }
-        main.postDelayed({
-            if (pending.remove(id) == null) return@postDelayed
+        val replyBudget = ReplyBudget.milliseconds(type, args.optString("item"), args.opt("appleGridReturn") == true,
+            args.opt("musicFile") == true)
+        val started = android.os.SystemClock.elapsedRealtime()
+        val expire = Runnable {
+            if (pending.remove(id) == null) return@Runnable
             journal.finish(id, "timeout")
             commandFinished(type)
-            if (type == "GET_ARTWORK" || type == "SUBSCRIBE_STATE") return@postDelayed
+            if (type == "GET_ARTWORK" || type == "SUBSCRIBE_STATE") return@Runnable
             if (type == "GET_LYRICS") {
                 lyricsResult(id, "ERROR", JSONObject().put("code", "SOURCE_TIMEOUT"))
-                update(); return@postDelayed
+                update(); return@Runnable
             }
-            if (bootstrap) { ble.handshakeFailed(); return@postDelayed }
+            if (bootstrap) { ble.handshakeFailed(); return@Runnable }
             if (type == "GET_STATE") {
                 when (stateCheck.expired(id, authorized && resumeOnOpen, pending.isNotEmpty())) {
-                    PlayerStateCheck.Outcome.RECOVER -> { ble.stateReadFailed(); return@postDelayed }
+                    PlayerStateCheck.Outcome.RECOVER -> { ble.stateReadFailed(); return@Runnable }
                     PlayerStateCheck.Outcome.INCONCLUSIVE -> status = REFRESH_TIMEOUT_STATUS
                     else -> Unit
                 }
                 update()
-                return@postDelayed
+                return@Runnable
             }
             retireAssistedPage(id); browseLocations.remove(id); queueLocations.remove(id)
             if (id == activeBrowseId) library = JSONObject()
@@ -438,19 +441,32 @@ class RemoteModel(private val context: Context) {
                 PlayerActionCheck.Next.RECONNECT -> {
                     // The tail may still be queued. Retire it with this link.
                     ble.unfinishedAction()
-                    return@postDelayed
+                    return@Runnable
                 }
                 PlayerActionCheck.Next.READ -> {
                     status = LOST_REPLY_STATUS
                     send("GET_STATE")
-                    return@postDelayed
+                    return@Runnable
                 }
                 PlayerActionCheck.Next.NONE -> status = if (stateCheck.waiting) LOST_REPLY_STATUS
                     else "No reply. Check the player before trying again."
             }
             update()
-        }, ReplyBudget.milliseconds(type, args.optString("item"), args.opt("appleGridReturn") == true,
-            args.opt("musicFile") == true))
+        }
+        fun checkTimeout() {
+            if (pending[id] != type) return
+            val read = lyricsRequest
+            if (type == "GET_LYRICS" && authorized && read?.id == id && read.field == "musicLyricsKey" &&
+                read.version != "list" && state.opt(read.field) == read.key) {
+                val delay = ble.musicFileWaitMs(id, epoch, read.key, android.os.SystemClock.elapsedRealtime() - started)
+                if (delay > 0L) {
+                    main.postDelayed(::checkTimeout, delay)
+                    return
+                }
+            }
+            expire.run()
+        }
+        main.postDelayed(::checkTimeout, replyBudget)
     }
     fun browse(parent: String? = null, page: Int = 0, section: String? = null, knownCovers: List<String>? = null,
                songQuery: String? = null) {

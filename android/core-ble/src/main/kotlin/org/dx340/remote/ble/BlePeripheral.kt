@@ -243,9 +243,9 @@ class BlePeripheral(
     private fun canSendUpdate(link: Link) =
         server != null && link.controlling && link.subscribed && !link.inputHeld
 
-    fun canUpdateClock(device: BluetoothDevice): Boolean {
+    fun canUpdateClock(device: BluetoothDevice, mangoTime: Boolean = false): Boolean {
         val link = peers[device] ?: return false
-        return canSendUpdate(link) && outgoing.idle(link)
+        return canSendUpdate(link) && if (mangoTime) outgoing.canSampleMangoTime(link) else outgoing.idle(link)
     }
     /** Opaque link identity; never grants access or alters the indication queue. */
     fun idleControllerToken(device: BluetoothDevice): Any? = peers[device]?.takeIf {
@@ -258,10 +258,11 @@ class BlePeripheral(
         peers[device]?.let(outgoing::discardWaitingClocks)
     }
     fun send(device: BluetoothDevice, bytes: ByteArray, priority: ReplyPriority = ReplyPriority.CONTROL,
-             watchUpdate: Boolean = false, localLyrics: Boolean = false, clockAt: Long? = null) {
+             watchUpdate: Boolean = false, localLyrics: Boolean = false, clockAt: Long? = null,
+             lyricRequestAt: Long? = null) {
         val link = peers[device]?.takeIf { it.subscribed } ?: return
         outgoing.enqueue(link, Wire.frames(bytes, link.capacity, link.serial++ and 65535), priority,
-            watchUpdate, localLyrics, clockAt)
+            watchUpdate, localLyrics, clockAt, lyricRequestAt)
     }
     private fun sendFrame(link: Link, bytes: ByteArray): String? {
         if (peers[link.device] !== link || !link.subscribed) return "NOT_SUBSCRIBED"

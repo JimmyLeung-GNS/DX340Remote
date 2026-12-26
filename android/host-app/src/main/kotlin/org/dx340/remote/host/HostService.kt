@@ -25,6 +25,7 @@ import org.dx340.remote.protocol.ReplyAccess
 import org.dx340.remote.protocol.ReplyBudget
 import org.dx340.remote.protocol.ReplyPriority
 import org.dx340.remote.protocol.AuthorizationSession
+import org.dx340.remote.protocol.Wire
 import org.dx340.remote.sources.SourceRegistry
 import org.dx340.remote.sources.StateChanges
 import org.json.JSONArray
@@ -32,13 +33,12 @@ import org.json.JSONObject
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
-import java.util.UUID
 
 @SuppressLint("MissingPermission")
 class HostService : Service() {
     companion object { var instance: HostService? = null; private set }
     private val main = Handler(Looper.getMainLooper())
-    val epoch = UUID.randomUUID().toString()
+    val epoch = Wire.hostEpoch()
     lateinit var sources: SourceRegistry; private set
     private lateinit var ble: BlePeripheral
     private val logs = ArrayDeque<String>()
@@ -81,11 +81,14 @@ class HostService : Service() {
     private val mangoTimer = MangoTimeFeed<AuthorizationSession.Lease>(
         target = { sources.mangoTimeTarget() },
         read = { track -> MangoAccessibilityService.instance?.visibleTime(track) },
-        ready = { lease -> ble.controller(lease.controller)?.let { authorized(it, lease) && ble.canUpdateClock(it) } == true },
+        ready = { lease -> ble.controller(lease.controller)?.let {
+            authorized(it, lease) && ble.canUpdateClock(it, mangoTime = true)
+        } == true },
         matches = { lease, key -> updates[lease]?.canDeliverMangoTime(key) == true },
         now = SystemClock::elapsedRealtime,
         send = { lease, key, time, observedAt ->
             ble.controller(lease.controller)?.let { device ->
+                sources.observeMangoTime(key, time, observedAt)
                 reply(device, JSONObject(), "MANGO_TIME", JSONObject().put("key", key).put("position", time),
                     lease, clockAt = observedAt)
                 lastTimerMs = time
@@ -404,7 +407,8 @@ class HostService : Service() {
             ble.controller(device.address) == device && bonded(device) && approved.contains(device.address)
 
     private fun reply(device: BluetoothDevice, request: JSONObject, type: String, data: JSONObject = JSONObject(),
-                      requiredLease: AuthorizationSession.Lease? = null, clockAt: Long? = null): String {
+                      requiredLease: AuthorizationSession.Lease? = null, clockAt: Long? = null,
+                      lyricRequestAt: Long? = null): String {
         val safeResult = encodeReply(request, type, data)
         val current = authorization.current(device.address)
         if ((requiredLease == null || requiredLease === current) && ReplyAccess.maySend(type, bonded(device),
@@ -414,7 +418,7 @@ class HostService : Service() {
                 (data.opt("format") == "music-lrc" || data.opt("format") == MusicLyricCompression.FORMAT)
             ble.send(device, safeResult.toByteArray(Charsets.UTF_8), ReplyPriority.forOperation(operation),
                 watchUpdate = (type == "STATE_CHANGED" || type == "MANGO_TIME") && current != null && updates[current]?.watchUpdates == true,
-                localLyrics = localLyrics, clockAt = clockAt)
+                localLyrics = localLyrics, clockAt = clockAt, lyricRequestAt = lyricRequestAt)
         }
         return safeResult
     }
@@ -485,7 +489,8 @@ class HostService : Service() {
             if (instance === this && activeControllers.isNotEmpty()) scheduleState()
         }
         var requestLease: AuthorizationSession.Lease? = null
-        fun respond(type: String, data: JSONObject = JSONObject()) = reply(device = device, request = request, type = type, data = data, requiredLease = requestLease)
+        fun respond(type: String, data: JSONObject = JSONObject(), lyricRequestAt: Long? = null) =
+            reply(device, request, type, data, requestLease, lyricRequestAt = lyricRequestAt)
         try {
             val text = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString()
             JsonEnvelopeGuard.validate(text)
@@ -718,7 +723,8 @@ class HostService : Service() {
                             }, musicFile, version, requestLease) { data, error ->
                                 if (error == null && data != null) {
                                     val local = musicFile && version != "list"
-                                    respond("RESULT", if (local) delivery.lyricPayload(data) else data)
+                                    if (local) respond("RESULT", delivery.lyricPayload(data), lyricRequestAt = now)
+                                    else respond("RESULT", data)
                                 } else respond("ERROR", JSONObject().put("code", error ?: "LYRICS_UNAVAILABLE"))
                                 // Both kinds of lyric reads are single-use. Duplicate IDs cannot reopen
                                 // the player, retain lyric text or display the old track.
