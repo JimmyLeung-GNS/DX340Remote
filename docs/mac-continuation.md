@@ -1,5 +1,7 @@
 # Mac build and iPhone validation
 
+**26 December 2026 · 09:54 HKT.** Use [the current Apple device checks](test-results/2026-12-26-concurrent-lyrics.md#apple-devices) before the older instructions below. Keep the existing approvals, signing team, bundle IDs, app data and downloads. Verify the installed versions. The last confirmed iPhone and Watch are builds 2 and 6. Prepare a direct update to the normal iPhone Release with LyricsLive **0.2.0 (4)** and Watch **build 7** with its launcher. The DX340 already has Companion `4b238f85…`. No volume tests, online searches, automatic Apple Music screen reads or store uploads.
+
 **24 December 2026, 20:30 HKT.** [Watch build 4](test-results/2026-12-24-watch-pairing.md#watch-build-4) installed and launched wirelessly with its previous approval. The DX340 now runs [Companion `bba400f2…`](test-results/2026-12-24-watch-pairing.md#third-shared-companion-installation). Live volume changes worked with both remotes connected. Leave the existing iPhone connected when opening the Watch. A real link loss can still require a short reconnect.
 
 **24 December 2026, 16:48 HKT.** [Watch approval and control passed](test-results/2026-12-24-watch-pairing.md) on the Series 8. Preserve the saved controller. Use the [Watch guide](apple-watch.md#if-you-already-approved-this-watch) and the latest physical record for the wrist-down update. The request to repeat first approval below is historical.

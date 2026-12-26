@@ -46,11 +46,13 @@ Use the updated Companion and keep the Watch connected to the DX340. The [Series
 
 **No matching LRC in Music** means the Watch could not open a complete matching file. A track can have lyrics inside Apple Music without a separate LRC in shared Music. Temporary Apple Music screen excerpts cannot be sent to the Watch. For Mango, keep the matching `.lrc` beside the FLAC or WAV with the same base name. The updated Companion can check the recording's tags when a concert folder and album name differ. If the match remains ambiguous, choose a version on the iPhone.
 
+**Music check timed out** means the search ran out of time. Tap **Try Music again**. The player can stay asleep. If both remotes ask for the same song together, the updated Companion checks Music once and replies to each remote. Each phone's saved choice remains private until you send it.
+
 ### Follow the next song on Watch build 7
 
 Leave **Lyrics** open with the Watch awake. When a new track starts in the same player session, the previous lines clear. Companion checks for a matching file in the shared Music folder. The Watch starts following that file automatically. If the new track has only an iPhone copy, use **Send to Apple Watch** again for that song. Changing music apps, losing the connection or dimming ends the open reader.
 
-While the new title and recording details arrive, **Checking player…** keeps the old words off screen. If you already sent a version from iPhone for this song, a delayed Music file should leave that choice in place. The Watch only holds it for this open reader. These build 7 changes still need [physical verification](test-results/2026-12-26-lyrics-followup.md#next-physical-tests).
+While the new title and recording details arrive, **Checking player…** keeps the old words off screen. If you already sent a version from iPhone for this song, a delayed Music file should leave that choice in place. The Watch only holds it for this open reader. These build 7 changes still need [physical verification](test-results/2026-12-26-concurrent-lyrics.md#apple-devices).
 
 Beside **Playing**, the Watch shows the second it last read from Mango. Keep the DX340 unlocked on Mango’s full player to see it update. **Last 06:50** means the Watch has gone three seconds without a fresh reading. A dash means it has no confirmed time for this track. The app leaves the player asleep if you turn off its display. **Paused** uses the position reported when playback stopped. An **≈** marks an estimate for another music app.
 

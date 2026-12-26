@@ -209,6 +209,21 @@ final class WatchLyricsTests: XCTestCase {
         XCTAssertNil(WatchLyricTrack.PhoneChoice(transfer: packet, state: song))
     }
 
+    func testOnlyCompletedMusicMissReportsMissingLyrics() {
+        XCTAssertEqual(WatchLyricTrack.readNotice("LYRICS_UNAVAILABLE"), "No matching LRC in Music.")
+        XCTAssertEqual(WatchLyricTrack.readNotice("SOURCE_TIMEOUT"), "Music check timed out.")
+        XCTAssertEqual(WatchLyricTrack.readNotice("EXPIRED_ITEM"), "Song changed.")
+        for code in ["SOURCE_BUSY", "UI_BUSY"] {
+            XCTAssertEqual(WatchLyricTrack.readNotice(code), "Player busy. Try again.")
+        }
+        for code in ["MUSIC_FOLDER_UNAVAILABLE", "STALE_LIBRARY"] {
+            XCTAssertEqual(WatchLyricTrack.readNotice(code), "Check Music folder access.")
+        }
+        for code in [nil, "PERMISSION_REVOKED", "UNKNOWN"] {
+            XCTAssertEqual(WatchLyricTrack.readNotice(code), "Couldn’t read lyrics.")
+        }
+    }
+
     func testMusicRetryCoversAnOutgoingReadButStopsOnAMissOrMalformedReply() {
         for code in ["UI_BUSY", "SOURCE_BUSY"] {
             let waits = (0..<20).compactMap { WatchLyricTrack.retryDelay(["code": code], after: $0) }

@@ -612,6 +612,17 @@ class _LyricsPageState extends State<_LyricsPage> {
     if (_canRefresh) widget.reopen(widget.track, panelOnly: _apple != null);
   }
 
+  String get _emptyTitle => switch (textValue(_received?['code'])) {
+    'SOURCE_TIMEOUT' => 'Lyrics check timed out',
+    'UI_BUSY' || 'SOURCE_BUSY' => 'Player busy',
+    'STALE_LIBRARY' || 'MUSIC_FOLDER_UNAVAILABLE' => 'Can’t read Music',
+    'EXPIRED_ITEM' => 'Song changed',
+    _ when _canAskPanel && _received?['fromPanel'] != true =>
+      'No offline lyrics yet',
+    'PHONE_ONLY' => 'Lyrics for this song',
+    _ => 'No lyrics from the player',
+  };
+
   String get _status => switch (textValue(_received?['code'])) {
     'PHONE_ONLY' when r.panelLyricsKey.isNotEmpty =>
       'Add a full LRC or text file and save it on this phone. Reading it offline keeps the player asleep.',
@@ -627,7 +638,10 @@ class _LyricsPageState extends State<_LyricsPage> {
       'Unlock the player to read Apple Music lyrics.',
     'EXPIRED_ITEM' =>
       'The track changed. Open Lyrics again for the current song.',
-    'SOURCE_TIMEOUT' => 'The player didn’t answer. Try Lyrics again.',
+    'SOURCE_TIMEOUT'
+        when _received?['fromPanel'] != true && r.musicLyricsKey.isNotEmpty =>
+      'Try again to check Music without waking the player.',
+    'SOURCE_TIMEOUT' => 'The player didn’t finish in time. Try Lyrics again.',
     'UI_FOREGROUND_REQUIRED' || 'UI_ACTION_INTERRUPTED' =>
       'Apple Music couldn’t open its lyrics panel. Check the player for a prompt.',
     'LYRICS_UNAVAILABLE'
@@ -1015,11 +1029,7 @@ class _LyricsPageState extends State<_LyricsPage> {
             ),
           ] else ...[
             Text(
-              _canAskPanel && _received?['fromPanel'] != true
-                  ? 'No offline lyrics yet'
-                  : _received?['code'] == 'PHONE_ONLY'
-                  ? 'Lyrics for this song'
-                  : 'No lyrics from the player',
+              _emptyTitle,
               style: const TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.w700,
@@ -1257,7 +1267,7 @@ class _LyricsPageState extends State<_LyricsPage> {
                 // Leave off the sync badge until this recording has a document.
                 if (reading &&
                     active &&
-                    (doc != null || r.mirrorsMango) &&
+                    (doc != null || r.state['source'] == Remote.mango) &&
                     !short &&
                     !large &&
                     screen.width >= 300 &&

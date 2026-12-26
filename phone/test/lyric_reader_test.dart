@@ -435,6 +435,64 @@ void _mangoClockTests(TargetPlatform platform) {
 
 void _followSongTests(TargetPlatform platform) {
   testWidgets(
+    '$platform keeps the paused Mango time while reading and after a miss',
+    (t) async {
+      final wait = Completer<Json>();
+      final (r, bridge, _) = await _mount(
+        t,
+        platform,
+        initial: _musicState(),
+        response: _local(),
+      );
+      bridge.read = (_) => wait.future;
+      final next = _nextSong('Paused', 'd', '8')..['mangoTimeDirect'] = true;
+      next['state'].addAll({'position': 47134, 'duration': 59999});
+      r.accept(next);
+      await t.pump(const Duration(milliseconds: 750));
+      await t.pump();
+      expect(find.text('Reading .lrc from Music'), findsOneWidget);
+      expect(find.text('0:47'), findsOneWidget);
+      expect(find.text('0:59'), findsOneWidget);
+      expect(find.text('First cue'), findsNothing);
+      wait.complete({'code': 'LYRICS_UNAVAILABLE'});
+      await t.pumpAndSettle();
+      await t.pump(const Duration(seconds: 8));
+      expect(find.text('0:47'), findsOneWidget);
+      expect(find.byKey(const ValueKey('lyric-timing-mode')), findsNothing);
+      expect(bridge.calls, hasLength(2));
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  for (final apple in [false, true]) {
+    testWidgets(
+      '$platform offline read timeout is not a missing file, Apple $apple',
+      (t) async {
+        final (_, bridge, store) = await _mount(
+          t,
+          platform,
+          initial: _versionsState(apple: apple),
+          response: {'code': 'SOURCE_TIMEOUT'},
+        );
+        expect(find.text('Lyrics check timed out'), findsOneWidget);
+        expect(find.text('No offline lyrics yet'), findsNothing);
+        expect(find.text('No lyrics from the player'), findsNothing);
+        expect(find.textContaining('No exact match'), findsNothing);
+        await t.pump(const Duration(seconds: 40));
+        expect(bridge.calls, hasLength(1));
+        bridge.response = _local();
+        await _tap(t, find.text('Try again'));
+        expect(find.text('First cue'), findsOneWidget);
+        expect(find.text('Lyrics check timed out'), findsNothing);
+        expect(bridge.calls, hasLength(2));
+        expect(bridge.calls.every((c) => c.$2['musicFile'] == true), isTrue);
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
+  testWidgets(
     '$platform incomplete metadata stops waiting but still follows a later song',
     (t) async {
       final (r, bridge, _) = await _mount(

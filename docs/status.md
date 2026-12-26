@@ -1,5 +1,11 @@
 # Implementation status
 
+## 26 December 2026 · 09:54 HKT · Two readers and the Mango clock
+
+[Reproduction, fixed builds and measurements](test-results/2026-12-26-concurrent-lyrics.md). Two simultaneous readers could get different results for the same local lyrics. After the Companion fix, both the approved Windows BLE client and Pixel returned the right file in both request orders. The installed Pixel build 4 kept the paused time visible during loading and followed four natural Mango changes. All 21 readable comparisons were within a second of Mango. Two more were incomplete. The stale label and saved copy survived their respective checks. An Apple Music recording without matching local words still needs an offline copy.
+
+Windows passed 1,571 filtered Flutter tests, 146 focused Android results and 32 portable Swift tests. The Windows client also fed real BLE messages into the Swift reader model. [Signed iPhone build 4 and Watch build 7](test-results/2026-12-26-concurrent-lyrics.md#apple-devices) still need a Mac and both devices for simultaneous reading, elapsed time, saved version reuse and Send to Apple Watch. Earlier device status below is historical.
+
 ## 26 December 2026 · 08:06 HKT · Pixel build 3 and Watch reader follow-up
 
 [Read the device results, interrupted samples and Mac checks](test-results/2026-12-26-lyrics-followup.md). The installed Pixel build 3 followed Mango 21 → 22 with the player visible and 22 → 23 → 24 → 25 with the player screen off. A saved recording survived a process restart. The visible timer froze with a stale label and recovered. One capture spanning a transition still showed the outgoing words. No previous-song text appeared in the 39 stable screen-off samples. Windows passed 1,565 filtered Flutter tests, 80 Android results and 31 portable Swift tests.

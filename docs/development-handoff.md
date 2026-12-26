@@ -1,5 +1,7 @@
 # Development handoff
 
+**26 December 2026 · 09:54 HKT.** [Read the latest two-reader results](test-results/2026-12-26-concurrent-lyrics.md). The DX340 and Pixel 9a have the new builds. The Windows BLE diagnostic and portable Swift model cannot verify the physical iPhone or Watch. Follow [the Apple checklist](test-results/2026-12-26-concurrent-lyrics.md#apple-devices) for the outstanding direct installs, live timer, natural changes and Send to Apple Watch. Treat older device and build instructions below as historical.
+
 ## 26 December 2026 · 08:06 HKT · Automatic lyrics and elapsed time
 
 Use [the Pixel build 3 results and exact next Apple checks](test-results/2026-12-26-lyrics-followup.md). The Pixel and DX340 are already updated. Recheck actual identities before any install. The latest recorded iPhone and Watch still have the older releases. Update them directly on the authorized Mac, then verify simultaneous playback time and song changes, saved local choices after restart and one explicit Watch transfer. Keep physical and simulator evidence separate. No volume testing.

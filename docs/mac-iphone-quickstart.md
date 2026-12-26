@@ -1,5 +1,7 @@
 # Mac/iPhone test commands
 
+**26 December 2026 · 09:54 HKT.** Use [the current Apple device checks](test-results/2026-12-26-concurrent-lyrics.md#apple-devices) before the older instructions below. Keep the existing approvals, signing team, bundle IDs, app data and downloads. Verify the installed versions. The last confirmed iPhone and Watch are builds 2 and 6. Prepare a direct update to the normal iPhone Release with LyricsLive **0.2.0 (4)** and Watch **build 7** with its launcher. The DX340 already has Companion `4b238f85…`. No volume tests, online searches, automatic Apple Music screen reads or store uploads.
+
 **23 December 2026, Hong Kong.** Start with the [current tests](test-results/2026-12-23-saved-player-return.md) and [last physical install](test-results/2026-12-22-player-volume.md). The DX340 still had Companion `0487c979…` on the last Windows check. The newer Windows pair ran on emulators. Recheck the player and active controller. Use the existing team and bundle IDs for a direct in-place iPhone update. Keep the ordinary app and its Live Lyrics extension.
 
 For personal installation, start with [Use DX340 Remote on your own iPhone](iphone-without-app-store.md). It covers the Windows transfer and local signing path, renewal, the Xcode route and first connection. No App Store submission is required. For the staged Mac procedure, [start at inventory](#1-inventory-before-choosing-a-device). See [current results](status.md) for the tested builds and remaining physical checks.

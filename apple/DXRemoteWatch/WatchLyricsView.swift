@@ -192,19 +192,12 @@ private struct WatchSongReader: View {
             guard document == nil else { return }
             if let value = WatchLyrics(reply: reply, state: connection.state) {
                 show(value)
+            } else if changed, let delay = WatchLyricTrack.retryDelay(reply, after: attempt) {
+                reading = true
+                retryDelay = delay
+                attempt += 1
             } else {
-                switch reply["code"] as? String {
-                case "UI_BUSY", "SOURCE_BUSY":
-                    if changed, let delay = WatchLyricTrack.retryDelay(reply, after: attempt) {
-                        reading = true
-                        retryDelay = delay
-                        attempt += 1
-                    } else {
-                        notice = "Player busy. Try again."
-                    }
-                case "SOURCE_TIMEOUT": notice = "Player didn’t reply."
-                default: notice = "No matching LRC in Music."
-                }
+                notice = WatchLyricTrack.readNotice(reply["code"] as? String)
             }
         }
     }

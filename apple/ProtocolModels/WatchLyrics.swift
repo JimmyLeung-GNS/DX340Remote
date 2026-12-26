@@ -85,6 +85,18 @@ struct WatchLyricTrack: Hashable, Identifiable {
         return next
     }
 
+    // Only a completed search can establish that Music had no match.
+    static func readNotice(_ code: String?) -> String {
+        switch code {
+        case "LYRICS_UNAVAILABLE": return "No matching LRC in Music."
+        case "SOURCE_TIMEOUT": return "Music check timed out."
+        case "UI_BUSY", "SOURCE_BUSY": return "Player busy. Try again."
+        case "EXPIRED_ITEM": return "Song changed."
+        case "MUSIC_FOLDER_UNAVAILABLE", "STALE_LIBRARY": return "Check Music folder access."
+        default: return "Couldn’t read lyrics."
+        }
+    }
+
     // The native request we left behind can occupy the link for 30 s.
     // One last check after its deadline, only for a clean busy reply.
     static func retryDelay(_ reply: [String: Any], after attempts: Int) -> Int? {

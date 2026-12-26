@@ -143,10 +143,10 @@ class MusicFolder(private val context: Context, private val main: Handler) {
     }
 
     internal fun lyrics(binding: MusicLyrics.Binding, allowed: () -> Boolean, explicitChoice: Boolean, allowStandalone: Boolean,
-                        done: (String?, String?) -> Unit) {
+                        done: (String?, String?) -> Unit): (() -> Unit)? {
         val unboundMango = !allowStandalone && binding.file == null && binding.albumAnchor == null
         val deadline = SystemClock.elapsedRealtime() + VERSION_SCAN_MS
-        task(null, allowed, { signal ->
+        return task(null, allowed, { signal ->
             require(shared(context))
             val list = { path: List<String> -> listing(path, signal) }
             val direct = MusicLyrics.document(binding, allowStandalone, list)
@@ -157,7 +157,10 @@ class MusicFolder(private val context: Context, private val main: Handler) {
             val document = direct ?: if (unboundMango) MangoLyricMatch.find(binding,
                     { signal.isCanceled || SystemClock.elapsedRealtime() >= deadline }, list
                 ) { recordingTags(it, signal) } else null
-            if (document == null) error("LYRICS_UNAVAILABLE")
+            if (document == null) {
+                if (unboundMango && SystemClock.elapsedRealtime() >= deadline) error("SOURCE_TIMEOUT")
+                error("LYRICS_UNAVAILABLE")
+            }
             val name = document.name
             document.recheck(binding.song, listing(document.parent, signal))
             val id = (listOf(ROOT_ID) + document.parent + name).joinToString("/")
@@ -193,10 +196,17 @@ class MusicFolder(private val context: Context, private val main: Handler) {
     }
 
     private fun <T> task(exact: String?, allowed: () -> Boolean, work: (CancellationSignal) -> T,
-                         timeoutMs: Long = 4_500L, done: (T?, String?) -> Unit) {
-        if (!available || worker.isShutdown) return done(null, "MUSIC_FOLDER_UNAVAILABLE")
-        if (!allowed()) return done(null, "AUTHORIZATION_DENIED")
-        if (pending.size >= 3) return done(null, "SOURCE_BUSY")
+                         timeoutMs: Long = 4_500L, done: (T?, String?) -> Unit): (() -> Unit)? {
+        val issue = when {
+            !available || worker.isShutdown -> "MUSIC_FOLDER_UNAVAILABLE"
+            !allowed() -> "AUTHORIZATION_DENIED"
+            pending.size >= 3 -> "SOURCE_BUSY"
+            else -> null
+        }
+        if (issue != null) {
+            done(null, issue)
+            return null
+        }
         val signal = CancellationSignal()
         lateinit var timeout: Runnable
         fun finish(rows: T?, error: String?) {
@@ -206,15 +216,17 @@ class MusicFolder(private val context: Context, private val main: Handler) {
             if (!allowed()) done(null, "STALE_LIBRARY") else done(rows, error)
         }
         timeout = Runnable { finish(null, "SOURCE_TIMEOUT") }
-        pending[signal] = { finish(null, "STALE_LIBRARY") }
+        val cancel = { finish(null, "STALE_LIBRARY") }
+        pending[signal] = cancel
         main.postDelayed(timeout, timeoutMs)
         worker.execute {
-            val result = runCatching { work(signal) }
+            val result = runCatching { signal.throwIfCanceled(); work(signal) }
             main.post {
                 val failure = result.exceptionOrNull()
                 if (failure is SecurityException) refreshGrant()
                 val error = when {
                     failure == null -> null
+                    failure.message == "SOURCE_TIMEOUT" -> "SOURCE_TIMEOUT"
                     failure.message == "LYRICS_UNAVAILABLE" -> "LYRICS_UNAVAILABLE"
                     failure.message == "STALE_LIBRARY" -> "STALE_LIBRARY"
                     failure.message == "SOURCE_LIBRARY_LIMIT" -> "SOURCE_LIBRARY_LIMIT"
@@ -225,6 +237,7 @@ class MusicFolder(private val context: Context, private val main: Handler) {
                 finish(result.getOrNull(), error)
             }
         }
+        return cancel
     }
 
     fun browse(epoch: String, parent: String, page: Int, revision: String?, allowed: () -> Boolean,

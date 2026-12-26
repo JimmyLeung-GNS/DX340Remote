@@ -1,0 +1,359 @@
+{
+  "dateHKT": "2026-12-26",
+  "base": "449f5ff0d792b6c161ae401bd1cc8b757ca1a72f",
+  "androidInPlace": {
+    "Companion": {
+      "fromSha256": "3aa83e1324036b9e8c3898c690f252bb6a5e01627c9b3b172490a3508ea22df6",
+      "installedSha256": "4b238f85f5174a92e1bbe32aa18c4658a1416002e97a0f6641cf749eae5dc765",
+      "signerMatched": true,
+      "comparedNonMediaStateUnchanged": true
+    },
+    "Remote": {
+      "fromSha256": "b85e00daa4d3013fad405399b04d630ce90107a2201795ea80adb5690e08d6fa",
+      "installedSha256": "7a85e969120e8ff04df5a1114f40a291d11c4c11a24e7bc7b8246942ae5fd254",
+      "signerMatched": true,
+      "comparedNonMediaStateUnchanged": true
+    },
+    "finish": {
+      "playerAsleep": true,
+      "mangoRow": 21,
+      "mangoPausedMs": 46014,
+      "appleMusicStillPausedMs": 33185
+    }
+  },
+  "localChecks": {
+    "flutterFocused": 187,
+    "flutterBroaderFiltered": 1571,
+    "portableSwift": 32,
+    "macScriptFixtures": 14,
+    "androidUnit": {
+      "source-adapters": 100,
+      "host-app": 9,
+      "controller-core": 6,
+      "core-protocol": 31
+    }
+  },
+  "simultaneousOfflineRead": [
+    {
+      "builds": "original both",
+      "order": "Pixel first",
+      "pcFirstIndicationS": 1.187,
+      "pcCompletionS": 9.344,
+      "pcOutcome": "ERROR",
+      "pcExactFile": null,
+      "pixelFinishedAfterMs": 5815,
+      "pixelOutcome": "result",
+      "pixelMatchingLines": 4,
+      "pixelLoadingClockSamples": 0,
+      "pixelLoadingSamples": 2
+    },
+    {
+      "builds": "original both",
+      "order": "Windows first",
+      "pcFirstIndicationS": 0.469,
+      "pcCompletionS": 6.703,
+      "pcOutcome": "RESULT",
+      "pcExactFile": true,
+      "pixelFinishedAfterMs": 8219,
+      "pixelOutcome": "LYRICS_UNAVAILABLE",
+      "pixelMatchingLines": 0,
+      "pixelLoadingClockSamples": 0,
+      "pixelLoadingSamples": 3
+    },
+    {
+      "builds": "updated Companion",
+      "order": "Pixel first",
+      "pcFirstIndicationS": 1.531,
+      "pcCompletionS": 9.641,
+      "pcOutcome": "RESULT",
+      "pcExactFile": true,
+      "pixelFinishedAfterMs": 6004,
+      "pixelOutcome": "result",
+      "pixelMatchingLines": 4,
+      "pixelLoadingClockSamples": 0,
+      "pixelLoadingSamples": 2
+    },
+    {
+      "builds": "updated Companion",
+      "order": "together",
+      "pcFirstIndicationS": 0.89,
+      "pcCompletionS": 7.25,
+      "pcOutcome": "RESULT",
+      "pcExactFile": true,
+      "pixelFinishedAfterMs": 6635,
+      "pixelOutcome": "result",
+      "pixelMatchingLines": 4,
+      "pixelLoadingClockSamples": 0,
+      "pixelLoadingSamples": 2
+    },
+    {
+      "builds": "updated both",
+      "order": "Windows first",
+      "pcFirstIndicationS": 0.14,
+      "pcCompletionS": 5.125,
+      "pcOutcome": "RESULT",
+      "pcExactFile": true,
+      "pixelFinishedAfterMs": 4952,
+      "pixelOutcome": "result",
+      "pixelMatchingLines": 4,
+      "pixelLoadingClockSamples": 2,
+      "pixelLoadingSamples": 2
+    },
+    {
+      "builds": "updated both",
+      "order": "Pixel first",
+      "pcFirstIndicationS": 2.563,
+      "pcCompletionS": 10.125,
+      "pcOutcome": "RESULT",
+      "pcExactFile": true,
+      "pixelFinishedAfterMs": 5205,
+      "pixelOutcome": "result",
+      "pixelMatchingLines": 4,
+      "pixelLoadingClockSamples": 2,
+      "pixelLoadingSamples": 2
+    }
+  ],
+  "excludedAttempts": [
+    "Dozing precondition before file read",
+    "Windows diagnostic link timeout before file read",
+    "Keyguard before visible playback"
+  ],
+  "pixelScreenOff": [
+    {
+      "stableSamplesByRow": {
+        "21": 2,
+        "22": 12
+      },
+      "matchingFileSamples": 14,
+      "crossingSamples": [
+        {
+          "row": 22,
+          "matchingLines": 5,
+          "previousLines": 0
+        }
+      ]
+    },
+    {
+      "stableSamplesByRow": {
+        "22": 16,
+        "23": 18,
+        "24": 9
+      },
+      "matchingFileSamples": 43,
+      "crossingSamples": [
+        {
+          "row": 23,
+          "matchingLines": 0,
+          "previousLines": 0
+        },
+        {
+          "row": 24,
+          "matchingLines": 0,
+          "previousLines": 0
+        }
+      ]
+    }
+  ],
+  "pixelRestart": {
+    "row": 22,
+    "matchingLines": 8,
+    "highlightedMs": 60480,
+    "fileRequestsBeforeResume": 0,
+    "laterFileReadsMs": [
+      3780,
+      3851,
+      4762
+    ]
+  },
+  "windowsBlePortableWatchModel": {
+    "asleep": {
+      "rows": [
+        22,
+        23,
+        24
+      ],
+      "frames": 33,
+      "messages": 14,
+      "timerCount": 0,
+      "invalidTimer": 0,
+      "cleared": 2,
+      "exactFileBytes": [
+        1612,
+        622,
+        421
+      ]
+    },
+    "visible": {
+      "rows": [
+        24,
+        25
+      ],
+      "frames": 104,
+      "messages": 87,
+      "timerCount": 75,
+      "invalidTimer": 0,
+      "cleared": 1,
+      "exactFileBytes": [
+        421,
+        970
+      ]
+    }
+  },
+  "directMangoClockSeconds": {
+    "columns": [
+      "item",
+      "DX340",
+      "Pixel",
+      "WindowsSwiftModel"
+    ],
+    "samples": [
+      [
+        24,
+        39,
+        39,
+        39
+      ],
+      [
+        24,
+        42,
+        41,
+        41
+      ],
+      [
+        24,
+        44,
+        44,
+        44
+      ],
+      [
+        24,
+        47,
+        47,
+        47
+      ],
+      [
+        24,
+        50,
+        49,
+        49
+      ],
+      [
+        24,
+        52,
+        52,
+        52
+      ],
+      [
+        24,
+        55,
+        55,
+        55
+      ],
+      [
+        25,
+        0,
+        null,
+        null
+      ],
+      [
+        25,
+        11,
+        11,
+        11
+      ],
+      [
+        25,
+        13,
+        13,
+        13
+      ],
+      [
+        25,
+        16,
+        16,
+        16
+      ],
+      [
+        25,
+        19,
+        18,
+        18
+      ],
+      [
+        25,
+        22,
+        22,
+        22
+      ],
+      [
+        25,
+        25,
+        24,
+        24
+      ],
+      [
+        25,
+        27,
+        27,
+        27
+      ],
+      [
+        25,
+        45,
+        44,
+        44
+      ],
+      [
+        25,
+        47,
+        47,
+        47
+      ],
+      [
+        25,
+        50,
+        50,
+        50
+      ],
+      [
+        25,
+        53,
+        52,
+        52
+      ],
+      [
+        25,
+        55,
+        55,
+        55
+      ],
+      [
+        25,
+        57,
+        57,
+        57
+      ],
+      [
+        25,
+        null,
+        60,
+        60
+      ],
+      [
+        25,
+        63,
+        62,
+        62
+      ]
+    ],
+    "equal": 14,
+    "oneSecondApart": 7,
+    "incomplete": 2,
+    "markedStaleAgesMs": [
+      9517,
+      13417
+    ],
+    "frozenSeconds": 29
+  },
+  "scope": "Physical Pixel and DX340. Separate Windows BLE diagnostic with portable Swift code, no physical Apple devices. USB powered. No strict network isolation, listening, volume or Apple Music panel tests."
+}

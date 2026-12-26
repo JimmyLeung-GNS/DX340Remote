@@ -1,5 +1,7 @@
 # DX340 Bluetooth Remote Implementation Plan
 
+**26 December 2026 · 09:54 HKT.** The [two-reader regression](test-results/2026-12-26-concurrent-lyrics.md) now passes on the Pixel and an approved Windows BLE client with the updated Companion. The same check on a signed iPhone and Watch, elapsed time on both screens, saved lyric choice and verified transfer remain open. Keep actual missing files and earlier field tests separate from the concurrency fix.
+
 **26 December 2026 · Windows verification.** [Android timer and lyric results](test-results/2026-12-26-windows-mango.md) cover the tested Pixel and DX340. Next, verify visible timer freshness, automatic next-song lyrics and explicit Watch transfer on the signed physical Apple clients. Preserve the separate outdoor, unplugged, strict offline and wider library coverage gates.
 
 **25 December 2026 · Device switch.** Resume from the [latest evidence](test-results/2026-12-25-device-switch.md). Prioritize correct covers beyond the first sample, complete matching offline lyrics, line and word timing on phones and line following on Watch. Keep the original street, accessory, unplugged sleep and controller gates open.

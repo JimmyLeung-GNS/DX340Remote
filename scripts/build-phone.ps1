@@ -28,12 +28,20 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Flutter Android build failed.' }
     # Flutter 3.41 writes an unescaped Windows drive colon to generated properties;
     # normalize only the ignored local file before Android lint parses it.
+    $lintTasks = @(':app:lintRelease')
     if ($IsWindows) {
-        (Get-Content android/local.properties) -replace '^((?:sdk.dir|flutter.sdk)=[A-Za-z]):', '$1\:' | Set-Content android/local.properties
+        $properties = Get-Content android/local.properties
+        if ($properties -match '^(?:sdk\.dir|flutter\.sdk)=[A-Za-z]:') {
+            $properties -replace '^((?:sdk\.dir|flutter\.sdk)=[A-Za-z]):', '$1\:' |
+                Set-Content android/local.properties
+        }
+        # A previous direct lint run can reuse its PropertyEscape errors even
+        # after this file is corrected. Refresh just the app analysis and report.
+        $lintTasks = @(':app:lintAnalyzeRelease', '--rerun', ':app:lintReportRelease', '--rerun') + $lintTasks
     }
     Push-Location android
     try {
-        & ./gradlew.bat --no-daemon :app:lintRelease 2>&1 | Tee-Object "$repo/artifacts/flutter-android-lint.txt"
+        & ./gradlew.bat --no-daemon @lintTasks 2>&1 | Tee-Object "$repo/artifacts/flutter-android-lint.txt"
         if ($LASTEXITCODE -ne 0) { throw 'Flutter Android lint failed.' }
     } finally { Pop-Location }
     Copy-Item build/app/outputs/flutter-apk/app-release.apk "$repo/artifacts/dx340-phone-0.2.0-development.apk"

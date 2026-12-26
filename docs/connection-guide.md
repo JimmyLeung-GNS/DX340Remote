@@ -123,6 +123,10 @@ When filtering loaded rows, clear the field to continue scrolling. In an album o
 
 ### Read lyrics on the phone
 
+With **Lyrics** open, a song change clears the old lines and checks for the next recording. If a second remote asks for the same local file at the same time, the updated Companion can check Music once for both. **Lyrics check timed out** means the check did not finish. Tap **Try again** to repeat a Music lookup with the player asleep. If no matching file exists, add your own LRC or TXT below. Only timed lyrics can follow playback.
+
+For Mango, the elapsed time comes from the player when its timer is visible. **Last seen on Mango** marks a frozen reading. A dash means there is no current timer to show. Timed lines can still move using the playback estimate. Pausing can show a reported position while the screen is off.
+
 For an offline example, open [Glass Harbor](../phone/test_support/Glass-Harbor.lrc) and save the raw UTF-8 file on your phone. With a named track on Player, choose **Lyrics → Add lyrics → Open LRC or TXT file**. At 0:30 the example highlights **Paper boats** with **紙船** underneath. Its last cue is a rest at 1:20. The sample contains original test lines and no audio. Close it without saving to keep it separate from that recording.
 
 The [25-second word timing example](../phone/test_support/Glass-Harbor-words.lrc) uses the same bilingual text with faster test cues. At 0:10 it highlights **Paper**, then **boats** at 0:11.5. Use the reader to preview the file without saving it to a real song.

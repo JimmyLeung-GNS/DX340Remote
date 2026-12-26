@@ -78,6 +78,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
 
     fun controllerLeft(owner: AuthorizationSession.Lease, last: Boolean) {
         lyricVersions.clear(owner)
+        lyricReads.remove(owner)
         if (last) adjacent.clear()
     }
 
@@ -157,6 +158,9 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     private val music = MusicFolder(context, main)
     private val localLyrics = MusicLyrics()
     private val lyricVersions = MusicLyricVersions()
+    private val lyricReads = MusicLyricReads { binding, standalone, allowed, done ->
+        music.lyrics(binding, allowed, explicitChoice = false, allowStandalone = standalone, done)
+    }
     private val storage = StorageVolumeObserver(context, ::invalidateStorageLibrary)
 
     fun start() {
@@ -166,6 +170,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         closed = true
         storage.close()
         lyricVersions.clear()
+        lyricReads.observe(null)
         music.close()
         PACKAGES.forEach(nativePages::invalidate)
         outputVolume.close()
@@ -186,6 +191,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
         PACKAGES.forEach { epochs[it] = UUID.randomUUID().toString() }
         localLyrics.clear()
         lyricVersions.clear()
+        lyricReads.observe(null)
         music.invalidate()
         items.clear(); proofs.clear(); rootSamples.clear(); revisionGuard.clear()
         PACKAGES.forEach(nativePages::invalidate)
@@ -271,7 +277,10 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             mangoClock = null
             localLyrics.clear()
         }
-        if (pkg == selected) lyricVersions.clear()
+        if (pkg == selected) {
+            lyricVersions.clear()
+            lyricReads.observe(null)
+        }
         callbackGuard.invalidate(pkg)
         callbacks.remove(pkg)?.let { runCatching { old.unregisterCallback(it) } }
         tokens.remove(pkg)
@@ -303,6 +312,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     }
     private fun loseSessionAccess() {
         adjacent.clear()
+        lyricReads.observe(null)
         // Stop pending native callbacks even if permission is restored before they arrive.
         browseRequests.toList().forEach { it.cancel("PERMISSION_REVOKED") }
         callbackGuard.invalidateAll()
@@ -536,6 +546,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             .apply {
                 val key = if (m != null && p != null) musicRequest(m, p)?.key else null
                 lyricVersions.observe(key)
+                lyricReads.observe(key)
                 if (key != null) put("musicLyricsKey", key)
                 if (m != null && p != null) clockSample(m, p)?.let { put("lyricsClockKey", it.key) }
                 if (steps != null) put("mangoAdjacent", steps)
@@ -575,6 +586,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
             selectionGeneration++
             localLyrics.clear()
             lyricVersions.clear()
+            lyricReads.observe(null)
             adjacent.clear()
             PACKAGES.forEach(nativePages::invalidate)
             uiLibrary?.invalidateLibrary()
@@ -651,8 +663,7 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                 binding.copy(file = file, albumAnchor = null)
             }
             val valid = { current() && (version == null || choice() == selectedFile.file) }
-            return music.lyrics(selectedFile, valid, explicitChoice = version != null,
-                allowStandalone = selected == PACKAGES.last() && version == null) { text, issue ->
+            fun reply(text: String?, issue: String?) {
                 if (!valid()) done(null, "EXPIRED_ITEM")
                 else if (text == null || issue != null) done(null, issue ?: "LYRICS_UNAVAILABLE")
                 else {
@@ -663,6 +674,16 @@ class SourceRegistry(private val context: Context, private val listener: Compone
                     else done(data, null)
                 }
             }
+            // Only the automatic Music lookup is identical across controllers.
+            // A chosen version is private to the lease that received its list.
+            val standalone = selected == PACKAGES.last() && version == null
+            if (version == null && owner != null) {
+                lyricReads.read(binding, standalone, owner, current, ::reply)
+            } else {
+                music.lyrics(selectedFile, valid, explicitChoice = version != null,
+                    allowStandalone = standalone, ::reply)
+            }
+            return
         }
         val ui = uiLibrary ?: return done(null, "UNSUPPORTED_CAPABILITY")
         val track = currentAppleTrack()?.takeIf { it.key == key } ?: return done(null, "EXPIRED_ITEM")
