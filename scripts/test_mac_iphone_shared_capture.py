@@ -1,4 +1,5 @@
 """Exercise the shared iOS simulator launch policy without Apple hardware."""
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -128,3 +129,56 @@ exit 3
 
     def test_failed_screenshot_is_never_checked_in_conditional_restore(self):
         self.assertEqual(self.simulate('capture_error', conditional=True), (1, 0, 0))
+
+    def test_switch_requires_two_matching_screens_and_one_process(self):
+        script = Path(__file__).with_name('build-phone-ios.sh').read_text(encoding='utf-8')
+        functions = script[script.index('capture() {'):script.index('xcrun simctl ui "$simulator" appearance light')]
+        harness = r"""
+set -eu
+simulator=selected
+sleep() { :; }
+xcrun() {
+    [ "$1 $2 $3" = 'simctl launch selected' ] || exit 99
+    case "$4" in
+        com.apple.Preferences)
+            [ "$mode" != switch_error ] || return 2
+            echo switched > away ;;
+        org.dx340.remote.ios)
+            if [ -f away ]; then
+                [ "$#" = 4 ] || exit 99
+                if [ "$mode" = new_pid ]; then echo "$4: 4621"; else echo "$4: 4521"; fi
+            else
+                [ "$5" = --capture-tab=lyrics-switch ] || exit 99
+                echo "$4: 4521"
+            fi ;;
+        *) exit 99 ;;
+    esac
+}
+"""
+        probe = r"""
+mode=$1
+capture() {
+    if [ -f away ]; then
+        [ "$1" = lyrics-switch-back ] && [ "$mode" != wrong_song ]
+    else
+        [ "$1" = lyrics-switch-away ] && [ "$mode" != no_read ]
+    fi
+}
+player_process_alive() {
+    [ "$1" = 4521 ] && { [ ! -f away ] || [ "$mode" != died ]; }
+}
+check_lyric_switch
+"""
+        for mode in ['ready', 'no_read', 'wrong_song', 'died', 'new_pid', 'switch_error']:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as folder:
+                artifacts = Path(folder) / 'artifacts'
+                artifacts.mkdir()
+                run = subprocess.run(['sh', '-c', harness + functions + probe, 'simulator', mode],
+                                     cwd=folder, text=True, capture_output=True, timeout=15)
+                receipt = artifacts / 'flutter-lyric-switch.json'
+                self.assertEqual(run.returncode, 0 if mode == 'ready' else 1, run.stderr)
+                self.assertEqual(receipt.is_file(), mode == 'ready')
+                if mode == 'ready':
+                    self.assertEqual(json.loads(receipt.read_text()), {
+                        'sameProcess': True, 'pausedThenResumed': True, 'recordingChanged': True,
+                        'source': 'synthetic', 'bluetooth': 'not tested', 'physical': 'not tested'})

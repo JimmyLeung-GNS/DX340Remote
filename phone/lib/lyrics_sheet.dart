@@ -174,6 +174,8 @@ class _LyricsPageState extends State<_LyricsPage> {
   String? _hiddenSample;
   late final Object _openingGrant;
   bool _waitingForMetadata = false;
+  bool _offlineCheckPending = false;
+  bool _followingOffline = false;
   Object? _translationRequest;
   void _cancelTranslation() {
     if (_translationRequest == null) return;
@@ -230,14 +232,15 @@ class _LyricsPageState extends State<_LyricsPage> {
     });
   }
 
-  // Only an established offline reader can return from Home. A temporary
-  // panel, preview, edit or pending action cannot grant background work.
+  // A local read can still be in flight or waiting for the new song's
+  // metadata when the app leaves. Never retain a panel, preview or action.
   bool get _offlineReader =>
       _panel == _Panel.reader &&
       !_busy &&
-      !_waitingForMetadata &&
       _translated == null &&
-      (stored ||
+      (_offlineCheckPending ||
+          _received?['interruptedOffline'] == true ||
+          stored ||
           (_chosen != null && identical(_received?['local'], _chosen)) ||
           (_chosen == null &&
               _received?['fromPanel'] != true &&
@@ -260,9 +263,12 @@ class _LyricsPageState extends State<_LyricsPage> {
         return false;
       }
       if (r.lyricReaderHidden) {
-        if (_linkReturn != null || (_hiddenSample == null && !_offlineReader)) {
+        final local = _waitingForMetadata ? _followingOffline : _offlineReader;
+        if (_linkReturn != null || (_hiddenSample == null && !local)) {
           _stopFollowing();
         } else {
+          _settle?.cancel();
+          _nextSong = null;
           _hiddenSample = r.lyricStateSample;
         }
         return false;
@@ -347,6 +353,7 @@ class _LyricsPageState extends State<_LyricsPage> {
     // but keep observing normal state events in this open, foreground reader.
     // Nothing is polled or fetched until the recording is confirmed.
     if (!_waitingForMetadata) {
+      _followingOffline = _offlineReader;
       _waitingForMetadata = true;
       _expiry = Timer(const Duration(seconds: 8), () {
         if (mounted) setState(() => _expiry = null);
@@ -388,6 +395,7 @@ class _LyricsPageState extends State<_LyricsPage> {
       return;
     }
     _lastSample = r.lyricStateSample;
+    _offlineCheckPending = r.checkingOfflineLyrics;
     if (_readerClock.isEmpty) _readerClock = r.lyricClockKey;
     if (identical(_received, reply)) return;
     _received = reply;

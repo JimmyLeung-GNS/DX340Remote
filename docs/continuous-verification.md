@@ -1,5 +1,9 @@
 # Development verification on GitHub
 
+## 26 December 2026 · Interrupted offline lookup
+
+[Build 11 evidence and prior workflow links](test-results/2026-12-26-interrupted-reader.md). For both hosted phone builds inspect `flutter-lyric-switch.json` and the two new simulator images. The simulator switches to Settings while a read is pending and reopens the same process. The app must drop the old reply, recheck the recording and show the next file without another tap. Verify the native Watch 10 checks separately. Physical Apple devices still require signed updates.
+
 ## 26 December 2026 · Returning from Home and raising the Watch
 
 All three checks passed for [0e9c3051](https://github.com/JimmyLeung-GNS/DX340Remote/commit/0e9c305182a9250ecc726367095eb6e7083109e3). See [the next checkpoint’s results](test-results/2026-12-26-mango-wake.md) for Android hardware evidence. For build 10 check the synthetic iPhone Home transition in the reader sequence, then **watch-dimmed** and **watch-raised** after saved-link recovery. The first capture must show a state check without the previous file or clock. Only a verified wake can show the next file. `wristReturnSimulated` is a simulation flag. Neither native device delivery nor a physical gesture is exercised by these workflows.

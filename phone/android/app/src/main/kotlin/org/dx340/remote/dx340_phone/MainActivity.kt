@@ -153,10 +153,13 @@ class MainActivity : FlutterActivity(), EventChannel.StreamHandler {
                     "authorize" -> { requireBluetoothPermission(); remote.authorize() }
                     "requestControl" -> { requireBluetoothPermission(); remote.requestControl() }
                     "lyrics" -> {
-                        if (!visible) { result.success(null); return@setMethodCallHandler }
+                        // onPause can cancel the native read before Flutter's
+                        // lifecycle callback. Never present it as a song change.
+                        if (!visible) { result.error("READER_INACTIVE", null, null); return@setMethodCallHandler }
                         remote.readLyrics(call.argument<String>("key").orEmpty(), call.argument<Boolean>("musicFile") == true,
                             call.argument<String>("version")) {
-                            result.success(it.toString())
+                            if (visible) result.success(it.toString())
+                            else result.error("READER_INACTIVE", null, null)
                         }
                         return@setMethodCallHandler
                     }

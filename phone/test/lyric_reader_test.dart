@@ -692,6 +692,141 @@ Json _savedLink(
 }
 
 void _resumeReaderTests(TargetPlatform platform) {
+  for (final apple in [false, true]) {
+    for (final interruption in [
+      'late file',
+      'native pause',
+      'new song',
+      'settling',
+    ]) {
+      testWidgets(
+        '$platform Home during local read, $interruption, Apple $apple',
+        (t) async {
+          Json song() => apple ? _appleWithMusic() : _musicState();
+          Json next() => _nextSong('Other song', 'c', '8', apple: apple);
+          final (r, b, store) = await _mount(
+            t,
+            platform,
+            initial: _savedLink(song()),
+            response: _local(),
+          );
+          final late = Completer<Json>();
+          final switched =
+              interruption == 'new song' || interruption == 'settling';
+          if (interruption == 'settling') {
+            r.accept(_savedLink(next(), sample: 'advance'));
+            await t.pump(const Duration(milliseconds: 250));
+            expect(find.text('First cue'), findsNothing);
+          } else {
+            await _tap(t, find.byTooltip('Close lyrics'));
+            b.read = (_) => late.future;
+            await t.tap(find.text('Open reader'));
+            await t.pump();
+            await t.pump(const Duration(milliseconds: 830));
+            expect(find.text('Reading .lrc from Music'), findsOneWidget);
+            if (interruption == 'native pause') {
+              late.completeError(PlatformException(code: 'READER_INACTIVE'));
+              await t.pump();
+            }
+          }
+          r.setForeground(false);
+          await t.pump();
+          expect(r.lyricSession, isNull);
+          final calls = b.calls.length;
+          Json restored(String id) =>
+              _savedLink(switched ? next() : song(), sample: id);
+          r.accept(restored('hidden'));
+          await t.pump(const Duration(seconds: 4));
+          expect(b.calls, hasLength(calls));
+          r.setForeground(true);
+          r.accept(restored('hidden'));
+          await t.pump(const Duration(seconds: 1));
+          expect(b.calls, hasLength(calls));
+          final key = (switched ? '8' : '7') * 64;
+          var busy = true;
+          b.read = (args) async {
+            if (busy) {
+              busy = false;
+              return {'code': 'UI_BUSY'};
+            }
+            return _local('[00:01]Current file')..['key'] = key;
+          };
+          r.accept(restored('verified'));
+          await t.pump(const Duration(milliseconds: 720));
+          await t.pump();
+          if (!late.isCompleted) late.complete(_local('[00:01]Old file'));
+          await t.pump(const Duration(milliseconds: 360));
+          await t.pumpAndSettle();
+          expect(find.text('Current file'), findsOneWidget);
+          expect(find.text('Old file'), findsNothing);
+          expect(find.text('Open lyrics again'), findsNothing);
+          expect(find.text('Open current lyrics'), findsNothing);
+          expect(b.calls.skip(calls).map((c) => c.$2), [
+            {'key': key, 'musicFile': true},
+            {'key': key, 'musicFile': true},
+          ]);
+          expect(store.writes, 0);
+          await t.pumpWidget(const SizedBox());
+        },
+      );
+    }
+  }
+
+  for (final issue in [
+    'panel',
+    'expired',
+    'invalid',
+    'access',
+    'lost grant',
+    'closed',
+  ]) {
+    testWidgets('$platform Home during local read stops at $issue', (t) async {
+      final (r, b, _) = await _mount(
+        t,
+        platform,
+        initial: _savedLink(_appleWithMusic()),
+        response: {'code': 'LYRICS_UNAVAILABLE'},
+      );
+      final late = Completer<Json>();
+      b.read = (_) => late.future;
+      await t.tap(
+        find.text(issue == 'panel' ? 'Read Apple Music lyrics' : 'Try again'),
+      );
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 830));
+      expect(r.fetchingLyrics, isTrue);
+      expect(r.readingMusicFile, issue != 'panel');
+      if (issue == 'expired' || issue == 'invalid') {
+        late.complete({
+          'code': issue == 'expired' ? 'EXPIRED_ITEM' : 'INVALID_LYRICS',
+        });
+        await t.pump();
+      }
+      r.setForeground(false);
+      await t.pump();
+      if (issue == 'lost grant') {
+        r.accept(_savedLink(_appleWithMusic(), phase: 'retrying'));
+      }
+      if (issue == 'access') {
+        final denied = _savedLink(_appleWithMusic());
+        denied['state']['capabilities']['canReadMusicLyrics'] = false;
+        r.accept(denied);
+      }
+      if (!late.isCompleted) late.complete(_local('[00:01]Old file'));
+      final calls = b.calls.length;
+      r.setForeground(true);
+      await t.pump();
+      if (issue == 'closed') await _tap(t, find.byTooltip('Close lyrics'));
+      r.accept(_savedLink(_appleWithMusic(), sample: 'after'));
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      expect(b.calls, hasLength(calls));
+      expect(r.lyricSession, isNull);
+      expect(find.text('Old file'), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets(
     '$platform foreground reader still follows the next recording after a miss and Home',
     (t) async {

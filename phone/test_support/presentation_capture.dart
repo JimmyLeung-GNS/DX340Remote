@@ -21,6 +21,7 @@ RemoteBridge presentationFor(String mode) {
   return switch (mode) {
     'player-detail' => LyricCaptureBridge(),
     'lyrics-change' => LyricChangeCapture(),
+    'lyrics-switch' => LyricSwitchCapture(),
     'lyrics-save' ||
     'lyrics-reopen' => SavedLyricCapture(reopen: mode == 'lyrics-reopen'),
     'volume-player' ||
@@ -168,6 +169,7 @@ Future<void> main() async {
   if (bridge is MusicCaptureBridge) await bridge.present(remote);
   if (mode == 'lyrics-reader') await openLyricFixture(remote);
   if (bridge is LyricChangeCapture) await bridge.present(remote);
+  if (bridge is LyricSwitchCapture) await bridge.present(remote);
   if (bridge is SavedLyricCapture) await bridge.present(remote);
   if (bridge is VolumeCaptureBridge || mode == 'volume-player') {
     await showVolumeControls();

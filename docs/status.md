@@ -1,5 +1,11 @@
 # Implementation status
 
+## 26 December 2026 · 21:54 HKT · Home during the first file request
+
+[Reproduction, measurements and Apple checks](test-results/2026-12-26-interrupted-reader.md). Pixel 9a Remote **0.2.0 (11)** `49f88d6f…` recovered the interrupted reader twice and opened the right saved file after an unattended track change. Build 10 had left it empty for all seven checks. DX340 Companion `69510f37…` stayed installed. Both sources are paused.
+
+At 06:50 the Pixel showed 06:49. Of 83 pairs, 82 were within a second. Follow up on the 19-second timer gap on the Windows client during a long transfer, two differing sleep cue comparisons and missing offline files. No physical Apple update yet. Use phone and LyricsLive **11**, Watch and launcher **10**.
+
 ## 26 December 2026 · 20:34 HKT · Lyrics after Home and Mango wake timing
 
 [Physical results, measurements and pending Apple checks](test-results/2026-12-26-mango-wake.md). The DX340 runs Companion `69510f37…` and the Pixel 9a runs Remote **0.2.0 (10)** `474fe9d5…`. Both updates were verified in place. Build 9 kept its Bluetooth connection but lost Lyrics on Home. Build 10 returned automatically after Home, even across a natural song change. A saved copy survived a cold launch. Both sources are back at their original pauses.

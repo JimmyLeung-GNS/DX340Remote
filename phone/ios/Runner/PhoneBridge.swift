@@ -295,8 +295,16 @@ import UniformTypeIdentifiers
         case "authorize": remote.authorize()
         case "requestControl": remote.requestControl()
         case "lyrics":
+            guard UIApplication.shared.applicationState == .active else {
+                result(FlutterError(code: "READER_INACTIVE", message: nil, details: nil))
+                return
+            }
             remote.readLyrics(args["key"] as? String ?? "", musicFile: args["musicFile"] as? Bool == true,
                               version: args["version"] as? String) { data in
+                guard UIApplication.shared.applicationState == .active else {
+                    result(FlutterError(code: "READER_INACTIVE", message: nil, details: nil))
+                    return
+                }
                 guard let encoded = try? JSONSerialization.data(withJSONObject: data) else { result(nil); return }
                 result(String(decoding: encoded, as: UTF8.self))
             }

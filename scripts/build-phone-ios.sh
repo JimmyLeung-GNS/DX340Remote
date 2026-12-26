@@ -105,6 +105,23 @@ capture_ordinary_tab() {
         capture "$1" "artifacts/flutter-$1-light.png"
     fi
 }
+check_lyric_switch() {
+    # The simulated player has a pending local file read. Switch apps on
+    # the selected simulator only. Never terminate or relaunch a failed read.
+    launch_ordinary_tab lyrics-switch || return 1
+    switch_pid=$launched_pid
+    capture lyrics-switch-away artifacts/flutter-synthetic-lyrics-switch-away-light.png || return 1
+    player_process_alive "$switch_pid" || return 1
+    xcrun simctl launch "$simulator" com.apple.Preferences >> artifacts/flutter-simulator-launch.txt || return 1
+    sleep 3
+    player_process_alive "$switch_pid" || return 1
+    # No launch arguments on return. A new process must not enter the fixture.
+    resumed=$(xcrun simctl launch "$simulator" org.dx340.remote.ios) || return 1
+    [ "$resumed" = "org.dx340.remote.ios: $switch_pid" ] || return 1
+    capture lyrics-switch-back artifacts/flutter-synthetic-lyrics-switch-back-light.png || return 1
+    player_process_alive "$switch_pid" || return 1
+    printf '%s\n' '{"sameProcess":true,"pausedThenResumed":true,"recordingChanged":true,"source":"synthetic","bluetooth":"not tested","physical":"not tested"}' > artifacts/flutter-lyric-switch.json
+}
 xcrun simctl ui "$simulator" appearance light
 
 xcrun simctl ui "$simulator" content_size large
@@ -181,6 +198,8 @@ for mode in lyrics-save lyrics-reopen; do
     container=$(xcrun simctl get_app_container "$simulator" org.dx340.remote.ios data)
     python3 scripts/check-lyric-restart.py "$container/Library/Application Support/dx340-lyrics-$lyrics_run" "$mode"
 done
+xcrun simctl terminate "$simulator" org.dx340.remote.ios
+check_lyric_switch
 # Isolated track fixtures have no real query, remote or Bluetooth actions.
 for mode in songs-result songs-empty playlist-actions player-detail volume-player lyrics-reader lyrics-change music-partial music-waiting music-return apple-return; do
     xcrun simctl terminate "$simulator" org.dx340.remote.ios 2>/dev/null || true

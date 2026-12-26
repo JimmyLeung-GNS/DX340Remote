@@ -310,6 +310,7 @@ class Remote extends ChangeNotifier {
   Json? _lyrics;
   Json? get lyrics => _lyricTrack == lyricViewKey ? _lyrics : null;
   bool get fetchingLyrics => _lyricRequest != null && _lyrics == null;
+  bool get checkingOfflineLyrics => fetchingLyrics && !_requestedPanel;
   bool get readingPlayerLyrics => _readingPanel || _versionRead != null;
   bool _readingMusicFile = false;
   bool get readingMusicFile => _readingPanel && _readingMusicFile;
@@ -480,12 +481,18 @@ class Remote extends ChangeNotifier {
       } else {
         _lyrics = {'code': textValue(data['code'])};
       }
-    } catch (_) {
+    } catch (error) {
       if (!current()) return;
-      unawaited(
-        bridge.call('cancelLyrics').then<void>((_) {}, onError: (_) {}),
-      );
-      _lyrics = {'code': 'SOURCE_TIMEOUT'};
+      if (error is PlatformException && error.code == 'READER_INACTIVE') {
+        // Only our bridge knows that the app left the foreground. An
+        // EXPIRED_ITEM from the player may refer to a different recording.
+        _lyrics = {'interruptedOffline': fromMusic};
+      } else {
+        unawaited(
+          bridge.call('cancelLyrics').then<void>((_) {}, onError: (_) {}),
+        );
+        _lyrics = {'code': 'SOURCE_TIMEOUT'};
+      }
     }
     if (panelOnly && _lyrics != null) _lyrics!['fromPanel'] = true;
     _readingPanel = false;

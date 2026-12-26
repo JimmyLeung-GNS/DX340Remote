@@ -159,6 +159,58 @@ void main() {
     },
   );
 
+  testWidgets('iPhone app switch retires an unfinished Apple local read', (
+    t,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    t.view.physicalSize = const Size(402, 874);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final bridge = presentationFor('lyrics-switch') as LyricSwitchCapture;
+    addTearDown(bridge.dispose);
+    final remote = Remote(bridge);
+    final change = t.binding.handleAppLifecycleStateChanged;
+    change(AppLifecycleState.resumed);
+    await t.pumpWidget(DX340App(remote: remote));
+    final shown = bridge.present(remote);
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 80));
+    }
+    await shown;
+    expect(remote.state['source'], Remote.appleMusic);
+    expect(find.text('Glass Harbor').hitTestable(), findsOneWidget);
+    expect(find.text('Reading .lrc from Music').hitTestable(), findsOneWidget);
+    for (final step in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+    ]) {
+      change(step);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(remote.lyricSession, isNull);
+      expect(bridge.reads, 1);
+    }
+    expect(bridge.paused, isTrue);
+    expect(bridge.cancellations, 1);
+    change(AppLifecycleState.resumed);
+    for (var i = 0; i < 20; i++) {
+      await t.pump(const Duration(milliseconds: 80));
+      expect(find.text('Cancelled file'), findsNothing);
+      expect(find.text('Open current lyrics'), findsNothing);
+      expect(find.text('Open lyrics again'), findsNothing);
+    }
+    expect(bridge.reads, 2);
+    expect(find.text('Night Crossing').hitTestable(), findsOneWidget);
+    expect(find.text('Blue water').hitTestable(), findsOneWidget);
+    expect(find.text('Signal fires').hitTestable(), findsOneWidget);
+    expect(find.text('Glass Harbor'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('iPhone capture replaces old words and follows Mango at 6:50', (
     t,
   ) async {
@@ -187,8 +239,9 @@ void main() {
     final changing = bridge.present(r);
     var sawEmptyList = false, sawOutage = false, sawFreshFile = false;
     var sawHome = false, sawResumedFile = false;
-    for (var i = 0; i < 80; i++) {
+    for (var i = 0; i < 96; i++) {
       await t.pump(const Duration(milliseconds: 80));
+      expect(find.text('Cancelled file'), findsNothing);
       if (find.text('Reconnecting to player…').evaluate().isNotEmpty) {
         sawOutage = true;
         expect(find.text('City lights'), findsNothing);
@@ -219,7 +272,7 @@ void main() {
     expect(sawResumedFile, isTrue);
     expect(sawEmptyList, isTrue);
     expect(bridge.lists, 1);
-    final expected = [...List.filled(3, '7' * 64), '6' * 64, '8' * 64];
+    final expected = [...List.filled(4, '7' * 64), '6' * 64, '8' * 64];
     expect(bridge.reads, expected);
     expect(find.text('Interlude'), findsNothing);
     expect(find.text('Add from phone'), findsNothing);
@@ -366,6 +419,7 @@ void main() {
         'volume-player': 'player',
         'lyrics-reader': 'player',
         'lyrics-change': 'player',
+        'lyrics-switch': 'player',
         'lyrics-save': 'player',
         'lyrics-reopen': 'player',
         'volume-low': 'player',

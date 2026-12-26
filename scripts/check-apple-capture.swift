@@ -102,6 +102,19 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
             !expired && joined.contains("00:04")
         return (!missing && elapsed && present.count == 1 && present.first == expected, present.count, false)
     }
+    if heading == "lyrics-switch-away" || heading == "lyrics-switch-back" {
+        let loading = lines.contains { $0.contains("reading") && $0.contains("from music") }
+        let old = lines.contains("glass harbor")
+        let next = lines.contains("night crossing")
+        let cues = ["first light", "blue water", "signal fires"].filter { lines.contains($0) }
+        let invalid = ["cancelled file", "open lyrics again", "open current lyrics"]
+            .contains { lines.joined(separator: " ").contains($0) }
+        if heading == "lyrics-switch-away" {
+            return (loading && old && !next && cues.isEmpty && !invalid, cues.count, tabs)
+        }
+        return (!loading && !old && next && cues.contains("blue water") && cues.count >= 2 && !invalid,
+                cues.count, tabs)
+    }
     if heading == "lyrics-change" {
         // The reader must replace the first file without a second tap.
         let cues = ["first light", "blue water", "signal fires", "open channel", "last marker"].filter { lines.contains($0) }
@@ -166,6 +179,13 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
     let expired = ["Library", "Page expired. Reload Albums.", "Open Albums", "Other downloads"]
     let rendered = expired + ["= Playlists", "& Artists", "d Songs"]
     let cases: [(String, [String], String, Bool)] = [
+        ("leaving local read", ["Glass Harbor", "Reading .lrc from Music"], "lyrics-switch-away", true),
+        ("not reading", ["Glass Harbor", "Add lyrics"], "lyrics-switch-away", false),
+        ("already changed", ["Glass Harbor", "Reading .lrc from Music", "Blue water"], "lyrics-switch-away", false),
+        ("returned local read", ["Night Crossing", "Blue water", "Signal fires"], "lyrics-switch-back", true),
+        ("cancelled file", ["Night Crossing", "Blue water", "Signal fires", "Cancelled file"], "lyrics-switch-back", false),
+        ("old title", ["Glass Harbor", "Night Crossing", "Blue water", "Signal fires"], "lyrics-switch-back", false),
+        ("needs reopening", ["Night Crossing", "Open current lyrics", "Blue water", "Signal fires"], "lyrics-switch-back", false),
         ("reader", ["Glass Harbor", "Paper boats", "City lights"], "lyrics-reader", true),
         ("changed reader", ["Night Crossing", "Signal fires", "Blue water", "Timed", "Last 6:50"], "lyrics-change", true),
         ("mixed reader", ["Night Crossing", "Signal fires", "Blue water", "City lights", "Timed", "Last 6:50"], "lyrics-change", false),

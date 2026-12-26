@@ -1,5 +1,7 @@
 # Development handoff
 
+**26 December 2026 · 21:54 HKT.** [Interrupted lyrics and natural changes](test-results/2026-12-26-interrupted-reader.md) cover the Pixel 11 update, saved choice after restart, 06:50 and a second authenticated client. Both Android devices are paused. The Windows trace is not a physical Watch test. Use the authorized Mac for iPhone and LyricsLive 11 and Watch and launcher 10.
+
 **26 December 2026 · 20:34 HKT.** [Review Pixel Home recovery and the four-wake comparison](test-results/2026-12-26-mango-wake.md). The new Companion and Pixel Release 10 are installed and both players are paused. Recheck hashes first. All Apple targets now use build **10**. Verify the personally signed updates and repeat the physical checks on Mac, iPhone and Watch. Keep the remaining delays and missing-file cases visible.
 
 **26 December 2026 · 18:52 HKT.** [Read the latest link recovery and physical clock evidence](test-results/2026-12-26-reader-recovery.md). Both Android updates are installed. Leave music paused. A transient loss while reading was reproduced on Pixel build 8 and retested on build 9. Check the exact branch head and workflows. On Mac verify installed versions, update the shared iPhone Release, LyricsLive, Watch and launcher to 0.2.0 (9) in place and perform the outstanding physical checks. Keep the initial wake delay and missing Apple Music lyrics visible.
