@@ -85,6 +85,7 @@ struct WatchLyricsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var lastConfirmed: WatchLyricTrack?
     private var status: WatchReaderPage.Status {
+        if phase == .inactive { return .dimmed }
         guard phase == .active else { return .closed }
         return page.status(link: connection.readerLink, player: connection.lyricPlayer,
                            authorized: connection.authorized, verified: connection.watchStateVerified,
@@ -104,6 +105,8 @@ struct WatchLyricsView: View {
                     WatchReaderSession(connection: connection, link: link, track: live,
                                        changed: live != page.track || link != page.opening)
                         .id(link.lease)
+                } else if status == .dimmed {
+                    Text("Lyrics paused").font(.caption)
                 } else {
                     ProgressView(status == .waiting ? "Reconnecting…" : "Checking player…")
                 }
@@ -129,13 +132,13 @@ struct WatchLyricsView: View {
         }
         .task(id: status) {
             switch status {
-            case .ready: return
+            case .ready, .dimmed: return
             case .closed: dismiss()
-            case .waiting:
+            case .waiting, .checking:
                 // Only the native connection may reconnect. Never issue a
                 // control, scan, or iPhone transfer to keep this sheet alive.
                 do { try await Task.sleep(for: .seconds(30)) } catch { return }
-                if !Task.isCancelled, self.status == .waiting { dismiss() }
+                if !Task.isCancelled, self.status == status { dismiss() }
             }
         }
     }

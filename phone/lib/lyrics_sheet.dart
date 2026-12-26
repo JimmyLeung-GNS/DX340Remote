@@ -171,6 +171,8 @@ class _LyricsPageState extends State<_LyricsPage> {
   Timer? _settle, _expiry;
   Timer? _linkReturn;
   String _lastSample = '';
+  String? _hiddenSample;
+  late final Object _openingGrant;
   bool _waitingForMetadata = false;
   Object? _translationRequest;
   void _cancelTranslation() {
@@ -202,6 +204,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   @override
   void initState() {
     super.initState();
+    _openingGrant = r.connectionGesture;
     _readerScope = widget.start.scope;
     _readerClock = widget.start.clock;
     r.addListener(_changed);
@@ -211,6 +214,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   }
 
   void _stopFollowing() {
+    _hiddenSample = null;
     _linkReturn?.cancel();
     _linkReturn = null;
     _settle?.cancel();
@@ -220,17 +224,56 @@ class _LyricsPageState extends State<_LyricsPage> {
     _waitingForMetadata = false;
   }
 
-  // Only a short native retry of the saved link can keep the open page.
-  // The old request was already discarded. Wait for a fresh state on the
-  // same source before running the normal recording and file checks again.
+  void _waitForReturn() {
+    _linkReturn ??= Timer(const Duration(seconds: 30), () {
+      if (mounted) setState(_stopFollowing);
+    });
+  }
+
+  // Only an established offline reader can return from Home. A temporary
+  // panel, preview, edit or pending action cannot grant background work.
+  bool get _offlineReader =>
+      _panel == _Panel.reader &&
+      !_busy &&
+      !_waitingForMetadata &&
+      _translated == null &&
+      (stored ||
+          (_chosen != null && identical(_received?['local'], _chosen)) ||
+          (_chosen == null &&
+              _received?['fromPanel'] != true &&
+              const {
+                'LYRICS_UNAVAILABLE',
+                'PHONE_ONLY',
+              }.contains(_received?['code'])));
+
+  // Discard the old request and document on either interruption. After Home
+  // require an uninterrupted grant as well as a new foreground state sample.
+  // A separate native retry can replace the grant only while we stay visible.
   bool _checkLink() {
     final page = widget.start.returnPage;
-    if (r.retryingLyricLink && page != null && _lastSample.isNotEmpty) {
+    if (r.lyricReaderHidden || _hiddenSample != null) {
+      if (page == null ||
+          page != r.lyricReturnPage ||
+          _openingGrant != r.connectionGesture ||
+          _lastSample.trim().isEmpty) {
+        _stopFollowing();
+        return false;
+      }
+      if (r.lyricReaderHidden) {
+        if (_linkReturn != null || (_hiddenSample == null && !_offlineReader)) {
+          _stopFollowing();
+        } else {
+          _hiddenSample = r.lyricStateSample;
+        }
+        return false;
+      }
+      _waitForReturn();
+    } else if (r.retryingLyricLink &&
+        page != null &&
+        _lastSample.trim().isNotEmpty) {
       _settle?.cancel();
       _nextSong = null;
-      _linkReturn ??= Timer(const Duration(seconds: 30), () {
-        if (mounted) setState(_stopFollowing);
-      });
+      _waitForReturn();
       return false;
     }
     if (_linkReturn != null) {
@@ -239,7 +282,9 @@ class _LyricsPageState extends State<_LyricsPage> {
         return false;
       }
       final sample = r.lyricStateSample;
-      if (sample.trim().isEmpty || sample == _lastSample) {
+      if (sample.trim().isEmpty ||
+          sample == _lastSample ||
+          sample == _hiddenSample) {
         _settle?.cancel();
         _nextSong = null;
         return false;

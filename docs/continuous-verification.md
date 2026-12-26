@@ -1,5 +1,9 @@
 # Development verification on GitHub
 
+## 26 December 2026 · Returning from Home and raising the Watch
+
+All three checks passed for [0e9c3051](https://github.com/JimmyLeung-GNS/DX340Remote/commit/0e9c305182a9250ecc726367095eb6e7083109e3). See [the next checkpoint’s results](test-results/2026-12-26-mango-wake.md) for Android hardware evidence. For build 10 check the synthetic iPhone Home transition in the reader sequence, then **watch-dimmed** and **watch-raised** after saved-link recovery. The first capture must show a state check without the previous file or clock. Only a verified wake can show the next file. `wristReturnSimulated` is a simulation flag. Neither native device delivery nor a physical gesture is exercised by these workflows.
+
 ## 26 December 2026 · Recovering the open lyric reader
 
 On [4f6c866d](https://github.com/JimmyLeung-GNS/DX340Remote/commit/4f6c866db19b36078952536280fd43c7728a7393), native Apple and shared phone passed. [Apple preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51923932362) failed during asynchronous cover cache teardown. The disk fixture now drains outstanding writes. The next checks include a simulated saved-link failure and recovery in the shared reader and Watch, plus rejection of the earlier offer. Check **watch-waiting** and **watch-recovered** alongside the saved-choice and clock evidence. See [Windows and device evidence](test-results/2026-12-26-reader-recovery.md) for the physical test boundaries.

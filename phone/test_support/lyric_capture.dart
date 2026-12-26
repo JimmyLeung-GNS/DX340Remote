@@ -100,6 +100,7 @@ class LyricCaptureBridge implements RemoteBridge {
 /// simulator's Swift decoder without a BLE connection or any private files.
 class LyricChangeCapture implements RemoteBridge {
   bool _returned = false;
+  bool _resumed = false;
   bool _missing = false;
   bool _changed = false;
   int lists = 0;
@@ -186,8 +187,10 @@ class LyricChangeCapture implements RemoteBridge {
         args['key'] != key ||
         args['musicFile'] != true ||
         (reads.contains(key) &&
-            !(_returned && reads.length == 1 && reads.single == key))) {
-      throw StateError('Expected one local read per recording and link.');
+            !(_returned &&
+                reads.length == (_resumed ? 2 : 1) &&
+                reads.every((k) => k == key)))) {
+      throw StateError('Unexpected repeat read for this recording.');
     }
     reads.add(key);
     if (_missing) return {'code': 'LYRICS_UNAVAILABLE'};
@@ -196,7 +199,9 @@ class LyricChangeCapture implements RemoteBridge {
         'key': key,
         'format': 'music-lrc',
         'excerpt': false,
-        'text': _returned
+        'text': _resumed
+            ? '[00:00]Home again\n[00:01]Current file'
+            : _returned
             ? '[00:00]New page\n[00:01]Fresh reading'
             : '[00:00]Paper boats\n[00:01]City lights',
       };
@@ -256,6 +261,31 @@ class LyricChangeCapture implements RemoteBridge {
           remote.lyrics?['local'] == null) {
         throw StateError('The same recording did not reopen after a retry.');
       }
+      // Simulate the Pixel Home round trip at the shared lifecycle boundary.
+      // A cached or hidden update must not redisplay any words on return.
+      final connected = remote.lyricSession;
+      remote.setForeground(false);
+      remote.accept({...await _snapshot(), 'stateSampleId': 'away'});
+      await WidgetsBinding.instance.endOfFrame;
+      remote.setForeground(true);
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      if (remote.lyricSession != null || reads.length != 2) {
+        throw StateError('Home restored an unverified recording.');
+      }
+      _resumed = true;
+      remote.accept({...await _snapshot(), 'stateSampleId': 'resumed'});
+      for (var i = 0; i < 450 && remote.lyrics?['local'] == null; i++) {
+        await WidgetsBinding.instance.endOfFrame;
+      }
+      await WidgetsBinding.instance.endOfFrame;
+      if (reads.length != 3 ||
+          reads.last != reads.first ||
+          remote.lyricSession == connected ||
+          remote.lyrics?['local'] == null) {
+        throw StateError(
+          'The verified local reader did not return after Home.',
+        );
+      }
       // Reproduce the empty Find in Music panel seen on the physical
       // Pixel. Advance without closing it or tapping Open current lyrics.
       _missing = true;
@@ -270,7 +300,7 @@ class LyricChangeCapture implements RemoteBridge {
       }
       await WidgetsBinding.instance.endOfFrame;
       if (lists != 1 ||
-          reads.length != 3 ||
+          reads.length != 4 ||
           remote.lyrics?['code'] != 'LYRICS_UNAVAILABLE') {
         throw StateError('Expected one empty list for the missing recording.');
       }
@@ -285,7 +315,7 @@ class LyricChangeCapture implements RemoteBridge {
         await WidgetsBinding.instance.endOfFrame;
       }
       final session = remote.lyricSession;
-      if (reads.length != 4 ||
+      if (reads.length != 5 ||
           remote.lyrics?['local'] == null ||
           session == null ||
           remote.canShareLyrics) {

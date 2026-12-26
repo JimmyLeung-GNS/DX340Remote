@@ -2,7 +2,7 @@
 
 ## Check the installed builds first
 
-**26 December 2026.** Use **0.2.0 (9)** for shared Remote, LyricsLive, Watch and its launcher. Start with [the physical checklist](test-results/2026-12-26-reader-recovery.md#physical-apple-checks). Earlier build labels below belong to prior checkpoints.
+**26 December 2026.** Use **0.2.0 (10)** for shared Remote, LyricsLive, Watch and its launcher. Start with [the physical checklist](test-results/2026-12-26-mango-wake.md#physical-apple-checks). Earlier build labels below belong to prior checkpoints.
 
 On the authorized Mac, use the local identifiers from `xcrun devicectl list devices`. Run the following from the repository root before and after installation. Omit the flag for an unavailable device. For an existing custom app ID, add `--bundle-id` with that iPhone bundle ID.
 

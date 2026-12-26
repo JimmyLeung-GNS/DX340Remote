@@ -31,6 +31,36 @@ class StateChangesTest {
 
     private fun sample(progress: Long = 1000, level: Int = 35) = StateSample(state(progress, level), 1000, 42)
 
+    @Test fun mangoWakeSkipsOnlyProjectedPositionsOnPhoneAndBothWatchProfiles() {
+        val song = MusicLyrics.Song("a", "Song", "Artist", "Album", 264_000, 7, 1)
+        val clock = MangoPlaybackClock()
+        val start = MangoPlaybackClock.Tick(song.item, 30_604, 10_000)
+        fun current(tick: MangoPlaybackClock.Tick, title: String = song.title): StateSample {
+            val anchor = clock.observation(song, tick, tick.updatedAt)
+            return StateSample(state(tick.position).put("title", title).put("source", "com.ibasso.music")
+                .put("playbackState", 3).put("lyricsClockKey", "2".repeat(64)), anchor.position, anchor.updatedAt)
+        }
+        val later = start.copy(position = 32_494, updatedAt = 11_890)
+        val last = start.copy(position = 33_341, updatedAt = 12_737)
+        for (updates in listOf(StateChanges(), StateChanges(true), StateChanges(true, true))) {
+            clock.playback(start, song, start.updatedAt)
+            val first = updates.full(current(start))
+            assertNull(updates.push(current(later)))
+            assertNull(updates.push(current(last)))
+            val reply = updates.full(current(last))
+            assertEquals(33_341L, reply.getLong("position"))
+            assertEquals(first.optString("watchRevision"), reply.optString("watchRevision"))
+            assertNotNull(updates.push(current(last, "New song")))
+            assertNotNull(updates.push(current(last)))
+            val sought = last.copy(position = last.position - 1)
+            assertNotNull(updates.push(current(sought)))
+            assertNotNull(updates.push(current(last)))
+            clock.playback(last, song, last.updatedAt)
+            // A real callback is fresh evidence even at the exact projected time.
+            assertNotNull(updates.push(current(last)))
+        }
+    }
+
     @Test fun refreshesDontBroadcastExtrapolationOrModifyTheDirectResponse() {
         val changes = StateChanges()
         assertNotNull(changes.push(sample()))

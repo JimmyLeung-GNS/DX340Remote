@@ -62,14 +62,25 @@ internal class MangoPlaybackClock {
             old.epoch == song.epoch && old.item + 1 == song.item && old.title == song.title
     }
 
-    /** Ignore an estimate immediately if a newer seek or playback state wins the callback race. */
-    fun estimate(song: MusicLyrics.Song, sample: Tick, now: Long): PlaybackPosition? {
+    // A controller read advances both position and timestamp, even if Mango
+    // hasn't sent a new playback callback. Only an exact projection of that
+    // callback may share its identity. No time tolerance that could mask a seek.
+    private fun projection(song: MusicLyrics.Song, sample: Tick, now: Long): Anchor? {
         val a = anchor ?: return null
-        if (!a.rollover || pending != null || song != a.song || sample.item != song.item ||
+        if (pending != null || song != a.song || sample.item != song.item ||
             sample.updatedAt !in a.raw.updatedAt..now) return null
         val age = sample.updatedAt - a.raw.updatedAt
         val expected = minOf(song.duration, a.raw.position + age)
-        if (sample != a.raw && sample.position != expected) return null
+        return a.takeIf { sample == a.raw || sample.position == expected }
+    }
+
+    /** Identity for comparing state pushes only. Never replace the displayed position. */
+    fun observation(song: MusicLyrics.Song, sample: Tick, now: Long): Tick =
+        projection(song, sample, now)?.raw ?: sample
+
+    /** Ignore an estimate immediately if a newer seek or playback state wins the callback race. */
+    fun estimate(song: MusicLyrics.Song, sample: Tick, now: Long): PlaybackPosition? {
+        val a = projection(song, sample, now)?.takeIf { it.rollover } ?: return null
         return PlaybackPosition.snapshot(0L, song.duration, 1.0, true, a.raw.updatedAt, now)
     }
 }

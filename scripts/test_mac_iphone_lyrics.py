@@ -87,6 +87,12 @@ class WatchChecks(unittest.TestCase):
                     self.assertFalse((folder / 'resume').exists())
                 if stage == 'recovered':
                     self.assertTrue((folder / 'resume').is_file())
+                    self.assertFalse((folder / 'dim').exists())
+                if stage == 'dimmed':
+                    self.assertTrue((folder / 'dim').is_file())
+                    self.assertFalse((folder / 'raise').exists())
+                if stage == 'raised':
+                    self.assertTrue((folder / 'raise').is_file())
                 seen.append(stage)
 
             def marker(_, folder, name):
@@ -94,8 +100,9 @@ class WatchChecks(unittest.TestCase):
 
             with patch.dict(follow.__globals__, wait_for=marker, capture=check):
                 follow('simulator', folder)
-            self.assertEqual(seen[-6:], ['rejected-late', 'next', 'disconnected',
-                                         'waiting', 'recovered', 'recovered'])
+            self.assertEqual(seen[-10:], ['rejected-late', 'next', 'disconnected',
+                                          'waiting', 'recovered', 'recovered',
+                                          'dimmed', 'dimmed', 'raised', 'raised'])
 
     def test_missing_screen_is_required_before_loading_the_next_song(self):
         follow = watch['follow_songs']

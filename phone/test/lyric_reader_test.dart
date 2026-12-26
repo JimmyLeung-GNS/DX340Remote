@@ -691,7 +691,204 @@ Json _savedLink(
   return data;
 }
 
+void _resumeReaderTests(TargetPlatform platform) {
+  testWidgets(
+    '$platform foreground reader still follows the next recording after a miss and Home',
+    (t) async {
+      final (r, b, _) = await _mount(
+        t,
+        platform,
+        initial: _savedLink(_appleWithMusic()),
+        response: {'code': 'LYRICS_UNAVAILABLE'},
+      );
+      r.setForeground(false);
+      await t.pump();
+      r.setForeground(true);
+      b.response = _local('[00:01]Next cue')..['key'] = '8' * 64;
+      r.accept(
+        _savedLink(
+          _nextSong('Next song', 'c', '8', apple: true),
+          sample: 'after-miss',
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 750));
+      await t.pumpAndSettle();
+      expect(find.text('Next cue'), findsOneWidget);
+      expect(b.calls.map((entry) => entry.$2), [
+        {'key': '7' * 64, 'musicFile': true},
+        {'key': '8' * 64, 'musicFile': true},
+      ]);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+  for (final apple in [false, true]) {
+    for (final changed in [false, true]) {
+      testWidgets(
+        '$platform foreground reader returns after Home, changed $changed, Apple $apple',
+        (t) async {
+          Json song() => apple ? _appleWithMusic() : _musicState();
+          Json next() => changed
+              ? _nextSong('Current recording', 'c', '8', apple: apple)
+              : song();
+          final (r, b, store) = await _mount(
+            t,
+            platform,
+            initial: _savedLink(song()),
+            response: _local(),
+          );
+          final before = r.lyricSession;
+          expect(find.text('First cue'), findsOneWidget);
+          r.setForeground(false);
+          await t.pump();
+          expect(r.lyricSession, isNull);
+          expect(find.text('First cue'), findsNothing);
+          r.accept(_savedLink(next(), sample: 'while-away'));
+          r.setForeground(false);
+          await t.pump(const Duration(minutes: 1));
+          expect(b.calls, hasLength(1));
+          r.setForeground(true);
+          for (final sample in ['while-away', '', 'original-sample']) {
+            r.accept(_savedLink(next(), sample: sample));
+            await t.pump(const Duration(seconds: 1));
+            expect(b.calls, hasLength(1));
+            expect(r.lyricSession, isNull);
+          }
+          final file = (changed ? '8' : '7') * 64;
+          b.response = _local('[00:01]Returned cue')..['key'] = file;
+          final state = _savedLink(next(), sample: 'confirmed');
+          r.accept(state);
+          await t.pump(const Duration(milliseconds: 300));
+          expect(b.calls, hasLength(1));
+          r.accept(state);
+          await t.pump(const Duration(milliseconds: 420));
+          await t.pumpAndSettle();
+          expect(find.text('Returned cue'), findsOneWidget);
+          expect(r.lyricSession, isNot(same(before)));
+          expect(find.text('Open lyrics again'), findsNothing);
+          expect(find.text('Open current lyrics'), findsNothing);
+          expect(b.calls.map((v) => v.$1), ['lyrics', 'lyrics']);
+          expect(b.calls.last.$2, {'musicFile': true, 'key': file});
+          expect(store.writes, 0);
+          r.accept(
+            _savedLink(
+              _nextSong('Following', 'a', '9', apple: apple),
+              sample: 'third',
+            ),
+          );
+          b.response = _local('[00:00]Another cue')..['key'] = '9' * 64;
+          await t.pump(const Duration(milliseconds: 800));
+          await t.pumpAndSettle();
+          expect(find.text('Another cue'), findsOneWidget);
+          await t.pumpWidget(const SizedBox());
+        },
+      );
+    }
+  }
+  testWidgets(
+    '$platform foreground reader reopens the saved copy after Home without a player file read',
+    (t) async {
+      final (r, b, store) = await _mount(
+        t,
+        platform,
+        initial: _savedLink(_musicState()),
+        text: _bilingual,
+      );
+      expect(find.text('First cue'), findsOneWidget);
+      r.setForeground(false);
+      await t.pump();
+      expect(find.text('First cue'), findsNothing);
+      r.setForeground(true);
+      r.accept(_savedLink(_musicState(), sample: 'checked'));
+      await t.pump(const Duration(seconds: 1));
+      await t.pumpAndSettle();
+      expect(find.text('First cue'), findsOneWidget);
+      expect(b.calls, isEmpty);
+      expect(store.writes, 0);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+  for (final issue in [
+    'options',
+    'editing',
+    'online form',
+    'panel',
+    'not saved',
+    'changed player',
+    'source',
+    'epoch',
+    'lost grant',
+    'expired',
+    'file replaced',
+    'old handles',
+    'preference',
+    'closed',
+    'access',
+    'tab',
+    'suspended again',
+  ]) {
+    testWidgets('$platform foreground reader stops at $issue', (t) async {
+      Json song() => issue == 'panel' ? _state(apple: true) : _musicState();
+      Json snapshot() => _savedLink(song(), reconnect: issue != 'not saved');
+      final (r, b, _) = await _mount(
+        t,
+        platform,
+        initial: snapshot(),
+        response: issue == 'panel' ? null : _local(),
+      );
+      if (issue == 'options') await _tap(t, find.byTooltip('Lyrics options'));
+      if (issue == 'editing') await _tap(t, find.byTooltip('Add lyrics'));
+      if (issue == 'online form') await _tap(t, find.byTooltip('Find online'));
+      if (issue == 'panel') await _tap(t, find.text('Read Apple Music lyrics'));
+      final calls = b.calls.length;
+      r.setForeground(false);
+      await t.pump();
+      if (issue == 'lost grant') {
+        r.accept(_savedLink(song(), phase: 'retrying'));
+      }
+      if (issue == 'changed player') {
+        final other = snapshot();
+        other['connectionSetup']['coverScope'] = '1' * 32;
+        r.accept(other);
+      }
+      if (issue == 'source') r.accept(_savedLink(_appleWithMusic()));
+      if (issue == 'epoch') {
+        final other = snapshot();
+        other['state']['sourceEpoch'] = 'new';
+        r.accept(other);
+      }
+      if (issue == 'tab') r.restoreTab(2);
+      if (issue == 'preference') r.accept(_savedLink(song(), reconnect: false));
+      if (issue == 'access') {
+        final other = snapshot();
+        other['state']['capabilities']['canReadMusicLyrics'] = false;
+        r.accept(other);
+      }
+      r.setForeground(true);
+      if (issue == 'closed') await _tap(t, find.byTooltip('Close lyrics'));
+      if (issue == 'expired') await t.pump(const Duration(seconds: 31));
+      final fresh = snapshot()..['stateSampleId'] = 'checked';
+      if (issue == 'file replaced') fresh['state']['musicLyricsKey'] = 'e' * 64;
+      if (issue == 'old handles') fresh['state']['title'] = 'another';
+      r.accept(fresh);
+      if (issue == 'suspended again') {
+        await t.pump(const Duration(milliseconds: 300));
+        r.setForeground(false);
+        r.setForeground(true);
+        r.accept(snapshot()..['stateSampleId'] = 'another sample');
+      }
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      expect(r.lyricSession, isNull);
+      expect(b.calls, hasLength(calls));
+      expect(find.text('First cue'), findsNothing);
+      expect(find.text('Temporary verse'), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+}
+
 void _readerRecoveryTests(TargetPlatform platform) {
+  _resumeReaderTests(platform);
   for (final apple in [false, true]) {
     for (final changed in [false, true]) {
       testWidgets(

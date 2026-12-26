@@ -80,7 +80,9 @@ def follow_songs(device, folder):
             ('missing', ('missing-rejected-late',), 'missing'),
             ('next', ('rejected-late',), 'next'),
             ('drop', ('disconnected',), 'waiting'),
-            ('resume', ('recovered',), 'recovered')]:
+            ('resume', ('recovered',), 'recovered'),
+            ('dim', ('dimmed',), 'dimmed'),
+            ('raise', ('raised',), 'raised')]:
         if command:
             (folder / command).touch(exist_ok=False)
         for marker in markers:
@@ -111,7 +113,8 @@ def exercise(device, receipt, data):
     follow_songs(device, folder)
     result.update(status='passed', files=3, naturalChangesSimulated=3, expiredClock='06:50',
                   cueRows=135, offerAcceptedOnlyForMatchingSong=True, missingThenRecovered=True,
-                  fileBeforeClock=True, savedLinkRecoverySimulated=True, localRereads=1)
+                  fileBeforeClock=True, savedLinkRecoverySimulated=True, localRereads=2,
+                  wristReturnSimulated=True)
     return result
 
 

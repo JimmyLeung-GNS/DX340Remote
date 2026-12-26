@@ -3,20 +3,35 @@ import Foundation
 import CryptoKit
 #endif
 
-/// Only an automatic retry of the saved player can keep a foreground
-/// sheet. Every transport loss retires its file requests and iPhone inbox.
+/// A saved link can keep a sheet across a foreground retry or a wrist dim.
+/// Both invalidate the file request and the interactive iPhone inbox.
 struct WatchReaderLink: Equatable {
     private(set) var session = UUID()
     private(set) var lease = UUID()
+    private var beforeDim: String?
+    var checkingWake: Bool { beforeDim != nil }
+
+    mutating func dim(confirmed: Bool, sample: String) {
+        guard confirmed, !sample.isEmpty, !checkingWake else { return release(retrying: false) }
+        lease = UUID()
+        beforeDim = sample
+    }
+
+    // Only the matching GET_STATE may finish this check, never a push.
+    mutating func refreshed(sample: String) {
+        guard let beforeDim, !sample.isEmpty, sample != beforeDim else { return }
+        self.beforeDim = nil
+    }
 
     mutating func release(retrying: Bool) {
         lease = UUID()
-        if !retrying { session = UUID() }
+        if !retrying || checkingWake { session = UUID() }
+        beforeDim = nil
     }
 }
 
 struct WatchReaderPage: Identifiable {
-    enum Status { case waiting, ready, closed }
+    enum Status { case waiting, dimmed, checking, ready, closed }
 
     let track: WatchLyricTrack
     let player: String
@@ -27,8 +42,9 @@ struct WatchReaderPage: Identifiable {
     func status(link: WatchReaderLink, player current: String, authorized: Bool,
                 verified: Bool, sample latest: String, retrying: Bool, state: [String: Any]) -> Status {
         guard opening.session == link.session, !player.isEmpty, !sample.isEmpty else { return .closed }
-        guard authorized else { return retrying && link != opening ? .waiting : .closed }
+        guard authorized else { return retrying && link != opening && !link.checkingWake ? .waiting : .closed }
         guard current == player else { return .closed }
+        if link.checkingWake { return track.sameSession(state) ? .checking : .closed }
         // A retained dictionary from before a retry cannot validate a new reader.
         guard verified, !latest.isEmpty, link == opening || latest != sample else { return .waiting }
         return track.sameSession(state) ? .ready : .closed

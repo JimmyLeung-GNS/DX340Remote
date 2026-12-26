@@ -81,14 +81,16 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
     if heading.hasPrefix("watch-") {
         let markers = ["watch-start": "paper boats", "watch-changed": "signal fires",
                        "watch-offer": "saved version", "watch-next": "morning bell",
-                       "watch-recovered": "return trip"]
+                       "watch-recovered": "return trip", "watch-raised": "daybreak"]
         let present = markers.values.filter { lines.contains($0) }
         let joined = lines.joined(separator: " ")
         let expired = joined.contains("last 06:50")
         let missing = joined.contains("no matching lrc in music")
-        if heading == "watch-waiting" {
-            let old = ["00:04", "06:50", "09:54", "ocean air", "sunrise"].contains { joined.contains($0) }
-            return (joined.contains("reconnecting") && !old && !missing && present.isEmpty, present.count, false)
+        if heading == "watch-waiting" || heading == "watch-dimmed" {
+            let old = ["00:04", "06:50", "09:54", "ocean air", "sunrise", "early light", "blue sky"]
+                .contains { joined.contains($0) }
+            let message = heading == "watch-waiting" ? "reconnecting" : "checking player"
+            return (joined.contains(message) && !old && !missing && present.isEmpty, present.count, false)
         }
         if heading == "watch-missing" {
             let prior = ["blue water", "open channel", "last marker"].contains { joined.contains($0) }
@@ -197,6 +199,12 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
         ("old clock during outage", ["Reconnecting", "00:04"], "watch-waiting", false),
         ("file reread", ["00:04", "Return trip"], "watch-recovered", true),
         ("old file after retry", ["00:04", "Morning bell"], "watch-recovered", false),
+        ("waiting for wrist refresh", ["Checking player…"], "watch-dimmed", true),
+        ("old file at wake", ["Checking player", "Return trip"], "watch-dimmed", false),
+        ("old clock at wake", ["Checking player", "00:04"], "watch-dimmed", false),
+        ("new file too early", ["Checking player", "Daybreak"], "watch-dimmed", false),
+        ("next file after wrist refresh", ["00:04", "Daybreak"], "watch-raised", true),
+        ("stale file at wrist return", ["00:04", "Return trip"], "watch-raised", false),
         ("fresh album choice", recovered + tabs, "apple-return", true),
         ("section icons", Array(recovered.prefix(3)) + ["• Playlists >", "Artists", "♪ Songs"] + tabs, "apple-return", true),
         ("joined music note", rendered + tabs, "apple-return", true),

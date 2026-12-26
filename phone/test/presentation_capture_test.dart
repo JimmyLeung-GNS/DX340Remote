@@ -186,7 +186,8 @@ void main() {
     await t.pumpWidget(DX340App(remote: r));
     final changing = bridge.present(r);
     var sawEmptyList = false, sawOutage = false, sawFreshFile = false;
-    for (var i = 0; i < 59; i++) {
+    var sawHome = false, sawResumedFile = false;
+    for (var i = 0; i < 80; i++) {
       await t.pump(const Duration(milliseconds: 80));
       if (find.text('Reconnecting to player…').evaluate().isNotEmpty) {
         sawOutage = true;
@@ -195,6 +196,15 @@ void main() {
       if (find.text('Fresh reading').evaluate().isNotEmpty) {
         sawFreshFile = true;
         expect(find.text('City lights'), findsNothing);
+      }
+      if (sawFreshFile &&
+          find.text('Checking current song…').evaluate().isNotEmpty) {
+        sawHome = true;
+        expect(find.text('Fresh reading'), findsNothing);
+      }
+      if (find.text('Current file').evaluate().isNotEmpty) {
+        sawResumedFile = true;
+        expect(find.text('Fresh reading'), findsNothing);
       }
       if (find.text('Add from phone').evaluate().isNotEmpty) {
         sawEmptyList = true;
@@ -205,9 +215,12 @@ void main() {
     }
     expect(sawOutage, isTrue);
     expect(sawFreshFile, isTrue);
+    expect(sawHome, isTrue);
+    expect(sawResumedFile, isTrue);
     expect(sawEmptyList, isTrue);
     expect(bridge.lists, 1);
-    expect(bridge.reads, ['7' * 64, '7' * 64, '6' * 64, '8' * 64]);
+    final expected = [...List.filled(3, '7' * 64), '6' * 64, '8' * 64];
+    expect(bridge.reads, expected);
     expect(find.text('Interlude'), findsNothing);
     expect(find.text('Add from phone'), findsNothing);
     expect(calls, ['lyricDecodeProbe']);
@@ -224,7 +237,7 @@ void main() {
     await changing;
     await t.pump();
     expect(t.widget<Text>(active).data, 'Signal fires');
-    expect(bridge.reads, ['7' * 64, '7' * 64, '6' * 64, '8' * 64]);
+    expect(bridge.reads, expected);
     expect(find.text('Last 6:50'), findsOneWidget);
     expect(find.text('Synced'), findsNothing);
     expect(find.text('Timed'), findsOneWidget);

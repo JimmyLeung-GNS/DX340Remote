@@ -1,5 +1,7 @@
 # Mac build and iPhone validation
 
+**26 December 2026 · 20:34 HKT.** [Start with the latest physical Apple checklist](test-results/2026-12-26-mango-wake.md#physical-apple-checks). Use **0.2.0 (10)** for the normal `lib/main.dart` iPhone Release, LyricsLive, Watch and launcher. [Inspect installed builds](mac-iphone-quickstart.md#check-the-installed-builds-first) before and after an in-place update using the existing app identifiers and team. Last verified phone and Watch builds were 2 and 6. Earlier numbers below are historical.
+
 **26 December 2026 · 18:52 HKT.** Follow [the current build 9 physical checklist](test-results/2026-12-26-reader-recovery.md#physical-apple-checks) first. [Read back the installed versions](mac-iphone-quickstart.md#check-the-installed-builds-first). Last confirmed iPhone build 2 and Watch build 6 predate the fixes. Personal build 9 targets are the normal Flutter Release, LyricsLive, Watch and launcher. Keep existing identities, teams, app data and approvals. The installation numbers below describe older checkpoints.
 
 **26 December 2026 · 12:24 HKT.** Start with [the current clock and saved lyric checks](test-results/2026-12-26-clock-refresh.md#apple-devices). Use the normal iPhone Release from `lib/main.dart` and LyricsLive **0.2.0 (6)** plus Watch **build 7** and launcher. The last confirmed Apple devices run 2 and 6. Preserve the signing team, bundle IDs, data, approvals, permissions and music. No volume tests, online searches, automatic Apple Music screen reads or store uploads. Older versions below are historical.

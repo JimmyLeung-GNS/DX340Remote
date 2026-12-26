@@ -199,34 +199,28 @@ class Remote extends ChangeNotifier {
   bool _requestedPanel = false;
   Object? get lyricSession => _lyricRequest;
   Object _readerLifetime = Object();
-  // Identify the foreground page independently of a particular Bluetooth
-  // grant. The old words and request are discarded on link loss.
+  // Keep enough identity to invalidate a hidden reader on a source,
+  // player or permission change. This page cannot authorize a file read.
+  bool get lyricReaderHidden => !_foreground;
   Object? get _lyricPage =>
       !_disposed &&
-          _foreground &&
           authorized &&
           !_cancelling &&
           !currentAppUnavailable &&
           RegExp(r'^[0-9a-f]{32}$').hasMatch(_coverScope) &&
           textValue(state['sourceEpoch']).isNotEmpty &&
           {mango, appleMusic}.contains(state['source'])
-      ? (
-          _readerLifetime,
-          _coverScope,
-          scope,
-          _tab,
-          _musicAccess,
-          can('canChooseMusicLyrics'),
-        )
+      ? (_coverScope, scope, _tab, _musicAccess, can('canChooseMusicLyrics'))
       : null;
   Object? get lyricReaderScope {
     final page = _lyricPage;
-    return page == null ? null : (page, _connectionGesture);
+    return !_foreground || page == null
+        ? null
+        : (page, _connectionGesture, _readerLifetime);
   }
 
   bool get _savedReader =>
       !_disposed &&
-      _foreground &&
       hasSavedPlayer &&
       resumeOnOpen &&
       !_cancelling &&
@@ -235,6 +229,7 @@ class Remote extends ChangeNotifier {
       !controlRequestAvailable;
   Object? get lyricReturnPage => _savedReader ? _lyricPage : null;
   bool get retryingLyricLink =>
+      _foreground &&
       _savedReader &&
       !authorized &&
       const {'retrying', 'connecting', 'waiting'}.contains(connectionPhase);

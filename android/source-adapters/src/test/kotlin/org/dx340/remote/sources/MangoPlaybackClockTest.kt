@@ -18,6 +18,45 @@ class MangoPlaybackClockTest {
         clock.playback(tail, b, start + 160)
     }
 
+    @Test fun onlyExactAndroidProjectionsKeepTheOriginalCallbackForDelivery() {
+        val first = Tick(a.item, 30_604, start)
+        clock.playback(first, a, start)
+        val later = Tick(a.item, 32_494, start + 1_890)
+        val now = later.updatedAt + 10
+        assertEquals(first, clock.observation(a, later, now))
+        assertNull(clock.estimate(a, later, now))
+        assertEquals(first, clock.observation(a, first, start))
+        for (changed in listOf(later.copy(position = 32_493), later.copy(position = 32_495),
+            later.copy(updatedAt = start - 1), later.copy(updatedAt = now + 1),
+            later.copy(item = a.item + 1))) {
+            assertEquals(changed, clock.observation(a, changed, now))
+        }
+        for (other in listOf(a.copy(epoch = "another"), b, a.copy(album = "another"),
+            a.copy(duration = a.duration + 1), a.copy(number = a.number + 1))) {
+            assertEquals(later, clock.observation(other, later, now))
+        }
+        clock.playback(later, a, now)
+        assertEquals(later, clock.observation(a, later, now))
+        val fresh = later.copy(position = 33_341, updatedAt = start + 2_737)
+        assertEquals(later, clock.observation(a, fresh, start + 2_800))
+        clock.playback(null, null, now)
+        assertEquals(fresh, clock.observation(a, fresh, start + 2_800))
+    }
+
+    @Test fun rolloverAndPendingMetadataKeepTheirOwnObservationIdentities() {
+        seed()
+        val ordinary = Tick(a.item, a.duration, start)
+        clock.playback(tail, a.copy(item = b.item), start + 20)
+        assertEquals(ordinary, clock.observation(a, ordinary, start + 25))
+        clock.metadata(b, start + 40)
+        val capped = Tick(b.item, b.duration, start + 12_000)
+        assertEquals(tail, clock.observation(b, capped, start + 12_050))
+        assertEquals(PlaybackPosition(12_050, 1.0), clock.estimate(b, capped, start + 12_050))
+        val seek = capped.copy(position = b.duration - 1)
+        assertEquals(seek, clock.observation(b, seek, start + 12_050))
+        assertNull(clock.estimate(b, seek, start + 12_050))
+    }
+
     @Test fun shortTrackClampedByAndroidStartsAtActualEventTime() {
         change()
         val sample = Tick(6, b.duration, start + 38_750)

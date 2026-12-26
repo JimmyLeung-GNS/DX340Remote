@@ -1,0 +1,1079 @@
+{
+  "date": "2026-12-26",
+  "timeZone": "Asia/Hong_Kong",
+  "parentBeforeChanges": "0e9c305182a9250ecc726367095eb6e7083109e3",
+  "installedApkSha256": {
+    "previousCompanion": "7da85827e1a28acacb469ce362258eb186ce4e3fb31091e7d231db073dda41f2",
+    "DX340 Android 13 Companion": "69510f37e005aae2c31c9e4436411995470e4b91d3b5487e766e6ba17afab634",
+    "Pixel 9a Android 17 Flutter 0.2.0 (9)": "95009bc7d198e343960fbb0e3ce832b3bfec9b226209b6b688c33a40b24b5a20",
+    "Pixel 9a Android 17 Flutter 0.2.0 (10)": "474fe9d5cd8bd954582dea8ea2312976e53e047c25b7deb92e73e8a07b87df6d"
+  },
+  "companionUpdate": {
+    "firstReady": 2.859,
+    "asleep": false,
+    "firstDisplay": "usb-power",
+    "subscribers": 1,
+    "verified": true,
+    "inventoryChanges": [
+      "companion apk"
+    ]
+  },
+  "phoneUpdate": {
+    "before": "95009bc7d198e343960fbb0e3ce832b3bfec9b226209b6b688c33a40b24b5a20",
+    "installed": "474fe9d5cd8bd954582dea8ea2312976e53e047c25b7deb92e73e8a07b87df6d",
+    "readyS": 1.891,
+    "displayStayedOff": true,
+    "settingsMatch": true,
+    "signerMatched": true
+  },
+  "wakeChecksPixelBuild9": {
+    "pairsInSeconds": [
+      "Mango",
+      "Pixel"
+    ],
+    "cycles": "initial burst then four wake bursts",
+    "before": {
+      "visibleStart": "00:00",
+      "pausedAtMs": 133194,
+      "matchedTimedFile": true,
+      "staleReaderMatches": [10, 10, 10, 10],
+      "displayOffAtEnd": true,
+      "clockPairs": {
+        "count": 44,
+        "equal": 28,
+        "oneSecond": 12,
+        "longer": 3,
+        "incomplete": 1
+      },
+      "afterWake": {
+        "count": 35,
+        "longer": 3,
+        "equal": 22,
+        "oneSecond": 9,
+        "incomplete": 1
+      },
+      "firstWakePairs": [
+        [33, 30],
+        [61, 59],
+        [90, 88],
+        [121, 121]
+      ],
+      "clockPairsInOrder": [
+        [
+          [3, 3],
+          [5, 5],
+          [6, 6],
+          [7, 6],
+          [9, 8],
+          [10, 9],
+          [10, 10],
+          [12, 12],
+          [13, 13]
+        ],
+        [
+          [33, 30],
+          [34, 34],
+          [36, 35],
+          [36, 36],
+          [38, 38],
+          [39, 39],
+          [40, 39],
+          [42, 41],
+          [43, 43]
+        ],
+        [
+          [61, 59],
+          [63, 63],
+          [64, 64],
+          [65, 64],
+          [67, 67],
+          [68, 68],
+          [69, 69],
+          [70, 70],
+          [72, 71]
+        ],
+        [
+          [90, 88],
+          [92, null],
+          [93, 93],
+          [94, 94],
+          [96, 96],
+          [97, 97],
+          [98, 97],
+          [100, 99],
+          [101, 101]
+        ],
+        [
+          [121, 121],
+          [122, 122],
+          [124, 123],
+          [125, 125],
+          [127, 126],
+          [128, 128],
+          [129, 129],
+          [130, 130]
+        ]
+      ],
+      "maximumCaptureMidpointGapMs": 110,
+      "windowsObserver": {
+        "transport": "ENCRYPTION_AND_AUTHENTICATION",
+        "mtu": 517,
+        "fullPlaybackChanges": 2,
+        "positionOnlyPushes": 17,
+        "positionOnlyPushesPerWake": [3, 3, 3, 3],
+        "positionOnlyFrames": 51,
+        "positionOnlyBytes": 17479,
+        "swiftTimerChecks": 65,
+        "invalidTimers": 0
+      }
+    },
+    "incompleteAttemptsAfterUpdate": [
+      {
+        "row": 7,
+        "pausedMs": 1510,
+        "appleUnchanged": true,
+        "reason": "Windows observer disconnected before playback"
+      },
+      {
+        "row": 7,
+        "pausedMs": 21072,
+        "appleUnchanged": true,
+        "reason": "USB power wake in first sleep"
+      }
+    ],
+    "after": {
+      "visibleStart": "00:21",
+      "pausedAtMs": 155755,
+      "matchedTimedFile": true,
+      "staleReaderMatches": [10, 11, 9, 9],
+      "displayOffAtEnd": true,
+      "clockPairs": {
+        "count": 45,
+        "longer": 1,
+        "equal": 28,
+        "oneSecond": 16
+      },
+      "afterWake": {
+        "count": 36,
+        "oneSecond": 13,
+        "equal": 23
+      },
+      "firstWakePairs": [
+        [53, 52],
+        [82, 81],
+        [113, 113],
+        [143, 142]
+      ],
+      "clockPairsInOrder": [
+        [
+          [24, 22],
+          [25, 25],
+          [26, 26],
+          [27, 27],
+          [29, 28],
+          [30, 30],
+          [31, 31],
+          [33, 32],
+          [34, 33]
+        ],
+        [
+          [53, 52],
+          [54, 54],
+          [55, 55],
+          [56, 56],
+          [58, 58],
+          [59, 59],
+          [60, 60],
+          [62, 62],
+          [63, 63]
+        ],
+        [
+          [82, 81],
+          [83, 83],
+          [85, 84],
+          [86, 85],
+          [88, 87],
+          [88, 88],
+          [90, 89],
+          [92, 92],
+          [93, 93]
+        ],
+        [
+          [113, 113],
+          [115, 115],
+          [116, 115],
+          [117, 116],
+          [119, 118],
+          [120, 120],
+          [121, 120],
+          [123, 122],
+          [123, 123]
+        ],
+        [
+          [143, 142],
+          [144, 144],
+          [145, 145],
+          [146, 146],
+          [148, 148],
+          [149, 149],
+          [150, 150],
+          [152, 151],
+          [153, 153]
+        ]
+      ],
+      "maximumCaptureMidpointGapMs": 195,
+      "windowsObserver": {
+        "transport": "ENCRYPTION_AND_AUTHENTICATION",
+        "mtu": 517,
+        "fullPlaybackChanges": 2,
+        "positionOnlyPushes": 0,
+        "positionOnlyPushesPerWake": [0, 0, 0, 0],
+        "positionOnlyFrames": 0,
+        "positionOnlyBytes": 0,
+        "swiftTimerChecks": 80,
+        "invalidTimers": 0
+      }
+    }
+  },
+  "longCheckPixelBuild9": {
+    "scope": "USB observation. Bluetooth commands and public Music files. Wi-Fi available on both. Pixel cellular enabled. No hearing or physical Apple client test. Windows was a second approved diagnostic controller. The Swift replay is a parser and timing check with real messages. Quality and audible audio were not tested. No private lyrics, titles or artwork are recorded here.",
+    "bluetooth": {
+      "beforeControllers": 1,
+      "beforeClockSubscriptions": 1,
+      "duringControllers": 2,
+      "duringClockSubscriptions": 2,
+      "windowsProtection": "ENCRYPTION_AND_AUTHENTICATION",
+      "windowsMtu": 517
+    },
+    "pairedClocksSeconds": {
+      "columns": [
+        "sampled",
+        "equal",
+        "withinOneSecondExcludingEqual",
+        "greaterThanOneSecond",
+        "unreadable"
+      ],
+      "total": [72, 42, 26, 3, 1],
+      "regular": [52, 31, 17, 3, 1],
+      "near0650": [10, 5, 5, 0, 0],
+      "wake": [10, 6, 4, 0, 0],
+      "pairsInOrder": [
+        "Mango",
+        "Pixel"
+      ],
+      "regularByItem": {
+        "7": [
+          [161, 161],
+          [173, 173],
+          [185, 184],
+          [196, 196],
+          [208, 208],
+          [223, 223],
+          [235, 234],
+          [246, 246]
+        ],
+        "8": [
+          [3, null],
+          [14, 13],
+          [24, 23],
+          [37, 37],
+          [48, 47],
+          [58, 58],
+          [69, 68],
+          [79, 78],
+          [89, 88],
+          [99, 98],
+          [109, 109],
+          [119, 119],
+          [131, 130],
+          [141, 141],
+          [151, 151],
+          [169, 169],
+          [180, 179],
+          [190, 189],
+          [199, 199],
+          [210, 210],
+          [220, 220],
+          [230, 230],
+          [240, 240],
+          [251, 251],
+          [261, 261],
+          [272, 270],
+          [282, 282],
+          [292, 291],
+          [302, 300],
+          [312, 312],
+          [323, 322],
+          [333, 332],
+          [343, 343],
+          [353, 353],
+          [364, 363],
+          [374, 374],
+          [384, 384],
+          [479, 479],
+          [490, 488],
+          [500, 500],
+          [510, 509],
+          [520, 520],
+          [530, 530],
+          [540, 540]
+        ]
+      },
+      "near0650Pairs": [
+        [403, 402],
+        [403, 403],
+        [405, 404],
+        [406, 405],
+        [407, 406],
+        [408, 407],
+        [409, 409],
+        [410, 410],
+        [411, 411],
+        [412, 412]
+      ],
+      "wakePairs": [
+        [464, 464],
+        [465, 465],
+        [466, 466],
+        [467, 467],
+        [468, 468],
+        [470, 469],
+        [470, 470],
+        [472, 471],
+        [473, 472],
+        [474, 473]
+      ],
+      "maxBurstMidpointGapMs": 148.5,
+      "ocrReview": [
+        {
+          "reported": [3, null],
+          "checked": [3, null]
+        },
+        {
+          "reported": [null, 88],
+          "checked": [89, 88]
+        },
+        {
+          "reported": [null, null],
+          "checked": [109, 109]
+        },
+        {
+          "reported": [272, 270],
+          "checked": [272, 270]
+        },
+        {
+          "reported": [302, 300],
+          "checked": [302, 300]
+        },
+        {
+          "reported": [490, 488],
+          "checked": [490, 488]
+        }
+      ]
+    },
+    "pixelLyrics": {
+      "noUiSample": 0,
+      "matchingTitleAndArtist": 33,
+      "matchingVisibleWords": 31,
+      "readingWithNoOldWords": 2,
+      "foreignMatches": 0,
+      "duringSleepThroughSecondChange": true,
+      "manualReopen": false,
+      "firstMatchingSnapshotSecondsFromObservedChange": {
+        "8": 11.41,
+        "9": 13.18
+      },
+      "firstAfterChange": [
+        {
+          "item": 8,
+          "rawMediaSessionMs": 263229,
+          "pixelClock": "Elapsed --:-- of 9:54, Mango timer unavailable"
+        },
+        {
+          "item": 9,
+          "rawMediaSessionMs": 593299,
+          "pixelClock": "Elapsed --:-- of 3:12, Mango timer unavailable"
+        }
+      ],
+      "sleepColumns": [
+        "windowsGET_STATEms",
+        "pixelHighlightedCueMs",
+        "portableSwiftLast",
+        "portableSwiftCueMs"
+      ],
+      "asleepAfter0650": [
+        [
+          423384,
+          422330,
+          "Last 06:53",
+          422330
+        ],
+        [
+          436305,
+          439180,
+          "Last 06:53",
+          439180
+        ],
+        [
+          450521,
+          452010,
+          "Last 06:53",
+          452010
+        ]
+      ],
+      "secondSleepLastDirectMs": 543000,
+      "item9SamplesWithNoTimer": 5,
+      "byItem": {
+        "7": {
+          "screens": 3,
+          "withMatches": 3,
+          "uniqueNonemptyHighlights": 6
+        },
+        "8": {
+          "screens": 25,
+          "withMatches": 24,
+          "uniqueNonemptyHighlights": 21
+        },
+        "9": {
+          "screens": 5,
+          "withMatches": 4,
+          "uniqueNonemptyHighlights": 2
+        }
+      },
+      "after650Direct": [
+        "Elapsed 6:53 of 9:54, last seen on Mango",
+        "Elapsed 6:53 of 9:54, last seen on Mango",
+        "Elapsed 6:53 of 9:54, last seen on Mango"
+      ]
+    },
+    "windowsBLELocalReads": [
+      {
+        "row": 7,
+        "ms": 8782,
+        "exact": true,
+        "localBytes": 1745,
+        "zBytes": 894
+      },
+      {
+        "row": 8,
+        "ms": 23594,
+        "exact": true,
+        "localBytes": 18066,
+        "zBytes": 7388
+      },
+      {
+        "row": 9,
+        "ms": 10094,
+        "exact": true,
+        "localBytes": 1684,
+        "zBytes": 747
+      }
+    ],
+    "portableSwiftReplay": {
+      "rows": [7, 8, 9],
+      "frames": 599,
+      "messages": 555,
+      "cleared": 2,
+      "timerCount": 538,
+      "invalidTimer": 0,
+      "labelChecks": 538,
+      "timedRows": [49, 188, 42],
+      "pausedItem9Ms": 44442,
+      "pausedLabel": "00:44",
+      "timingComparisons": [
+        {
+          "group": "burst",
+          "mangoSec": 403,
+          "pixelSec": 402,
+          "model": "06:42",
+          "cue": 400160
+        },
+        {
+          "group": "burst",
+          "mangoSec": 403,
+          "pixelSec": 403,
+          "model": "06:43",
+          "cue": 400160
+        },
+        {
+          "group": "burst",
+          "mangoSec": 405,
+          "pixelSec": 404,
+          "model": "06:43",
+          "cue": 400160
+        },
+        {
+          "group": "burst",
+          "mangoSec": 406,
+          "pixelSec": 405,
+          "model": "06:44",
+          "cue": 400160
+        },
+        {
+          "group": "burst",
+          "mangoSec": 407,
+          "pixelSec": 406,
+          "model": "06:45",
+          "cue": 405220
+        },
+        {
+          "group": "burst",
+          "mangoSec": 408,
+          "pixelSec": 407,
+          "model": "06:47",
+          "cue": 405220
+        },
+        {
+          "group": "burst",
+          "mangoSec": 409,
+          "pixelSec": 409,
+          "model": "06:48",
+          "cue": -1
+        },
+        {
+          "group": "burst",
+          "mangoSec": 410,
+          "pixelSec": 410,
+          "model": "06:49",
+          "cue": -1
+        },
+        {
+          "group": "burst",
+          "mangoSec": 411,
+          "pixelSec": 411,
+          "model": "06:50",
+          "cue": 409360
+        },
+        {
+          "group": "burst",
+          "mangoSec": 412,
+          "pixelSec": 412,
+          "model": "06:51",
+          "cue": 409360
+        },
+        {
+          "group": "wakeBurst",
+          "mangoSec": 464,
+          "pixelSec": 464,
+          "model": "07:43",
+          "cue": 460810
+        },
+        {
+          "group": "wakeBurst",
+          "mangoSec": 465,
+          "pixelSec": 465,
+          "model": "07:45",
+          "cue": 460810
+        },
+        {
+          "group": "wakeBurst",
+          "mangoSec": 466,
+          "pixelSec": 466,
+          "model": "07:45",
+          "cue": 464800
+        },
+        {
+          "group": "wakeBurst",
+          "mangoSec": 467,
+          "pixelSec": 467,
+          "model": "07:46",
+          "cue": 464800
+        },
+        {
+          "group": "wakeBurst",
+          "mangoSec": 468,
+          "pixelSec": 468,
+          "model": "07:48",
+          "cue": 464800
+        },
+        {
+          "group": "wakeBurst",
+          "mangoSec": 470,
+          "pixelSec": 469,
+          "model": "07:48",
+          "cue": 464800
+        },
+        {
+          "group": "wakeBurst",
+          "mangoSec": 470,
+          "pixelSec": 470,
+          "model": "07:49",
+          "cue": 469550
+        },
+        {
+          "group": "wakeBurst",
+          "mangoSec": 472,
+          "pixelSec": 471,
+          "model": "07:50",
+          "cue": 469550
+        },
+        {
+          "group": "wakeBurst",
+          "mangoSec": 473,
+          "pixelSec": 472,
+          "model": "07:52",
+          "cue": 469550
+        },
+        {
+          "group": "wakeBurst",
+          "mangoSec": 474,
+          "pixelSec": 473,
+          "model": "07:53",
+          "cue": 469550
+        }
+      ]
+    },
+    "restored": {
+      "mangoPausedItem": 21,
+      "mangoBeforeMs": 47325,
+      "mangoAfterMs": 47325,
+      "appleMusicStayedPausedMs": 33185,
+      "checkedSettingsAndApprovalsMatch": true,
+      "displayOff": true
+    },
+    "duringFile": {
+      "row": 8,
+      "fragments": 21,
+      "firstToLastMs": 18485,
+      "columns": [
+        "receivedFragments",
+        "deltaFromFirstFragmentMs",
+        "MangoTimerMs"
+      ],
+      "observed": [
+        [3, 2391, 10000]
+      ],
+      "matchingClockKeys": true
+    },
+    "sampling": "Independent still captures for time. Exclude crops observed to be blank and retain their count. UI hierarchy observations cover several seconds each and are for identity and availability only. Each first matching snapshot is an upper observation time, not an exact load latency."
+  },
+  "homeAndRestart": {
+    "method": "Independent visible text matched in memory with the local recording. Hits count distinct matching nonempty lines. Others lists other tested recordings with uniquely matching lines. No private files, names or words recorded. Times are inspection times, not exact latency. Initial and return times on Home checks use separate origins. File counts are from the active Pixel process.",
+    "build9Local": {
+      "before": {
+        "at": 3.41,
+        "row": 9,
+        "title": true,
+        "artist": true,
+        "clock": "Elapsed 0:44 of 3:12, last reported",
+        "hits": 10,
+        "others": [],
+        "flags": [
+          "Timed"
+        ]
+      },
+      "background": {
+        "backgroundGET": 0,
+        "playerStillOff": true,
+        "originalProcess": true
+      },
+      "return": [
+        {
+          "at": 5.58,
+          "row": 9,
+          "title": true,
+          "artist": true,
+          "clock": "",
+          "hits": 0,
+          "others": [],
+          "flags": [
+            "Open lyrics again"
+          ]
+        },
+        {
+          "at": 12.45,
+          "row": 9,
+          "title": true,
+          "artist": true,
+          "clock": "",
+          "hits": 0,
+          "others": [],
+          "flags": [
+            "Open lyrics again"
+          ]
+        },
+        {
+          "at": 19.44,
+          "row": 9,
+          "title": true,
+          "artist": true,
+          "clock": "",
+          "hits": 0,
+          "others": [],
+          "flags": [
+            "Open lyrics again"
+          ]
+        },
+        {
+          "at": 26.11,
+          "row": 9,
+          "title": true,
+          "artist": true,
+          "clock": "",
+          "hits": 0,
+          "others": [],
+          "flags": [
+            "Open lyrics again"
+          ]
+        }
+      ],
+      "observed": {
+        "resumedGET_STATE": 1,
+        "resumedGET_LYRICS": 0,
+        "fullyAsleep": true,
+        "sameProcess": true,
+        "sessionUnchanged": true,
+        "readers": 1
+      }
+    },
+    "build10Local": {
+      "before": {
+        "at": 3.41,
+        "row": 21,
+        "title": true,
+        "artist": true,
+        "clock": "Elapsed 0:47 of 0:59, last reported",
+        "hits": 4,
+        "others": [],
+        "flags": [
+          "Timed"
+        ]
+      },
+      "background": {
+        "backgroundGET": 0,
+        "playerStillOff": true,
+        "originalProcess": true
+      },
+      "return": [
+        {
+          "at": 5.38,
+          "row": 21,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed 0:47 of 0:59, last reported",
+          "hits": 0,
+          "others": [],
+          "flags": [
+            "Reading"
+          ]
+        },
+        {
+          "at": 12.17,
+          "row": 21,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed 0:47 of 0:59, last reported",
+          "hits": 4,
+          "others": [],
+          "flags": [
+            "Timed"
+          ]
+        },
+        {
+          "at": 18.88,
+          "row": 21,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed 0:47 of 0:59, last reported",
+          "hits": 4,
+          "others": [],
+          "flags": [
+            "Timed"
+          ]
+        }
+      ],
+      "observed": {
+        "resumedGET_STATE": 1,
+        "resumedGET_LYRICS": 1,
+        "fullyAsleep": true,
+        "sameProcess": true,
+        "sessionUnchanged": true,
+        "readers": 1
+      }
+    },
+    "build10Saved": {
+      "before": {
+        "at": 3.33,
+        "row": 22,
+        "title": true,
+        "artist": true,
+        "clock": "Elapsed 0:06 of 1:58, last reported",
+        "hits": 5,
+        "others": [],
+        "flags": [
+          "Timed",
+          "Saved offline"
+        ]
+      },
+      "background": {
+        "backgroundGET": 0,
+        "playerStillOff": true,
+        "originalProcess": true
+      },
+      "return": [
+        {
+          "at": 5.47,
+          "row": 22,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed 0:06 of 1:58, last reported",
+          "hits": 5,
+          "others": [],
+          "flags": [
+            "Timed",
+            "Saved offline"
+          ]
+        },
+        {
+          "at": 12.25,
+          "row": 22,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed 0:06 of 1:58, last reported",
+          "hits": 5,
+          "others": [],
+          "flags": [
+            "Timed",
+            "Saved offline"
+          ]
+        }
+      ],
+      "observed": {
+        "resumedGET_STATE": 1,
+        "resumedGET_LYRICS": 0,
+        "fullyAsleep": true,
+        "sameProcess": true,
+        "sessionUnchanged": true,
+        "readers": 1
+      }
+    },
+    "build10ChangeAndColdStart": [
+      {
+        "reader": {
+          "at": 2.73,
+          "row": 21,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed 0:47 of 0:59, last reported",
+          "hits": 4,
+          "others": [],
+          "flags": [
+            "Timed"
+          ]
+        },
+        "localReadCount": 2
+      },
+      {
+        "originalRow": 21,
+        "priorLyricGET": 2
+      },
+      {
+        "reader": {
+          "at": 11.42,
+          "row": 21,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed --:-- of 0:59, Mango timer unavailable",
+          "hits": 4,
+          "others": [],
+          "flags": [
+            "Timed"
+          ]
+        },
+        "localReadCount": 2
+      },
+      {
+        "reader": {
+          "at": 23.88,
+          "row": 22,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed --:-- of 1:58, Mango timer unavailable",
+          "hits": 5,
+          "others": [],
+          "flags": [
+            "Timed",
+            "Saved offline"
+          ]
+        },
+        "localReadCount": 2
+      },
+      {
+        "naturalSwitch": true,
+        "noTap": true,
+        "additionalReads": 0,
+        "displayStayedOff": true
+      },
+      {
+        "paused": true,
+        "row": 22,
+        "ms": 6961,
+        "appleStillPaused": true,
+        "displayStayedOff": true
+      },
+      {
+        "reader": {
+          "at": 71.62,
+          "row": 22,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed 0:06 of 1:58, last reported",
+          "hits": 5,
+          "others": [],
+          "flags": [
+            "Timed",
+            "Saved offline"
+          ]
+        },
+        "localReadCount": 2
+      },
+      {
+        "freshProcess": true,
+        "automaticReconnect": true,
+        "firstReadyCheckS": 4.7,
+        "sameSession": true,
+        "displayStayedOff": true,
+        "unchangedSettings": true,
+        "beforeOpenRequests": 0
+      },
+      {
+        "reader": {
+          "at": 92.47,
+          "row": 22,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed 0:06 of 1:58, last reported",
+          "hits": 5,
+          "others": [],
+          "flags": [
+            "Timed",
+            "Saved offline"
+          ]
+        },
+        "localReadCount": 0
+      },
+      {
+        "reopened": true,
+        "elapsedPositionMs": 6961,
+        "sameWords": true,
+        "displayStayedOff": true,
+        "noLyricRequests": true
+      }
+    ],
+    "build10NaturalChangeOnHome": [
+      {
+        "reader": {
+          "at": 0.28,
+          "row": 21,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed 0:01 of 0:59, last reported",
+          "hits": 0,
+          "others": [],
+          "flags": [
+            "Reading"
+          ]
+        },
+        "asleep": true,
+        "cumulativeCountsStateThenLyrics": [0, 1]
+      },
+      {
+        "reader": {
+          "at": 4.12,
+          "row": 21,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed 0:01 of 0:59, last reported",
+          "hits": 6,
+          "others": [],
+          "flags": [
+            "Timed"
+          ]
+        },
+        "asleep": true,
+        "cumulativeCountsStateThenLyrics": [0, 1]
+      },
+      {
+        "reader": {
+          "at": 37.92,
+          "row": 21,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed --:-- of 0:59, Mango timer unavailable",
+          "hits": 4,
+          "others": [],
+          "flags": [
+            "Timed"
+          ]
+        },
+        "asleep": true,
+        "cumulativeCountsStateThenLyrics": [0, 1]
+      },
+      {
+        "homeSpanS": 23.69,
+        "natural21to22": true,
+        "backgroundLyrics": 0,
+        "screenOff": true
+      },
+      {
+        "reader": {
+          "at": 4.86,
+          "row": 22,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed --:-- of 1:58, Mango timer unavailable",
+          "hits": 5,
+          "others": [],
+          "flags": [
+            "Timed",
+            "Saved offline"
+          ]
+        },
+        "asleep": true,
+        "cumulativeCountsStateThenLyrics": [1, 1]
+      },
+      {
+        "reader": {
+          "at": 10.58,
+          "row": 22,
+          "title": true,
+          "artist": true,
+          "clock": "Elapsed --:-- of 1:58, Mango timer unavailable",
+          "hits": 5,
+          "others": [],
+          "flags": [
+            "Timed",
+            "Saved offline"
+          ]
+        },
+        "asleep": true,
+        "cumulativeCountsStateThenLyrics": [1, 1]
+      },
+      {
+        "correctSamples": 2,
+        "reopenedWithoutTap": true,
+        "returnStateQueries": 1,
+        "returnLyricQueries": 0,
+        "stillOff": true
+      },
+      {
+        "paused": true,
+        "row": 22,
+        "positionMs": 21136,
+        "appleUnchanged": true,
+        "displayStayedOff": true
+      }
+    ],
+    "restored": {
+      "beforeEqualsAfter": true,
+      "mangoItem": 21,
+      "mangoPausedMs": 47325,
+      "applePausedMs": 33185,
+      "displayOff": true,
+      "pixelSubscriptionCount": 1
+    }
+  },
+  "physicalApple": "not tested",
+  "hearing": "not tested",
+  "strictRadioIsolation": "not tested"
+}

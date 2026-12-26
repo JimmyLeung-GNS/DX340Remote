@@ -67,8 +67,9 @@ struct WatchReaderCapture: View {
     func cancelLyrics(for owner: UUID?) {}
 
     func readLocalFile(_ key: String, owner: UUID, reply: @escaping ([String: Any]) -> Void) {
-        guard authorized, watchStateVerified, !stateSampleId.isEmpty,
-              requests < 5, WatchLyrics.fileKey(Self.sample(min(3, requests))) == key else {
+        let index = requests == 5 ? 0 : min(3, requests)
+        guard authorized, watchStateVerified, !readerLink.checkingWake, !stateSampleId.isEmpty,
+              requests < 6, WatchLyrics.fileKey(Self.sample(index)) == key else {
             reply(["code": "EXPIRED_ITEM"])
             try? Self.mark("failed")
             return
@@ -87,7 +88,8 @@ struct WatchReaderCapture: View {
             data["format"] = "music-lrc-zlib"
             data["zlib"] = try? String(contentsOf: Self.url("long.b64"), encoding: .utf8)
         case 3: data["text"] = "[00:00]Ocean air\n[00:04]Morning bell\n[00:08]Sunrise"
-        default: data["text"] = "[00:00]Ocean air\n[00:04]Return trip\n[00:08]Sunrise"
+        case 4: data["text"] = "[00:00]Ocean air\n[00:04]Return trip\n[00:08]Sunrise"
+        default: data["text"] = "[00:00]Early light\n[00:04]Daybreak\n[00:08]Blue sky"
         }
         let value = lyricReply("RESULT", data: data, key: key, musicFile: true)
         guard let doc = WatchLyrics(reply: value, state: state),
@@ -174,6 +176,23 @@ struct WatchReaderCapture: View {
         try await wait("loaded-4")
         guard requests == 5, !WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
         try Self.mark("recovered")
+        // Exercise the same wake gate as the Watch without claiming an
+        // actual wrist gesture or changing the simulator's scene phase.
+        try await wait("dim")
+        readerLink.dim(confirmed: watchStateVerified, sample: stateSampleId)
+        watchStateVerified = false
+        state = Self.sample(0)
+        stateSampleId = "unsolicited"
+        try Self.mark("dimmed")
+        try await wait("raise")
+        guard readerLink.checkingWake, requests == 5,
+              !WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
+        stateSampleId = "wake"
+        watchStateVerified = true
+        readerLink.refreshed(sample: stateSampleId)
+        try await wait("loaded-5")
+        guard requests == 6, !WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
+        try Self.mark("raised")
     }
 }
 #endif

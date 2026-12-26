@@ -96,7 +96,8 @@ struct WatchRemoteView: View {
             restart = nil
         }
         .onChange(of: phase) { _, value in
-            if value != .active { editing = nil; lyrics = nil; restart = nil; notice = nil }
+            if value != .active { editing = nil; restart = nil; notice = nil }
+            if value == .background { lyrics = nil }
         }
     }
 

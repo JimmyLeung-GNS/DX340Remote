@@ -195,8 +195,10 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         refreshOnForeground()
     }
     func watchDidDim() {
+        let confirmed = wrist.canControl && authorized && wantsConnection && resumeOnOpen &&
+            approvedID != nil && approvedID == peripheral?.identifier && !mutationPending && !servicesInvalidated
         guard wrist.dim() else { return }
-        readerLink.release(retrying: false)
+        readerLink.dim(confirmed: confirmed, sample: stateSampleId)
         clearMangoTime()
         cancelLyrics()
         // Retire only state reads. A timeout or stale reply from the previous
@@ -227,6 +229,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     func watchDidClose() {
         watchDidDim()
+        readerLink.release(retrying: false)
         pendingQuickConnect = false
         // Core Bluetooth can retain an approved, subscribed connection during
         // suspension. Leave setup, scanning and reconnect attempts foreground-only.
@@ -1119,6 +1122,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                 authorized = true; cancelSetupDeadline(); cancelApprovalCheck()
                 mangoTimeSupported = (data["mangoTime"] as? NSNumber).map { isBoolean($0) && $0.boolValue } == true
                 #if os(watchOS)
+                if readerLink.checkingWake { readerLink.release(retrying: false) }
                 watchUpdates.grant(data)
                 wrist.receivedGrant(withState: data["state"] is [String: Any])
                 #endif
@@ -1159,7 +1163,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         #if os(watchOS)
         if type == "RESULT", operation == "GET_STATE" {
             if data["state"] is [String: Any] {
-                wrist.receivedState(id)
+                if wrist.receivedState(id) { readerLink.refreshed(sample: stateSampleId) }
             } else {
                 wrist.lostLink()
                 if watchUpdates.needsFullRead(id) { send("GET_STATE") }

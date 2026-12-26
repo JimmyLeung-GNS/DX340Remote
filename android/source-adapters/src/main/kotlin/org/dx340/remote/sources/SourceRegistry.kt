@@ -521,14 +521,28 @@ class SourceRegistry(private val context: Context, private val listener: Compone
     }
 
     fun observeState(): StateSample {
-        val sample = controllers[selected]?.playbackState
-        return StateSample(state(sample), sample?.position, sample?.lastPositionUpdateTime)
+        val controller = controllers[selected]
+        val sample = controller?.playbackState
+        val metadata = controller?.metadata
+        // A wake triggers several state checks. Re-sending a full phone and
+        // Watch state for every projected millisecond stalls the visible timer.
+        // Keep the fresh payload for direct reads and every actual change.
+        val observation = if (selected == PACKAGES.first() && metadata != null && sample != null) {
+            sample.mangoTick()?.let { tick ->
+                mangoClock?.observation(song(selected, metadata, sample), tick, android.os.SystemClock.elapsedRealtime())
+            }
+        } else null
+        return StateSample(state(sample, metadata), observation?.position ?: sample?.position,
+            observation?.updatedAt ?: sample?.lastPositionUpdateTime)
     }
 
-    fun state(): JSONObject = state(controllers[selected]?.playbackState)
+    fun state(): JSONObject {
+        val controller = controllers[selected]
+        return state(controller?.playbackState, controller?.metadata)
+    }
 
-    private fun state(p: PlaybackState?): JSONObject {
-        val c = controllers[selected]; val m = c?.metadata
+    private fun state(p: PlaybackState?, m: android.media.MediaMetadata?): JSONObject {
+        val c = controllers[selected]
         val duration = (m?.getLong("android.media.metadata.DURATION") ?: 0).coerceAtLeast(0)
         val progress = progress(m, p, duration)
         val track = currentAppleTrack()

@@ -1,5 +1,13 @@
 # Implementation status
 
+## 26 December 2026 · 20:34 HKT · Lyrics after Home and Mango wake timing
+
+[Physical results, measurements and pending Apple checks](test-results/2026-12-26-mango-wake.md). The DX340 runs Companion `69510f37…` and the Pixel 9a runs Remote **0.2.0 (10)** `474fe9d5…`. Both updates were verified in place. Build 9 kept its Bluetooth connection but lost Lyrics on Home. Build 10 returned automatically after Home, even across a natural song change. A saved copy survived a cold launch. Both sources are back at their original pauses.
+
+After four wakes, the Pixel agreed with Mango to within one second in 36/36 samples, previously 31/35. The longer test included a correct 06:50 comparison, three two-second delays and one incomplete capture. Apple Music coverage remains incomplete. Flutter 3.41.4 passed analysis and 1,857 tests twice. Wider Android tests passed 601, portable Swift 40, Watch matcher 25 and Python 60. All three hosted checks passed for the prior `0e9c3051`. Verify the new head separately.
+
+**Physical Apple installation remains open.** Verify current versions on the authorized Mac. Last confirmed phone and Watch builds were 2 and 6. Update the shared iPhone app, LyricsLive, Watch and launcher to **10**. Check wrist return, elapsed time, automatic changes, saved versions after restart and real Watch delivery. Keep field, accessory, strict radio and unplugged sleep evidence separate.
+
 ## 26 December 2026 · 18:52 HKT · Reader reconnect and the 06:50 comparison
 
 [Reproduction, measurements and remaining checks](test-results/2026-12-26-reader-recovery.md). On Pixel build 8, Bluetooth returned but the open Lyrics page stayed empty. **Build 9 recovered without another tap** in two controlled repeats. Both updates are installed on the DX340 and Pixel 9a. Check full APK hashes before considering another installation. Mango and Apple Music are paused.

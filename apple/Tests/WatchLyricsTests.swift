@@ -45,12 +45,83 @@ final class WatchLyricsTests: XCTestCase {
         link.release(retrying: true)
         XCTAssertNotEqual(old.lease, link.lease)
         XCTAssertEqual(status(sample: "third"), .ready)
-        // A dim, approval prompt, explicit Disconnect or abandoned retry
+        // A background transition, approval prompt, Disconnect or abandoned retry
         // closes the original sheet even after reconnecting to that player.
         link.release(retrying: false)
         XCTAssertEqual(status(), .closed)
         link.release(retrying: true)
         XCTAssertEqual(status(authorized: false, retrying: true), .closed)
+    }
+
+    func testWristReturnRequiresTheMatchingNewStateBeforeReadingTheNextSong() throws {
+        var link = WatchReaderLink()
+        var wrist = WatchLinkLifecycle()
+        XCTAssertTrue(wrist.open())
+        wrist.receivedGrant(withState: true)
+        var current = state
+        current["title"] = "First"
+        let track = try XCTUnwrap(WatchLyricTrack(current))
+        let page = WatchReaderPage(track: track, player: "saved", opening: link, sample: "opened")
+        func status(player: String = "saved", authorized: Bool = true,
+                    sample: String = "returned") -> WatchReaderPage.Status {
+            page.status(link: link, player: player, authorized: authorized, verified: wrist.canControl,
+                        sample: sample, retrying: false, state: current)
+        }
+        XCTAssertEqual(status(sample: "opened"), .ready)
+        let confirmed = wrist.canControl
+        XCTAssertTrue(wrist.dim())
+        link.dim(confirmed: confirmed, sample: "last-before-dim")
+        XCTAssertEqual(link.session, page.opening.session)
+        XCTAssertNotEqual(link.lease, page.opening.lease)
+        XCTAssertEqual(status(), .checking)
+        XCTAssertEqual(status(player: "other"), .closed)
+        XCTAssertEqual(status(authorized: false), .closed)
+        current["title"] = "Second"
+        current["musicLyricsKey"] = String(repeating: "3", count: 64)
+        current["lyricsClockKey"] = String(repeating: "4", count: 64)
+        XCTAssertTrue(wrist.open())
+        wrist.requestedState("wake")
+        XCTAssertFalse(wrist.receivedState("late"))
+        XCTAssertEqual(status(sample: "push"), .checking)
+        XCTAssertTrue(wrist.receivedState("wake"))
+        link.refreshed(sample: "")
+        link.refreshed(sample: "last-before-dim")
+        XCTAssertEqual(status(), .checking)
+        link.refreshed(sample: "returned")
+        XCTAssertEqual(status(), .ready)
+        XCTAssertEqual(track.reader(for: current)?.file, current["musicLyricsKey"] as? String)
+        XCTAssertFalse(track.acceptsFileCompletion(current))
+        XCTAssertEqual(status(sample: "opened"), .waiting)
+    }
+
+    func testDimCannotKeepAnUnverifiedReaderOrSpanAnotherGrant() throws {
+        let original = WatchReaderLink()
+        let page = WatchReaderPage(track: try XCTUnwrap(WatchLyricTrack(state)), player: "saved",
+                                   opening: original, sample: "before")
+        func returned(_ link: WatchReaderLink, _ new: [String: Any]? = nil) -> WatchReaderPage.Status {
+            page.status(link: link, player: "saved", authorized: true, verified: true,
+                        sample: "after", retrying: true, state: new ?? state)
+        }
+        for (verified, sample) in [(false, "before"), (true, "")] {
+            var link = original
+            link.dim(confirmed: verified, sample: sample)
+            link.refreshed(sample: "after")
+            XCTAssertEqual(returned(link), .closed)
+        }
+        for retrying in [true, false] {
+            var link = original
+            link.dim(confirmed: true, sample: "before")
+            link.release(retrying: retrying)
+            link.refreshed(sample: "after")
+            XCTAssertEqual(returned(link), .closed)
+        }
+        var link = original
+        link.dim(confirmed: true, sample: "before")
+        var other = state
+        other["sourceEpoch"] = "other"
+        XCTAssertEqual(returned(link, other), .closed)
+        link.dim(confirmed: false, sample: "before")
+        XCTAssertEqual(returned(link), .closed)
     }
 
     func testMangoTimerNeverDisplaysTheClampedSessionOrAdvancesFromAge() throws {

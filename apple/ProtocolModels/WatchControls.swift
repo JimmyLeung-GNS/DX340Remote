@@ -43,10 +43,11 @@ struct WatchLinkLifecycle {
         refreshID = id
     }
 
-    mutating func receivedState(_ id: String) {
-        guard active, refreshID == id else { return }
+    @discardableResult mutating func receivedState(_ id: String) -> Bool {
+        guard active, refreshID == id else { return false }
         refreshID = nil
         canControl = true
+        return true
     }
 }
 
