@@ -2,6 +2,40 @@ import XCTest
 @testable import DXProtocol
 
 final class FramingTests: XCTestCase {
+    func testMusicLyricCompressionOnlyAcceptsOneValidStreamForTheCurrentFile() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("protocol/fixtures/music-lyrics-zlib.json"))
+        let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
+        let encoded = try XCTUnwrap(fixture["encoded"])
+        let key = String(repeating: "a", count: 64)
+        let version = String(repeating: "b", count: 32)
+        let file: [String: Any] = ["format": "music-lrc-zlib", "key": key, "zlib": encoded, "excerpt": false]
+        func read(_ changes: [String: Any] = [:], version: String? = nil) -> [String: Any] {
+            lyricReply("RESULT", data: file.merging(changes) { _, new in new }, key: key,
+                       musicFile: true, version: version)
+        }
+        let local = read()
+        XCTAssertEqual(local.count, 4)
+        XCTAssertEqual(local["format"] as? String, "music-lrc")
+        XCTAssertEqual(local["text"] as? String, fixture["text"])
+        XCTAssertEqual(read(["version": version], version: version)["version"] as? String, version)
+        XCTAssertEqual(read(["key": "stale"])["code"] as? String, "EXPIRED_ITEM")
+        XCTAssertEqual(try XCTUnwrap(read(["zlib": fixture["maximum"]!])["text"] as? String).utf8.count, 40_960)
+        let stream = try XCTUnwrap(Data(base64Encoded: encoded))
+        var corrupt = stream
+        corrupt[6] ^= 1
+        let bad = ["!!!!", String(encoded.dropLast(4)), fixture["overLimit"]!, fixture["invalidUtf8"]!,
+                   (stream + stream).base64EncodedString(), (stream + Data([0])).base64EncodedString(),
+                   corrupt.base64EncodedString(), encoded + "\n", String(repeating: "A", count: 40_964)]
+        for rejected in bad.map({ read(["zlib": $0]) }) + [
+            lyricReply("RESULT", data: file, key: key), read(["excerpt": true]), read(["excerpt": 0]),
+            read(["text": "extra"]), read(["format": "music-lrc"]), read(["version": version]),
+            read(version: version), read(["version": "other"], version: version), read(version: "list")
+        ] {
+            XCTAssertEqual(rejected as? [String: String], ["code": "INVALID_LYRICS"])
+        }
+    }
+
     func testMangoTimeBridgePreservesOriginalDeadlineAfterARefresh() throws {
         let key = String(repeating: "a", count: 64)
         let now = ContinuousClock.now

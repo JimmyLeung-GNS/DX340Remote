@@ -63,6 +63,12 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
             otherSections && !lines.contains("play from start") && !lines.contains("shuffle")
         return (tabs && titleCount == 2 && content, titleCount, tabs)
     }
+    if heading == "lyrics-change" {
+        // The reader must replace the first file without a second tap.
+        let cues = ["first light", "blue water", "signal fires", "open channel", "last marker"].filter { lines.contains($0) }
+        let old = ["glass harbor", "paper boats", "city lights"].contains { lines.contains($0) }
+        return (!old && lines.contains("night crossing") && cues.contains("signal fires") && cues.count >= 2, cues.count, tabs)
+    }
     if heading == "lyrics-reader" {
         // This full-screen route replaces the tabs. Match two actual cues.
         let cues = ["paper boats", "city lights", "before dawn", "river stones"].filter { lines.contains($0) }
@@ -120,6 +126,10 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
     let rendered = expired + ["= Playlists", "& Artists", "d Songs"]
     let cases: [(String, [String], String, Bool)] = [
         ("reader", ["Glass Harbor", "Paper boats", "City lights"], "lyrics-reader", true),
+        ("changed reader", ["Night Crossing", "Signal fires", "Blue water"], "lyrics-change", true),
+        ("mixed reader", ["Night Crossing", "Signal fires", "Blue water", "City lights"], "lyrics-change", false),
+        ("wrong cue", ["Night Crossing", "First light", "Blue water"], "lyrics-change", false),
+        ("old reader", ["Glass Harbor", "Signal fires", "Blue water"], "lyrics-change", false),
         ("fresh album choice", recovered + tabs, "apple-return", true),
         ("section icons", Array(recovered.prefix(3)) + ["• Playlists >", "Artists", "♪ Songs"] + tabs, "apple-return", true),
         ("joined music note", rendered + tabs, "apple-return", true),

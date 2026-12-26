@@ -1,5 +1,11 @@
 # Development verification on GitHub
 
+## 26 December 2026 · Long lyric transfer
+
+The [long lyric update](test-results/2026-12-26-long-lyrics.md) adds a debug simulator capture, `flutter-synthetic-lyrics-change-light.png`. The reader must move from Glass Harbor to Night Crossing with no second tap. A synthetic compressed file passes through the iOS wire decoder. The readiness check requires the new title and Signal fires plus another new cue, rejecting the previous title or words. Widget tests assert the active cue and the stale time. Physical Apple devices require separate checks.
+
+The previous checkpoint [778ac395](https://github.com/JimmyLeung-GNS/DX340Remote/commit/778ac3953f85c519240780c6871101e41a1f7001) passed [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51880440129), [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51880440147) and [staged preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51880440142). That run covered 105 Swift and 1,711 Flutter tests, 38 simulator captures, the Live Lyrics probe, unsigned iPhone build 4 with its matching extension and Watch build 7 with launcher. The staged preflight and simulator passed. The opt-in physical job was skipped.
+
 ## 23 December 2026 · Songs icon in the Apple Music recovery screen
 
 [Staged Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51175149269) confirmed the earlier antenna recognition failure on `8a1a1d3`. On [c2c8fe5](https://github.com/JimmyLeung-GNS/DX340Remote/commit/c2c8fe56e39c313d4bbd64feec4ab2ca2051ff00), [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51180076710) passed. [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51180076777) and [staged Mac preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51180616532) passed 1,451 Flutter tests and the three Music folder checks. Both failed to recognize the new Apple recovery screen. The captured image shows Songs beside a musical note. Vision read this as `d songs` on 29 complete frames across the two runs.

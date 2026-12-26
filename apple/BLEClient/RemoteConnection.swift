@@ -681,6 +681,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         let id: String
         let key: String
         let field: String
+        let version: String?
         let reply: ([String: Any]) -> Void
     }
     @ObservationIgnored private var lyricsRequest: LyricsRequest?
@@ -705,7 +706,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         guard let id = pending.first(where: { $0.value == "GET_LYRICS" })?.key else {
             reply(["code": "SOURCE_NOT_READY"]); return
         }
-        lyricsRequest = LyricsRequest(owner: owner, id: id, key: key, field: field, reply: reply)
+        lyricsRequest = LyricsRequest(owner: owner, id: id, key: key, field: field, version: version, reply: reply)
     }
     func cancelLyrics(for owner: UUID? = nil) {
         guard let request = lyricsRequest, owner == nil || request.owner == owner else { return }
@@ -718,7 +719,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         guard authorized, state[request.field] as? String == request.key else {
             request.reply(["code": "EXPIRED_ITEM"]); return
         }
-        request.reply(lyricReply(type, data: data, key: request.key))
+        request.reply(lyricReply(type, data: data, key: request.key,
+                                 musicFile: request.field == "musicLyricsKey", version: request.version))
     }
     private func retireQueue() {
         queue = []; queueRevision = ""; queuePage = [:]
@@ -746,6 +748,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         if type == "ADJUST_VOLUME" && volumeReadPending { status = "Checking player volume…"; return }
         let id = requestSequence.next(bootstrap: bootstrap)
         var payload = args
+        if type == "AUTHORIZE" || type == "REQUEST_CONTROL" {
+            payload[MusicLyricCompression.capability] = true
+        }
         if type == "AUTHORIZE" || type == "REQUEST_CONTROL" || type == "GET_STATE" {
             payload["mangoTime"] = visible
         }

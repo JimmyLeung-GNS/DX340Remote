@@ -19,6 +19,7 @@ RemoteBridge presentationFor(String mode) {
   }
   return switch (mode) {
     'player-detail' => LyricCaptureBridge(),
+    'lyrics-change' => LyricChangeCapture(),
     'volume-player' ||
     'lyrics-reader' => LyricCaptureBridge(playerVolume: true),
     'volume-low' ||
@@ -159,6 +160,7 @@ Future<void> main() async {
   runApp(DX340App(remote: remote));
   if (bridge is MusicCaptureBridge) await bridge.present(remote);
   if (mode == 'lyrics-reader') await openLyricFixture(remote);
+  if (bridge is LyricChangeCapture) await bridge.present(remote);
   if (bridge is VolumeCaptureBridge || mode == 'volume-player') {
     await showVolumeControls();
   }

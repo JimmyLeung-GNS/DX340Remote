@@ -2,6 +2,11 @@ import Foundation
 #if canImport(CoreFoundation)
 import CoreFoundation
 #endif
+#if canImport(zlib)
+import zlib
+#elseif !os(Windows)
+#error("The Apple SDK zlib module is required for local lyrics")
+#endif
 
 func isBoolean(_ number: NSNumber) -> Bool {
     #if canImport(CoreFoundation)
@@ -73,10 +78,47 @@ struct MangoTimerSample: Equatable {
     }
 }
 
-/// Only an explicit miss can open the Apple Music panel after a local read.
-/// Reject mismatched results and mixed error/text payloads before bridging.
-func lyricReply(_ type: String, data: [String: Any], key: String) -> [String: Any] {
-    if type == "RESULT", data["code"] == nil, data["key"] as? String == key { return data }
+/// A single zlib stream with its checksum, no trailing bytes, and a fixed output
+/// bound. A truncated packet must never be displayed as a complete document.
+enum MusicLyricCompression {
+    static let capability = "musicLyricsZlib"
+    static let format = "music-lrc-zlib"
+    static let maximum = 40_960
+
+    static func unpack(_ value: String) -> String? {
+        #if canImport(zlib)
+        guard (4...maximum).contains(value.utf8.count), value.utf8.count % 4 == 0,
+              let bytes = Data(base64Encoded: value), bytes.base64EncodedString() == value else { return nil }
+        var output = [UInt8](repeating: 0, count: maximum + 1)
+        var count = uLongf(output.count)
+        var consumed = uLong(bytes.count)
+        let status = bytes.withUnsafeBytes { input in
+            uncompress2(&output, &count, input.bindMemory(to: UInt8.self).baseAddress, &consumed)
+        }
+        guard status == Z_OK, Int(consumed) == bytes.count, (1...maximum).contains(Int(count)) else { return nil }
+        return String(bytes: output.prefix(Int(count)), encoding: .utf8)
+        #else
+        return nil
+        #endif
+    }
+}
+
+/// Reject stale, mixed, malformed or wrong-version results before exposing any words.
+func lyricReply(_ type: String, data: [String: Any], key: String, musicFile: Bool = false,
+                version: String? = nil) -> [String: Any] {
+    if type == "RESULT", data["code"] == nil, data["key"] as? String == key {
+        let compressed = data["format"] as? String == MusicLyricCompression.format
+        if !compressed && data["zlib"] == nil { return data }
+        guard compressed, musicFile, version != "list",
+              data.count == (version == nil ? 4 : 5),
+              data["version"] as? String == version,
+              let excerpt = data["excerpt"] as? NSNumber, isBoolean(excerpt), !excerpt.boolValue,
+              let encoded = data["zlib"] as? String, let text = MusicLyricCompression.unpack(encoded)
+        else { return ["code": "INVALID_LYRICS"] }
+        var reply: [String: Any] = ["key": key, "format": "music-lrc", "text": text, "excerpt": false]
+        if let version { reply["version"] = version }
+        return reply
+    }
     if type == "ERROR", data.count == 1, data["code"] is String { return data }
     return ["code": "EXPIRED_ITEM"]
 }

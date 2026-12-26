@@ -8,6 +8,7 @@ param(
     [string]$SwiftCompiler = 'swiftc.exe',
     [string]$PlatformDeveloper,
     [string]$Runtime,
+    [string]$ZlibRoot,
     [switch]$LyricsOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -59,6 +60,18 @@ try {
     $env:SDKROOT = $sdk
     $env:SWIFT_MODULECACHE_PATH = Join-Path $run 'swift-cache'
     $env:CLANG_MODULE_CACHE_PATH = Join-Path $run 'clang-cache'
+    # Optional local x64 zlib development install. Apple builds use the SDK
+    # module directly. Do not download binaries or change the machine PATH.
+    if ($ZlibRoot) {
+        $header = (Resolve-Path -LiteralPath (Join-Path $ZlibRoot 'include/zlib.h')).Path.Replace('\','/')
+        $importLib = (Resolve-Path -LiteralPath (Join-Path $ZlibRoot 'lib/zlib.lib')).Path
+        $binary = (Resolve-Path -LiteralPath (Join-Path $ZlibRoot 'bin/zlib.dll')).Path
+        $env:Path = (Split-Path -Parent $binary) + ';' + $env:Path
+        $zModule = New-Item -ItemType Directory -Path (Join-Path $run 'zlib')
+        ('module zlib [system] { header "' + $header + '" link "zlib" export * }') |
+            Set-Content -LiteralPath (Join-Path $zModule.FullName 'module.modulemap') -Encoding utf8NoBOM
+        $flags += @('-I', $zModule.FullName, '-L', (Split-Path -Parent $importLib), '-l', 'zlib')
+    }
 
     # Parse the bridge and native clients for syntax only. This cannot check
     # the Apple SDK imports, SwiftUI types or Bluetooth behavior.
@@ -92,7 +105,11 @@ try {
                 continue
             }
             if ($LyricsOnly -and $class -eq 'FramingTests' -and
-                $name -notmatch '^test(MangoTime|PlaybackAge|OnlyACleanError|ExpiredFragments|LargeReply|PageAndControl|OtherMessages|TotalLifetime|FullLimit|SharedFixtures)') {
+                $name -notmatch '^test(MusicLyricCompression|MangoTime|PlaybackAge|OnlyACleanError|ExpiredFragments|LargeReply|PageAndControl|OtherMessages|TotalLifetime|FullLimit|SharedFixtures)') {
+                continue
+            }
+            if ($name -like 'testMusicLyricCompression*' -and !$ZlibRoot) {
+                Write-Host 'Skipping the zlib fixture. Supply -ZlibRoot for compressed lyric verification.'
                 continue
             }
             $total++

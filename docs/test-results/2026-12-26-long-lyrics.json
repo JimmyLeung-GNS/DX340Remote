@@ -1,0 +1,326 @@
+{
+  "dateHKT": "2026-12-26",
+  "baseCommit": "778ac3953f85c519240780c6871101e41a1f7001",
+  "installedApkSha256": {
+    "Companion": {
+      "before": "4b238f85f5174a92e1bbe32aa18c4658a1416002e97a0f6641cf749eae5dc765",
+      "after": "b391220a5d7d81c7dd81bcb5bfdae3e6308d3e90051ff65772283632c9878c65",
+      "matchingOriginalSigner": true
+    },
+    "Remote": {
+      "before": "7a85e969120e8ff04df5a1114f40a291d11c4c11a24e7bc7b8246942ae5fd254",
+      "after": "54ddc04418530405903f6422a0b813945218d00b43ae641b0ad9b87fd68a8a2e",
+      "matchingOriginalSigner": true
+    }
+  },
+  "scope": {
+    "physical": [
+      "DX340",
+      "Pixel 9a",
+      "approved Windows BLE diagnostics"
+    ],
+    "usbPower": true,
+    "strictRadioIsolation": false,
+    "swift": "portable model on Windows",
+    "iPhoneVerified": false,
+    "watchVerified": false,
+    "headphoneAudibilityVerified": false
+  },
+  "previousAttempts": {
+    "preflight": "ADB hierarchy did not settle",
+    "duringTrackChange": "TimeoutError",
+    "limitMs": 30000
+  },
+  "windowsBle": {
+    "protection": "ENCRYPTION_AND_AUTHENTICATION",
+    "attMtu": 517,
+    "pausedPlain": {
+      "row": 8,
+      "matchedBytes": 18066,
+      "timedRows": 188,
+      "compressedBytes": null,
+      "base64Bytes": null,
+      "fragments": 38,
+      "requestMs": 28422,
+      "assemblyMs": 22250
+    },
+    "pausedCompressed": {
+      "row": 8,
+      "matchedBytes": 18066,
+      "timedRows": 188,
+      "compressedBytes": 7388,
+      "base64Bytes": 9852,
+      "fragments": 21,
+      "requestMs": 9750,
+      "assemblyMs": 3968
+    },
+    "duringPlayback": [
+      {
+        "row": 7,
+        "matchedBytes": 1745,
+        "timedRows": 49,
+        "compressedBytes": 894,
+        "base64Bytes": 1192,
+        "fragments": 3,
+        "requestMs": 6469,
+        "assemblyMs": 485
+      },
+      {
+        "row": 8,
+        "matchedBytes": 18066,
+        "timedRows": 188,
+        "compressedBytes": 7388,
+        "base64Bytes": 9852,
+        "fragments": 21,
+        "requestMs": 8781,
+        "assemblyMs": 4812
+      },
+      {
+        "row": 9,
+        "matchedBytes": 1684,
+        "timedRows": 42,
+        "compressedBytes": 747,
+        "base64Bytes": 996,
+        "fragments": 3,
+        "requestMs": 4578,
+        "assemblyMs": 421
+      }
+    ]
+  },
+  "naturalChanges": [
+    {
+      "newRow": 8,
+      "mediaSessionPositionMs": 263311,
+      "connected": true
+    },
+    {
+      "newRow": 9,
+      "mediaSessionPositionMs": 593380,
+      "connected": true
+    }
+  ],
+  "pixelLyrics": [
+    {
+      "row": 7,
+      "checks": 10,
+      "readingWithoutOldText": 0,
+      "matchedVisibleLines": 10,
+      "activeCueMs": [
+        82897,
+        111527,
+        145282,
+        204562
+      ]
+    },
+    {
+      "row": 8,
+      "checks": 21,
+      "readingWithoutOldText": 1,
+      "matchedVisibleLines": 20,
+      "activeCueMs": [
+        10500,
+        16200,
+        24470,
+        55120,
+        90050,
+        120660,
+        212120,
+        274960,
+        279100,
+        305950,
+        337880,
+        368670,
+        422330,
+        452010,
+        484110,
+        514090,
+        542590,
+        572390
+      ]
+    },
+    {
+      "row": 9,
+      "checks": 6,
+      "readingWithoutOldText": 1,
+      "matchedVisibleLines": 5,
+      "activeCueMs": [
+        31731,
+        39722
+      ]
+    }
+  ],
+  "pairedClocks": {
+    "all": {
+      "mangoAndPixel": {
+        "attempted": 93,
+        "same": 67,
+        "oneSecondApart": 21,
+        "omitted": 5
+      },
+      "mangoAndSwiftReplay": {
+        "attempted": 93,
+        "same": 71,
+        "oneSecondApart": 16,
+        "omitted": 6
+      },
+      "pixelAndSwiftReplay": {
+        "attempted": 93,
+        "same": 85,
+        "oneSecondApart": 5,
+        "omitted": 3
+      }
+    },
+    "nearSixFifty": {
+      "mangoAndPixel": {
+        "attempted": 18,
+        "same": 16,
+        "oneSecondApart": 2,
+        "omitted": 0
+      },
+      "mangoAndSwiftReplay": {
+        "attempted": 18,
+        "same": 16,
+        "oneSecondApart": 2,
+        "omitted": 0
+      },
+      "pixelAndSwiftReplay": {
+        "attempted": 18,
+        "same": 18,
+        "oneSecondApart": 0,
+        "omitted": 0
+      }
+    },
+    "burstSeconds": [
+      {
+        "mango": 402,
+        "pixel": 402,
+        "swiftReplay": 402
+      },
+      {
+        "mango": 403,
+        "pixel": 403,
+        "swiftReplay": 403
+      },
+      {
+        "mango": 404,
+        "pixel": 404,
+        "swiftReplay": 404
+      },
+      {
+        "mango": 405,
+        "pixel": 405,
+        "swiftReplay": 405
+      },
+      {
+        "mango": 406,
+        "pixel": 406,
+        "swiftReplay": 406
+      },
+      {
+        "mango": 407,
+        "pixel": 407,
+        "swiftReplay": 407
+      },
+      {
+        "mango": 408,
+        "pixel": 408,
+        "swiftReplay": 408
+      },
+      {
+        "mango": 410,
+        "pixel": 409,
+        "swiftReplay": 409
+      },
+      {
+        "mango": 411,
+        "pixel": 410,
+        "swiftReplay": 410
+      },
+      {
+        "mango": 411,
+        "pixel": 411,
+        "swiftReplay": 411
+      },
+      {
+        "mango": 412,
+        "pixel": 412,
+        "swiftReplay": 412
+      },
+      {
+        "mango": 413,
+        "pixel": 413,
+        "swiftReplay": 413
+      },
+      {
+        "mango": 414,
+        "pixel": 414,
+        "swiftReplay": 414
+      },
+      {
+        "mango": 415,
+        "pixel": 415,
+        "swiftReplay": 415
+      },
+      {
+        "mango": 416,
+        "pixel": 416,
+        "swiftReplay": 416
+      },
+      {
+        "mango": 417,
+        "pixel": 417,
+        "swiftReplay": 417
+      },
+      {
+        "mango": 418,
+        "pixel": 418,
+        "swiftReplay": 418
+      },
+      {
+        "mango": 419,
+        "pixel": 419,
+        "swiftReplay": 419
+      }
+    ]
+  },
+  "swiftReplay": {
+    "frames": 953,
+    "messages": 913,
+    "timerCount": 898,
+    "invalidTimer": 0,
+    "labelChecks": 898,
+    "cleared": 2,
+    "rows": [
+      7,
+      8,
+      9
+    ]
+  },
+  "endOfRun": {
+    "item": 9,
+    "mangoPositionMs": 45804,
+    "mangoLabel": "00:45",
+    "pixelLabel": "Elapsed 0:45 of 3:12, last reported",
+    "swiftLabel": "00:45",
+    "subscribers": 1
+  },
+  "afterRestoring": {
+    "mango": {
+      "paused": true,
+      "sameRecording": true,
+      "beforeMs": 46014,
+      "afterMs": 44797
+    },
+    "row": 21,
+    "appleMusic": {
+      "paused": true,
+      "sameRecording": true,
+      "beforeMs": 33185,
+      "afterMs": 33185
+    },
+    "unchangedInventoryExcept": [
+      "APK digests",
+      "Mango position"
+    ]
+  }
+}

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dx340_phone/lyrics.dart';
@@ -143,6 +144,53 @@ void main() {
     },
   );
 
+  testWidgets('iPhone capture replaces old words and follows Mango at 6:50', (
+    t,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    t.view.physicalSize = const Size(402, 874);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    const channel = MethodChannel('org.dx340.remote/commands');
+    final messenger = t.binding.defaultBinaryMessenger;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      final encoded = call.arguments['zlib'] as String;
+      return {
+        'key': '8' * 64,
+        'format': 'music-lrc',
+        'excerpt': false,
+        'text': utf8.decode(zlib.decode(base64Decode(encoded))),
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final bridge = presentationFor('lyrics-change') as LyricChangeCapture;
+    final r = Remote(bridge);
+    await t.pumpWidget(DX340App(remote: r));
+    final changing = bridge.present(r);
+    for (var i = 0; i < 20; i++) {
+      await t.pump(const Duration(milliseconds: 80));
+    }
+    await changing;
+    expect(bridge.reads, ['7' * 64, '8' * 64]);
+    expect(calls, ['lyricDecodeProbe']);
+    expect(find.text('Night Crossing').hitTestable(), findsOneWidget);
+    expect(find.text('City lights'), findsNothing);
+    expect(find.text('Paper boats'), findsNothing);
+    expect(find.text('Open current lyrics'), findsNothing);
+    expect(find.text('6:50'), findsOneWidget);
+    expect(find.text('9:54'), findsOneWidget);
+    final active = find.byKey(const ValueKey('lyric-current')).hitTestable();
+    expect(t.widget<Text>(active).data, 'Signal fires');
+    expect(find.text('燈火').hitTestable(), findsOneWidget);
+    await t.pump(const Duration(seconds: 3));
+    expect(find.text('Last 6:50'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   test(
     'simulator presentations resolve to isolated read-only bridges',
     () async {
@@ -150,6 +198,7 @@ void main() {
         'player-detail': 'player',
         'volume-player': 'player',
         'lyrics-reader': 'player',
+        'lyrics-change': 'player',
         'volume-low': 'player',
         'volume-high': 'player',
         'covers-seed': 'library',

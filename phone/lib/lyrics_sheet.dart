@@ -613,6 +613,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   }
 
   String get _emptyTitle => switch (textValue(_received?['code'])) {
+    'INVALID_LYRICS' => 'Couldn’t read lyrics',
     'SOURCE_TIMEOUT' => 'Lyrics check timed out',
     'UI_BUSY' || 'SOURCE_BUSY' => 'Player busy',
     'STALE_LIBRARY' || 'MUSIC_FOLDER_UNAVAILABLE' => 'Can’t read Music',
@@ -624,6 +625,8 @@ class _LyricsPageState extends State<_LyricsPage> {
   };
 
   String get _status => switch (textValue(_received?['code'])) {
+    'INVALID_LYRICS' =>
+      'The file didn’t arrive intact. Try again to read it from Music.',
     'PHONE_ONLY' when r.panelLyricsKey.isNotEmpty =>
       'Add a full LRC or text file and save it on this phone. Reading it offline keeps the player asleep.',
     'PHONE_ONLY' when r.musicLyrics =>

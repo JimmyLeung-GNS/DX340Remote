@@ -1,6 +1,7 @@
 package org.dx340.remote.sources
 
 import org.json.JSONObject
+import org.dx340.remote.protocol.MusicLyricCompression
 import java.util.UUID
 
 /** One observation shared across the recipients of a source change. */
@@ -65,10 +66,22 @@ class StateSample internal constructor(
  * Delivery history belongs to one authorized connection. A new grant or a
  * refresh on another screen must never move this controller's baseline.
  */
-class StateChanges(val watchUpdates: Boolean = false, private val watchLyrics: Boolean = false) {
+class StateChanges(val watchUpdates: Boolean = false, private val watchLyrics: Boolean = false,
+                   private val musicLyricsZlib: Boolean = false) {
     private var previous: StateSample.Key? = null
     private var revision: String? = null
     private var idle = false
+
+    /** The lookup may be shared. Each remote gets its own negotiated representation. */
+    fun lyricPayload(data: JSONObject): JSONObject {
+        if (!musicLyricsZlib || data.opt("format") != "music-lrc" || data.opt("excerpt") != false) return data
+        val text = data.opt("text") as? String ?: return data
+        val compressed = MusicLyricCompression.pack(text) ?: return data
+        return JSONObject().put("key", data.getString("key")).put("format", MusicLyricCompression.FORMAT)
+            .put("zlib", compressed).put("excerpt", false).apply {
+                if (data.has("version")) put("version", data.getString("version"))
+            }
+    }
 
     fun dim() {
         if (watchUpdates) idle = true

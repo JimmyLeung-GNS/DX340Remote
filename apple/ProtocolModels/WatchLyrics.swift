@@ -89,6 +89,7 @@ struct WatchLyricTrack: Hashable, Identifiable {
     static func readNotice(_ code: String?) -> String {
         switch code {
         case "LYRICS_UNAVAILABLE": return "No matching LRC in Music."
+        case "INVALID_LYRICS": return "File incomplete. Try again."
         case "SOURCE_TIMEOUT": return "Music check timed out."
         case "UI_BUSY", "SOURCE_BUSY": return "Player busy. Try again."
         case "EXPIRED_ITEM": return "Song changed."

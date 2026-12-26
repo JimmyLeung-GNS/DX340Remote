@@ -17,6 +17,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 import org.dx340.remote.protocol.RequestJournal
+import org.dx340.remote.protocol.MusicLyricCompression
 import org.dx340.remote.protocol.RequestSequence
 import org.dx340.remote.protocol.ControllerSession
 import org.dx340.remote.protocol.ControlProposal
@@ -301,7 +302,8 @@ class RemoteModel(private val context: Context) {
     }
     // A one-shot method reply keeps lyric text out of model snapshots, logs,
     // notification state and disk. The shared screen drops it on dismissal.
-    private data class LyricsRequest(val id: String, val key: String, val field: String, val reply: (JSONObject) -> Unit)
+    private data class LyricsRequest(val id: String, val key: String, val field: String, val version: String?,
+                                     val reply: (JSONObject) -> Unit)
     private var lyricsRequest: LyricsRequest? = null
     fun readLyrics(key: String, musicFile: Boolean = false, version: String? = null, reply: (JSONObject) -> Unit) {
         val field = if (musicFile) "musicLyricsKey" else "lyricsKey"
@@ -317,7 +319,7 @@ class RemoteModel(private val context: Context) {
         })
         val id = pending.entries.singleOrNull { it.value == "GET_LYRICS" }?.key
             ?: return reply(JSONObject().put("code", "SOURCE_NOT_READY"))
-        lyricsRequest = LyricsRequest(id, key, field, reply)
+        lyricsRequest = LyricsRequest(id, key, field, version, reply)
     }
     fun cancelLyrics() {
         val request = lyricsRequest ?: return
@@ -328,7 +330,7 @@ class RemoteModel(private val context: Context) {
         val request = lyricsRequest?.takeIf { it.id == id } ?: return
         lyricsRequest = null
         val valid = authorized && state.opt(request.field) == request.key
-        request.reply(if (valid) lyricReply(type, data, request.key)
+        request.reply(if (valid) lyricReply(type, data, request.key, request.field == "musicLyricsKey", request.version)
             else JSONObject().put("code", "EXPIRED_ITEM"))
     }
     private fun retireQueue() {
@@ -354,8 +356,13 @@ class RemoteModel(private val context: Context) {
         val renew = type == "PLAY_ITEM" && assistedReady && library.optBoolean("uiAssisted") &&
             AssistedPageUse.tracks(state.optString("source"), args.optString("item"), true,
                 args.optString("revision"), library.optString("revision"))
-        val payload = if (renew) JSONObject(args.toString()).put("renewPage", true)
-            else mangoTimer.arguments(type, args, mangoTimeObserver != null)
+        val payload = when {
+            renew -> JSONObject(args.toString()).put("renewPage", true)
+            type == "AUTHORIZE" || type == "REQUEST_CONTROL" ->
+                JSONObject(mangoTimer.arguments(type, args, mangoTimeObserver != null).toString())
+                    .put(MusicLyricCompression.CAPABILITY, true)
+            else -> mangoTimer.arguments(type, args, mangoTimeObserver != null)
+        }
         val request = JSONObject().put("v", 1).put("id", id).put("type", type).put("hostEpoch", epoch)
             .put("source", state.optString("source")).put("sourceEpoch", state.optString("sourceEpoch")).put("args", payload)
         if (type == "BROWSE" || type in mutations) mangoStopped = false

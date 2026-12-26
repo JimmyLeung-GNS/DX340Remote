@@ -20,6 +20,7 @@ import org.dx340.remote.protocol.RequestSequence
 import org.dx340.remote.protocol.RoutingPolicy
 import org.dx340.remote.protocol.JsonEnvelopeGuard
 import org.dx340.remote.protocol.MutationGate
+import org.dx340.remote.protocol.MusicLyricCompression
 import org.dx340.remote.protocol.ReplyAccess
 import org.dx340.remote.protocol.ReplyBudget
 import org.dx340.remote.protocol.ReplyPriority
@@ -431,7 +432,8 @@ class HostService : Service() {
         val delivery = updates.getOrPut(lease) {
             val args = request.optJSONObject("args")
             StateChanges(watchUpdates = args?.opt("watchUpdates") == true,
-                watchLyrics = args?.opt("watchLyrics") == true)
+                watchLyrics = args?.opt("watchLyrics") == true,
+                musicLyricsZlib = args?.opt(MusicLyricCompression.CAPABILITY) == true)
         }
         val timer = request.optJSONObject("args")?.opt("mangoTime") as? Boolean
         if (timer != null) mangoTimer.set(lease, timer)
@@ -685,8 +687,10 @@ class HostService : Service() {
                             sources.lyrics(key, {
                                 authorized(device, requestLease)
                             }, musicFile, version, requestLease) { data, error ->
-                                if (error == null && data != null) respond("RESULT", data)
-                                else respond("ERROR", JSONObject().put("code", error ?: "LYRICS_UNAVAILABLE"))
+                                if (error == null && data != null) {
+                                    val local = musicFile && version != "list"
+                                    respond("RESULT", if (local) delivery.lyricPayload(data) else data)
+                                } else respond("ERROR", JSONObject().put("code", error ?: "LYRICS_UNAVAILABLE"))
                                 // Both kinds of lyric reads are single-use. Duplicate IDs cannot reopen
                                 // the player, retain lyric text or display the old track.
                                 ledger.finish(id, encodeReply(request, "ERROR", JSONObject().put("code", "EXPIRED_ITEM")))

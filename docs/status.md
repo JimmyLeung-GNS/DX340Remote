@@ -1,5 +1,11 @@
 # Implementation status
 
+## 26 December 2026 · 11:09 HKT · Long offline lyrics and the 09:54 recording
+
+[Device checks, timeout, repeat and next steps](test-results/2026-12-26-long-lyrics.md). Companion `b391220a…` and Pixel 0.2.0 (5) `54ddc044…` are installed. An approved second reader timed out on the 18,066-byte file before the transfer change. Both readers received it on the repeat. The Pixel followed two natural changes, cleared the old words and showed the next local lyrics without another tap. All 88 readable paired clocks were within one second of Mango, including the 06:50 sequence. Five pairs were incomplete.
+
+Windows passed 1,578 filtered Flutter tests, 152 focused Android results and 33 portable Swift tests with zlib. The Windows BLE receiver and Swift replay are separate from the [pending physical iPhone build 5 and Watch build 7](test-results/2026-12-26-long-lyrics.md#apple-devices). Missing lyrics still need an available local file. Both players are paused. The following entries describe earlier builds.
+
 ## 26 December 2026 · 09:54 HKT · Two readers and the Mango clock
 
 [Reproduction, fixed builds and measurements](test-results/2026-12-26-concurrent-lyrics.md). Two simultaneous readers could get different results for the same local lyrics. After the Companion fix, both the approved Windows BLE client and Pixel returned the right file in both request orders. The installed Pixel build 4 kept the paused time visible during loading and followed four natural Mango changes. All 21 readable comparisons were within a second of Mango. Two more were incomplete. The stale label and saved copy survived their respective checks. An Apple Music recording without matching local words still needs an offline copy.

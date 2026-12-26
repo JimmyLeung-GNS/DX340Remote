@@ -1,4 +1,7 @@
 // Synthetic presentation-only state. This file is excluded from the ordinary target.
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:dx340_phone/lyric_store.dart';
 import 'package:dx340_phone/lyrics.dart';
 import 'package:dx340_phone/remote.dart';
@@ -89,6 +92,105 @@ class LyricCaptureBridge implements RemoteBridge {
             : {'verified': false, 'current': 36},
       },
     };
+  }
+}
+
+/// Open the real reader once, change recordings under it and exercise the
+/// simulator's Swift decoder without a BLE connection or any private files.
+class LyricChangeCapture implements RemoteBridge {
+  bool _changed = false;
+  final reads = <String>[];
+
+  @override
+  Stream<dynamic> get events => const Stream.empty();
+
+  Future<Json> _snapshot() async {
+    final base = object(await LyricCaptureBridge().call('snapshot'));
+    final state = object(base['state']);
+    return {
+      ...base,
+      'stateSampleId': _changed ? 'later' : 'first',
+      'mangoTimeDirect': true,
+      'state': {
+        ...state,
+        'capabilities': {
+          ...object(state['capabilities']),
+          'canReadMusicLyrics': true,
+        },
+        'musicLyricsKey': (_changed ? '8' : '7') * 64,
+        'lyricsClockKey': (_changed ? 'd' : 'a') * 64,
+        'title': _changed ? 'Night Crossing' : 'Glass Harbor',
+        // The MediaSession reports the end even though Mango is at 6:50.
+        'position': _changed ? 594000 : 1000,
+        'duration': _changed ? 594000 : 201000,
+        'playbackState': 3,
+        'playing': true,
+        'playbackSpeed': 1,
+      },
+    };
+  }
+
+  @override
+  Future<dynamic> call(String method, [Json args = const {}]) async {
+    if (method == 'captureTab') return 'player';
+    if (method == 'resume') return null;
+    if (method == 'snapshot') return _snapshot();
+    final key = (_changed ? '8' : '7') * 64;
+    if (method != 'lyrics' ||
+        args.length != 2 ||
+        args['key'] != key ||
+        args['musicFile'] != true ||
+        reads.contains(key)) {
+      throw StateError('Expected one local read per recording.');
+    }
+    reads.add(key);
+    if (!_changed) {
+      return {
+        'key': key,
+        'format': 'music-lrc',
+        'excerpt': false,
+        'text': '[00:00]Paper boats\n[00:01]City lights',
+      };
+    }
+    final file = [
+      for (var i = 0; i < 130; i++)
+        '[${i ~/ 30}:${(i % 30 * 2).toString().padLeft(2, '0')}]River marker $i',
+      '[06:30]First light',
+      '[06:40]Blue water',
+      '[06:50]Signal fires',
+      '[06:50]燈火',
+      '[08:25]Open channel',
+      '[09:53]Last marker',
+    ].join('\n');
+    final reply = object(
+      await NativeBridge().call('lyricDecodeProbe', {
+        'zlib': base64Encode(zlib.encode(utf8.encode(file))),
+      }),
+    );
+    if (reply['text'] != file || reply['key'] != key) {
+      throw StateError('Swift did not return the complete synthetic file.');
+    }
+    return reply;
+  }
+
+  Future<void> present(Remote remote) async {
+    await openLyricFixture(remote);
+    for (var frame = 0; frame < 450; frame++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (remote.lyrics?['local'] == null) continue;
+      _changed = true;
+      remote.accept(await _snapshot());
+      remote.accept({
+        'bridgeVersion': 1,
+        'kind': 'mangoTime',
+        'key': 'd' * 64,
+        'stateSampleId': 'later',
+        'position': 410000,
+        'stale': false,
+      });
+      return;
+    }
+    throw StateError('The first local file was never loaded.');
   }
 }
 

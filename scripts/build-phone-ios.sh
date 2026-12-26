@@ -172,7 +172,7 @@ for mode in covers-seed covers-reopen; do
     capture Playlists "artifacts/flutter-synthetic-$mode-light.png"
 done
 # Isolated track fixtures have no real query, remote or Bluetooth actions.
-for mode in songs-result songs-empty playlist-actions player-detail volume-player lyrics-reader music-partial music-waiting music-return apple-return; do
+for mode in songs-result songs-empty playlist-actions player-detail volume-player lyrics-reader lyrics-change music-partial music-waiting music-return apple-return; do
     xcrun simctl terminate "$simulator" org.dx340.remote.ios 2>/dev/null || true
     xcrun simctl launch "$simulator" org.dx340.remote.ios "--capture-tab=$mode" >> artifacts/flutter-browsing-fixture-launch.txt 2>&1
     capture "$mode" "artifacts/flutter-synthetic-$mode-light.png"

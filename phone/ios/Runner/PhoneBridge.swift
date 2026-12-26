@@ -183,6 +183,18 @@ import UniformTypeIdentifiers
         case "snapshot": result(snapshot()); return
         case "pickLyricsFile": openLyricsFile(result); return
         #if DEBUG && targetEnvironment(simulator)
+        case "lyricDecodeProbe":
+            // Use the production wire decoder in this one synthetic capture.
+            // Never access a player, the saved lyric directory or the network.
+            guard ProcessInfo.processInfo.arguments.contains("--capture-tab=lyrics-change"),
+                  let encoded = args["zlib"] as? String, encoded.utf8.count <= 4096 else {
+                result(FlutterMethodNotImplemented); return
+            }
+            let key = String(repeating: "8", count: 64)
+            result(lyricReply("RESULT", data: [
+                "key": key, "format": "music-lrc-zlib", "excerpt": false, "zlib": encoded
+            ], key: key, musicFile: true))
+            return
         case "liveLyricsProbe":
             guard ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--capture-tab=report-") }) else {
                 result(FlutterMethodNotImplemented); return

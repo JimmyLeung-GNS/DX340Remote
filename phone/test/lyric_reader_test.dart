@@ -466,6 +466,32 @@ void _followSongTests(TargetPlatform platform) {
 
   for (final apple in [false, true]) {
     testWidgets(
+      '$platform rejects an incomplete file and retries only Music, Apple $apple',
+      (t) async {
+        final (_, bridge, store) = await _mount(
+          t,
+          platform,
+          initial: _versionsState(apple: apple),
+          response: {'code': 'INVALID_LYRICS'},
+        );
+        expect(find.text('Couldn’t read lyrics'), findsOneWidget);
+        expect(find.textContaining('didn’t arrive intact'), findsOneWidget);
+        expect(find.text('No offline lyrics yet'), findsNothing);
+        expect(find.textContaining('No exact match'), findsNothing);
+        await t.pump(const Duration(seconds: 40));
+        expect(bridge.calls, hasLength(1));
+        bridge.response = _local();
+        await _tap(t, find.text('Try again'));
+        expect(find.text('First cue'), findsOneWidget);
+        expect(find.text('Couldn’t read lyrics'), findsNothing);
+        expect(bridge.calls.map((c) => c.$1), ['lyrics', 'lyrics']);
+        expect(bridge.calls.every((c) => c.$2['musicFile'] == true), isTrue);
+        expect(store.writes, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
       '$platform offline read timeout is not a missing file, Apple $apple',
       (t) async {
         final (_, bridge, store) = await _mount(
@@ -521,6 +547,68 @@ void _followSongTests(TargetPlatform platform) {
       expect(find.text('After the gap'), findsOneWidget);
       expect(bridge.calls, hasLength(2));
       expect(bridge.calls.last.$2, {'key': '9' * 64, 'musicFile': true});
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    '$platform follows a long Music file using the live clock after the transfer',
+    (t) async {
+      final wait = Completer<Json>();
+      final (r, bridge, store) = await _mount(
+        t,
+        platform,
+        initial: _musicState(),
+        response: _local(),
+      );
+      bridge.read = (_) => wait.future;
+      final next = _nextSong('Long concert', 'd', '8')
+        ..['mangoTimeDirect'] = true;
+      next['state'].addAll({
+        'playing': true,
+        'playbackState': 3,
+        'playbackSpeed': 1,
+        'position': 594000,
+        'duration': 594000,
+      });
+      void observe(int ms) => r.accept({
+        'bridgeVersion': 1,
+        'kind': 'mangoTime',
+        'key': 'd' * 64,
+        'stateSampleId': next['stateSampleId'],
+        'position': ms,
+        'stale': false,
+      });
+      r.accept(next);
+      await t.pump(const Duration(milliseconds: 750));
+      await t.pump();
+      expect(find.text('First cue'), findsNothing);
+      observe(2000);
+      await t.pump(const Duration(seconds: 14));
+      expect(find.text('Last 0:02'), findsOneWidget);
+      expect(find.text('Reading .lrc from Music'), findsOneWidget);
+      final text = List.generate(188, (i) {
+        final sec = 2 + i * 3;
+        return '[0${sec ~/ 60}:${(sec % 60).toString().padLeft(2, '0')}]Cue $i ${'x' * 81}';
+      }).join('\n');
+      expect(utf8.encode(text).length, greaterThan(17000));
+      observe(16000);
+      wait.complete(_local(text)..['key'] = '8' * 64);
+      await t.pump();
+      await t.pump();
+      String? cue() =>
+          t.widget<Text>(find.byKey(const ValueKey('lyric-current'))).data;
+      expect(cue(), startsWith('Cue 4 '));
+      observe(410000);
+      await t.pump();
+      await t.pump();
+      expect(find.text('6:50'), findsOneWidget);
+      expect(find.text('9:54'), findsOneWidget);
+      expect(cue(), startsWith('Cue 136 '));
+      await t.pump(const Duration(seconds: 3));
+      expect(find.text('Last 6:50'), findsOneWidget);
+      expect(bridge.calls.map((e) => e.$1), ['lyrics', 'lyrics']);
+      expect(store.writes, 0);
       await t.pumpWidget(const SizedBox());
     },
   );

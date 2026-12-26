@@ -212,6 +212,7 @@ final class WatchLyricsTests: XCTestCase {
     func testOnlyCompletedMusicMissReportsMissingLyrics() {
         XCTAssertEqual(WatchLyricTrack.readNotice("LYRICS_UNAVAILABLE"), "No matching LRC in Music.")
         XCTAssertEqual(WatchLyricTrack.readNotice("SOURCE_TIMEOUT"), "Music check timed out.")
+        XCTAssertEqual(WatchLyricTrack.readNotice("INVALID_LYRICS"), "File incomplete. Try again.")
         XCTAssertEqual(WatchLyricTrack.readNotice("EXPIRED_ITEM"), "Song changed.")
         for code in ["SOURCE_BUSY", "UI_BUSY"] {
             XCTAssertEqual(WatchLyricTrack.readNotice(code), "Player busy. Try again.")

@@ -5,6 +5,26 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StateChangesTest {
+    @Test fun independentFileEncodingsNeverModifyTheSharedResultOrTheExplicitVersion() {
+        val older = StateChanges(watchUpdates = true, watchLyrics = true)
+        val newer = StateChanges(musicLyricsZlib = true)
+        val original = "[00:01]Synthetic marker\n".repeat(128)
+        val data = JSONObject().put("format", "music-lrc").put("key", "e".repeat(64))
+            .put("text", original).put("excerpt", false).put("version", "d".repeat(32))
+        val packed = newer.lyricPayload(data)
+        assertEquals("music-lrc-zlib", packed.getString("format"))
+        assertEquals(5, packed.length())
+        assertEquals(original, org.dx340.remote.protocol.MusicLyricCompression.unpack(packed.getString("zlib")))
+        assertEquals(data.get("key"), packed.get("key"))
+        assertEquals(data.get("version"), packed.get("version"))
+        assertFalse(packed.getBoolean("excerpt"))
+        assertFalse(packed.has("text"))
+        assertSame(data, older.lyricPayload(data))
+        assertEquals(original, data.getString("text"))
+        assertSame(data, newer.lyricPayload(data.put("excerpt", true)))
+        assertSame(data, newer.lyricPayload(data.put("excerpt", false).put("format", "music-versions")))
+    }
+
     private fun state(position: Long, level: Int = 35) = JSONObject()
         .put("source", "music").put("sourceEpoch", "a").put("position", position)
         .put("playing", true).put("volume", JSONObject().put("current", level))
