@@ -1,9 +1,9 @@
 name: Mac runner and staged iPhone preparation
 on:
   push:
-    paths: ['phone/lib/lyrics*.dart', 'phone/ios/Runner/*Lyric*.swift', 'apple/ProtocolModels/*Lyric*.swift', 'scripts/mac-iphone-tests.py', 'scripts/test_mac_iphone*.py', 'scripts/verify-device-checkpoint.py', 'scripts/test_device_checkpoint.py', '.github/workflows/apple-preparation.yml']
+    paths: ['phone/lib/lyrics*.dart', 'phone/ios/Runner/*Lyric*.swift', 'apple/ProtocolModels/*Lyric*.swift', 'scripts/build-phone-ios.sh', 'scripts/check-lyric-restart.py', 'scripts/mac-iphone-tests.py', 'scripts/test_mac_iphone*.py', 'scripts/verify-device-checkpoint.py', 'scripts/test_device_checkpoint.py', '.github/workflows/apple-preparation.yml']
   pull_request:
-    paths: ['phone/lib/lyrics*.dart', 'phone/ios/Runner/*Lyric*.swift', 'apple/ProtocolModels/*Lyric*.swift', 'scripts/mac-iphone-tests.py', 'scripts/test_mac_iphone*.py', 'scripts/verify-device-checkpoint.py', 'scripts/test_device_checkpoint.py', '.github/workflows/apple-preparation.yml']
+    paths: ['phone/lib/lyrics*.dart', 'phone/ios/Runner/*Lyric*.swift', 'apple/ProtocolModels/*Lyric*.swift', 'scripts/build-phone-ios.sh', 'scripts/check-lyric-restart.py', 'scripts/mac-iphone-tests.py', 'scripts/test_mac_iphone*.py', 'scripts/verify-device-checkpoint.py', 'scripts/test_device_checkpoint.py', '.github/workflows/apple-preparation.yml']
   workflow_dispatch:
 permissions:
   contents: read

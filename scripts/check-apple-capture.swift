@@ -63,11 +63,30 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
             otherSections && !lines.contains("play from start") && !lines.contains("shuffle")
         return (tabs && titleCount == 2 && content, titleCount, tabs)
     }
+    if heading == "lyrics-save" {
+        let cues = ["blue water", "open channel", "first light"].filter { lines.contains($0) }
+        return (lines.contains("night crossing") && lines.contains("saved version") && !cues.isEmpty, cues.count, tabs)
+    }
+    if heading == "lyrics-reopen" {
+        let controls = ["send to apple watch", "remove offline copy"].filter { label in
+            lines.contains { $0.contains(label) }
+        }
+        let claimedDelivery = lines.contains { $0.contains("lyrics opened on your watch") }
+        return (!claimedDelivery && lines.contains("night crossing") && controls.count == 2 && lines.contains("lyrics options"), controls.count, tabs)
+    }
+    if heading.hasPrefix("watch-") {
+        let markers = ["watch-start": "paper boats", "watch-changed": "signal fires",
+                       "watch-offer": "saved version", "watch-next": "morning bell"]
+        guard let expected = markers[heading] else { return (false, 0, tabs) }
+        let present = markers.values.filter { lines.contains($0) }
+        return (present.count == 1 && present.first == expected, present.count, false)
+    }
     if heading == "lyrics-change" {
         // The reader must replace the first file without a second tap.
         let cues = ["first light", "blue water", "signal fires", "open channel", "last marker"].filter { lines.contains($0) }
         let old = ["glass harbor", "paper boats", "city lights"].contains { lines.contains($0) }
-        return (!old && lines.contains("night crossing") && cues.contains("signal fires") && cues.count >= 2, cues.count, tabs)
+        let contradictory = lines.contains { $0.contains("synced") } && lines.contains { $0.contains("last 6:50") }
+        return (!old && !contradictory && lines.contains("night crossing") && cues.contains("signal fires") && cues.count >= 2, cues.count, tabs)
     }
     if heading == "lyrics-reader" {
         // This full-screen route replaces the tabs. Match two actual cues.
@@ -130,6 +149,19 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
         ("mixed reader", ["Night Crossing", "Signal fires", "Blue water", "City lights"], "lyrics-change", false),
         ("wrong cue", ["Night Crossing", "First light", "Blue water"], "lyrics-change", false),
         ("old reader", ["Glass Harbor", "Signal fires", "Blue water"], "lyrics-change", false),
+        ("old clock", ["Night Crossing", "Signal fires", "Blue water", "Synced", "Last 6:50"], "lyrics-change", false),
+        ("saved", ["Night Crossing", "Saved version", "Blue water"], "lyrics-save", true),
+        ("other version", ["Night Crossing", "First light", "Blue water"], "lyrics-save", false),
+        ("offline", ["Night Crossing", "Lyrics options", "Remove offline copy", "Send to Apple Watch"], "lyrics-reopen", true),
+        ("no simulated acknowledgement", ["Night Crossing", "Lyrics options", "Remove offline copy", "Send to Apple Watch", "Lyrics opened on your Watch."], "lyrics-reopen", false),
+        ("unsaved", ["Night Crossing", "Lyrics options", "Save offline", "Send to Apple Watch"], "lyrics-reopen", false),
+        ("first watch song", ["Paper boats"], "watch-start", true),
+        ("watch changed", ["Signal fires", "Blue water"], "watch-changed", true),
+        ("watch mixing", ["Paper boats", "Signal fires"], "watch-changed", false),
+        ("chosen words", ["Saved version"], "watch-offer", true),
+        ("old reply", ["Signal fires"], "watch-offer", false),
+        ("third song", ["Morning bell"], "watch-next", true),
+        ("late reply", ["Morning bell", "Saved version"], "watch-next", false),
         ("fresh album choice", recovered + tabs, "apple-return", true),
         ("section icons", Array(recovered.prefix(3)) + ["• Playlists >", "Artists", "♪ Songs"] + tabs, "apple-return", true),
         ("joined music note", rendered + tabs, "apple-return", true),

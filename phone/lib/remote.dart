@@ -3400,6 +3400,9 @@ class Remote extends ChangeNotifier {
       final previousApps = _appChoices;
       final previousTarget = _transportTarget;
       final previousSong = _lyricIdentity;
+      final previousPosition = state['position'];
+      final previousSpeed = state['playbackSpeed'];
+      final previousDuration = state['duration'];
       final previousArtKey = state['artworkKey'];
       final previousVolume = _volumeTarget;
       final previousPanel = _browsingVolume == null ? null : _browsingOutput;
@@ -3591,6 +3594,15 @@ class Remote extends ChangeNotifier {
       _checkAppleStart();
       _checkQueueChange();
       final previousReading = mangoTimer.value;
+      // Mango can repeat the same clamped end on a refresh after its screen
+      // sleeps. Keep an established correction for the cues only. A different
+      // raw position (e.g. a seek) must win once the direct reading is stale.
+      final repeatedEnd =
+          previousPosition == previousDuration &&
+          previousPosition == state['position'] &&
+          previousDuration == state['duration'] &&
+          previousSpeed == state['playbackSpeed'] &&
+          previousSong == _lyricIdentity;
       progress.accept(
         state: state,
         sampleId: textValue(data['stateSampleId']),
@@ -3599,7 +3611,7 @@ class Remote extends ChangeNotifier {
         keepMangoClock:
             data['mangoTimeDirect'] == true &&
             previousReading != null &&
-            !previousReading.stale &&
+            (!previousReading.stale || repeatedEnd) &&
             previousReading.key == lyricClockKey &&
             state['playbackState'] == 3 &&
             previousScope == scope &&

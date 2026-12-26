@@ -1218,6 +1218,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
             state["duration"] as? Int != new["duration"] as? Int {
             clearMangoTime()
         }
+        #if os(watchOS)
+        let previousState = state
+        #endif
         state = new
         retireCoveredPage()
         let artKey = new["artworkKey"] as? String
@@ -1228,7 +1231,8 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         #endif
         stateReceivedAt = firstFrame
         #if os(watchOS)
-        mangoCueAnchor = mangoSample?.cueAnchor(state: new, ageMs: stateAgeMs)
+        mangoCueAnchor = mangoSample?.refreshedCueAnchor(previous: previousState, state: new,
+                                                        ageMs: stateAgeMs, existing: mangoCueAnchor)
         #endif
         actionCheck.observedState()
         stateSampleId = UUID().uuidString

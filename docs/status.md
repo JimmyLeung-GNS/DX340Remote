@@ -1,5 +1,11 @@
 # Implementation status
 
+## 26 December 2026 · 12:24 HKT · Stale Mango time and saved lyrics
+
+[Physical results, discrepancies and Apple steps](test-results/2026-12-26-clock-refresh.md). The Pixel now runs Remote 0.2.0 (6) `1b175886…`. Companion `b391220a…` is unchanged. The reader keeps an existing correction when Mango repeats a false track end after its visible timer expires. **Timed** replaces **Synced** while the Mango reading is stale. The Pixel followed item 21 → 22 and automatically loaded its saved choice. One first-wake clock reading differed by four seconds. All nine pairs in the instrumented repeat were within one second. Preserve both outcomes.
+
+Windows passed 1,581 scoped Flutter tests, 34 portable Swift tests with zlib and 20 Mac preparation and transfer checks in Python. [CI scope](continuous-verification.md) includes new synthetic checks for restarting iPhone Remote and receiving the selected recording in the Watch reader. The physical iPhone and Watch still need separate builds **6 and 7** on Mac. Earlier results below apply to their recorded versions.
+
 ## 26 December 2026 · 11:09 HKT · Long offline lyrics and the 09:54 recording
 
 [Device checks, timeout, repeat and next steps](test-results/2026-12-26-long-lyrics.md). Companion `b391220a…` and Pixel 0.2.0 (5) `54ddc044…` are installed. An approved second reader timed out on the 18,066-byte file before the transfer change. Both readers received it on the repeat. The Pixel followed two natural changes, cleared the old words and showed the next local lyrics without another tap. All 88 readable paired clocks were within one second of Mango, including the 06:50 sequence. Five pairs were incomplete.

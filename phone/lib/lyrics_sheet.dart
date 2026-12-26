@@ -160,6 +160,8 @@ class _LyricsPageState extends State<_LyricsPage> {
   bool _volumeOpen = false;
   bool _busy = false;
   bool _sendingWatch = false;
+  bool _hadFreshReading = false;
+  bool get _freshReading => r.mangoTimer.value?.stale == false;
   Object? _readerScope;
   Object? _nextSong;
   Timer? _settle, _expiry;
@@ -196,6 +198,8 @@ class _LyricsPageState extends State<_LyricsPage> {
     super.initState();
     _readerScope = widget.start.scope;
     r.addListener(_changed);
+    _hadFreshReading = _freshReading;
+    r.mangoTimer.addListener(_clockChanged);
     _receive();
   }
 
@@ -307,11 +311,20 @@ class _LyricsPageState extends State<_LyricsPage> {
     if (mounted) setState(_receive);
   }
 
+  // Update the caption and badge on loss or recovery only. Ordinary seconds
+  // belong to ElapsedTime and must leave a manually scrolled reader alone.
+  void _clockChanged() {
+    if (mounted && _hadFreshReading != _freshReading) {
+      setState(() => _hadFreshReading = _freshReading);
+    }
+  }
+
   @override
   void dispose() {
     _stopFollowing();
     widget.lookup.cancel();
     _cancelTranslation();
+    r.mangoTimer.removeListener(_clockChanged);
     r.removeListener(_changed);
     super.dispose();
   }
@@ -1110,6 +1123,7 @@ class _LyricsPageState extends State<_LyricsPage> {
   String _timingLabel(LyricDocument words) {
     if (!words.timed) return 'Plain text';
     if (!r.progress.hasCurrentPosition) return 'Waiting for timing';
+    if (r.mirrorsMango && !_freshReading) return 'Timed';
     return r.progress.ticking ? 'Synced' : 'Timed';
   }
 

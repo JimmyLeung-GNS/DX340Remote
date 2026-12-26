@@ -183,6 +183,14 @@ import UniformTypeIdentifiers
         case "snapshot": result(snapshot()); return
         case "pickLyricsFile": openLyricsFile(result); return
         #if DEBUG && targetEnvironment(simulator)
+        case "watchOfferProbe":
+            // Exercise the real encoder on synthetic input only. No WCSession
+            // send and no fake acknowledgement from a simulated Watch.
+            guard ProcessInfo.processInfo.arguments.contains("--capture-tab=lyrics-reopen"),
+                  let bytes = WatchLyricSender.encode(args, for: String(repeating: "d", count: 64)),
+                  bytes.count <= 60 * 1024 else { result(FlutterMethodNotImplemented); return }
+            result(FlutterStandardTypedData(bytes: bytes))
+            return
         case "lyricDecodeProbe":
             // Use the production wire decoder in this one synthetic capture.
             // Never access a player, the saved lyric directory or the network.

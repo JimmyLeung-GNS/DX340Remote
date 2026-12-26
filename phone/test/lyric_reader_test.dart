@@ -417,9 +417,12 @@ void _mangoClockTests(TargetPlatform platform) {
       r.accept(observation(410000, stale: true));
       await t.pump();
       expect(find.text('Last 6:50'), findsOneWidget);
+      expect(find.text('Synced'), findsNothing);
+      expect(find.text('Timed'), findsOneWidget);
       r.accept(observation(412000));
       await t.pump();
       expect(find.text('6:52'), findsOneWidget);
+      expect(find.text('Synced'), findsOneWidget);
       expect(r.progress.positionMs, 412100);
       final paused = _state(position: 413921)..['mangoTimeDirect'] = true;
       paused['state']['duration'] = 594000;
@@ -429,6 +432,61 @@ void _mangoClockTests(TargetPlatform platform) {
       expect(find.text('6:53'), findsOneWidget);
       expect(b.calls, isEmpty);
       await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    '$platform a stale Mango refresh at the old end does not erase the active line',
+    (t) async {
+      var now = 10;
+      final song = _state(position: 594000, play: true)
+        ..['mangoTimeDirect'] = true;
+      song['state']['duration'] = 594000;
+      final (r, bridge, _) = await _mount(
+        t,
+        platform,
+        initial: song,
+        now: () => now,
+        text: '[00:20]Near start\n[06:50]Signal fires\n[06:54]Open water',
+      );
+      void observe(int ms) => r.accept({
+        'kind': 'mangoTime',
+        'bridgeVersion': 1,
+        'position': ms,
+        'stateSampleId': song['stateSampleId'],
+        'key': _key,
+        'stale': false,
+      });
+      String? cue() =>
+          t.widget<Text>(find.byKey(const ValueKey('lyric-current'))).data;
+      observe(410000);
+      await t.pump();
+      expect(cue(), 'Signal fires');
+      now += 4500;
+      await t.pump(const Duration(milliseconds: 4500));
+      expect(find.text('Last 6:50'), findsOneWidget);
+      expect(cue(), 'Open water');
+      song['stateSampleId'] = 'screen-off-refresh';
+      r.accept(song);
+      await t.pump();
+      expect(r.progress.positionMs, 414500);
+      expect(cue(), 'Open water');
+      expect(find.text('Last 6:50'), findsOneWidget);
+      expect(find.text('Synced'), findsNothing);
+      // A real new position takes precedence while the screen is hidden.
+      song['stateSampleId'] = 'position-changed';
+      song['state']['position'] = 21000;
+      r.accept(song);
+      await t.pump();
+      expect(cue(), 'Near start');
+      expect(find.text('Last 6:50'), findsOneWidget);
+      observe(22000);
+      await t.pump();
+      expect(find.text('0:22'), findsOneWidget);
+      expect(find.text('Synced'), findsOneWidget);
+      expect(bridge.calls, isEmpty);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 3));
     },
   );
 }

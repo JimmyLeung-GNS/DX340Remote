@@ -1,5 +1,11 @@
 # Development verification on GitHub
 
+## 26 December 2026 · Stale time, restart and Watch reader
+
+On [42010d84](https://github.com/JimmyLeung-GNS/DX340Remote/commit/42010d84e53d7f626e8546f9c9d9176340bbd417), [Native Apple](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51888442827), [Shared phone](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51888442881) and [staged preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51888442792) passed. The verified artifacts included 106 Swift tests, 1,718 Flutter tests, 39 shared captures, Live Lyrics, unsigned iPhone build 5 with its matching extension and the unsigned Watch app with launcher. The staged runner passed preflight and simulation. Reviewing the new screenshot exposed a misleading **Synced** label beside **Last 6:50**.
+
+The [clock update](test-results/2026-12-26-clock-refresh.md) adds two iPhone simulator launches. The first chooses a local version. The second uses only the saved file, with different player handles, and invokes the Watch action. Verify `flutter-lyric-restart.json`, the saved and reopened screenshots, and the words and timer in the track-change capture. The shared workflow uses a fresh watchOS simulator to check the SwiftUI reader before and after two synthetic changes. Check `watch-reader-result.json` and all four Watch captures. The offer hashes must match across the two simulators. Only synthetic bytes pass between them through the runner. Neither simulator proves Bluetooth, signing, real WatchConnectivity or delivery to a wrist.
+
 ## 26 December 2026 · Long lyric transfer
 
 The [long lyric update](test-results/2026-12-26-long-lyrics.md) adds a debug simulator capture, `flutter-synthetic-lyrics-change-light.png`. The reader must move from Glass Harbor to Night Crossing with no second tap. A synthetic compressed file passes through the iOS wire decoder. The readiness check requires the new title and Signal fires plus another new cue, rejecting the previous title or words. Widget tests assert the active cue and the stale time. Physical Apple devices require separate checks.

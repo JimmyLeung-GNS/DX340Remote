@@ -1,6 +1,28 @@
 import SwiftUI
 import WatchConnectivity
 
+/// The reader needs a verified playback sample and read-only file access.
+/// Playback controls and the transport are deliberately outside this interface.
+@MainActor protocol WatchLyricSource: AnyObject {
+    var authorized: Bool { get }
+    var watchStateVerified: Bool { get }
+    var state: [String: Any] { get }
+    var stateSampleId: String { get }
+    var stateAgeMs: Int64? { get }
+    var mangoTime: MangoTimerReading? { get }
+    var mangoCueAnchor: WatchCueAnchor? { get }
+    var lyricPlayer: String { get }
+    func readLocalFile(_ key: String, owner: UUID, reply: @escaping ([String: Any]) -> Void)
+    func cancelLyrics(for owner: UUID?)
+}
+
+extension RemoteConnection: WatchLyricSource {
+    var lyricPlayer: String { connectionSetup["coverScope"] as? String ?? "" }
+    func readLocalFile(_ key: String, owner: UUID, reply: @escaping ([String: Any]) -> Void) {
+        readLyrics(key, musicFile: true, owner: owner, reply: reply)
+    }
+}
+
 /// Receive only while this reader is visible on an approved, awake Watch.
 /// Use an immediate reply so old documents never queue for later delivery.
 @MainActor
@@ -12,6 +34,9 @@ final class WatchLyricInbox: NSObject, WCSessionDelegate {
     // Start the session while the player is visible. Messages are still
     // rejected unless the matching reader is actually open.
     func prepare() {
+        #if DEBUG && targetEnvironment(simulator)
+        if WatchReaderCapture.enabled { return }
+        #endif
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         session.delegate = self
@@ -28,6 +53,12 @@ final class WatchLyricInbox: NSObject, WCSessionDelegate {
         if id == owner { owner = nil; receive = nil }
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    func offerFixture(_ bytes: Data) -> Bool {
+        WatchReaderCapture.enabled && receive?(bytes) == true
+    }
+    #endif
+
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
                              error: Error?) {}
 
@@ -40,7 +71,7 @@ final class WatchLyricInbox: NSObject, WCSessionDelegate {
 }
 
 struct WatchLyricsView: View {
-    let connection: RemoteConnection
+    let connection: any WatchLyricSource
     let track: WatchLyricTrack
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
@@ -87,7 +118,7 @@ struct WatchLyricsView: View {
 
 /// A new recording gets fresh request ownership, inbox, scroll and timing state.
 private struct WatchSongReader: View {
-    let connection: RemoteConnection
+    let connection: any WatchLyricSource
     let track: WatchLyricTrack
     let changed: Bool
     @Binding var phoneChoice: WatchLyricTrack.PhoneChoice?
@@ -177,8 +208,7 @@ private struct WatchSongReader: View {
     }
 
     private func show(_ lyrics: WatchLyrics) {
-        let player = connection.connectionSetup["coverScope"] as? String ?? ""
-        timing = WatchLyricTiming(document: lyrics, state: connection.state, player: player)
+        timing = WatchLyricTiming(document: lyrics, state: connection.state, player: connection.lyricPlayer)
         document = lyrics
     }
 
@@ -186,7 +216,7 @@ private struct WatchSongReader: View {
         guard current, document == nil, let key = track.file else { return }
         reading = true
         notice = ""
-        connection.readLyrics(key, musicFile: true, owner: owner) { reply in
+        connection.readLocalFile(key, owner: owner) { reply in
             guard current else { return }
             reading = false
             guard document == nil else { return }
@@ -205,7 +235,7 @@ private struct WatchSongReader: View {
 
 private struct WatchVerseView: View {
     let document: WatchLyrics
-    let connection: RemoteConnection
+    let connection: any WatchLyricSource
     @Binding var timing: WatchLyricTiming
     @State private var follow = true
     @State private var adjusting = false

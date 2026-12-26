@@ -1,0 +1,276 @@
+{
+  "dateHKT": "2026-12-26",
+  "baseCommit": "42010d84e53d7f626e8546f9c9d9176340bbd417",
+  "installedApkSha256": {
+    "Companion": "b391220a5d7d81c7dd81bcb5bfdae3e6308d3e90051ff65772283632c9878c65",
+    "Remote": {
+      "before": "54ddc04418530405903f6422a0b813945218d00b43ae641b0ad9b87fd68a8a2e",
+      "after": "1b175886f8906b03327fea8ce939c8fdc60fca04161caeaaaadb987aa0dbd237",
+      "sameSigner": true
+    }
+  },
+  "scope": {
+    "physical": [
+      "DX340 Android 13",
+      "Pixel 9a Android 17"
+    ],
+    "usbPowered": true,
+    "localLyrics": true,
+    "control": "Bluetooth",
+    "wifiEnabledOnBoth": true,
+    "pixelMobileDataEnabled": true,
+    "strictIsolation": false,
+    "hearing": "not measured",
+    "physicalApple": "not tested"
+  },
+  "pausedWhileAsleep": [
+    {
+      "at": 0,
+      "reader": true,
+      "title": true,
+      "artist": true,
+      "row": 21,
+      "clock": "Elapsed 0:44 of 0:59, last reported",
+      "hits": 4,
+      "others": [],
+      "selected": [
+        32522,
+        44542
+      ],
+      "flags": [
+        "Timed"
+      ],
+      "synced": false,
+      "asleep": true
+    },
+    {
+      "at": 0,
+      "reader": true,
+      "title": true,
+      "artist": true,
+      "row": 21,
+      "clock": "Elapsed 0:44 of 0:59, last reported",
+      "hits": 4,
+      "others": [],
+      "selected": [
+        32522,
+        44542
+      ],
+      "flags": [
+        "Timed"
+      ],
+      "synced": false,
+      "asleep": true
+    }
+  ],
+  "naturalChange": {
+    "items": [
+      21,
+      22
+    ],
+    "getLyricsRequests": 1,
+    "pairedSecondsDXThenPixel": [
+      [
+        46,
+        46
+      ],
+      [
+        5,
+        4
+      ],
+      [
+        6,
+        6
+      ],
+      [
+        9,
+        8
+      ],
+      [
+        47,
+        43
+      ],
+      [
+        49,
+        49
+      ],
+      [
+        51,
+        51
+      ]
+    ],
+    "pairSource": "OCR, crops not retained",
+    "readerScreens": [
+      {
+        "phase": "first",
+        "at": 12.75,
+        "reader": true,
+        "title": true,
+        "artist": true,
+        "row": 21,
+        "clock": "Elapsed 0:53 of 0:59, Mango",
+        "hits": 4,
+        "others": [],
+        "selected": [],
+        "flags": [],
+        "synced": true,
+        "timed": false,
+        "asleep": false,
+        "sourceIdentity": true
+      },
+      {
+        "phase": "incoming",
+        "at": 20.8,
+        "reader": true,
+        "title": true,
+        "artist": true,
+        "row": 22,
+        "clock": "Elapsed 0:01 of 1:58, Mango",
+        "hits": 5,
+        "others": [],
+        "selected": [],
+        "flags": [
+          "Saved offline"
+        ],
+        "synced": true,
+        "timed": false,
+        "asleep": false,
+        "sourceIdentity": true
+      },
+      {
+        "phase": "beforeSleep",
+        "at": 30.8,
+        "reader": true,
+        "title": true,
+        "artist": true,
+        "row": 22,
+        "clock": "Elapsed 0:11 of 1:58, Mango",
+        "hits": 5,
+        "others": [],
+        "selected": [],
+        "flags": [
+          "Saved offline"
+        ],
+        "synced": true,
+        "timed": false,
+        "asleep": false,
+        "sourceIdentity": true
+      },
+      {
+        "phase": "asleep",
+        "at": 42.97,
+        "reader": true,
+        "title": true,
+        "artist": true,
+        "row": 22,
+        "clock": "Elapsed 0:14 of 1:58, last seen on Mango",
+        "hits": 5,
+        "others": [],
+        "selected": [],
+        "flags": [
+          "Timed",
+          "Saved offline"
+        ],
+        "synced": false,
+        "timed": true,
+        "asleep": true,
+        "sourceIdentity": true
+      },
+      {
+        "phase": "asleep",
+        "at": 52.47,
+        "reader": true,
+        "title": true,
+        "artist": true,
+        "row": 22,
+        "clock": "Elapsed 0:14 of 1:58, last seen on Mango",
+        "hits": 6,
+        "others": [],
+        "selected": [
+          31910
+        ],
+        "flags": [
+          "Timed",
+          "Saved offline"
+        ],
+        "synced": false,
+        "timed": true,
+        "asleep": true,
+        "sourceIdentity": true
+      },
+      {
+        "phase": "resumed",
+        "at": 72.8,
+        "reader": true,
+        "title": true,
+        "artist": true,
+        "row": 22,
+        "clock": "Elapsed 0:53 of 1:58, Mango",
+        "hits": 9,
+        "others": [],
+        "selected": [
+          51010
+        ],
+        "flags": [
+          "Saved offline"
+        ],
+        "synced": true,
+        "timed": false,
+        "asleep": false,
+        "sourceIdentity": true
+      }
+    ]
+  },
+  "wakeRepeat": {
+    "item": 22,
+    "pairedSecondsDXThenPixel": [
+      [
+        59,
+        58
+      ],
+      [
+        75,
+        75
+      ],
+      [
+        77,
+        77
+      ],
+      [
+        78,
+        78
+      ],
+      [
+        80,
+        79
+      ],
+      [
+        81,
+        81
+      ],
+      [
+        83,
+        82
+      ],
+      [
+        84,
+        83
+      ],
+      [
+        86,
+        85
+      ]
+    ],
+    "method": "Manual inspection of clock crops, plus OCR except DX340 at indices 5 and 8",
+    "firstReadingAfterWakeMs": 75000,
+    "firstReadingAgeMs": 223
+  },
+  "restored": {
+    "unchangedExceptMangoPosition": true,
+    "appleMusicPausedMs": 33185,
+    "MangoPausedItem": 21,
+    "mangoBeforeMs": 44797,
+    "mangoAfterMs": 43516,
+    "playerDisplayOff": true
+  }
+}

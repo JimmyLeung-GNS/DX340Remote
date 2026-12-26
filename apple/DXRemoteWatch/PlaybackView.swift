@@ -93,7 +93,7 @@ struct PlaybackView: View {
 }
 
 struct WatchElapsedTime: View {
-    let connection: RemoteConnection
+    let connection: any WatchLyricSource
     @State private var label = ""
 
     var body: some View {

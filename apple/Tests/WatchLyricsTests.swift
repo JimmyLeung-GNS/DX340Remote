@@ -100,6 +100,36 @@ final class WatchLyricsTests: XCTestCase {
         XCTAssertNil(sample.cueAnchor(state: song, ageMs: 0, keeping: after, now: refreshed))
     }
 
+    func testRepeatedClampedEndDoesNotEraseCorrectedCuesAfterClockExpires() throws {
+        var song = state
+        song["title"] = "Night Crossing"
+        song["source"] = "com.ibasso.music"
+        song["duration"] = 594_000
+        song["position"] = 594_000
+        song["playbackSpeed"] = 1.0
+        let now = ContinuousClock.now
+        let reading = MangoTimerReading(key: clock, position: 410_000, stale: false)
+        let sample = MangoTimerSample(reading: reading, received: now)
+        let anchor = try XCTUnwrap(sample.cueAnchor(state: song, ageMs: 0, now: now))
+        let later = now + .milliseconds(4_500)
+        func refresh(_ update: [String: Any]) -> WatchCueAnchor? {
+            sample.refreshedCueAnchor(previous: song, state: song.merging(update) { _, new in new },
+                                      ageMs: 0, existing: anchor, now: later)
+        }
+        let held = try XCTUnwrap(refresh([:]))
+        XCTAssertEqual(held, anchor)
+        XCTAssertNil(held.ageMs(at: later))
+        XCTAssertEqual(WatchPlaybackTime.mangoLabel(state: song, reading: reading.last), "Last 06:50")
+        XCTAssertEqual(WatchPlaybackTime(state: song, ageMs: 0, anchor: held, now: later)?.position, 414_500)
+        XCTAssertNil(sample.refreshedCueAnchor(previous: song, state: song, ageMs: 0, existing: nil, now: later))
+        XCTAssertNil(refresh(["position": 21_000]))
+        XCTAssertNil(refresh(["playbackSpeed": 0.5]))
+        XCTAssertNil(refresh(["sourceEpoch": "different"]))
+        XCTAssertNil(refresh(["title": "Another recording"]))
+        XCTAssertNil(refresh(["playing": false, "playbackState": 2]))
+        XCTAssertNil(refresh(["lyricsClockKey": String(repeating: "a", count: 63) + "1"]))
+    }
+
     func testOpenReaderFollowsRecordingsButNotSessionChanges() throws {
         for source in ["com.ibasso.music", "com.apple.android.music"] {
             var next = state

@@ -29,7 +29,7 @@ Keep existing pairings and approvals. The [physical trial](test-results/2026-12-
 
 ## Use the remote
 
-* **First test** — With playback paused and a level above the minimum, tap **−** once. Wait for the DX340 and Watch to show one step lower. Tap **+** once to return to the original number. A button press alone is insufficient evidence. Check the actual player level.
+* **First check** — Compare the song title and elapsed time with Mango. Leave the output level unchanged.
 * **Volume** — Tap the level between **−** and **+**, choose a value on the slider, then tap **Set**. Large increases above five steps require confirmation. Closing the editor drops the proposal. A locally limited output allows only checked one-step adjustments. If the player reports a read-only level, check the output in Companion.
 * **Playback** — Use the middle button to play or pause. Previous and next depend on the selected music app. A paused Mango neighbor can start playing. Mango may ask you to restart a stopped track. Use the phone to change music apps and browse the library. Build 4 also needs the phone to read lyrics.
 * **Return to the app** — Starting with build 3, the Watch asks watchOS to keep the approved Bluetooth link while the screen sleeps. Build 4 also asks the updated Companion to pause Watch updates until you return. The Watch then checks the current track and level. When only progress has advanced, a short reply is enough. The controls stay dimmed until the player replies. If necessary, tap **Refresh**. If the link dropped or the app was closed, reconnecting can still take a few seconds. Build 2 released its link every time it entered the background.
@@ -55,6 +55,8 @@ Leave **Lyrics** open with the Watch awake. When a new track starts in the same 
 While the new title and recording details arrive, **Checking player…** keeps the old words off screen. If you already sent a version from iPhone for this song, a delayed Music file should leave that choice in place. The Watch only holds it for this open reader. These build 7 changes still need [physical verification](test-results/2026-12-26-concurrent-lyrics.md#apple-devices).
 
 Beside **Playing**, the Watch shows the second it last read from Mango. Keep the DX340 unlocked on Mango’s full player to see it update. **Last 06:50** means the Watch has gone three seconds without a fresh reading. A dash means it has no confirmed time for this track. The app leaves the player asleep if you turn off its display. **Paused** uses the position reported when playback stopped. An **≈** marks an estimate for another music app.
+
+If Mango repeatedly reports the end of the track while the display sleeps, the reader keeps the timing correction it already received for that recording. This helps the lyrics keep moving. It does not make the **Last** reading current. The [build 7 device check](test-results/2026-12-26-clock-refresh.md#apple-devices) still needs the paired iPhone and Watch.
 
 The words can move between readings. A large disagreement with Mango resets their timing automatically. **Earlier** and **Later** adjust only the words.
 

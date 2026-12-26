@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dx340_phone/lyrics.dart';
+import 'package:dx340_phone/lyric_store.dart';
 import 'package:dx340_phone/main.dart';
 import 'package:dx340_phone/remote.dart';
 import 'package:flutter/cupertino.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../test_support/apple_cover_capture.dart';
 import '../test_support/lyric_capture.dart';
 import '../test_support/music_capture.dart';
+import '../test_support/saved_lyric_capture.dart';
 
 import '../test_support/presentation_capture.dart' show presentationFor;
 
@@ -23,6 +25,19 @@ class _SlowPlayer extends LyricCaptureBridge {
   Future<dynamic> call(String method, [Json args = const {}]) async {
     if (method == 'snapshot') await ready.future;
     return super.call(method, args);
+  }
+}
+
+class _ChoiceStore extends LyricStore {
+  _ChoiceStore() : super(() async => null);
+  final copies = <String, SavedLyrics>{};
+  @override
+  Future<SavedLyrics?> read(String key) async => copies[key];
+  @override
+  Future<bool> saveIfAbsent(String key, SavedLyrics data) async {
+    if (copies.containsKey(key)) return false;
+    copies[key] = data;
+    return true;
   }
 }
 
@@ -187,7 +202,64 @@ void main() {
     expect(find.text('燈火').hitTestable(), findsOneWidget);
     await t.pump(const Duration(seconds: 3));
     expect(find.text('Last 6:50'), findsOneWidget);
+    expect(find.text('Synced'), findsNothing);
+    expect(find.text('Timed'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('iPhone saved choice reopens before the Watch offer', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    t.view.physicalSize = const Size(402, 874);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    const channel = MethodChannel('org.dx340.remote/commands');
+    final messenger = t.binding.defaultBinaryMessenger;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return Uint8List.fromList(utf8.encode(jsonEncode(call.arguments)));
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final store = _ChoiceStore();
+    final offers = <Json>[];
+    for (final restart in [false, true]) {
+      final bridge = SavedLyricCapture(
+        reopen: restart,
+        writeOffer: (data) async =>
+            offers.add(object(jsonDecode(utf8.decode(data)))),
+      );
+      final r = Remote(bridge, savedLyrics: store);
+      await t.pumpWidget(DX340App(remote: r));
+      final presentation = bridge.present(r);
+      for (var i = 0; i < 24; i++) {
+        await t.pump(const Duration(milliseconds: 80));
+      }
+      await presentation;
+      expect(store.copies, hasLength(1));
+      if (!restart) {
+        expect(bridge.versions, [null, 'list', '2' * 32]);
+        expect(find.text('Saved version'), findsOneWidget);
+        expect(
+          find.text('Saved on this phone for offline use.'),
+          findsOneWidget,
+        );
+        expect(offers, isEmpty);
+      } else {
+        expect(bridge.versions, isEmpty);
+        expect(calls, ['watchOfferProbe']);
+        expect(offers.single['key'], 'd' * 64);
+        expect(offers.single['lines'][3], {
+          'ms': 410000,
+          'text': 'Saved version\n燈火',
+        });
+        expect(find.text('Remove offline copy'), findsOneWidget);
+        expect(find.textContaining('awake Watch'), findsOneWidget);
+        expect(find.text('Lyrics opened on your Watch.'), findsNothing);
+      }
+      await t.pumpWidget(const SizedBox());
+    }
     debugDefaultTargetPlatformOverride = null;
   });
 
@@ -199,6 +271,8 @@ void main() {
         'volume-player': 'player',
         'lyrics-reader': 'player',
         'lyrics-change': 'player',
+        'lyrics-save': 'player',
+        'lyrics-reopen': 'player',
         'volume-low': 'player',
         'volume-high': 'player',
         'covers-seed': 'library',

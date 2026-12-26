@@ -10,6 +10,7 @@ import 'browsing_capture.dart' show BrowsingCaptureBridge;
 import 'handoff_capture.dart' show HandoffCaptureBridge;
 import 'lyric_capture.dart';
 import 'music_capture.dart' show MusicCaptureBridge;
+import 'saved_lyric_capture.dart' show SavedLyricCapture;
 import 'setup_capture.dart' show SetupCaptureBridge;
 import 'volume_capture.dart' show VolumeCaptureBridge, showVolumeControls;
 
@@ -20,6 +21,8 @@ RemoteBridge presentationFor(String mode) {
   return switch (mode) {
     'player-detail' => LyricCaptureBridge(),
     'lyrics-change' => LyricChangeCapture(),
+    'lyrics-save' ||
+    'lyrics-reopen' => SavedLyricCapture(reopen: mode == 'lyrics-reopen'),
     'volume-player' ||
     'lyrics-reader' => LyricCaptureBridge(playerVolume: true),
     'volume-low' ||
@@ -154,13 +157,18 @@ Future<void> main() async {
   final bridge = presentationFor(mode);
   final remote = Remote(
     bridge,
-    savedLyrics: bridge is LyricCaptureBridge ? LyricCaptureStore() : null,
+    savedLyrics: switch (bridge) {
+      LyricCaptureBridge() => LyricCaptureStore(),
+      SavedLyricCapture() => SavedLyricCapture.store(),
+      _ => null,
+    },
   );
   if (bridge is AppleCoverCaptureBridge) await bridge.prepare(remote);
   runApp(DX340App(remote: remote));
   if (bridge is MusicCaptureBridge) await bridge.present(remote);
   if (mode == 'lyrics-reader') await openLyricFixture(remote);
   if (bridge is LyricChangeCapture) await bridge.present(remote);
+  if (bridge is SavedLyricCapture) await bridge.present(remote);
   if (bridge is VolumeCaptureBridge || mode == 'volume-player') {
     await showVolumeControls();
   }

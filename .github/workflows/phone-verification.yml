@@ -1,9 +1,9 @@
 name: Shared phone interface verification
 on:
   push:
-    paths: ['phone/**', 'apple/BLEClient/**', 'apple/ProtocolModels/**', 'scripts/build-phone-ios.sh', 'scripts/check-apple-capture.swift', 'scripts/iphone-transfer.py', 'scripts/mac-iphone-tests.py', 'scripts/test_iphone_transfer.py', '.github/workflows/phone-verification.yml']
+    paths: ['phone/**', 'apple/DXRemoteWatch/**', 'apple/DXRemoteWatch.xcodeproj/**', 'apple/BLEClient/**', 'apple/ProtocolModels/**', 'scripts/build-phone-ios.sh', 'scripts/check-apple-capture.swift', 'scripts/check-lyric-restart.py', 'scripts/check-watch-reader.py', 'scripts/test_mac_iphone_lyrics.py', 'scripts/iphone-transfer.py', 'scripts/mac-iphone-tests.py', 'scripts/test_iphone_transfer.py', '.github/workflows/phone-verification.yml']
   pull_request:
-    paths: ['phone/**', 'apple/BLEClient/**', 'apple/ProtocolModels/**', 'scripts/build-phone-ios.sh', 'scripts/check-apple-capture.swift', 'scripts/iphone-transfer.py', 'scripts/mac-iphone-tests.py', 'scripts/test_iphone_transfer.py', '.github/workflows/phone-verification.yml']
+    paths: ['phone/**', 'apple/DXRemoteWatch/**', 'apple/DXRemoteWatch.xcodeproj/**', 'apple/BLEClient/**', 'apple/ProtocolModels/**', 'scripts/build-phone-ios.sh', 'scripts/check-apple-capture.swift', 'scripts/check-lyric-restart.py', 'scripts/check-watch-reader.py', 'scripts/test_mac_iphone_lyrics.py', 'scripts/iphone-transfer.py', 'scripts/mac-iphone-tests.py', 'scripts/test_iphone_transfer.py', '.github/workflows/phone-verification.yml']
   workflow_dispatch:
     inputs:
       recipient:
@@ -52,6 +52,8 @@ jobs:
         run: |
           (cd phone && flutter build ios --release --no-pub --no-codesign --target lib/main.dart)
           python3 scripts/iphone-transfer.py verify > artifacts/flutter-ios-device-check.json
+      - name: Check the Watch reader with the saved iPhone simulator choice
+        run: python3 scripts/check-watch-reader.py
       - name: Preserve evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

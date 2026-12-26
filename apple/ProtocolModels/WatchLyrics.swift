@@ -112,6 +112,24 @@ struct WatchLyricTrack: Hashable, Identifiable {
 typealias WatchCueAnchor = MangoTimerSample
 
 extension MangoTimerSample {
+    /// A repeated, clamped MediaSession end carries no new cue information.
+    /// Keep only an already established correction for that exact recording.
+    /// Never refresh the time label or start a correction from an expired sample.
+    func refreshedCueAnchor(previous: [String: Any], state: [String: Any], ageMs: Int64?,
+                            existing: WatchCueAnchor?, now: ContinuousClock.Instant = .now) -> WatchCueAnchor? {
+        if self.ageMs(at: now) != nil {
+            return cueAnchor(state: state, ageMs: ageMs, now: now)
+        }
+        guard let existing, existing.reading.key == reading.key, existing.received <= received,
+              received <= now, reading.key == MangoTimerReading.activeKey(state),
+              let track = WatchLyricTrack(previous), track.matches(state),
+              let old = WatchPlaybackTime(state: previous, ageMs: 0),
+              let next = WatchPlaybackTime(state: state, ageMs: 0),
+              old.rate > 0, old.rate == next.rate, old.position == Double(old.duration),
+              next.position == old.position, ageMs != nil else { return nil }
+        return existing
+    }
+
     /// After a state refresh re-check the latest direct reading against the
     /// new playback clock. Do not inherit an old correction across songs.
     func cueAnchor(state: [String: Any], ageMs: Int64?, keeping anchor: WatchCueAnchor? = nil,

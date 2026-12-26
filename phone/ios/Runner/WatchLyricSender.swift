@@ -16,13 +16,18 @@ final class WatchLyricSender: NSObject, WCSessionDelegate {
         if session.activationState == .notActivated { session.activate() }
     }
 
+    static func encode(_ args: [String: Any], for key: String) -> Data? {
+        guard args["key"] as? String == key, key.utf8.count == 64,
+              args.count == 3, let lines = args["lines"] as? [[String: Any]], (1...600).contains(lines.count),
+              JSONSerialization.isValidJSONObject(args) else { return nil }
+        return try? JSONSerialization.data(withJSONObject: args, options: [.withoutEscapingSlashes])
+    }
+
     func send(_ args: [String: Any], remote: RemoteConnection, done: @escaping (String) -> Void) {
         guard request == nil else { done("busy"); return }
         guard WCSession.isSupported(), UIApplication.shared.applicationState == .active,
               remote.authorized, let key = remote.state["lyricsClockKey"] as? String,
-              args["key"] as? String == key, key.utf8.count == 64,
-              args.count == 3, let lines = args["lines"] as? [[String: Any]], (1...600).contains(lines.count),
-              let bytes = try? JSONSerialization.data(withJSONObject: args, options: [.withoutEscapingSlashes])
+              let bytes = Self.encode(args, for: key)
         else { done("unavailable"); return }
         guard bytes.count <= 60 * 1024 else { done("large"); return }
         let session = WCSession.default
