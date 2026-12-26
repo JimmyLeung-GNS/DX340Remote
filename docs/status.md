@@ -1,5 +1,13 @@
 # Implementation status
 
+## 26 December 2026 · 18:52 HKT · Reader reconnect and the 06:50 comparison
+
+[Reproduction, measurements and remaining checks](test-results/2026-12-26-reader-recovery.md). On Pixel build 8, Bluetooth returned but the open Lyrics page stayed empty. **Build 9 recovered without another tap** in two controlled repeats. Both updates are installed on the DX340 and Pixel 9a. Check full APK hashes before considering another installation. Mango and Apple Music are paused.
+
+On the latest pair, **80 of 84** samples matched to within one second, including all ten around 06:50. Two samples trailed on wake by two and three seconds. Two were incomplete. Lyrics followed both natural changes, including one with the screen off. The saved choice returned automatically on a separate change and survived a cold launch. One checked Apple Music song still has a cover and no matching local lyrics.
+
+Local checks passed on Flutter 3.41.4 (1,811 wider tests), Android (395), portable Swift (38), Watch capture matching (19) and Python (60). The previous SHA had a failing preparation workflow. Verify all three on this head. **Physical iPhone and Watch still require personal build 9 updates** from last-confirmed builds 2 and 6. Preserve the separate field, accessory, unplugged sleep and strict radio-isolation checks.
+
 ## 26 December 2026 · 16:47 HKT · Empty results and the next song
 
 [Physical results and next Apple checks](test-results/2026-12-26-music-results.md). Both Android updates were verified in place. DX340 Companion `08a3483a…` now finds a Mango recording whose title lost a slash during transfer. Pixel 9a Remote **0.2.0 (8)** `94fe67a8…` followed 14 → 15 from the empty local results list while the DX340 slept. Build 7 needed an extra tap. The saved copy returned automatically on 21 → 22 and reopened offline after a process restart. Twelve visible clock comparisons were within one second. The last direct reading stayed marked old after sleep. Both sources are paused.

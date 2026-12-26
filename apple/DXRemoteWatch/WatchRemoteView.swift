@@ -5,7 +5,7 @@ struct WatchRemoteView: View {
     let connection: RemoteConnection
     @Environment(\.scenePhase) private var phase
     @State private var editing: WatchControls.Volume?
-    @State private var lyrics: WatchLyricTrack?
+    @State private var lyrics: WatchReaderPage?
     @State private var restart: String?
     @State private var notice: String?
 
@@ -46,7 +46,7 @@ struct WatchRemoteView: View {
                             guard track.matches(connection.state), connection.authorized,
                                   connection.watchStateVerified, phase == .active,
                                   !connection.stateReadPending, !connection.mutationPending else { return }
-                            lyrics = track
+                            lyrics = connection.readerPage(for: track)
                         } label: {
                             Label("Lyrics", systemImage: "text.quote")
                         }
@@ -73,8 +73,8 @@ struct WatchRemoteView: View {
             .multilineTextAlignment(.center)
         }
         .disabled(phase != .active)
-        .sheet(item: $lyrics) { track in
-            WatchLyricsView(connection: connection, track: track)
+        .sheet(item: $lyrics) { page in
+            WatchLyricsView(connection: connection, page: page)
         }
         .sheet(item: $editing) { value in
             VolumeEditor(volume: value) { target, confirmed in
@@ -91,7 +91,6 @@ struct WatchRemoteView: View {
             Text("Mango may restart this track.")
         }
         .onChange(of: current.sample) { _, _ in
-            if lyrics?.sameSession(connection.state) == false || !connection.authorized { lyrics = nil }
             if editing != nil { notice = "Player changed. Check the new level." }
             editing = nil
             restart = nil

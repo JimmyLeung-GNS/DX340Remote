@@ -3,6 +3,38 @@ import Foundation
 import CryptoKit
 #endif
 
+/// Only an automatic retry of the saved player can keep a foreground
+/// sheet. Every transport loss retires its file requests and iPhone inbox.
+struct WatchReaderLink: Equatable {
+    private(set) var session = UUID()
+    private(set) var lease = UUID()
+
+    mutating func release(retrying: Bool) {
+        lease = UUID()
+        if !retrying { session = UUID() }
+    }
+}
+
+struct WatchReaderPage: Identifiable {
+    enum Status { case waiting, ready, closed }
+
+    let track: WatchLyricTrack
+    let player: String
+    let opening: WatchReaderLink
+    let sample: String
+    var id: UUID { opening.session }
+
+    func status(link: WatchReaderLink, player current: String, authorized: Bool,
+                verified: Bool, sample latest: String, retrying: Bool, state: [String: Any]) -> Status {
+        guard opening.session == link.session, !player.isEmpty, !sample.isEmpty else { return .closed }
+        guard authorized else { return retrying && link != opening ? .waiting : .closed }
+        guard current == player else { return .closed }
+        // A retained dictionary from before a retry cannot validate a new reader.
+        guard verified, !latest.isEmpty, link == opening || latest != sample else { return .waiting }
+        return track.sameSession(state) ? .ready : .closed
+    }
+}
+
 /// The open sheet belongs to one media session. Its reader belongs to
 /// one recording, independently of position updates. Queue item changes can
 /// change both handles while the outgoing metadata is still on screen.

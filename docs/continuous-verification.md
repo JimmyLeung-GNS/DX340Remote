@@ -1,5 +1,9 @@
 # Development verification on GitHub
 
+## 26 December 2026 · Recovering the open lyric reader
+
+On [4f6c866d](https://github.com/JimmyLeung-GNS/DX340Remote/commit/4f6c866db19b36078952536280fd43c7728a7393), native Apple and shared phone passed. [Apple preparation](https://github.com/JimmyLeung-GNS/DX340Remote/actions/runs/51923932362) failed during asynchronous cover cache teardown. The disk fixture now drains outstanding writes. The next checks include a simulated saved-link failure and recovery in the shared reader and Watch, plus rejection of the earlier offer. Check **watch-waiting** and **watch-recovered** alongside the saved-choice and clock evidence. See [Windows and device evidence](test-results/2026-12-26-reader-recovery.md) for the physical test boundaries.
+
 ## 26 December 2026 · Empty Music results
 
 The [new regression](test-results/2026-12-26-music-results.md) adds a missing recording between the two timed songs in the shared phone change capture. **Find in Music** returns an empty partial list. The next file must arrive without tapping a reopen button. The same simulator run still checks decoding, late timing and the stale 06:50 cue. See the report for the previous verified runs and the separate physical device checks.

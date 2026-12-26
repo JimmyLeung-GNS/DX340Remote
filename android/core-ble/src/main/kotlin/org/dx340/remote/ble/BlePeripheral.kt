@@ -254,11 +254,14 @@ class BlePeripheral(
     fun discardWaitingWatchUpdates(device: BluetoothDevice) {
         peers[device]?.let(outgoing::discardWaitingWatchUpdates)
     }
+    fun discardWaitingClocks(device: BluetoothDevice) {
+        peers[device]?.let(outgoing::discardWaitingClocks)
+    }
     fun send(device: BluetoothDevice, bytes: ByteArray, priority: ReplyPriority = ReplyPriority.CONTROL,
-             watchUpdate: Boolean = false, localLyrics: Boolean = false) {
+             watchUpdate: Boolean = false, localLyrics: Boolean = false, clockAt: Long? = null) {
         val link = peers[device]?.takeIf { it.subscribed } ?: return
         outgoing.enqueue(link, Wire.frames(bytes, link.capacity, link.serial++ and 65535), priority,
-            watchUpdate, localLyrics)
+            watchUpdate, localLyrics, clockAt)
     }
     private fun sendFrame(link: Link, bytes: ByteArray): String? {
         if (peers[link.device] !== link || !link.subscribed) return "NOT_SUBSCRIBED"

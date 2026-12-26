@@ -18,6 +18,7 @@ import 'remote.dart';
 // snapshot can arrive while Flutter is opening or replacing the page.
 typedef _ReaderStart = ({
   Object? scope,
+  Object? returnPage,
   String? recording,
   String clock,
   String file,
@@ -25,6 +26,7 @@ typedef _ReaderStart = ({
 
 _ReaderStart _readerStart(Remote remote) => (
   scope: remote.lyricReaderScope,
+  returnPage: remote.lyricReturnPage,
   recording: remote.lyricStorageKey,
   clock: remote.lyricClockKey,
   file: remote.musicLyricsKey,
@@ -167,6 +169,8 @@ class _LyricsPageState extends State<_LyricsPage> {
   late String _readerClock;
   Object? _nextSong;
   Timer? _settle, _expiry;
+  Timer? _linkReturn;
+  String _lastSample = '';
   bool _waitingForMetadata = false;
   Object? _translationRequest;
   void _cancelTranslation() {
@@ -207,11 +211,46 @@ class _LyricsPageState extends State<_LyricsPage> {
   }
 
   void _stopFollowing() {
+    _linkReturn?.cancel();
+    _linkReturn = null;
     _settle?.cancel();
     _expiry?.cancel();
     _settle = _expiry = null;
     _readerScope = _nextSong = null;
     _waitingForMetadata = false;
+  }
+
+  // Only a short native retry of the saved link can keep the open page.
+  // The old request was already discarded. Wait for a fresh state on the
+  // same source before running the normal recording and file checks again.
+  bool _checkLink() {
+    final page = widget.start.returnPage;
+    if (r.retryingLyricLink && page != null && _lastSample.isNotEmpty) {
+      _settle?.cancel();
+      _nextSong = null;
+      _linkReturn ??= Timer(const Duration(seconds: 30), () {
+        if (mounted) setState(_stopFollowing);
+      });
+      return false;
+    }
+    if (_linkReturn != null) {
+      if (page == null || page != r.lyricReturnPage) {
+        _stopFollowing();
+        return false;
+      }
+      final sample = r.lyricStateSample;
+      if (sample.trim().isEmpty || sample == _lastSample) {
+        _settle?.cancel();
+        _nextSong = null;
+        return false;
+      }
+      _readerScope = r.lyricReaderScope;
+    }
+    if (_readerScope != r.lyricReaderScope) {
+      _stopFollowing();
+      return false;
+    }
+    return true;
   }
 
   // Mango may send a new queue number before its new title. Wait for a
@@ -251,14 +290,14 @@ class _LyricsPageState extends State<_LyricsPage> {
     // Drop it and resume the reader. Never reopen the list, choose a version
     // or repeat a save on behalf of the new recording.
     final localReader = _panel == _Panel.reader || _panel == _Panel.music;
-    if (_readerScope != r.lyricReaderScope ||
-        r.lyricSession != null ||
+    if (r.lyricSession != null ||
         (!localReader && !watchOffer) ||
         (_busy && !_sendingWatch && !_savingCopy) ||
         _volumeOpen) {
       _stopFollowing();
       return;
     }
+    if (!_checkLink()) return;
     // An incomplete recording may last a whole song. Retire the spinner,
     // but keep observing normal state events in this open, foreground reader.
     // Nothing is polled or fetched until the recording is confirmed.
@@ -303,6 +342,7 @@ class _LyricsPageState extends State<_LyricsPage> {
       _notice = '';
       return;
     }
+    _lastSample = r.lyricStateSample;
     if (_readerClock.isEmpty) _readerClock = r.lyricClockKey;
     if (identical(_received, reply)) return;
     _received = reply;
@@ -786,7 +826,10 @@ class _LyricsPageState extends State<_LyricsPage> {
   }
 
   Widget _expired() {
-    if (_expiry != null || _settle?.isActive == true) {
+    if (_linkReturn != null && !r.authorized) {
+      return const Center(child: Text('Reconnecting to player…'));
+    }
+    if (_linkReturn != null || _expiry != null || _settle?.isActive == true) {
       return const Center(child: Text('Checking current song…'));
     }
     final next = r.lyricViewKey;
@@ -796,7 +839,7 @@ class _LyricsPageState extends State<_LyricsPage> {
       children: [
         Text(
           same
-              ? 'Lyrics were cleared when you left this view.'
+              ? 'Lyrics were cleared. Check the song before reopening.'
               : 'Track or connection changed. Open Lyrics again for the current song.',
           style: const TextStyle(fontSize: 18, height: 1.35),
         ),

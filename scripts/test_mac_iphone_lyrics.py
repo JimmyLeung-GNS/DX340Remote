@@ -75,6 +75,28 @@ class RestartChecks(unittest.TestCase):
 
 
 class WatchChecks(unittest.TestCase):
+    def test_do_not_restore_the_song_until_the_waiting_screen_has_cleared(self):
+        follow = watch['follow_songs']
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            seen = []
+
+            def check(_, stage):
+                if stage == 'waiting':
+                    self.assertTrue((folder / 'drop').is_file())
+                    self.assertFalse((folder / 'resume').exists())
+                if stage == 'recovered':
+                    self.assertTrue((folder / 'resume').is_file())
+                seen.append(stage)
+
+            def marker(_, folder, name):
+                seen.append(name)
+
+            with patch.dict(follow.__globals__, wait_for=marker, capture=check):
+                follow('simulator', folder)
+            self.assertEqual(seen[-6:], ['rejected-late', 'next', 'disconnected',
+                                         'waiting', 'recovered', 'recovered'])
+
     def test_missing_screen_is_required_before_loading_the_next_song(self):
         follow = watch['follow_songs']
         with tempfile.TemporaryDirectory() as temp:

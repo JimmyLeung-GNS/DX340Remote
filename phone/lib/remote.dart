@@ -199,9 +199,9 @@ class Remote extends ChangeNotifier {
   bool _requestedPanel = false;
   Object? get lyricSession => _lyricRequest;
   Object _readerLifetime = Object();
-  // An open reader may follow a recording change within this session only.
-  // In particular, a return from another app never starts a new read.
-  Object? get lyricReaderScope =>
+  // Identify the foreground page independently of a particular Bluetooth
+  // grant. The old words and request are discarded on link loss.
+  Object? get _lyricPage =>
       !_disposed &&
           _foreground &&
           authorized &&
@@ -212,7 +212,6 @@ class Remote extends ChangeNotifier {
           {mango, appleMusic}.contains(state['source'])
       ? (
           _readerLifetime,
-          _connectionGesture,
           _coverScope,
           scope,
           _tab,
@@ -220,6 +219,29 @@ class Remote extends ChangeNotifier {
           can('canChooseMusicLyrics'),
         )
       : null;
+  Object? get lyricReaderScope {
+    final page = _lyricPage;
+    return page == null ? null : (page, _connectionGesture);
+  }
+
+  bool get _savedReader =>
+      !_disposed &&
+      _foreground &&
+      hasSavedPlayer &&
+      resumeOnOpen &&
+      !_cancelling &&
+      !_dispatchingConnection &&
+      !_dispatchingControl &&
+      !controlRequestAvailable;
+  Object? get lyricReturnPage => _savedReader ? _lyricPage : null;
+  bool get retryingLyricLink =>
+      _savedReader &&
+      !authorized &&
+      const {'retrying', 'connecting', 'waiting'}.contains(connectionPhase);
+  // Both native clients clear this ID on link loss and issue a new one
+  // only when they accept a player state. Cached metadata isn't a receipt.
+  String get lyricStateSample => authorized ? _timerSample : '';
+
   String get lyricClockKey => textValue(state['lyricsClockKey']);
   bool _readingPanel = false;
   Object? _versionRead;

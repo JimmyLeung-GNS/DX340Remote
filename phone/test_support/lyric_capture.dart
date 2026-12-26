@@ -99,6 +99,7 @@ class LyricCaptureBridge implements RemoteBridge {
 /// Open the real reader once, change recordings under it and exercise the
 /// simulator's Swift decoder without a BLE connection or any private files.
 class LyricChangeCapture implements RemoteBridge {
+  bool _returned = false;
   bool _missing = false;
   bool _changed = false;
   int lists = 0;
@@ -119,6 +120,10 @@ class LyricChangeCapture implements RemoteBridge {
     final state = object(base['state']);
     return {
       ...base,
+      'connectionSetup': {
+        ...object(base['connectionSetup']),
+        'resumeOnOpen': true,
+      },
       'stateSampleId': _changed
           ? 'later'
           : _missing
@@ -180,8 +185,9 @@ class LyricChangeCapture implements RemoteBridge {
         args.length != 2 ||
         args['key'] != key ||
         args['musicFile'] != true ||
-        reads.contains(key)) {
-      throw StateError('Expected one local read per recording.');
+        (reads.contains(key) &&
+            !(_returned && reads.length == 1 && reads.single == key))) {
+      throw StateError('Expected one local read per recording and link.');
     }
     reads.add(key);
     if (_missing) return {'code': 'LYRICS_UNAVAILABLE'};
@@ -190,7 +196,9 @@ class LyricChangeCapture implements RemoteBridge {
         'key': key,
         'format': 'music-lrc',
         'excerpt': false,
-        'text': '[00:00]Paper boats\n[00:01]City lights',
+        'text': _returned
+            ? '[00:00]New page\n[00:01]Fresh reading'
+            : '[00:00]Paper boats\n[00:01]City lights',
       };
     }
     final file = [
@@ -219,6 +227,35 @@ class LyricChangeCapture implements RemoteBridge {
     for (var frame = 0; frame < 450; frame++) {
       await WidgetsBinding.instance.endOfFrame;
       if (remote.lyrics?['local'] == null) continue;
+      final before = remote.lyricSession;
+      remote.accept({
+        ...await _snapshot(),
+        'authorized': false,
+        'stateSampleId': '',
+        'connectionSetup': {
+          'phase': 'retrying',
+          'hasSavedPlayer': true,
+          'resumeOnOpen': true,
+        },
+      });
+      await WidgetsBinding.instance.endOfFrame;
+      remote.accept(await _snapshot()); // Retained sample from the old grant.
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      if (remote.lyricSession != null || reads.length != 1) {
+        throw StateError('Retained metadata reopened the previous file.');
+      }
+      _returned = true;
+      remote.accept({...await _snapshot(), 'stateSampleId': 'reconnected'});
+      for (var i = 0; i < 450 && remote.lyrics?['local'] == null; i++) {
+        await WidgetsBinding.instance.endOfFrame;
+      }
+      await WidgetsBinding.instance.endOfFrame;
+      if (reads.length != 2 ||
+          reads.last != reads.first ||
+          remote.lyricSession == before ||
+          remote.lyrics?['local'] == null) {
+        throw StateError('The same recording did not reopen after a retry.');
+      }
       // Reproduce the empty Find in Music panel seen on the physical
       // Pixel. Advance without closing it or tapping Open current lyrics.
       _missing = true;
@@ -233,7 +270,7 @@ class LyricChangeCapture implements RemoteBridge {
       }
       await WidgetsBinding.instance.endOfFrame;
       if (lists != 1 ||
-          reads.length != 2 ||
+          reads.length != 3 ||
           remote.lyrics?['code'] != 'LYRICS_UNAVAILABLE') {
         throw StateError('Expected one empty list for the missing recording.');
       }
@@ -248,7 +285,7 @@ class LyricChangeCapture implements RemoteBridge {
         await WidgetsBinding.instance.endOfFrame;
       }
       final session = remote.lyricSession;
-      if (reads.length != 3 ||
+      if (reads.length != 4 ||
           remote.lyrics?['local'] == null ||
           session == null ||
           remote.canShareLyrics) {

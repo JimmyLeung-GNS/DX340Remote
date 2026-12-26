@@ -1,5 +1,7 @@
 # DX340 Bluetooth Remote Implementation Plan
 
+**26 December 2026 · 18:52 HKT.** [Pixel reader recovery and two long runs](test-results/2026-12-26-reader-recovery.md) now cover a short saved-link retry, 06:50, natural changes, sleep and a previously chosen local version after restart. Follow up on fresh time during wake and missing files separately. Use build 9 for personal Apple hardware checks including in-person Watch delivery. Existing field and unplugged acceptance gates remain open.
+
 **26 December 2026 · 09:54 HKT.** The [two-reader regression](test-results/2026-12-26-concurrent-lyrics.md) now passes on the Pixel and an approved Windows BLE client with the updated Companion. The same check on a signed iPhone and Watch, elapsed time on both screens, saved lyric choice and verified transfer remain open. Keep actual missing files and earlier field tests separate from the concurrency fix.
 
 **26 December 2026 · Windows verification.** [Android timer and lyric results](test-results/2026-12-26-windows-mango.md) cover the tested Pixel and DX340. Next, verify visible timer freshness, automatic next-song lyrics and explicit Watch transfer on the signed physical Apple clients. Preserve the separate outdoor, unplugged, strict offline and wider library coverage gates.

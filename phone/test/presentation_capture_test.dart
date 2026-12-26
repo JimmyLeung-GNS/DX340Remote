@@ -185,9 +185,17 @@ void main() {
     final r = Remote(bridge);
     await t.pumpWidget(DX340App(remote: r));
     final changing = bridge.present(r);
-    var sawEmptyList = false;
-    for (var i = 0; i < 36; i++) {
+    var sawEmptyList = false, sawOutage = false, sawFreshFile = false;
+    for (var i = 0; i < 59; i++) {
       await t.pump(const Duration(milliseconds: 80));
+      if (find.text('Reconnecting to player…').evaluate().isNotEmpty) {
+        sawOutage = true;
+        expect(find.text('City lights'), findsNothing);
+      }
+      if (find.text('Fresh reading').evaluate().isNotEmpty) {
+        sawFreshFile = true;
+        expect(find.text('City lights'), findsNothing);
+      }
       if (find.text('Add from phone').evaluate().isNotEmpty) {
         sawEmptyList = true;
         expect(find.text('Interlude'), findsOneWidget);
@@ -195,9 +203,11 @@ void main() {
         expect(find.textContaining('search stopped early'), findsOneWidget);
       }
     }
+    expect(sawOutage, isTrue);
+    expect(sawFreshFile, isTrue);
     expect(sawEmptyList, isTrue);
     expect(bridge.lists, 1);
-    expect(bridge.reads, ['7' * 64, '6' * 64, '8' * 64]);
+    expect(bridge.reads, ['7' * 64, '7' * 64, '6' * 64, '8' * 64]);
     expect(find.text('Interlude'), findsNothing);
     expect(find.text('Add from phone'), findsNothing);
     expect(calls, ['lyricDecodeProbe']);
@@ -214,7 +224,7 @@ void main() {
     await changing;
     await t.pump();
     expect(t.widget<Text>(active).data, 'Signal fires');
-    expect(bridge.reads, ['7' * 64, '6' * 64, '8' * 64]);
+    expect(bridge.reads, ['7' * 64, '7' * 64, '6' * 64, '8' * 64]);
     expect(find.text('Last 6:50'), findsOneWidget);
     expect(find.text('Synced'), findsNothing);
     expect(find.text('Timed'), findsOneWidget);

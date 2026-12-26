@@ -82,11 +82,13 @@ class HostService : Service() {
         target = { sources.mangoTimeTarget() },
         read = { track -> MangoAccessibilityService.instance?.visibleTime(track) },
         ready = { lease -> ble.controller(lease.controller)?.let { authorized(it, lease) && ble.canUpdateClock(it) } == true },
-        send = { lease, key, time ->
+        now = SystemClock::elapsedRealtime,
+        send = { lease, key, time, observedAt ->
             ble.controller(lease.controller)?.let { device ->
-                reply(device, JSONObject(), "MANGO_TIME", JSONObject().put("key", key).put("position", time), lease)
+                reply(device, JSONObject(), "MANGO_TIME", JSONObject().put("key", key).put("position", time),
+                    lease, clockAt = observedAt)
                 lastTimerMs = time
-                lastTimerAt = SystemClock.elapsedRealtime()
+                lastTimerAt = observedAt
             }
         }
     ) { delay, tick ->
@@ -114,7 +116,16 @@ class HostService : Service() {
                 updateRadio(intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR))
                 return
             }
-            if (intent.action == Intent.ACTION_SCREEN_OFF || intent.action == Intent.ACTION_USER_PRESENT) { sources.externalStateChanged(); return }
+            if (intent.action == Intent.ACTION_SCREEN_ON || intent.action == Intent.ACTION_SCREEN_OFF ||
+                intent.action == Intent.ACTION_USER_PRESENT) {
+                val visible = intent.action != Intent.ACTION_SCREEN_OFF
+                if (!visible) authorization.forEachCurrent { lease ->
+                    ble.controller(lease.controller)?.let(ble::discardWaitingClocks)
+                }
+                mangoTimer.displayChanged(visible)
+                if (intent.action != Intent.ACTION_SCREEN_ON) sources.externalStateChanged()
+                return
+            }
             if (intent.action != BluetoothDevice.ACTION_BOND_STATE_CHANGED || intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1) != BluetoothDevice.BOND_NONE) return
             val device = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java) else @Suppress("DEPRECATION") intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
             if (device != null && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
@@ -135,6 +146,7 @@ class HostService : Service() {
         val events = IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED).apply {
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
             addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_SCREEN_ON)
         }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(bonds, events, Context.RECEIVER_EXPORTED) else registerReceiver(bonds, events)
     }
@@ -390,7 +402,8 @@ class HostService : Service() {
         lease != null && lease.controller == device.address && authorization.isCurrent(lease) &&
             ble.controller(device.address) == device && bonded(device) && approved.contains(device.address)
 
-    private fun reply(device: BluetoothDevice, request: JSONObject, type: String, data: JSONObject = JSONObject(), requiredLease: AuthorizationSession.Lease? = null): String {
+    private fun reply(device: BluetoothDevice, request: JSONObject, type: String, data: JSONObject = JSONObject(),
+                      requiredLease: AuthorizationSession.Lease? = null, clockAt: Long? = null): String {
         val safeResult = encodeReply(request, type, data)
         val current = authorization.current(device.address)
         if ((requiredLease == null || requiredLease === current) && ReplyAccess.maySend(type, bonded(device),
@@ -400,7 +413,7 @@ class HostService : Service() {
                 (data.opt("format") == "music-lrc" || data.opt("format") == MusicLyricCompression.FORMAT)
             ble.send(device, safeResult.toByteArray(Charsets.UTF_8), ReplyPriority.forOperation(operation),
                 watchUpdate = (type == "STATE_CHANGED" || type == "MANGO_TIME") && current != null && updates[current]?.watchUpdates == true,
-                localLyrics = localLyrics)
+                localLyrics = localLyrics, clockAt = clockAt)
         }
         return safeResult
     }
@@ -563,6 +576,7 @@ class HostService : Service() {
                 "GET_STATE", "SUBSCRIBE_STATE" -> {
                     if (op == "SUBSCRIBE_STATE" && args.opt("mangoTime") == false && !args.has("lyricsClock")) {
                         mangoTimer.set(requestLease, false)
+                        ble.discardWaitingClocks(device)
                         result(JSONObject().put("mangoTime", false))
                         return
                     }
@@ -610,7 +624,10 @@ class HostService : Service() {
                     val response = delivery.read(sources.observeState(), args.opt("watchRevision") as? String)
                     if (op == "GET_STATE") {
                         val visible = args.opt("mangoTime") as? Boolean
-                        if (visible != null) mangoTimer.set(requestLease, visible)
+                        if (visible != null) {
+                            mangoTimer.set(requestLease, visible)
+                            if (!visible) ble.discardWaitingClocks(device)
+                        }
                     }
                     if (delivery.watchUpdates) {
                         android.util.Log.d("DX340Remote", if (response.has("state")) "WATCH_READ_FULL" else "WATCH_READ_CURRENT")

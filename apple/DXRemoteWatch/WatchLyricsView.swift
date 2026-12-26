@@ -12,8 +12,16 @@ import WatchConnectivity
     var mangoTime: MangoTimerReading? { get }
     var mangoCueAnchor: WatchCueAnchor? { get }
     var lyricPlayer: String { get }
+    var readerLink: WatchReaderLink { get }
+    var readerRetrying: Bool { get }
     func readLocalFile(_ key: String, owner: UUID, reply: @escaping ([String: Any]) -> Void)
     func cancelLyrics(for owner: UUID?)
+}
+
+extension WatchLyricSource {
+    func readerPage(for track: WatchLyricTrack) -> WatchReaderPage {
+        WatchReaderPage(track: track, player: lyricPlayer, opening: readerLink, sample: stateSampleId)
+    }
 }
 
 extension RemoteConnection: WatchLyricSource {
@@ -72,29 +80,32 @@ final class WatchLyricInbox: NSObject, WCSessionDelegate {
 
 struct WatchLyricsView: View {
     let connection: any WatchLyricSource
-    let track: WatchLyricTrack
+    let page: WatchReaderPage
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
     @State private var lastConfirmed: WatchLyricTrack?
-    @State private var phoneChoice: WatchLyricTrack.PhoneChoice?
-
-    private var active: Bool {
-        phase == .active && connection.authorized && track.sameSession(connection.state)
+    private var status: WatchReaderPage.Status {
+        guard phase == .active else { return .closed }
+        return page.status(link: connection.readerLink, player: connection.lyricPlayer,
+                           authorized: connection.authorized, verified: connection.watchStateVerified,
+                           sample: connection.stateSampleId, retrying: connection.readerRetrying,
+                           state: connection.state)
     }
 
     var body: some View {
         // Compare with the most recent song, even after a buffering gap.
         // The sheet's original track alone cannot protect a second change.
-        let live = active && connection.watchStateVerified
-            ? (lastConfirmed ?? track).reader(for: connection.state) : nil
+        let status = self.status
+        let live = status == .ready ? (lastConfirmed ?? page.track).reader(for: connection.state) : nil
+        let link = connection.readerLink
         NavigationStack {
             Group {
                 if let live {
-                    WatchSongReader(connection: connection, track: live, changed: live != track,
-                                    phoneChoice: $phoneChoice)
-                        .id(live.readerID)
+                    WatchReaderSession(connection: connection, link: link, track: live,
+                                       changed: live != page.track || link != page.opening)
+                        .id(link.lease)
                 } else {
-                    ProgressView("Checking player…")
+                    ProgressView(status == .waiting ? "Reconnecting…" : "Checking player…")
                 }
             }
             .privacySensitive()
@@ -114,19 +125,45 @@ struct WatchLyricsView: View {
             }
         }
         .onChange(of: live, initial: true) { _, latest in
-            if phoneChoice?.lyrics(for: latest) == nil { phoneChoice = nil }
             if let latest { lastConfirmed = latest }
         }
-        .onDisappear { phoneChoice = nil }
-        .onChange(of: active) { _, active in
-            if !active { dismiss() }
+        .task(id: status) {
+            switch status {
+            case .ready: return
+            case .closed: dismiss()
+            case .waiting:
+                // Only the native connection may reconnect. Never issue a
+                // control, scan, or iPhone transfer to keep this sheet alive.
+                do { try await Task.sleep(for: .seconds(30)) } catch { return }
+                if !Task.isCancelled, self.status == .waiting { dismiss() }
+            }
         }
+    }
+}
+
+/// A choice can survive its file handle arriving late, but cannot move
+/// between links, even if a disconnect and new grant render in one frame.
+private struct WatchReaderSession: View {
+    let connection: any WatchLyricSource
+    let link: WatchReaderLink
+    let track: WatchLyricTrack
+    let changed: Bool
+    @State private var phoneChoice: WatchLyricTrack.PhoneChoice?
+
+    var body: some View {
+        WatchSongReader(connection: connection, link: link, track: track, changed: changed,
+                        phoneChoice: $phoneChoice)
+            .id(track.readerID)
+            .onChange(of: track) { _, latest in
+                if phoneChoice?.lyrics(for: latest) == nil { phoneChoice = nil }
+            }
     }
 }
 
 /// A new recording gets fresh request ownership, inbox, scroll and timing state.
 private struct WatchSongReader: View {
     let connection: any WatchLyricSource
+    let link: WatchReaderLink
     let track: WatchLyricTrack
     let changed: Bool
     @Binding var phoneChoice: WatchLyricTrack.PhoneChoice?
@@ -142,7 +179,8 @@ private struct WatchSongReader: View {
     @State private var notice = ""
 
     private var current: Bool {
-        guard open, phase == .active, connection.authorized, connection.watchStateVerified else { return false }
+        guard open, phase == .active, connection.readerLink == link,
+              connection.authorized, connection.watchStateVerified else { return false }
         let expected = confirmed ?? track
         return expected.matches(connection.state) || expected.acceptsFileCompletion(connection.state)
     }

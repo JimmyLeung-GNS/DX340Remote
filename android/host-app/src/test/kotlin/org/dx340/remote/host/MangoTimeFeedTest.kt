@@ -13,13 +13,67 @@ class MangoTimeFeedTest {
     private val waiting = mutableListOf<() -> Unit>()
     private val idle = mutableSetOf("watch", "phone")
     private val sent = mutableListOf<Triple<String, String, Long>>()
+    private val stamps = mutableListOf<Long>()
+    private var now = 0L
+    private var delay = 0L
     private val feed = MangoTimeFeed<String>({ track }, { reads++; afterRead(); elapsed }, { it in idle },
-        { link, key, time -> sent.add(Triple(link, key, time)) }) { _, tick ->
+        { now }, { link, key, time, observed -> sent.add(Triple(link, key, time)); stamps += observed }) { ms, tick ->
+        delay = ms
         waiting.add(tick)
         val cancel: () -> Unit = { waiting.remove(tick) }
         cancel
     }
     private fun run() { assertEquals(1, waiting.size); waiting.removeAt(0).invoke() }
+
+    @Test fun allReadersCountTheCostOfTheSameWindowRead() {
+        feed.set("phone", true)
+        feed.set("watch", true)
+        now = 300
+        afterRead = { now += 430 }
+        run()
+        assertEquals(listOf(300L, 300L), stamps)
+        elapsed = 411000
+        feed.lyricProgress("watch") { true }
+        assertEquals(730L, stamps.last())
+        assertEquals(2, reads)
+    }
+
+    @Test fun sleepStopsReadsAndWakeReplacesBackoffWithoutAssumingAnUnlockedWindow() {
+        feed.set("watch", true)
+        run()
+        feed.displayChanged(false)
+        feed.changed()
+        feed.set("phone", true)
+        feed.lyricProgress("watch") { true }
+        assertEquals(1, reads)
+        assertTrue(waiting.isEmpty())
+        elapsed = null
+        feed.displayChanged(true)
+        assertEquals(200L, delay)
+        run()
+        assertEquals(1_500L, delay)
+        assertEquals(1, sent.size)
+        feed.displayChanged(true)
+        assertEquals(200L, delay)
+        elapsed = 410000
+        run()
+        assertEquals(listOf("watch", "watch", "phone"), sent.map { it.first })
+        feed.displayChanged(true)
+        run()
+        assertEquals(3, sent.size)
+        feed.set("watch", false)
+        feed.set("phone", false)
+        feed.displayChanged(true)
+        assertTrue(waiting.isEmpty())
+    }
+
+    @Test fun screenOffDuringAReadCannotSendOrRestartTheTimer() {
+        feed.set("watch", true)
+        afterRead = { feed.displayChanged(false) }
+        run()
+        assertTrue(sent.isEmpty())
+        assertTrue(waiting.isEmpty())
+    }
 
     @Test fun ackOpportunityReadsOnlyForTheBusySubscribedReaderAndNeverReplays() {
         feed.set("phone", true)

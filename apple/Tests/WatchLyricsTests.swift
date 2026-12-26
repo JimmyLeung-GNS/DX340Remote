@@ -13,6 +13,46 @@ final class WatchLyricsTests: XCTestCase {
         ["key": file, "format": "music-lrc", "excerpt": false, "text": text]
     }
 
+    func testReaderResumesOnlyAfterFreshStateOnTheSameSavedPlayer() throws {
+        var link = WatchReaderLink()
+        let page = WatchReaderPage(track: try XCTUnwrap(WatchLyricTrack(state)), player: "saved",
+                                   opening: link, sample: "before")
+        func status(player: String = "saved", authorized: Bool = true, verified: Bool = true,
+                    sample: String = "after", retrying: Bool = false,
+                    song: [String: Any]? = nil) -> WatchReaderPage.Status {
+            page.status(link: link, player: player, authorized: authorized, verified: verified,
+                        sample: sample, retrying: retrying, state: song ?? state)
+        }
+        XCTAssertEqual(status(sample: "before"), .ready)
+        XCTAssertEqual(status(authorized: false, retrying: true), .closed)
+        link.release(retrying: true)
+        XCTAssertNotEqual(link.lease, page.opening.lease)
+        XCTAssertEqual(status(player: "", authorized: false, verified: false, sample: "", retrying: true), .waiting)
+        XCTAssertEqual(status(authorized: false), .closed)
+        XCTAssertEqual(status(player: ""), .closed)
+        XCTAssertEqual(status(player: "other"), .closed)
+        XCTAssertEqual(status(verified: false), .waiting)
+        XCTAssertEqual(status(sample: ""), .waiting)
+        XCTAssertEqual(status(sample: "before"), .waiting)
+        XCTAssertEqual(status(), .ready)
+        var wrong = state
+        wrong["sourceEpoch"] = "other"
+        XCTAssertEqual(status(song: wrong), .closed)
+        wrong = state
+        wrong["source"] = "com.ibasso.music"
+        XCTAssertEqual(status(song: wrong), .closed)
+        let old = link
+        link.release(retrying: true)
+        XCTAssertNotEqual(old.lease, link.lease)
+        XCTAssertEqual(status(sample: "third"), .ready)
+        // A dim, approval prompt, explicit Disconnect or abandoned retry
+        // closes the original sheet even after reconnecting to that player.
+        link.release(retrying: false)
+        XCTAssertEqual(status(), .closed)
+        link.release(retrying: true)
+        XCTAssertEqual(status(authorized: false, retrying: true), .closed)
+    }
+
     func testMangoTimerNeverDisplaysTheClampedSessionOrAdvancesFromAge() throws {
         var song = state
         song["source"] = "com.ibasso.music"

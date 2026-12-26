@@ -673,7 +673,269 @@ void _localHandoffTests(TargetPlatform platform) {
   );
 }
 
+Json _savedLink(
+  Json data, {
+  String phase = 'connected',
+  String sample = 'original-sample',
+  bool reconnect = true,
+}) {
+  final connected = phase == 'connected';
+  data['authorized'] = connected;
+  data['stateSampleId'] = connected ? sample : '';
+  data['connectionSetup'] = {
+    'phase': phase,
+    'hasSavedPlayer': true,
+    'resumeOnOpen': reconnect,
+    if (connected) 'coverScope': '5' * 32,
+  };
+  return data;
+}
+
+void _readerRecoveryTests(TargetPlatform platform) {
+  for (final apple in [false, true]) {
+    for (final changed in [false, true]) {
+      testWidgets(
+        '$platform open reader recovers after saved link loss, new song $changed, Apple $apple',
+        (t) async {
+          Json song() => apple ? _appleWithMusic() : _musicState();
+          final (r, b, _) = await _mount(
+            t,
+            platform,
+            initial: _savedLink(song()),
+            response: _local(),
+          );
+          final before = r.lyricSession;
+          expect(find.text('First cue'), findsOneWidget);
+          for (final phase in ['retrying', 'connecting', 'waiting']) {
+            r.accept(_savedLink(song(), phase: phase));
+            await t.pump();
+            expect(r.lyricSession, isNull);
+            expect(find.text('First cue'), findsNothing);
+            expect(find.text('Reconnecting to player…'), findsOneWidget);
+          }
+          // Authorization and a cached sample must not trigger a file read.
+          for (final sample in ['', 'original-sample']) {
+            r.accept(_savedLink(song(), sample: sample));
+            await t.pump(const Duration(seconds: 1));
+            expect(r.lyricSession, isNull);
+            expect(b.calls, hasLength(1));
+          }
+          final fresh = _savedLink(
+            changed
+                ? _nextSong('Another recording', 'c', '8', apple: apple)
+                : song(),
+            sample: 'checked',
+          );
+          final file = (changed ? '8' : '7') * 64;
+          b.response = _local('[00:01]Verified recording')..['key'] = file;
+          r.accept(fresh);
+          await t.pump(const Duration(milliseconds: 350));
+          expect(b.calls, hasLength(1));
+          r.accept(fresh);
+          await t.pump(const Duration(milliseconds: 370));
+          await t.pumpAndSettle();
+          expect(r.lyricSession, isNotNull);
+          expect(r.lyricSession, isNot(same(before)));
+          expect(find.text('Verified recording'), findsOneWidget);
+          expect(find.text('First cue'), findsNothing);
+          expect(find.text('Open lyrics again'), findsNothing);
+          expect(find.text('Open current lyrics'), findsNothing);
+          r.accept(fresh);
+          await t.pump(const Duration(seconds: 2));
+          expect(b.calls.map((v) => v.$1), ['lyrics', 'lyrics']);
+          expect(b.calls.last.$2, {'musicFile': true, 'key': file});
+          // Ordinary following must work on the re-established connection.
+          final after = _savedLink(
+            _nextSong('Later recording', 'd', '9', apple: apple),
+            sample: 'after',
+          );
+          b.response = _local('[00:01]Later cue')..['key'] = '9' * 64;
+          r.accept(after);
+          await t.pump(const Duration(milliseconds: 720));
+          await t.pumpAndSettle();
+          expect(find.text('Later cue'), findsOneWidget);
+          expect(b.calls, hasLength(3));
+          await t.pumpWidget(const SizedBox());
+        },
+      );
+    }
+  }
+
+  testWidgets(
+    '$platform saved link loss on a clamped Mango clock clears time before the fresh cue',
+    (t) async {
+      Json long(String id, {String phase = 'connected'}) {
+        final song = _savedLink(_musicState(), sample: id, phase: phase)
+          ..['mangoTimeDirect'] = true;
+        song['state'].addAll({
+          'playing': true,
+          'playbackState': 3,
+          'playbackSpeed': 1,
+          'position': 594000,
+          'duration': 594000,
+        });
+        return song;
+      }
+
+      final (r, b, _) = await _mount(
+        t,
+        platform,
+        initial: long('A'),
+        text: '[04:50]Early cue\n[06:50]Right cue\n[09:50]Final cue',
+      );
+      void tick(String sample, int ms) => r.accept({
+        'bridgeVersion': 1,
+        'kind': 'mangoTime',
+        'key': _key,
+        'stateSampleId': sample,
+        'position': ms,
+        'stale': false,
+      });
+      tick('A', 290000);
+      await t.pump();
+      await t.pump();
+      expect(find.text('4:50'), findsOneWidget);
+      r.accept(long('', phase: 'connecting'));
+      r.accept(long('B'));
+      tick('A', 291000);
+      await t.pump(const Duration(milliseconds: 750));
+      await t.pump();
+      expect(r.mangoTimer.value, isNull);
+      expect(find.text('9:54'), findsOneWidget);
+      expect(find.text('--:--'), findsOneWidget);
+      tick('B', 410000);
+      await t.pump();
+      await t.pump();
+      expect(find.text('6:50'), findsOneWidget);
+      expect(
+        t.widget<Text>(find.byKey(const ValueKey('lyric-current'))).data,
+        'Right cue',
+      );
+      await t.pump(const Duration(seconds: 3));
+      expect(find.text('Last 6:50'), findsOneWidget);
+      expect(b.calls, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    '$platform saved link loss restores offline choices without repeating a panel read',
+    (t) async {
+      final (r, b, _) = await _mount(
+        t,
+        platform,
+        initial: _savedLink(_state(apple: true)),
+      );
+      await _tap(t, find.text('Read Apple Music lyrics'));
+      expect(find.text('Temporary verse'), findsOneWidget);
+      r.accept(_savedLink(_state(apple: true), phase: 'retrying'));
+      r.accept(_savedLink(_state(apple: true), sample: 'checked'));
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      expect(find.text('Temporary verse'), findsNothing);
+      expect(b.calls, hasLength(1));
+      expect(r.readingPlayerLyrics, isFalse);
+      expect(find.text('Read Apple Music lyrics'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  for (final issue in [
+    'different player',
+    'epoch',
+    'source',
+    'capability',
+    'old handles',
+    'transfer',
+    'approval',
+    'explicit stop',
+    'suspended',
+    'abandoned',
+    'expired',
+    'options',
+    'no auto reconnect',
+    'manual start',
+    'later failure',
+    'preference removed',
+    'blank sample',
+    'malformed sample',
+    'closed',
+  ]) {
+    testWidgets('$platform saved link loss stops at $issue', (t) async {
+      final (r, b, _) = await _mount(
+        t,
+        platform,
+        initial: _savedLink(_musicState(), reconnect: issue != 'manual start'),
+        response: _local(),
+      );
+      if (issue == 'options') await _tap(t, find.byTooltip('Lyrics options'));
+      r.accept(
+        _savedLink(
+          _musicState(),
+          phase: 'retrying',
+          reconnect: issue != 'no auto reconnect',
+        ),
+      );
+      await t.pump();
+      if (issue == 'explicit stop') await r.cancelConnection();
+      if (issue == 'suspended') {
+        r.setForeground(false);
+        r.setForeground(true);
+      }
+      if (issue == 'closed') await _tap(t, find.byTooltip('Close lyrics'));
+      if (issue == 'expired') await t.pump(const Duration(seconds: 31));
+      if (issue == 'approval' || issue == 'transfer' || issue == 'abandoned') {
+        r.accept(
+          _savedLink(
+            _musicState(),
+            phase: issue == 'approval'
+                ? 'approval'
+                : issue == 'transfer'
+                ? 'busy'
+                : 'idle',
+          ),
+        );
+      }
+      final fresh = _savedLink(
+        issue == 'source' ? _appleWithMusic() : _musicState(),
+        sample: 'verified',
+      );
+      if (issue == 'different player') {
+        fresh['connectionSetup']['coverScope'] = 'e' * 32;
+      }
+      if (issue == 'epoch') fresh['state']['sourceEpoch'] = 'another';
+      if (issue == 'capability') {
+        fresh['state']['capabilities']['canReadMusicLyrics'] = false;
+      }
+      if (issue == 'old handles') {
+        fresh['state']['title'] = 'Different recording';
+      }
+      if (issue == 'malformed sample') fresh['stateSampleId'] = 42;
+      if (issue == 'blank sample') fresh['stateSampleId'] = ' ';
+      r.accept(fresh);
+      if (issue == 'preference removed') {
+        await t.pump(const Duration(milliseconds: 400));
+        r.accept(
+          _savedLink(_musicState(), sample: 'verified', reconnect: false),
+        );
+      }
+      if (issue == 'later failure') {
+        await t.pump(const Duration(milliseconds: 400));
+        r.accept(_savedLink(_musicState(), phase: 'failed'));
+        r.accept(fresh);
+      }
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      expect(r.lyricSession, isNull);
+      expect(b.calls.where((c) => c.$1 == 'lyrics'), hasLength(1));
+      expect(find.text('First cue'), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+}
+
 void _followSongTests(TargetPlatform platform) {
+  _readerRecoveryTests(platform);
   _localHandoffTests(platform);
   testWidgets(
     '$platform keeps the paused Mango time while reading and after a miss',

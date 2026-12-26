@@ -14,6 +14,18 @@ import 'remote_test.dart' show FakeBridge;
 class _Disk extends FakeBridge {
   _Disk(this.dir);
   final Directory dir;
+
+  Remote open() {
+    final remote = Remote(this);
+    // Writes may still be queued when an interrupted lookup returns early.
+    // Finish this reader's disk work before the test removes its directory.
+    addTearDown(() async {
+      remote.dispose();
+      await remote.covers.settled;
+    });
+    return remote;
+  }
+
   @override
   Future<dynamic> call(String method, [Json args = const {}]) {
     if (method == 'coverCacheDirectory') return Future.value(dir.path);
@@ -202,8 +214,7 @@ void main() {
             'position': 6,
           };
         }
-        final r = Remote(b)..accept(apple(frame: before));
-        addTearDown(r.dispose);
+        final r = b.open()..accept(apple(frame: before));
         await r.enterTab(1);
         if (['gap', 'no right neighbor', 'three originals'].contains(issue)) {
           expect(r.missingLibraryCovers, 0);
@@ -360,8 +371,7 @@ void main() {
           await Directory.systemTemp.createTemp('dx-batch-'),
         );
         addTearDown(() => bridge.dir.delete(recursive: true));
-        final remote = Remote(bridge)..accept(apple(frame: _songs('all')));
-        addTearDown(remote.dispose);
+        final remote = bridge.open()..accept(apple(frame: _songs('all')));
         await remote.enterTab(1);
         final scroll = remote.listScrollLocation;
         final gesture = remote.listIdentity;
@@ -438,8 +448,7 @@ void main() {
     () async {
       final b = _Disk(await Directory.systemTemp.createTemp('dx-extended-'));
       addTearDown(() => b.dir.delete(recursive: true));
-      final r = Remote(b)..accept(apple(frame: _songs('all')));
-      addTearDown(r.dispose);
+      final r = b.open()..accept(apple(frame: _songs('all')));
       await r.enterTab(1);
       Json later(String rev, String previous, String collection) {
         final page = _songs(rev)
@@ -492,8 +501,7 @@ void main() {
       final dir = await Directory.systemTemp.createTemp('dx-search-covers-');
       addTearDown(() => dir.delete(recursive: true));
       final bridge = _Disk(dir);
-      final remote = Remote(bridge);
-      addTearDown(remote.dispose);
+      final remote = bridge.open();
       await remote.covers.start();
       remote.accept(apple(frame: _songs('all')));
       await remote.enterTab(1);
@@ -510,8 +518,7 @@ void main() {
       }
       expect(bridge.calls.map((p) => p.$1), ['browse', 'browse']);
       await remote.covers.settled;
-      final cold = Remote(_Disk(dir));
-      addTearDown(cold.dispose);
+      final cold = _Disk(dir).open();
       await cold.covers.start();
       cold.accept(apple(frame: _songs('restart')));
       expect(cold.thumbnail(cold.libraryRows[2]), variant(2));

@@ -24,11 +24,15 @@ class PeerIndicationQueue<P>(
     private val now: () -> Long = { System.nanoTime() / 1_000_000L },
     private val lyricProgress: (P) -> Unit = {}
 ) {
-    private class WatchUpdate { var started = false }
+    // All fragments of a passive push share its submission state. Only a
+    // whole message still waiting behind another indication can be dropped.
+    private class Push(val watch: Boolean, val clockAt: Long?) {
+        var started = false
+    }
     // Only long, local lyric replies can offer a gap for a short visible timer.
     // The marker belongs to this transfer, never to a peer's next response.
     private class Transfer(val start: Long) { var lastOffer = start }
-    private data class Frame<P>(val peer: P, val bytes: ByteArray, val watch: WatchUpdate?,
+    private data class Frame<P>(val peer: P, val bytes: ByteArray, val push: Push?,
                                 val transfer: Transfer?, val offerAfterAck: Boolean)
     private class Flight<P>(val frame: Frame<P>, var cancel: (() -> Unit)? = null)
     private val peers = mutableSetOf<P>()
@@ -54,9 +58,9 @@ class PeerIndicationQueue<P>(
         peers.add(peer); return true
     }
     fun enqueue(peer: P, frames: List<ByteArray>, priority: ReplyPriority = ReplyPriority.CONTROL,
-                watchUpdate: Boolean = false, localLyrics: Boolean = false): Boolean {
+                watchUpdate: Boolean = false, localLyrics: Boolean = false, clockAt: Long? = null): Boolean {
         if (peer !in peers) return false
-        require(!watchUpdate || priority == ReplyPriority.CONTROL)
+        require(!(watchUpdate || clockAt != null) || priority == ReplyPriority.CONTROL)
         require(!localLyrics || priority == ReplyPriority.CONTENT)
         if (frames.size > frameLimit - pendingCount) { fail(peer, "OUTGOING_LIMIT"); return false }
         val target = when (priority) {
@@ -64,7 +68,7 @@ class PeerIndicationQueue<P>(
             ReplyPriority.CONTENT -> content
             ReplyPriority.ARTWORK -> artwork
         }
-        val update = if (watchUpdate) WatchUpdate() else null
+        val update = if (watchUpdate || clockAt != null) Push(watchUpdate, clockAt) else null
         // A v1 timer fits one large indication or two at typical iPhone MTUs.
         // Skip narrow links and reserve at least three file frames per extra frame.
         val stride = when {
@@ -85,7 +89,10 @@ class PeerIndicationQueue<P>(
      * Drop only whole, unstarted updates. Never truncate a fragmented message,
      * recall an OS submission, or discard a direct reply. */
     fun discardWaitingWatchUpdates(peer: P) {
-        controls.removeAll { it.peer == peer && it.watch?.started == false }
+        controls.removeAll { it.peer == peer && it.push?.watch == true && !it.push.started }
+    }
+    fun discardWaitingClocks(peer: P) {
+        controls.removeAll { it.peer == peer && it.push?.clockAt != null && !it.push.started }
     }
     /**
      * Call after queuing the new owner's grant. The former controller may have
@@ -156,7 +163,17 @@ class PeerIndicationQueue<P>(
     // frame per five contested slots so both message IDs keep making progress.
     // Control traffic still wins at every confirmed indication boundary.
     private fun nextFrame(): Frame<P>? {
-        if (controls.isNotEmpty()) return controls.removeFirst()
+        while (controls.isNotEmpty()) {
+            val frame = controls.removeFirst()
+            val push = frame.push
+            // The receivers only see age from their first fragment. Never
+            // let a previous whole second look new after a slow peer's ACK.
+            if (push?.clockAt != null && !push.started && now() - push.clockAt !in 0L until 1_000L) {
+                while (controls.firstOrNull()?.push === push) controls.removeFirst()
+                continue
+            }
+            return frame
+        }
         if (artwork.isEmpty()) {
             contentBurst = 0
             return content.removeFirstOrNull()
@@ -172,7 +189,7 @@ class PeerIndicationQueue<P>(
         if (flight != null) return
         val frame = nextFrame() ?: return
         if (frame.peer !in peers) { pump(); return }
-        frame.watch?.started = true
+        frame.push?.started = true
         val token = Flight(frame); flight = token
         token.cancel = schedule(timeoutMs) {
             if (flight === token) {

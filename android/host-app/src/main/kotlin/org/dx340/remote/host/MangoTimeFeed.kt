@@ -7,11 +7,13 @@ internal class MangoTimeFeed<L : Any>(
     private val target: () -> MangoTime?,
     private val read: (MangoTime) -> Long?,
     private val ready: (L) -> Boolean,
-    private val send: (L, String, Long) -> Unit,
+    private val now: () -> Long,
+    private val send: (L, String, Long, Long) -> Unit,
     private val schedule: (Long, () -> Unit) -> (() -> Unit)
 ) {
     private val readers = mutableMapOf<L, Pair<String, Long>?>()
     private var cancel: (() -> Unit)? = null
+    private var displayOn = true
     val size get() = readers.size
 
     fun set(lease: L, visible: Boolean) {
@@ -29,16 +31,27 @@ internal class MangoTimeFeed<L : Any>(
 
     fun changed() = arm(200)
 
+    // A hidden display has no clock. Cancel its slower backoff on wake
+    // instead of waiting up to 1.5 seconds for the first fresh observation.
+    // The existing read still requires an unlocked, unobscured Mango window.
+    fun displayChanged(visible: Boolean) {
+        displayOn = visible
+        cancel?.invoke()
+        cancel = null
+        if (!visible) readers.keys.toList().forEach { readers[it] = null }
+        if (visible) changed()
+    }
+
     /** A confirmed fragment released the transport. Only this reader may use
      * this slot. Do not start another timer, replay an old value or wake Mango. */
     fun lyricProgress(lease: L, authorized: (L) -> Boolean) {
-        if (lease !in readers || !authorized(lease)) return
+        if (!displayOn || lease !in readers || !authorized(lease)) return
         val track = runCatching { target() }.getOrNull() ?: return
         observe(track, listOf(lease), authorized)
     }
 
     private fun arm(ms: Long) {
-        if (cancel != null || readers.isEmpty()) return
+        if (!displayOn || cancel != null || readers.isEmpty()) return
         cancel = schedule(ms) {
             cancel = null
             tick()
@@ -58,6 +71,7 @@ internal class MangoTimeFeed<L : Any>(
     }
 
     private fun observe(track: MangoTime, links: List<L>, eligible: (L) -> Boolean): Boolean {
+        val observedAt = now()
         val value = runCatching { read(track) }.getOrNull()
         if (value == null) {
             // Hidden or locked. Never try to open the screen. A future visible
@@ -65,12 +79,12 @@ internal class MangoTimeFeed<L : Any>(
             readers.keys.toList().forEach { readers[it] = null }
             return false
         }
-        if (value in 0..track.duration && value % 1000 == 0L && runCatching { target() }.getOrNull() == track) {
+        if (displayOn && value in 0..track.duration && value % 1000 == 0L && runCatching { target() }.getOrNull() == track) {
             val reading = track.key to value
             for (link in links) {
                 if (link !in readers || readers[link] == reading || !eligible(link)) continue
                 readers[link] = reading
-                send(link, track.key, value)
+                send(link, track.key, value, observedAt)
             }
         }
         return true

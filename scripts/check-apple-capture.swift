@@ -80,11 +80,16 @@ func readiness(_ rawLines: [String], heading rawHeading: String) -> (ready: Bool
     }
     if heading.hasPrefix("watch-") {
         let markers = ["watch-start": "paper boats", "watch-changed": "signal fires",
-                       "watch-offer": "saved version", "watch-next": "morning bell"]
+                       "watch-offer": "saved version", "watch-next": "morning bell",
+                       "watch-recovered": "return trip"]
         let present = markers.values.filter { lines.contains($0) }
         let joined = lines.joined(separator: " ")
         let expired = joined.contains("last 06:50")
         let missing = joined.contains("no matching lrc in music")
+        if heading == "watch-waiting" {
+            let old = ["00:04", "06:50", "09:54", "ocean air", "sunrise"].contains { joined.contains($0) }
+            return (joined.contains("reconnecting") && !old && !missing && present.isEmpty, present.count, false)
+        }
         if heading == "watch-missing" {
             let prior = ["blue water", "open channel", "last marker"].contains { joined.contains($0) }
             return (missing && !prior && !expired && present.isEmpty, present.count, false)
@@ -187,6 +192,11 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--self-test"
         ("next song", ["00:04", "Morning bell"], "watch-next", true),
         ("old time", ["Last 06:50", "Morning bell"], "watch-next", false),
         ("late reply", ["00:04", "Morning bell", "Saved version"], "watch-next", false),
+        ("link lost", ["Reconnecting…"], "watch-waiting", true),
+        ("old file during outage", ["Reconnecting", "Morning bell"], "watch-waiting", false),
+        ("old clock during outage", ["Reconnecting", "00:04"], "watch-waiting", false),
+        ("file reread", ["00:04", "Return trip"], "watch-recovered", true),
+        ("old file after retry", ["00:04", "Morning bell"], "watch-recovered", false),
         ("fresh album choice", recovered + tabs, "apple-return", true),
         ("section icons", Array(recovered.prefix(3)) + ["• Playlists >", "Artists", "♪ Songs"] + tabs, "apple-return", true),
         ("joined music note", rendered + tabs, "apple-return", true),

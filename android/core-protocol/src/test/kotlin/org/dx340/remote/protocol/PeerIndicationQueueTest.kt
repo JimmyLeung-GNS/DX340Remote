@@ -140,6 +140,54 @@ class PeerIndicationQueueTest {
         }
     }
 
+    @Test fun blockedTimerExpiresAsAWholeWithoutDroppingTheReplyOrOtherPeersFile() {
+        for (watch in listOf(false, true)) for (wait in listOf(999L, 1000L, 4100L)) {
+            val r = Rig()
+            r.queue.open("one")
+            r.queue.open("two")
+            r.lyrics("one", 2)
+            r.queue.enqueue("two", listOf(byteArrayOf(3), byteArrayOf(4)), watchUpdate = watch, clockAt = r.now)
+            r.send("two", 5)
+            r.advance(wait)
+            assertEquals(1, r.sent.size)
+            while (r.queue.pendingCount > 0) r.queue.complete(checkNotNull(r.queue.inFlightPeer))
+            val expected = if (wait < 1000) listOf(1, 3, 4, 5, 2) else listOf(1, 5, 2)
+            assertEquals(expected, r.sent.map { it.second })
+            assertTrue(r.failures.isEmpty())
+            assertTrue(r.queue.idle("two"))
+        }
+    }
+
+    @Test fun staleOrRegressedReadingNeverStartsEvenOnAnIdleLink() {
+        val r = Rig()
+        r.queue.open("one")
+        r.advance(3_000)
+        for (stamp in listOf(0L, 2000L, 3050L)) {
+            r.queue.enqueue("one", listOf(byteArrayOf(1)), clockAt = stamp)
+        }
+        assertTrue(r.sent.isEmpty())
+        assertEquals(0, r.queue.pendingCount)
+        r.queue.enqueue("one", listOf(byteArrayOf(2)), clockAt = 3000L)
+        assertEquals(listOf("one" to 2), r.sent)
+    }
+
+    @Test fun clockExpiryAndScreenSleepNeverTruncateAnIndicationOrDiscardRegularState() {
+        val r = Rig()
+        r.queue.open("phone")
+        r.queue.open("watch")
+        r.queue.enqueue("phone", listOf(byteArrayOf(1), byteArrayOf(2)), clockAt = r.now)
+        r.queue.enqueue("watch", listOf(byteArrayOf(3)), watchUpdate = true, clockAt = r.now)
+        r.queue.enqueue("watch", listOf(byteArrayOf(4)), watchUpdate = true)
+        r.queue.enqueue("phone", listOf(byteArrayOf(5)), clockAt = r.now)
+        r.queue.discardWaitingClocks("phone")
+        r.queue.discardWaitingClocks("watch")
+        assertEquals(3, r.queue.pendingCount)
+        r.advance(4_000)
+        while (r.queue.pendingCount > 0) r.queue.complete(checkNotNull(r.queue.inFlightPeer))
+        assertEquals(listOf(1, 2, 4), r.sent.map { it.second })
+        assertTrue(r.failures.isEmpty())
+    }
+
     @Test fun clockCanReachOnePeerWhileAnotherLoadsArtwork() {
         val r = Rig()
         assertFalse(r.queue.idle("phone"))

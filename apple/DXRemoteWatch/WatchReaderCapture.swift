@@ -10,7 +10,7 @@ struct WatchReaderCapture: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        WatchLyricsView(connection: source, track: source.original)
+        WatchLyricsView(connection: source, page: source.page)
             .task(id: phase) {
                 guard phase == .active else { return }
                 do {
@@ -44,10 +44,12 @@ struct WatchReaderCapture: View {
         ]
     }
 
-    let authorized = true
-    let watchStateVerified = true
-    let lyricPlayer = ""
-    let original = WatchLyricTrack(CaptureSource.sample(0))!
+    var authorized = true
+    var watchStateVerified = true
+    let lyricPlayer = String(repeating: "5", count: 32)
+    var readerRetrying = false
+    var readerLink: WatchReaderLink
+    let page: WatchReaderPage
     var state: [String: Any] = CaptureSource.sample(0)
     var stateSampleId = "first"
     var stateAgeMs: Int64? { 0 }
@@ -55,10 +57,18 @@ struct WatchReaderCapture: View {
     var mangoCueAnchor: WatchCueAnchor?
     private var requests = 0
 
+    init() {
+        let opening = WatchReaderLink()
+        readerLink = opening
+        page = WatchReaderPage(track: WatchLyricTrack(Self.sample(0))!,
+                               player: lyricPlayer, opening: opening, sample: "first")
+    }
+
     func cancelLyrics(for owner: UUID?) {}
 
     func readLocalFile(_ key: String, owner: UUID, reply: @escaping ([String: Any]) -> Void) {
-        guard requests < 4, WatchLyrics.fileKey(Self.sample(requests)) == key else {
+        guard authorized, watchStateVerified, !stateSampleId.isEmpty,
+              requests < 5, WatchLyrics.fileKey(Self.sample(min(3, requests))) == key else {
             reply(["code": "EXPIRED_ITEM"])
             try? Self.mark("failed")
             return
@@ -76,7 +86,8 @@ struct WatchReaderCapture: View {
         case 1:
             data["format"] = "music-lrc-zlib"
             data["zlib"] = try? String(contentsOf: Self.url("long.b64"), encoding: .utf8)
-        default: data["text"] = "[00:00]Ocean air\n[00:04]Morning bell\n[00:08]Sunrise"
+        case 3: data["text"] = "[00:00]Ocean air\n[00:04]Morning bell\n[00:08]Sunrise"
+        default: data["text"] = "[00:00]Ocean air\n[00:04]Return trip\n[00:08]Sunrise"
         }
         let value = lyricReply("RESULT", data: data, key: key, musicFile: true)
         guard let doc = WatchLyrics(reply: value, state: state),
@@ -144,6 +155,25 @@ struct WatchReaderCapture: View {
         try await wait("loaded-3")
         guard requests == 4, !WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
         try Self.mark("rejected-late")
+        try await wait("drop")
+        // Retain the last state as a real disconnect does. No file access
+        // until a new verified player observation, even after a fresh grant.
+        readerLink.release(retrying: true)
+        readerRetrying = true
+        authorized = false
+        watchStateVerified = false
+        stateSampleId = ""
+        try Self.mark("disconnected")
+        try await wait("resume")
+        authorized = true
+        readerRetrying = false
+        try await Task.sleep(for: .seconds(1))
+        guard requests == 4, !WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
+        stateSampleId = "returned"
+        watchStateVerified = true
+        try await wait("loaded-4")
+        guard requests == 5, !WatchLyricInbox.shared.offerFixture(bytes) else { throw Failure.invalid }
+        try Self.mark("recovered")
     }
 }
 #endif

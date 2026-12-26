@@ -180,6 +180,12 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     private var watchUpdates = WatchStateRefresh()
     private var visible: Bool { wrist.foreground }
     var watchStateVerified: Bool { wrist.canControl }
+    private(set) var readerLink = WatchReaderLink()
+    var readerRetrying: Bool {
+        wantsConnection && resumeOnOpen && approvedID != nil &&
+            (peripheral == nil || peripheral?.identifier == approvedID) &&
+            ["retrying", "waiting", "connecting"].contains(connectionPhase)
+    }
 
     func watchDidOpen() {
         guard wrist.open() else { return }
@@ -190,6 +196,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
     }
     func watchDidDim() {
         guard wrist.dim() else { return }
+        readerLink.release(retrying: false)
         clearMangoTime()
         cancelLyrics()
         // Retire only state reads. A timeout or stale reply from the previous
@@ -397,6 +404,7 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
         #endif
         clearMangoTime()
         #if os(watchOS)
+        readerLink.release(retrying: phase == "retrying")
         wrist.lostLink()
         watchUpdates = WatchStateRefresh()
         #endif
@@ -1097,6 +1105,9 @@ final class RemoteConnection: NSObject, @preconcurrency CBCentralManagerDelegate
                     ? errorMessage(code) : "The player couldn’t confirm control. Connect again."
                 finishRecovery(message); return
             case .offer, .approval:
+                #if os(watchOS)
+                readerLink.release(retrying: false)
+                #endif
                 resumeOnOpen = false; wantsConnection = false
                 if decision == .offer {
                     cancelApprovalCheck(); connectionPhase = "busy"
